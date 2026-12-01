@@ -113,7 +113,7 @@ export default function PortalView({ onNavigate, userProfile }: PortalViewProps)
       <QuoteWidget />
 
       {/* ── Google AdSense Responsive Ad Unit (Hero-top) ── */}
-      <AdSenseWidget slotId="1000100101" className="my-4" />
+      <AdSenseWidget slotId="1377068250" className="my-4" />
 
       {/* ── Main Hero Section + Rankings Sidebar ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -636,7 +636,7 @@ export default function PortalView({ onNavigate, userProfile }: PortalViewProps)
       </section>
 
       {/* ── Google AdSense Responsive Ad Unit (Portal-bottom) ── */}
-      <AdSenseWidget slotId="2000200202" className="my-6" />
+      <AdSenseWidget slotId="1377068250" className="my-6" />
 
       {/* ── Beautiful Newsletter Section ── */}
       <section className="bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 rounded-3xl p-6 sm:p-10 text-white shadow-xl flex flex-col lg:flex-row items-center gap-8 justify-between relative overflow-hidden">

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { fetchAnnouncements, fetchWebsiteNews, toggleBookmark, fetchUserBookmarks } from '../firebase';
 import { Announcement, WebsiteNews, UserBookmark } from '../types';
+import AdSenseWidget from './AdSenseWidget';
 
 /**
  * MhuniWalking Component
@@ -66,112 +67,16 @@ function MhuniWalking() {
 
 /**
  * Google AdSense Component
- * Simulates a Google AdSense Unit with safe script loading and interactive styling
+ * Renders the verified Lupanulla Google AdSense responsive ad unit.
  */
-export function GoogleAdSenseUnit({ slot, adFormat = 'auto', className = '' }: { slot: string, adFormat?: string, className?: string }) {
-  const [adSize, setAdSize] = useState<'responsive' | 'square' | 'vertical'>('responsive');
-  const [adLoaded, setAdLoaded] = useState(false);
-
-  useEffect(() => {
-    // 1. Safe loading of Google AdSense official script if not already present
-    const existingScript = document.querySelector('script[src*="adsbygoogle"]');
-    if (!existingScript) {
-      const script = document.createElement('script');
-      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-mock-lupanulla';
-      script.async = true;
-      script.crossOrigin = 'anonymous';
-      document.head.appendChild(script);
-    }
-
-    // 2. Mock activation trigger
-    const timer = setTimeout(() => {
-      setAdLoaded(true);
-      try {
-        // Real AdSense triggers:
-        // @ts-ignore
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-      } catch (err) {
-        // Silent catch for dev/sandboxed iframe environment
-      }
-    }, 800);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const getAdDimensionsClass = () => {
-    switch (adSize) {
-      case 'square': return 'h-64 max-w-sm';
-      case 'vertical': return 'h-[450px] w-64';
-      default: return 'h-32 w-full';
-    }
-  };
-
+export function GoogleAdSenseUnit({ slot, adFormat = 'auto', className = '' }: { slot?: string; adFormat?: 'auto' | 'fluid' | 'rectangle' | 'horizontal' | 'vertical'; className?: string }) {
   return (
-    <div className={`bg-slate-100 dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-800 rounded-3xl p-4 flex flex-col justify-between overflow-hidden relative transition-all ${getAdDimensionsClass()} ${className}`}>
-      {/* Ad Label */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2 mb-2">
-        <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">
-          Sponsored Tangazo • Google AdSense
-        </span>
-        <div className="flex gap-1.5">
-          <button 
-            onClick={() => setAdSize('responsive')}
-            className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${adSize === 'responsive' ? 'bg-cyan-600 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}
-          >
-            Responsive
-          </button>
-          <button 
-            onClick={() => setAdSize('square')}
-            className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${adSize === 'square' ? 'bg-cyan-600 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}
-          >
-            Kipepeo
-          </button>
-          <button 
-            onClick={() => setAdSize('vertical')}
-            className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${adSize === 'vertical' ? 'bg-cyan-600 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}
-          >
-            Mnara
-          </button>
-        </div>
-      </div>
-
-      {/* Ad Unit Core Area */}
-      <div className="flex-grow flex items-center justify-center text-center relative z-10 px-2">
-        {!adLoaded ? (
-          <div className="space-y-1 animate-pulse">
-            <div className="w-6 h-6 border-2 border-slate-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Inatafuta tangazo sahihi...</span>
-          </div>
-        ) : (
-          <div className="space-y-1">
-            {/* Actual AdSense container representation for live validation */}
-            <ins 
-              className="adsbygoogle"
-              style={{ display: 'block', textAlign: 'center' }}
-              data-ad-client="ca-pub-mock-lupanulla"
-              data-ad-slot={slot}
-              data-ad-format={adFormat}
-              data-full-width-responsive="true"
-            />
-            
-            {/* High fidelity simulation layout for previewing */}
-            <Sparkles className="w-5 h-5 text-amber-500 mx-auto animate-bounce" />
-            <h5 className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-tight">
-              Vitabu Vipya vya NECTA Kidato cha 4 &amp; 6
-            </h5>
-            <p className="text-[10px] text-slate-500 leading-snug">
-              Pakua sasa mapitio yote ya mitihani ya miaka 10 iliyopita kwa bei nafuu kupitia Airtel Money.
-            </p>
-            <span className="inline-block mt-1 text-[9px] font-bold text-cyan-600 uppercase tracking-widest hover:underline cursor-pointer">
-              Soma Zaidi &rarr;
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Background Grid Pattern */}
-      <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#000_1px,transparent_1px)] [background-size:12px_12px] pointer-events-none"></div>
-    </div>
+    <AdSenseWidget
+      slotId={slot || '1377068250'}
+      format={adFormat}
+      responsive={true}
+      className={className}
+    />
   );
 }
 
@@ -555,7 +460,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
 
           {/* 4. Google AdSense Inline Banner - Styled perfectly to fit page rhythm */}
           <div className="pt-4">
-            <GoogleAdSenseUnit slot="adsense-inline-middle" adFormat="horizontal" />
+            <GoogleAdSenseUnit slot="1377068250" adFormat="auto" />
           </div>
 
           {/* 5. Lupanulla Affiliation Ambassador Hub */}
@@ -740,7 +645,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
           {/* AdSense Square Unit in Sidebar */}
           <div className="space-y-2">
             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Toleo la Udhamini</h4>
-            <GoogleAdSenseUnit slot="adsense-sidebar-square" className="shadow-sm" />
+            <GoogleAdSenseUnit slot="1377068250" className="shadow-sm" />
           </div>
 
           {/* Quick FAQ / Ambassador Info */}
@@ -764,7 +669,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
           {/* Tall AdSense Skyscraper in Sidebar */}
           <div className="hidden lg:block space-y-2">
             <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Matangazo ya Biashara</h4>
-            <GoogleAdSenseUnit slot="adsense-sidebar-tall" className="mx-auto" />
+            <GoogleAdSenseUnit slot="1377068250" className="mx-auto" />
           </div>
 
         </div>

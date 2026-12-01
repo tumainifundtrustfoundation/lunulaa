@@ -1665,8 +1665,8 @@ export default function MitihaniView({
         {adsenseActive && (
           <div className="pt-2">
             <GoogleAdSenseUnit 
-              slot="mitihani-results-banner" 
-              adFormat="horizontal" 
+              slot="1377068250" 
+              adFormat="auto" 
               className="shadow-sm border-indigo-200 bg-indigo-50/5" 
             />
           </div>

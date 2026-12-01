@@ -198,7 +198,7 @@ export default function AdminView({
   const [txSearch, setTxSearch] = useState<string>('');
 
   // AdSense simulation states (saved to localStorage for global toggle persistence)
-  const [adsensePubId, setAdsensePubId] = useState<string>(() => localStorage.getItem('lup_adsense_pub_id') || 'ca-pub-4209377418042440');
+  const [adsensePubId, setAdsensePubId] = useState<string>(() => localStorage.getItem('lup_adsense_pub_id') || 'ca-pub-9798571631883634');
   const [adsenseActive, setAdsenseActive] = useState<boolean>(() => localStorage.getItem('lup_adsense_active') !== 'false');
   const [adsenseFormat, setAdsenseFormat] = useState<string>('auto');
   const [adsenseEarnings, setAdsenseEarnings] = useState<number>(() => parseFloat(localStorage.getItem('lup_adsense_earnings') || '124.50'));
@@ -4977,7 +4977,7 @@ export default function AdminView({
                         required
                         value={adsensePubId}
                         onChange={(e) => setAdsensePubId(e.target.value)}
-                        placeholder="ca-pub-9876543210123456"
+                        placeholder="ca-pub-9798571631883634"
                         className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs text-gray-800"
                       />
                       <p className="text-[10px] text-gray-400 mt-1 leading-normal">

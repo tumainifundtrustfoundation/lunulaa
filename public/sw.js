@@ -5,9 +5,15 @@
  * while strictly bypassing live Firebase/Google endpoints, config files, and Vite dev modules.
  */
 
-const CACHE_NAME = 'lupanulla-academic-cache-v3';
+const CACHE_NAME = 'lupanulla-academic-cache-v4';
 const PRECACHE_ASSETS = [
   '/logo.jpg',
+  '/images/lupanulla-brand-logo.jpg',
+  '/favicon.png',
+  '/favicon-32.png',
+  '/favicon.ico',
+  '/apple-touch-icon.png',
+  '/assets/aistudio/image_b7ebf228.png',
   '/robots.txt',
   '/sitemap.xml'
 ];

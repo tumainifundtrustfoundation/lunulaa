@@ -34,6 +34,8 @@ import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '../firebase';
 import { SiteContentEntry } from '../types';
 import { sanitizeRichHtml } from '../utils/richText';
@@ -362,13 +364,10 @@ export default function MwalimuHubView() {
     e.preventDefault();
     setOrderSubmitted(true);
     
-    // Construct dynamic prefilled WhatsApp message text
     const servicesText = selectedServices.map((s, idx) => `${idx + 1}. ${s}`).join('\n');
-    const waText = encodeURIComponent(
+    const waLink = getPaymentWhatsAppUrl(
       `Habari Mwalimu Lupanulla!\nNimevutiwa na mifumo ya walimu kutoka kwenye Website.\n\n*Taarifa zangu:*\n- Shule: ${schoolName || 'Haijatajwa'}\n- Jina la Mwalimu: ${teacherName || 'Mwalimu'}\n- Idadi ya Wanafunzi: ${studentCount}\n- Bajeti Iliyotengwa: TZS ${budgetRange.toLocaleString()}\n\n*Huduma ninazohitaji:*\n${servicesText}\n\n*Maelezo ya Ziada:*\n${customNotes || 'Hakuna maelezo ya ziada'}\n\nTafadhali tuwasiliane tufanye MAELEWANO ya malipo na kuanza kuandaa mfumo sasa hivi. Asante!`
     );
-
-    const waLink = `https://wa.me/255655883838?text=${waText}`;
     
     // Open whatsapp in new tab safely
     setTimeout(() => {
@@ -447,7 +446,7 @@ export default function MwalimuHubView() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {teacherResources.map((doc) => (
+            {teacherResources.map((doc, idx) => (
               <div
                 key={doc.id}
                 className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4 hover:border-[#0F3D75]/40 hover:shadow-sm transition-all"
@@ -455,7 +454,15 @@ export default function MwalimuHubView() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[#16803C]">{doc.resourceType}</span>
-                    <span className="font-mono tabular-nums text-slate-500">{doc.year}</span>
+                    <div className="flex items-center gap-2">
+                      {isRecentlyPosted(doc.uploadDate, idx) && (
+                        <NewPostBadge
+                          onClick={() => setPreviewTeacherDoc(doc)}
+                          title={`Nyaraka mpya: ${doc.title}`}
+                        />
+                      )}
+                      <span className="font-mono tabular-nums text-slate-500">{doc.year}</span>
+                    </div>
                   </div>
                   <h3 className="font-sans font-bold text-sm text-slate-900 leading-snug">
                     {doc.title}
@@ -1459,7 +1466,7 @@ export default function MwalimuHubView() {
                         <input 
                           type="tel" 
                           required
-                          placeholder="mf. 0655883838"
+                          placeholder="mf. 0712345678"
                           value={phoneNo}
                           onChange={(e) => setPhoneNo(e.target.value)}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 outline-none text-slate-800 font-semibold"

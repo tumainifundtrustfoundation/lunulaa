@@ -27,6 +27,8 @@ import { fetchAnnouncements, fetchWebsiteNews, fetchSiteContent, toggleBookmark,
 import { Announcement, WebsiteNews, UserBookmark, SiteContentEntry } from '../types';
 import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import { PAYMENT_PHONE, getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
 /**
  * MhuniWalking Component
@@ -322,9 +324,10 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   Hakuna habari mpya zilizothibitishwa kwa sasa. Tafadhali wasiliana na admin au subiri kidogo.
                 </div>
               ) : (
-                news.map((item) => (
+                news.map((item, idx) => (
                   <motion.div
                     key={item.id}
+                    id={`news-item-${item.id}`}
                     variants={{
                       hidden: { opacity: 0, y: 15 },
                       visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } }
@@ -341,9 +344,23 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                         <span>•</span>
                         <span>Chanzo: <strong className="text-cyan-600 dark:text-cyan-400">{item.source}</strong></span>
                       </div>
-                      <span className="self-start text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-150 dark:border-indigo-900/30">
-                        Habari ya Elimu
-                      </span>
+                      <div className="flex items-center gap-2 self-start">
+                        {isRecentlyPosted(item.createdAt, idx) && (
+                          <NewPostBadge
+                            onClick={() => {
+                              if (item.url) {
+                                window.open(item.url, '_blank', 'noopener,noreferrer');
+                              } else {
+                                document.getElementById(`news-item-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                              }
+                            }}
+                            title={`Habari mpya: ${item.title}`}
+                          />
+                        )}
+                        <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-150 dark:border-indigo-900/30">
+                          Habari ya Elimu
+                        </span>
+                      </div>
                     </div>
 
                     <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-lg leading-snug group-hover:text-cyan-600 transition-colors">
@@ -404,9 +421,10 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               )}
 
               {/* Admin-Published Rich Education Articles from CMS */}
-              {cmsArticles.map((art) => (
+              {cmsArticles.map((art, idx) => (
                 <motion.article
                   key={art.id}
+                  id={`cms-article-${art.id}`}
                   variants={{
                     hidden: { opacity: 0, y: 15 },
                     visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } }
@@ -425,9 +443,17 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                         </>
                       )}
                     </div>
-                    <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#16803C] border border-emerald-200">
-                      {art.category || 'Makala ya Elimu'}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {isRecentlyPosted(art.updatedAt || art.createdAt, idx) && (
+                        <NewPostBadge
+                          onClick={() => document.getElementById(`cms-article-${art.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                          title={`Makala mapya: ${art.title}`}
+                        />
+                      )}
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#16803C] border border-emerald-200">
+                        {art.category || 'Makala ya Elimu'}
+                      </span>
+                    </div>
                   </div>
                   <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-xl leading-snug">
                     {art.title}
@@ -462,9 +488,10 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                 <div className="bg-slate-50 dark:bg-slate-900/40 rounded-3xl p-10 text-center text-xs text-slate-400 font-medium border-2 border-dashed border-slate-200 dark:border-slate-800">
                   Hakuna matangazo yaliyochapishwa kwa sasa. Tafadhali rudi tena hivi karibuni.
                 </div>
-              ) : announcements.map((ann) => (
+              ) : announcements.map((ann, idx) => (
                 <motion.div
                   key={ann.id}
+                  id={`announcement-${ann.id}`}
                   variants={{
                     hidden: { opacity: 0, y: 15 },
                     visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } }
@@ -481,9 +508,17 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                       <span>•</span>
                       <span>Notisi Muhimu</span>
                     </div>
-                    <span className="self-start text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
-                      Imehakikishwa
-                    </span>
+                    <div className="flex items-center gap-2 self-start">
+                      {isRecentlyPosted(ann.createdAt, idx) && (
+                        <NewPostBadge
+                          onClick={() => document.getElementById(`announcement-${ann.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                          title={`Tangazo jipya: ${ann.title}`}
+                        />
+                      )}
+                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
+                        Imehakikishwa
+                      </span>
+                    </div>
                   </div>
 
                   <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-lg leading-snug group-hover:text-cyan-600 transition-colors">
@@ -658,19 +693,19 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone size={16} className="text-cyan-600 shrink-0" />
-                <a href="tel:0699479032" className="hover:text-cyan-600 hover:underline">
-                  0699479032 / +255 699 479 032
+                <a href={`tel:${PAYMENT_PHONE}`} className="hover:text-cyan-600 hover:underline">
+                  {PAYMENT_PHONE}
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
                 <MessageCircle size={16} className="text-emerald-500 shrink-0" />
                 <a 
-                  href="https://wa.me/255699479032" 
+                  href={getPaymentWhatsAppUrl()} 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   className="text-emerald-600 dark:text-emerald-400 font-extrabold flex items-center gap-1 hover:underline hover:text-emerald-500"
                 >
-                  WhatsApp: 0699479032
+                  WhatsApp: {PAYMENT_PHONE}
                 </a>
               </div>
               <div className="flex items-center gap-2.5">

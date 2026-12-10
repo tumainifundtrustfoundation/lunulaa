@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAnalytics, isSupported as isAnalyticsSupported, Analytics } from 'firebase/analytics';
 import {
   getAuth,
   signInWithPopup,
@@ -55,6 +56,19 @@ import {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
+
+export let analytics: Analytics | null = null;
+if (typeof window !== 'undefined') {
+  isAnalyticsSupported()
+    .then((supported) => {
+      if (supported && (firebaseConfig as { measurementId?: string }).measurementId) {
+        analytics = getAnalytics(app);
+      }
+    })
+    .catch(() => {
+      // Analytics is optional; ignore blocked trackers / unsupported contexts
+    });
+}
 
 // Initialize Firestore using standard WebChannel streaming with automatic long-polling fallback
 // and in-memory cache so sandboxed iframes never deadlock on IndexedDB multi-tab leases
@@ -139,41 +153,34 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 }
 // ----------------------------------------------------
 
-// Configure Google Auth Provider
+// Configure standard Web Google Auth Provider (email & profile only, no Workspace scopes)
 export const googleProvider = new GoogleAuthProvider();
-// Request drive scope to view and upload files, gmail, documents, and classroom data
-googleProvider.addScope('https://www.googleapis.com/auth/drive');
-googleProvider.addScope('https://mail.google.com/');
-googleProvider.addScope('https://www.googleapis.com/auth/documents');
-googleProvider.addScope('https://www.googleapis.com/auth/classroom.courses.readonly');
-googleProvider.addScope('https://www.googleapis.com/auth/classroom.coursework.me.readonly');
-googleProvider.addScope('https://www.googleapis.com/auth/classroom.coursework.students.readonly');
+googleProvider.setCustomParameters({
+  prompt: 'select_account'
+});
 
 // In-memory token cache
 let cachedAccessToken: string | null = null;
 let isSigningIn = false;
 
 /**
- * Custom sign in with Google that returns the user and OAuth access token
+ * Standard Web Sign-In with Google
  */
 export const signInWithGoogle = async (): Promise<{ user: User; accessToken: string } | null> => {
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
-    const token = credential?.accessToken;
-    if (!token) {
-      throw new Error('Hukuweza kupata Token ya Google Drive. Tafadhali hakikisha umekubali ruhusa zote.');
-    }
-    cachedAccessToken = token;
-    
+    const token = credential?.accessToken || '';
+    cachedAccessToken = token || null;
+
     // Auto-create or fetch user profile
-    await ensureUserProfile(result.user, result.user.displayName || 'Google User');
-    
+    await ensureUserProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla');
+
     return { user: result.user, accessToken: token };
   } catch (err: any) {
-    console.error('Google Sign In Error:', err);
-    
+    console.warn('Google Sign In Error:', err);
+
     if (err.code === 'auth/popup-closed-by-user') {
       throw new Error('Dirisha la kuingia limefungwa kabla ya kumaliza. Tafadhali ruhusu "Popups" kwenye kivinjari chako na usifunge dirisha mapema.');
     } else if (err.code === 'auth/cancelled-popup-request') {
@@ -181,16 +188,9 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
     } else if (err.code === 'auth/popup-blocked') {
       throw new Error('Kivinjari chako kimezuia dirisha la kuingia (Popup). Tafadhali ruhusu Popups kwa tovuti hii ili uweze kuingia.');
     } else if (err.code === 'auth/unauthorized-domain' || (err.message && err.message.includes('auth/unauthorized-domain'))) {
-      const hostname = window.location.hostname;
-      const errorObj = {
-        code: 'auth/unauthorized-domain',
-        message: `Domain '${hostname}' haijaidhinishwa kwenye Firebase Console yako ya mradi wa Lupanulla.`,
-        hostname,
-        projectId: firebaseConfig.projectId
-      };
-      throw new Error(JSON.stringify(errorObj));
+      throw new Error('Kuingia kupitia Google hakukuweza kukamilika hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link.');
     }
-    
+
     throw err;
   } finally {
     isSigningIn = false;

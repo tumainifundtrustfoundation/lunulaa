@@ -15,6 +15,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { PAYMENT_PHONE } from '../utils/paymentConfig';
 
 interface Job {
   id: string;
@@ -197,7 +198,7 @@ export default function AjiraView() {
     if (job.sourceUrl) {
       window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
     } else {
-      alert(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa barua pepe au kiungo cha shule: ${job.school}.\n\nUnaweza kuwasiliana nasi kwa usaidizi zaidi kupitia barua pepe: lupanulla.co.tz@gmail.com au Simu/WhatsApp: 0699479032.`);
+      alert(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa barua pepe au kiungo cha shule: ${job.school}.\n\nUnaweza kuwasiliana nasi kwa usaidizi zaidi kupitia barua pepe: lupanulla.co.tz@gmail.com au Simu/WhatsApp: ${PAYMENT_PHONE}.`);
     }
   };
 

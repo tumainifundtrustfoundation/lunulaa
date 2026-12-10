@@ -95,14 +95,16 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
     setError(null);
     try {
       const res = await signInWithGoogle();
-      if (res) {
+      if (res?.accessToken) {
         setTokenLocal(res.accessToken);
         fetchData(res.accessToken);
+      } else if (res?.user) {
+        setError('Akaunti yako imethibitishwa kwenye wavuti. Ufikiaji wa moja kwa moja wa Google Workspace umezimwa kwa sasa.');
       } else {
-        throw new Error('Hukuweza kuunganisha akaunti ya Google.');
+        throw new Error('Hukuweza kuunganisha akaunti yako.');
       }
     } catch (err: any) {
-      setError(err.message || 'Kuingia kwa Google kumeshindikana. Tafadhali jaribu tena.');
+      setError(err.message || 'Kuingia kumeshindikana. Tafadhali jaribu tena.');
     } finally {
       setLoading(false);
     }

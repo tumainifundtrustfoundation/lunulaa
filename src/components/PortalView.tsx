@@ -39,6 +39,8 @@ import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import LoggedInMemberHub from './LoggedInMemberHub';
 import {
   fetchDocuments,
   fetchSiteContent,
@@ -323,6 +325,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         </div>
       </section>
 
+      {/* ── 1B. LOGGED-IN MEMBER HUB (1. Videos, 2. Hidden Docs, 3. Books for Sale, 4. Teacher Docs) ── */}
+      {userProfile && (
+        <LoggedInMemberHub userProfile={userProfile} onNavigate={onNavigate} compact />
+      )}
+
       {/* ── 2. EDUCATION CATEGORIES (ALL 8 LEVELS) ── */}
       <section aria-labelledby="categories-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -480,19 +487,27 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {showcasedResources.map((resource) => (
+            {showcasedResources.map((resource, idx) => (
               <article
                 key={resource.id}
                 className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-sm p-5 flex flex-col justify-between gap-4 transition-all"
               >
                 <div className="space-y-2.5">
-                  <p className="text-xs font-medium text-[#16803C]">
-                    {resource.resourceType} · {resource.classOrForm}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-[#16803C]">
+                      {resource.resourceType} · {resource.classOrForm}
+                    </p>
+                    {isRecentlyPosted(resource.uploadDate, idx) && (
+                      <NewPostBadge
+                        onClick={() => setPreviewResource(resource)}
+                        title={`Nyaraka mpya: ${resource.title}`}
+                      />
+                    )}
+                  </div>
                   <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
                     {resource.title}
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                  <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-2">
                     {resource.summary}
                   </p>
                   <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
@@ -681,13 +696,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {displayedNewsUpdates.map((post) => (
+            {displayedNewsUpdates.map((post, idx) => (
               <article
                 key={post.id}
                 className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
               >
                 <div>
-                  <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
                     <img
                       src={post.image}
                       alt={post.title}
@@ -695,6 +710,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       loading="lazy"
                       className="w-full h-full object-cover"
                     />
+                    {isRecentlyPosted(post.date, idx) && (
+                      <div className="absolute top-2.5 right-2.5 z-10">
+                        <NewPostBadge
+                          onClick={() => setSelectedArticle(post)}
+                          title={`Habari mpya: ${post.title}`}
+                        />
+                      </div>
+                    )}
                   </div>
                   <div className="p-5 space-y-2.5">
                     <p className="text-xs text-slate-500">
@@ -705,7 +728,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
                       {post.title}
                     </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
                       {post.excerpt}
                     </p>
                   </div>

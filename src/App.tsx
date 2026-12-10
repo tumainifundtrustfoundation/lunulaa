@@ -44,8 +44,6 @@ import {
   signInAsGuest 
 } from './firebase';
 
-import { runFirebaseDiagnostics, DiagnosticsResult } from './utils/firebaseDiagnostics';
-
 import metadata from '../metadata.json';
 
 import Navbar from './components/Navbar';
@@ -224,11 +222,7 @@ export default function App() {
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [authError, setAuthError] = useState<string | null>(null);
-  const [unauthorizedDomainInfo, setUnauthorizedDomainInfo] = useState<{ hostname: string; projectId: string } | null>(null);
-  const [domainCopied, setDomainCopied] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
-  const [diagnosticsRunning, setDiagnosticsRunning] = useState<boolean>(false);
-  const [diagnosticsResult, setDiagnosticsResult] = useState<DiagnosticsResult | null>(null);
 
   // Create refs to prevent stale closure in global event listener
   const userRef = React.useRef(user);
@@ -380,6 +374,7 @@ export default function App() {
       setOtpSuccessMessage('Hongera! Kuingia kwa barua pepe (Email Link) kumefanikiwa kikamilifu! Karibu sana kwenye Lupanulla Hub.');
       setEmailLinkVerifying(false);
       setEmailConfirmRequired(false);
+      if (activeView === 'portal') navigateTo('dashboard');
     } catch (error: any) {
       console.error('Email Link Sign-In Error:', error);
       let errorMsg = 'Imeshindwa kukamilisha kuingia kwa link ya barua pepe. Link hii inaweza kuwa imetumika tayari au muda wake umekwisha.';
@@ -678,28 +673,16 @@ export default function App() {
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setAuthError(null);
-    setUnauthorizedDomainInfo(null);
     try {
       const result = await signInWithGoogle();
       if (result) {
-        await refreshProfile(result.user.uid, result.user.displayName || 'Mtumiaji wa Google');
+        await refreshProfile(result.user.uid, result.user.displayName || 'Mwanafunzi Lupanulla');
         setShowSignInModal(false);
+        if (activeView === 'portal') navigateTo('dashboard');
       }
     } catch (err: any) {
-      console.error('Google authorization error:', err);
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed && parsed.code === 'auth/unauthorized-domain') {
-          setUnauthorizedDomainInfo({
-            hostname: parsed.hostname,
-            projectId: parsed.projectId
-          });
-          return;
-        }
-      } catch (e) {
-        // Not JSON or does not match
-      }
-      setAuthError(err.message || 'Kuingia kwa Google kumeshindikana. Tafadhali jaribu tena.');
+      console.warn('Google authorization error:', err);
+      setAuthError(err?.message || 'Kuingia kupitia Google hakukukamilika. Tafadhali jaribu Barua Pepe na Nenosiri au Email Link.');
     } finally {
       setAuthLoading(false);
     }
@@ -713,6 +696,7 @@ export default function App() {
       if (guestUser) {
         await refreshProfile(guestUser.uid, 'Mgeni Lupanulla');
         setShowSignInModal(false);
+        if (activeView === 'portal') navigateTo('dashboard');
       } else {
         // Fallback: create a local guest profile so user is NEVER blocked from entering
         const guestUid = 'guest_' + Date.now();
@@ -729,6 +713,7 @@ export default function App() {
         };
         setUserProfile(guestProfile);
         setShowSignInModal(false);
+        if (activeView === 'portal') navigateTo('dashboard');
       }
     } catch (err: any) {
       console.warn('Guest authorization fallback triggered:', err);
@@ -746,6 +731,7 @@ export default function App() {
       };
       setUserProfile(guestProfile);
       setShowSignInModal(false);
+      if (activeView === 'portal') navigateTo('dashboard');
     } finally {
       setAuthLoading(false);
     }
@@ -773,6 +759,7 @@ export default function App() {
         
         await refreshProfile(userCredential.user.uid);
         setShowSignInModal(false);
+        if (activeView === 'portal') navigateTo('dashboard');
         setEmail('');
         setPassword('');
         setFullName('');
@@ -795,6 +782,7 @@ export default function App() {
         // Keep them logged in and refresh the profile
         await refreshProfile(userCredential.user.uid, fullName.trim());
         setShowSignInModal(false);
+        if (activeView === 'portal') navigateTo('dashboard');
         setEmail('');
         setPassword('');
         setFullName('');
@@ -818,30 +806,17 @@ export default function App() {
       } else if (err.code === 'auth/invalid-email') {
         errorMsg = 'Barua pepe uliyoingiza si sahihi. Tafadhali andika barua pepe sahihi (mfano: jina@example.com).';
       } else if (err.code === 'auth/operation-not-allowed') {
-        errorMsg = 'Njia ya kuingia kwa Barua Pepe na Nenosiri haijawezeshwa bado kwenye Firebase Console. Tafadhali tumia kitufe cha "Endelea na Google" au wasiliana na msimamizi.';
+        errorMsg = 'Njia hii ya kuingia haipatikani kwa sasa. Tafadhali tumia Email Link au wasiliana na msimamizi.';
       } else if (err.code === 'auth/network-request-failed') {
         errorMsg = 'Muunganisho wa intaneti umefeli au kuna kizuia mtandao. Tafadhali angalia mtandao wako na ujaribu tena.';
       } else if (err.code === 'auth/internal-error' || err.message?.includes('internal')) {
-        errorMsg = `Hitilafu ya Firebase (${err.code || 'auth/internal-error'}): Tafadhali hakikisha kwamba umeruhusu mbinu ya Email/Password kwenye Firebase Console yako.`;
+        errorMsg = 'Hitilafu ya kiufundi imetokea wakati wa kuingia. Tafadhali jaribu tena au tumia Email Link.';
       } else if (err.message) {
         errorMsg = `Hitilafu: ${err.message}`;
       }
       setAuthError(errorMsg);
     } finally {
       setAuthLoading(false);
-    }
-  };
-
-  const handleRunDiagnostics = async () => {
-    setDiagnosticsRunning(true);
-    setDiagnosticsResult(null);
-    try {
-      const result = await runFirebaseDiagnostics();
-      setDiagnosticsResult(result);
-    } catch (e: any) {
-      console.error('Diagnostics failed:', e);
-    } finally {
-      setDiagnosticsRunning(false);
     }
   };
 
@@ -910,8 +885,6 @@ export default function App() {
         userProfile={userProfile}
         onSignInClick={() => {
           setAuthError(null);
-          setUnauthorizedDomainInfo(null);
-          setDomainCopied(false);
           setShowSignInModal(true);
         }}
         onSignOut={handleSignOut}
@@ -1223,18 +1196,18 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: About & Social Media */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3 text-white">
-              <Logo size="sm" />
+            <div className="flex items-center gap-3.5 text-white">
+              <Logo size="md" variant="inverted" />
               <div>
-                <span className="font-display font-extrabold text-base tracking-tight block leading-none text-[#FEF9C3]">
+                <span className="font-display font-extrabold text-lg tracking-tight block leading-none text-[#FEF9C3]">
                   Lupanulla Elimu Hub
                 </span>
-                <span className="text-[11px] font-medium text-amber-200/80 block mt-1">
-                  Tanzania Education Resource Centre
+                <span className="font-hand text-base font-semibold text-amber-200 block mt-0.5">
+                  Tanzania Education Resource Centre · Since 2026
                 </span>
               </div>
             </div>
-            <p className="text-xs text-slate-200/85 leading-relaxed">
+            <p className="font-reading text-xs text-slate-200/90 leading-relaxed">
               Your complete Tanzanian education resource centre for curriculum-aligned study notes, NECTA &amp; regional mock past papers, verified examination results, TAMISEMI &amp; TCU selections, teachers&rsquo; planning tools, and student revision utilities.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -1429,12 +1402,6 @@ export default function App() {
           emailLinkVerifying={emailLinkVerifying}
           emailLinkError={emailLinkError}
           completeEmailLinkSignIn={completeEmailLinkSignIn}
-          unauthorizedDomainInfo={unauthorizedDomainInfo}
-          domainCopied={domainCopied}
-          setDomainCopied={setDomainCopied}
-          diagnosticsRunning={diagnosticsRunning}
-          diagnosticsResult={diagnosticsResult}
-          handleRunDiagnostics={handleRunDiagnostics}
           handleGoogleSignIn={handleGoogleSignIn}
           handleEmailAuthSubmit={handleEmailAuthSubmit}
           handleForgotPassword={handleForgotPassword}

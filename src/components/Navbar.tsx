@@ -218,16 +218,21 @@ export default function Navbar({
       {/* Row 1: Warm Butter-Ivory Primary Header */}
       <div className="bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Zone 1: Brand Crest + Single-Line Wordmark */}
+          {/* Zone 1: Brand Crest + Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('portal')}
-            className="flex items-center gap-2.5 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-lg"
+            className="flex items-center gap-3 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
           >
             <Logo size="md" />
-            <span className="font-display font-extrabold text-lg tracking-tight text-[#0F3D75] whitespace-nowrap">
-              Lupanulla Elimu
-            </span>
+            <div className="leading-tight">
+              <span className="font-display font-extrabold text-lg sm:text-[19px] tracking-tight text-[#0F3D75] whitespace-nowrap block">
+                Lupanulla Elimu
+              </span>
+              <span className="font-hand text-[15px] leading-none font-bold text-[#16803C] hidden sm:block">
+                Kitovu cha Elimu Tanzania
+              </span>
+            </div>
           </button>
 
           {/* Zone 2: Clean Single-Line Primary Navigation */}
@@ -264,7 +269,7 @@ export default function Navbar({
               type="button"
               onClick={() => setSearchModalOpen(true)}
               aria-label="Search resources"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Search size={15} className="text-[#0F3D75] shrink-0" />
               <span className="hidden sm:inline">Search</span>
@@ -384,7 +389,7 @@ export default function Navbar({
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 8 }}
-                      className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-3 z-50 text-slate-800 max-h-[420px] flex flex-col"
+                      className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[68px] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-3 z-50 text-slate-800 max-h-[75dvh] sm:max-h-[420px] flex flex-col"
                     >
                       <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
                         <h3 className="text-xs font-bold text-[#0F3D75]">Notifications</h3>
@@ -536,6 +541,54 @@ export default function Navbar({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Row 2B: Mobile & Tablet Quick Navigation Bar (< xl) */}
+      <div className="xl:hidden bg-[#FDEFA4] border-b border-[#E8D57A] text-[#0F294A]">
+        <nav
+          aria-label="Mobile and tablet quick navigation"
+          className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-4 overflow-x-auto h-11"
+        >
+          {(userProfile
+            ? [
+                { id: 'dashboard', label: 'Dashboard (1–4 Hub)' },
+                { id: 'videos', label: '1. Videos' },
+                { id: 'duka', label: '3. Vitabu (Duka)' },
+                { id: 'mwalimu-hub', label: '4. Walimu' },
+                { id: 'masomo', label: 'Study Notes' },
+                { id: 'mitihani', label: 'Past Papers' },
+                { id: 'library', label: 'Library' },
+                { id: 'results', label: 'Results' },
+              ]
+            : [
+                { id: 'portal', label: 'Home' },
+                { id: 'masomo', label: 'Study Notes' },
+                { id: 'mitihani', label: 'Past Papers' },
+                { id: 'videos', label: 'Videos' },
+                { id: 'duka', label: 'Duka (Vitabu)' },
+                { id: 'mwalimu-hub', label: "Teachers' Docs" },
+                { id: 'library', label: 'Library' },
+                { id: 'results', label: 'Results' },
+                { id: 'selections', label: 'Selections' },
+              ]
+          ).map((item) => {
+            const isActive = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.id)}
+                className={`min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
+                    : 'text-[#1E3A5F] hover:text-[#0F3D75]'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Row 2: Pale Yellow Academic Levels & Resource Bar (Desktop) */}
@@ -707,11 +760,16 @@ export default function Navbar({
               className="fixed top-0 right-0 bottom-0 w-[86%] max-w-sm bg-white shadow-2xl z-[101] flex flex-col xl:hidden text-slate-900"
             >
               <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
-                <div className="flex items-center gap-2.5">
-                  <Logo size="sm" />
-                  <span className="font-display font-extrabold text-base text-[#0F3D75]">
-                    Lupanulla Elimu
-                  </span>
+                <div className="flex items-center gap-3">
+                  <Logo size="md" />
+                  <div>
+                    <span className="font-display font-extrabold text-base text-[#0F3D75] block leading-tight">
+                      Lupanulla Elimu
+                    </span>
+                    <span className="font-hand text-sm font-bold text-[#16803C] block leading-none">
+                      Kitovu cha Elimu
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -724,6 +782,45 @@ export default function Navbar({
               </div>
 
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+                {/* Logged-In Quick Member Shortcuts */}
+                {userProfile && (
+                  <div className="space-y-1.5 bg-[#FEF9D9] border border-[#EFE2A6] rounded-xl p-3">
+                    <p className="px-1 text-[11px] font-bold text-[#16803C] uppercase tracking-wider">
+                      Kituo cha Mwanachama (1–4)
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick('dashboard')}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#0F3D75] hover:bg-white cursor-pointer"
+                    >
+                      Dashboard: Videos, Mficho, Vitabu &amp; Walimu
+                    </button>
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick('videos')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer"
+                      >
+                        1. Videos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick('duka')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer"
+                      >
+                        3. Vitabu (Duka)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick('mwalimu-hub')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer col-span-2"
+                      >
+                        4. Nyaraka za Mwalimu
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Primary Links */}
                 <div className="space-y-1">
                   <p className="px-3 text-[11px] font-semibold text-slate-400">Main Menu</p>
@@ -765,7 +862,7 @@ export default function Navbar({
                 {/* Learning Tools */}
                 <div className="space-y-1 pt-2 border-t border-slate-100">
                   <p className="px-3 text-[11px] font-semibold text-slate-400">Student &amp; Teacher Tools</p>
-                  {toolsMenuItems.slice(0, 10).map((tool) => {
+                  {toolsMenuItems.map((tool) => {
                     const ToolIcon = tool.icon;
                     return (
                       <button
@@ -782,7 +879,32 @@ export default function Navbar({
                 </div>
               </div>
 
-              <div className="p-4 border-t border-slate-200 bg-[#F6F8FA] space-y-2">
+              <div className="p-4 border-t border-slate-200 bg-[#F6F8FA] space-y-2.5">
+                {/* Mobile & Tablet Language + Theme Controls */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChangeLanguage(language === 'sw' ? 'en' : 'sw')}
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#0F3D75] cursor-pointer"
+                  >
+                    Lugha: {language === 'sw' ? 'Kiswahili' : 'English'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChangeTheme(
+                        theme === 'theme-tanzania-forest'
+                          ? 'theme-night-mode'
+                          : theme === 'theme-night-mode'
+                          ? 'theme-high-contrast'
+                          : 'theme-tanzania-forest'
+                      )
+                    }
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#0F3D75] cursor-pointer truncate"
+                  >
+                    Mandhari: {theme === 'theme-night-mode' ? 'Usiku' : theme === 'theme-high-contrast' ? 'Contrast' : 'Kawaida'}
+                  </button>
+                </div>
                 {userProfile ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs px-1">

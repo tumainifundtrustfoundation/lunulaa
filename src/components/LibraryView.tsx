@@ -22,10 +22,15 @@ import {
   RefreshCw,
   Clock,
   Bookmark,
-  User
+  User,
+  ExternalLink
 } from 'lucide-react';
 import { fetchDocuments, fetchLibraryConfig, incrementDocumentViews, incrementDocumentDownloads, LibraryConfig, DEFAULT_LIBRARY_CONFIG, toggleBookmark, fetchUserBookmarks, saveOrder } from '../firebase';
 import { DocumentMetadata, UserProfile, UserBookmark } from '../types';
+import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
+import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
+import { getRelatedDocuments } from '../utils/relatedDocuments';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
 interface LibraryViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -59,6 +64,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
   // Quick Preview Modal State
   const [quickPreviewDoc, setQuickPreviewDoc] = useState<DocumentMetadata | null>(null);
   const [previewImageFailed, setPreviewImageFailed] = useState<boolean>(false);
+  const [quickPreviewGoogleViewer, setQuickPreviewGoogleViewer] = useState<boolean>(false);
 
   // Toast Notification State
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -187,6 +193,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
   const openQuickPreview = (doc: DocumentMetadata) => {
     setPreviewImageFailed(false);
+    setQuickPreviewGoogleViewer(false);
     setQuickPreviewDoc(doc);
   };
 
@@ -265,8 +272,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
       waMessage += `💰 *JUMLA YA KULIPIA:* TSh ${(purchasingDoc.price || 0).toLocaleString()}\n\n`;
       waMessage += `Tafadhali wasilisha agizo langu na unipe maelekezo ya jinsi ya kutuma malipo ili nipate nyenzo hii. Asante!`;
 
-      const encodedMessage = encodeURIComponent(waMessage);
-      const waUrl = `https://wa.me/255699479032?text=${encodedMessage}`;
+      const waUrl = getPaymentWhatsAppUrl(waMessage);
 
       showToast(`Agizo limetengenezwa! Unahamishiwa WhatsApp kukamilisha malipo...`);
       setShowPurchaseModal(false);
@@ -644,10 +650,11 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {paginatedDocs.map((doc) => {
+          {paginatedDocs.map((doc, idx) => {
             const docSubject = doc.subject || doc.category || 'General';
             const design = getSubjectColor(docSubject);
             const isPremiumBook = doc.type?.toLowerCase() === 'books' || doc.category?.toLowerCase() === 'books' || (doc as any).documentType?.toLowerCase() === 'books';
+            const showNewBadge = isRecentlyPosted((doc as any).createdAt || doc.year, idx);
 
             return (
               <div 
@@ -734,16 +741,24 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                 {/* Card Content body */}
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-4">
                   <div className="space-y-2">
-                    {/* Subject Tag */}
-                    <div className="flex items-center gap-1">
-                      <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border ${design.badgeBg} ${design.text}`}>
-                        {docSubject}
-                      </span>
-                      {((doc as any).region || doc.accent) && (
-                        <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100">
-                          <MapPin size={10} />
-                          {(doc as any).region || doc.accent}
+                    {/* Subject Tag & Animated NEW Post Button */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1 min-w-0">
+                        <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border ${design.badgeBg} ${design.text}`}>
+                          {docSubject}
                         </span>
+                        {((doc as any).region || doc.accent) && (
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100">
+                            <MapPin size={10} />
+                            {(doc as any).region || doc.accent}
+                          </span>
+                        )}
+                      </div>
+                      {showNewBadge && (
+                        <NewPostBadge
+                          onClick={() => openQuickPreview(doc)}
+                          title={`Nyaraka mpya: ${doc.title}`}
+                        />
                       )}
                     </div>
 
@@ -1024,7 +1039,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
           onClick={() => setQuickPreviewDoc(null)}
         >
           <div 
-            className="bg-white text-slate-900 w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl relative flex flex-col overflow-hidden border border-slate-100"
+            className="bg-white text-slate-900 w-full max-w-5xl max-h-[92dvh] rounded-3xl shadow-2xl relative flex flex-col overflow-hidden border border-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1035,10 +1050,10 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                 </div>
                 <div>
                   <h3 className="font-sans font-extrabold text-slate-900 text-sm sm:text-base leading-tight">
-                    Hakiki ya Nyaraka (Quick Preview)
+                    Faili Halisi la PDF (PDF Preview)
                   </h3>
                   <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    Ukurasa wa 1 • Ukaguzi wa Haraka Kabla ya Kusoma
+                    Soma Nyaraka Moja kwa Moja Ndani ya Mfumo
                   </p>
                 </div>
               </div>
@@ -1053,88 +1068,85 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
             </div>
 
             {/* Modal Body - 2 Columns */}
-            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
-              {/* Left Column: First Page Image Preview */}
-              <div className="md:col-span-5 flex flex-col items-center justify-start space-y-3">
-                <div className="relative w-full aspect-[3/4] max-w-[280px] bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden group flex flex-col">
-                  {/* Top Sheet Header Simulation */}
-                  <div className="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] font-bold text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <BookOpen size={11} className="text-emerald-600" />
-                      Uk. 1 wa Nyaraka
-                    </span>
-                    <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-black uppercase">
-                      PDF Preview
-                    </span>
-                  </div>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6">
+              {/* Left Column: Live Real PDF Embed */}
+              <div className="md:col-span-7 flex flex-col min-h-[280px] sm:min-h-[420px] md:min-h-[480px]">
+                {(() => {
+                  const rawPdfUrl = quickPreviewDoc.driveUrl || (quickPreviewDoc as any).downloadUrl || '';
+                  const embedUrl = resolvePdfPreviewUrl(rawPdfUrl, quickPreviewGoogleViewer);
+                  const directUrl = resolveDirectDownloadUrl(rawPdfUrl);
+                  const isDriveSource = isGoogleDriveUrl(rawPdfUrl);
+                  const fallbackImageUrl = getFirstPageImageUrl(quickPreviewDoc);
 
-                  {/* Image Display or Fallback SVG Canvas */}
-                  <div className="flex-1 relative bg-slate-50 flex items-center justify-center p-3 overflow-hidden">
-                    {getFirstPageImageUrl(quickPreviewDoc) && !previewImageFailed ? (
-                      <img
-                        src={getFirstPageImageUrl(quickPreviewDoc)!}
-                        alt={`Preview page 1 of ${quickPreviewDoc.title}`}
-                        className="w-full h-full object-contain drop-shadow-md rounded transition-transform duration-300 group-hover:scale-105"
-                        referrerPolicy="no-referrer"
-                        onError={() => setPreviewImageFailed(true)}
-                      />
-                    ) : (
-                      /* High Quality Synthetic Page 1 Visual Canvas Fallback */
-                      <div className="w-full h-full bg-white border border-slate-200 rounded-lg p-4 flex flex-col justify-between shadow-inner select-none">
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-emerald-700">
-                              LUPANULLA ELIMU HUB
-                            </span>
-                            <span className="text-[8px] font-extrabold text-slate-400">
-                              {quickPreviewDoc.year || 2024}
-                            </span>
-                          </div>
-
-                          <div className="space-y-1">
-                            <span className="text-[8px] font-bold uppercase text-slate-400 block">
-                              {quickPreviewDoc.subject || 'Somo'} • {(quickPreviewDoc as any).educationLevel || 'NECTA'}
-                            </span>
-                            <p className="text-xs font-black text-slate-900 leading-snug line-clamp-3">
-                              {quickPreviewDoc.title}
-                            </p>
-                          </div>
-
-                          {/* Line Skeletons representing PDF Page text */}
-                          <div className="space-y-1.5 pt-2">
-                            <div className="h-1.5 bg-slate-200 rounded-full w-full"></div>
-                            <div className="h-1.5 bg-slate-200 rounded-full w-5/6"></div>
-                            <div className="h-1.5 bg-slate-200 rounded-full w-4/5"></div>
-                            <div className="h-1.5 bg-slate-100 rounded-full w-full"></div>
-                            <div className="h-1.5 bg-slate-100 rounded-full w-2/3"></div>
-                          </div>
-                        </div>
-
-                        <div className="pt-3 border-t border-slate-100 text-center">
-                          <span className="inline-block text-[8px] font-black uppercase tracking-wider text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-100">
-                            NECTA / SCHOOLDOC PREVIEW
+                  if (embedUrl) {
+                    return (
+                      <div className="w-full h-full min-h-[280px] sm:min-h-[420px] md:min-h-[480px] rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex flex-col shadow-inner">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 text-white text-[11px] shrink-0">
+                          <span className="font-bold flex items-center gap-1.5">
+                            <FileText size={13} className="text-emerald-400" />
+                            Faili Halisi la PDF
                           </span>
+                          <div className="flex items-center gap-2">
+                            {!isDriveSource && (
+                              <button
+                                type="button"
+                                onClick={() => setQuickPreviewGoogleViewer((v) => !v)}
+                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 cursor-pointer"
+                              >
+                                {quickPreviewGoogleViewer ? 'Direct PDF View' : 'Google PDF Viewer'}
+                              </button>
+                            )}
+                            {directUrl && (
+                              <a
+                                href={directUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-bold"
+                              >
+                                <span>Fungua Tab Mpya</span>
+                                <ExternalLink size={11} />
+                              </a>
+                            )}
+                          </div>
                         </div>
+                        <iframe
+                          src={embedUrl}
+                          title={quickPreviewDoc.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full flex-1 border-0 bg-white"
+                        />
                       </div>
-                    )}
-                  </div>
+                    );
+                  }
 
-                  {/* Bottom bar indicator */}
-                  <div className="bg-slate-900 text-white text-[10px] py-1.5 px-3 flex items-center justify-between font-bold">
-                    <span>Ukurasa wa 1</span>
-                    <span className="text-emerald-400 font-extrabold flex items-center gap-1 text-[9px]">
-                      <Sparkles size={10} /> Nyaraka Halisi
-                    </span>
-                  </div>
-                </div>
+                  if (fallbackImageUrl && !previewImageFailed) {
+                    return (
+                      <div className="w-full h-full min-h-[360px] rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center p-3">
+                        <img
+                          src={fallbackImageUrl}
+                          alt={quickPreviewDoc.title}
+                          className="w-full h-full max-h-[460px] object-contain rounded"
+                          referrerPolicy="no-referrer"
+                          onError={() => setPreviewImageFailed(true)}
+                        />
+                      </div>
+                    );
+                  }
 
-                <p className="text-[10px] text-slate-400 font-semibold text-center">
-                  💡 Mtazamo wa haraka wa ukurasa wa kwanza wa nyaraka.
-                </p>
+                  return (
+                    <div className="w-full h-full min-h-[320px] rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center p-6 text-center space-y-2">
+                      <FileText size={32} className="text-slate-400" />
+                      <p className="text-xs font-bold text-slate-700">Faili la PDF halijaambatanishwa bado</p>
+                      <p className="text-[11px] text-slate-500 max-w-xs">
+                        Tumia kitufe cha "Fungua Kusoma Kamili" au wasiliana nasi kupata nakala kamili.
+                      </p>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Right Column: Metadata Details & Action CTAs */}
-              <div className="md:col-span-7 flex flex-col justify-between space-y-6">
+              <div className="md:col-span-5 flex flex-col justify-between space-y-6">
                 <div className="space-y-4">
                   {/* Badges */}
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1202,6 +1214,43 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                       </div>
                     </div>
                   )}
+
+                  {/* Related Documents */}
+                  {(() => {
+                    const related = getRelatedDocuments(quickPreviewDoc, documents, {
+                      maxCount: 3,
+                      includeHidden: Boolean(userProfile),
+                    });
+                    if (related.length === 0) return null;
+                    return (
+                      <div className="space-y-2 pt-2 border-t border-slate-100">
+                        <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                          <BookOpen size={12} className="text-emerald-600" />
+                          Nyaraka Zinazohusiana (Related Documents)
+                        </h4>
+                        <div className="space-y-1.5">
+                          {related.map((rel) => (
+                            <button
+                              key={rel.id}
+                              type="button"
+                              onClick={() => setQuickPreviewDoc(rel)}
+                              className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-300 transition-all cursor-pointer flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="text-[9px] font-extrabold text-emerald-700 uppercase block">
+                                  {rel.subject || rel.category} · {rel.year || 2024}
+                                </span>
+                                <span className="text-xs font-bold text-slate-800 line-clamp-1">
+                                  {rel.title}
+                                </span>
+                              </div>
+                              <ChevronRight size={14} className="text-slate-400 shrink-0" />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Primary Actions CTAs */}

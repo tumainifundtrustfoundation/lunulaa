@@ -1,6 +1,6 @@
 export type UserRole = 'student' | 'author' | 'admin' | 'super_admin';
 export type SubscriptionTier = 'free' | 'premium';
-export type DocumentStatus = 'pending' | 'approved' | 'rejected';
+export type DocumentStatus = 'pending' | 'approved' | 'rejected' | 'hidden';
 
 export interface UserProfile {
   uid: string;
@@ -134,6 +134,7 @@ export interface DocumentMetadata {
   sourceUrl?: string;
   copyrightAccepted?: boolean;
   reportCount?: number;
+  isHidden?: boolean;
 }
 
 export interface Comment {

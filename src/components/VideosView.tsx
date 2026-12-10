@@ -20,6 +20,7 @@ import {
 import { fetchVideos, saveVideo } from '../firebase';
 import { Video } from '../types';
 import { autoDetectLinkMetadata, extractYouTubeId as extractYtIdUtil } from '../utils/linkAutoDetector';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
 function extractYouTubeId(url: string): string | null {
   if (!url) return null;
@@ -261,16 +262,24 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
           <p className="text-xs font-bold uppercase tracking-widest animate-pulse">Inapakua Orodha ya Video...</p>
         </div>
       ) : filteredVideos.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {filteredVideos.map((vid) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+          {filteredVideos.map((vid, idx) => (
             <div 
               key={vid.id} 
               onClick={() => setActiveVideo(vid)}
               className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all group cursor-pointer flex flex-col justify-between"
             >
               <div className="relative h-44 bg-black flex items-center justify-center overflow-hidden">
-                <img src={vid.thumbnailUrl || `https://images.unsplash.com/photo-1628126235206-5260b9ea6441?q=80&w=2070&auto=format&fit=crop`} alt={vid.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80" />
+                <img src={vid.thumbnailUrl || `https://images.unsplash.com/photo-1628126235206-5260b9ea6441?q=80&w=2070&auto=format&fit=crop`} alt={vid.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80" referrerPolicy="no-referrer" />
                 <div className="absolute inset-0 bg-black/25"></div>
+                {isRecentlyPosted((vid as any).createdAt, idx) && (
+                  <div className="absolute top-2.5 right-2.5 z-10">
+                    <NewPostBadge
+                      onClick={() => setActiveVideo(vid)}
+                      title={`Video mpya: ${vid.title}`}
+                    />
+                  </div>
+                )}
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-12 h-12 bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform"><Play size={20} className="fill-current ml-0.5" /></div>
                 </div>
@@ -301,10 +310,10 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
 
       {/* YOUTUBE EMBED IFRAME PLAYER MODAL OVERLAY */}
       {activeVideo && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-2.5 sm:p-4">
           <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setActiveVideo(null)}></div>
           
-          <div className="relative bg-slate-900 border border-slate-800 w-full max-w-3xl rounded-3xl overflow-hidden shadow-2xl flex flex-col z-[210] animate-fade-in text-white">
+          <div className="relative bg-slate-900 border border-slate-800 w-full max-w-3xl max-h-[92dvh] rounded-2xl sm:rounded-3xl overflow-y-auto shadow-2xl flex flex-col z-[210] animate-fade-in text-white">
             <button 
               onClick={() => setActiveVideo(null)}
               className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition-all z-20"

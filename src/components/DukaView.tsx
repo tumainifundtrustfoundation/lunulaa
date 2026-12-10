@@ -34,6 +34,8 @@ import {
 } from '../firebase';
 import { Product, Order, QuickBuyOrder } from '../types';
 import RichTextRenderer from './RichTextRenderer';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import { PAYMENT_PHONE_FORMATTED, PAYMENT_ACCOUNT_NAME, getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
 interface DukaViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -287,11 +289,8 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
       waMessage += `💰 *JUMLA KUU:* TSh ${cartTotal.toLocaleString()}\n\n`;
       waMessage += `Tafadhali wasilisha agizo langu na unipe maelekezo ya jinsi ya kutuma malipo. Asante!`;
 
-      // URL encode the message for the link
-      const encodedMessage = encodeURIComponent(waMessage);
-      
-      // WhatsApp business gateway of Lupanulla Foundation (255699479032)
-      const waUrl = `https://wa.me/255699479032?text=${encodedMessage}`;
+      // WhatsApp business gateway of Lupanulla Elimu Hub
+      const waUrl = getPaymentWhatsAppUrl(waMessage);
 
       // Clear local cart
       saveCartToStorage([]);
@@ -424,8 +423,8 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               <p className="text-xs font-bold uppercase tracking-widest animate-pulse">Inapakua Orodha ya bidhaa...</p>
             </div>
           ) : filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {filteredProducts.map((prod) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+              {filteredProducts.map((prod, idx) => {
                 const inCartCount = cart.find(i => i.product.id === prod.id)?.quantity || 0;
                 return (
                   <div 
@@ -434,7 +433,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                     className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
                   >
                     <div className="relative h-48 bg-slate-100 overflow-hidden group">
-                      <img src={prod.imageUrl} alt={prod.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <img src={prod.imageUrl} alt={prod.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" referrerPolicy="no-referrer" />
                       
                       {/* Wishlist Button Overlay */}
                       <button 
@@ -442,12 +441,21 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                           e.stopPropagation();
                           toggleWishlist(prod.id);
                         }}
-                        className={`absolute top-2 right-2 p-2 rounded-full backdrop-blur-md border transition-all z-10 ${wishlist.includes(prod.id) ? 'bg-rose-500 border-rose-400 text-white shadow-lg' : 'bg-white/80 border-white/20 text-slate-400 hover:text-rose-500 hover:bg-white'}`}
+                        className={`absolute top-2 right-2 min-w-[38px] min-h-[38px] flex items-center justify-center p-2 rounded-full backdrop-blur-md border transition-all z-10 ${wishlist.includes(prod.id) ? 'bg-rose-500 border-rose-400 text-white shadow-lg' : 'bg-white/80 border-white/20 text-slate-400 hover:text-rose-500 hover:bg-white'}`}
                       >
                         <Heart size={14} className={wishlist.includes(prod.id) ? 'fill-current' : ''} />
                       </button>
 
                       <span className="absolute top-2 left-2 bg-slate-900/90 text-white text-[9px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider">{prod.category}</span>
+
+                      {isRecentlyPosted((prod as any).createdAt, idx) && (
+                        <div className="absolute bottom-2 right-2 z-10">
+                          <NewPostBadge
+                            onClick={() => setSelectedProduct(prod)}
+                            title={`Bidhaa mpya: ${prod.name}`}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
@@ -482,7 +490,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                             e.stopPropagation();
                             addToCart(prod);
                           }}
-                          className="w-full py-2.5 text-xs text-center font-extrabold bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl transition-all shadow-md shadow-cyan-500/10 flex items-center justify-center gap-1.5"
+                          className="w-full min-h-[42px] py-2.5 text-xs text-center font-extrabold bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl transition-all shadow-md shadow-cyan-500/10 flex items-center justify-center gap-1.5"
                         >
                           <Plus size={14} /> Ongeza Kikapuni {inCartCount > 0 && `(${inCartCount})`}
                         </button>
@@ -737,23 +745,14 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
             </div>
 
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-3 animate-fade-in">
-              <h4 className="font-display font-extrabold text-xs uppercase text-slate-900 tracking-wider">Akaunti za Malipo (Payment Details)</h4>
-              <div className="space-y-3.5 text-xs text-slate-700">
-                <div className="border-b border-slate-100 pb-3">
-                  <p className="font-bold text-amber-600">Vodacom VodaLipa:</p>
-                  <p className="font-mono font-extrabold text-sm text-slate-950 mt-0.5">Lipa Namba: 50640388</p>
-                  <p className="text-[10px] text-slate-450 font-semibold mt-0.5 uppercase tracking-tight">Jina: LAWRENT JOSEPH MDEGELA</p>
-                </div>
-                <div className="border-b border-slate-100 pb-3">
-                  <p className="font-bold text-amber-600">Tigo Pesa (Tuma Pesa):</p>
-                  <p className="font-mono font-extrabold text-sm text-slate-950 mt-0.5">Namba: 0652637810</p>
-                  <p className="text-[10px] text-slate-450 font-semibold mt-0.5 uppercase tracking-tight">Jina: SIGBERT EVARIST MINJA</p>
-                </div>
-                <div>
-                  <p className="font-bold text-amber-600">Airtel Money:</p>
-                  <p className="font-mono font-extrabold text-sm text-slate-950 mt-0.5">Namba: 0684458632</p>
-                  <p className="text-[10px] text-slate-450 font-semibold mt-0.5 uppercase tracking-tight">Jina: YOHANA MARCO BAHATI</p>
-                </div>
+              <h4 className="font-display font-extrabold text-xs uppercase text-slate-900 tracking-wider">Namba Moja Rasmi ya Malipo</h4>
+              <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2 text-xs text-slate-700">
+                <p className="font-bold text-amber-700 uppercase tracking-wide text-[11px]">M-Pesa / Tigo Pesa / Airtel Money / Halopesa:</p>
+                <p className="font-mono font-extrabold text-lg text-slate-950 tracking-wider">{PAYMENT_PHONE_FORMATTED}</p>
+                <p className="text-[11px] text-slate-600 font-semibold uppercase tracking-tight">Jina: {PAYMENT_ACCOUNT_NAME}</p>
+                <p className="text-[11px] text-slate-500 leading-relaxed pt-1 border-t border-amber-200/70">
+                  Tumia namba hii moja pekee kwa mitandao yote ya simu kukamilisha malipo yako ya vitabu na vifaa vya shule.
+                </p>
               </div>
             </div>
           </div>
@@ -788,7 +787,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               Rudi Dukani Kupakua
             </button>
             <a 
-              href="https://wa.me/255699479032" 
+              href={getPaymentWhatsAppUrl()} 
               target="_blank" 
               rel="noopener noreferrer"
               className="px-5 py-3 bg-green-600 hover:bg-green-700 text-white font-bold text-xs rounded-xl flex items-center gap-1 shadow-md shadow-green-600/10"
@@ -815,7 +814,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl flex flex-col md:flex-row"
+              className="relative bg-white w-full max-w-4xl max-h-[92dvh] overflow-y-auto rounded-3xl shadow-2xl flex flex-col md:flex-row"
             >
               {/* Left Side: Product Image */}
               <div className="w-full md:w-1/2 h-64 md:h-auto bg-slate-100 sticky top-0 md:relative">
@@ -997,7 +996,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               initial={{ opacity: 0, scale: 0.9, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 30 }}
-              className="relative bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden"
+              className="relative bg-white w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl shadow-2xl"
             >
               <div className="p-6 sm:p-8 space-y-6">
                 {quickBuySuccess ? (
@@ -1042,9 +1041,9 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       <ol className="text-xs text-cyan-700 space-y-2 font-bold list-decimal pl-4">
                         <li>Lipa TSh <span className="text-sm font-black">{quickBuyProduct.price.toLocaleString()}</span> kwenda:</li>
                         <li className="list-none flex flex-col gap-1 ml-[-1rem] mt-1 bg-white p-3 rounded-xl border border-cyan-200">
-                          <span className="text-[10px] text-slate-400 uppercase">M-PESA / TIGO PESA / AIRTEL MONEY</span>
-                          <span className="text-lg text-slate-900">0743 548 225</span>
-                          <span className="text-[10px] text-slate-500 italic">Jina: LUPANULLA ELIMU HUB</span>
+                          <span className="text-[10px] text-slate-400 uppercase">M-PESA / TIGO PESA / AIRTEL MONEY / HALOPESA</span>
+                          <span className="text-lg font-mono font-extrabold text-slate-900">{PAYMENT_PHONE_FORMATTED}</span>
+                          <span className="text-[10px] text-slate-500 italic">Jina: {PAYMENT_ACCOUNT_NAME}</span>
                         </li>
                         <li>Baada ya kulipa, nakili <span className="underline">Transaction ID</span> na uiweke hapa chini.</li>
                       </ol>

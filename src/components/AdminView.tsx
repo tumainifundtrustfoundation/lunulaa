@@ -3,6 +3,7 @@ import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath } from '../utils/pdfUpload';
+import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
 const RichTextEditor = lazy(() => import('./RichTextEditor'));
 
@@ -245,7 +246,7 @@ export default function AdminView({
   const [docClassLevel, setDocClassLevel] = useState<string>('Form 1');
   const [docYear, setDocYear] = useState<number>(2026);
   const [docRegion, setDocRegion] = useState<string>('');
-  const [docStatus, setDocStatus] = useState<'pending' | 'approved' | 'rejected'>('approved');
+  const [docStatus, setDocStatus] = useState<'pending' | 'approved' | 'rejected' | 'hidden'>('approved');
   const [isDocSaving, setIsDocSaving] = useState<boolean>(false);
   const [adminDocSearch, setAdminDocSearch] = useState<string>( '');
 
@@ -1629,6 +1630,7 @@ export default function AdminView({
         uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
         year: parsedYear,
         status: docStatus,
+        isHidden: docStatus === 'hidden',
         rating: 5,
         downloadsCount: editingDoc?.downloadsCount || 0,
         // New extended library parameters
@@ -1661,6 +1663,7 @@ export default function AdminView({
           uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
           year: parsedYear,
           status: docStatus,
+          isHidden: docStatus === 'hidden',
           // New properties mapping
           educationLevel: docEducationLevel,
           classLevel: docClassLevel,
@@ -1671,9 +1674,9 @@ export default function AdminView({
           type: docCategory
         } as any);
         
-        // Auto-approve newly created doc if status is set to approved
+        // Apply target status when different from pending default
         if (docStatus !== 'pending') {
-          await updateDocument(newId, { status: docStatus });
+          await updateDocument(newId, { status: docStatus, isHidden: docStatus === 'hidden' });
         }
         alert('Nyaraka mpya imehifadhiwa kikamilifu!');
         await logAdminAction('create_document', newId, docTitle, `Added new document directly to system library.`);
@@ -3017,6 +3020,8 @@ export default function AdminView({
                         <td className="px-4 py-4 text-xs font-bold">
                           {doc.status === 'approved' ? (
                             <span className="inline-flex items-center gap-1 text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-2 py-0.5">Approved</span>
+                          ) : doc.status === 'hidden' ? (
+                            <span className="inline-flex items-center gap-1 text-purple-700 bg-purple-50 border border-purple-200 rounded-md px-2 py-0.5">Mficho (Hidden)</span>
                           ) : doc.status === 'pending' ? (
                             <span className="inline-flex items-center gap-1 text-amber-600 bg-amber-50 border border-amber-100 rounded-md px-2 py-0.5">Pending</span>
                           ) : (
@@ -3025,6 +3030,22 @@ export default function AdminView({
                         </td>
                         <td className="px-4 py-4 text-right">
                           <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const nextStatus = doc.status === 'hidden' ? 'approved' : 'hidden';
+                                await updateDocument(doc.id, { status: nextStatus, isHidden: nextStatus === 'hidden' });
+                                setAllDocs(prev => prev.map(item => item.id === doc.id ? { ...item, status: nextStatus, isHidden: nextStatus === 'hidden' } : item));
+                              }}
+                              className={`p-1.5 rounded-lg transition-all text-[11px] font-bold ${
+                                doc.status === 'hidden'
+                                  ? 'bg-purple-50 text-purple-700 hover:bg-purple-100'
+                                  : 'hover:bg-purple-50 text-gray-400 hover:text-purple-700'
+                              }`}
+                              title={doc.status === 'hidden' ? 'Weka Wazi (Publish)' : 'Weka Mficho (Members Only)'}
+                            >
+                              {doc.status === 'hidden' ? 'Weka Wazi' : 'Weka Mficho'}
+                            </button>
                             <button
                               onClick={() => handleOpenEditDoc(doc)}
                               className="p-1.5 hover:bg-indigo-50 text-gray-400 hover:text-indigo-600 rounded-lg transition-all"
@@ -3221,7 +3242,8 @@ export default function AdminView({
                             onChange={(e) => setDocStatus(e.target.value as any)}
                             className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800 bg-white"
                           >
-                            <option value="approved">Approved & Published (Live)</option>
+                            <option value="approved">Approved &amp; Published (Live)</option>
+                            <option value="hidden">Mficho / Hidden (Inaonekana Kwa Walio-login Tu)</option>
                             <option value="pending">Pending Review</option>
                             <option value="rejected">Rejected</option>
                           </select>
@@ -5139,7 +5161,9 @@ export default function AdminView({
                                 ) : (
                                   <div className="flex justify-end gap-2">
                                     <a
-                                      href={`https://wa.me/255684458632?text=Habari%20${encodeURIComponent(t.userName)},%20uhakiki%20wa%20malipo%20yako%20ya%20Lupanulla%20Premium%20umekamilika!%20Akaunti%20yako%20imeshafunguliwa.`}
+                                      href={getPaymentWhatsAppUrl(
+                                        `Habari ${t.userName}, uhakiki wa malipo yako ya Lupanulla Premium umekamilika! Akaunti yako imeshafunguliwa.`
+                                      )}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="text-emerald-600 hover:text-emerald-500 font-extrabold text-[10px] hover:underline flex items-center gap-0.5"

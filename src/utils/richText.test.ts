@@ -90,7 +90,7 @@ test('blocks XSS scripts, event handlers, iframes, SVGs, and dangerous URLs', ()
 test('validates and hardens hyperlinks properly', () => {
   assert.equal(sanitizeUrl('https://www.necta.go.tz/results'), 'https://www.necta.go.tz/results');
   assert.equal(sanitizeUrl('mailto:info@lupanulla.co.tz'), 'mailto:info@lupanulla.co.tz');
-  assert.equal(sanitizeUrl('tel:+255699479032'), 'tel:+255699479032');
+  assert.equal(sanitizeUrl('tel:+25568458632'), 'tel:+25568458632');
   assert.equal(sanitizeUrl('#mitihani'), '#mitihani');
   assert.equal(sanitizeUrl('javascript:alert(1)'), '');
   assert.equal(sanitizeUrl('data:text/html,evil'), '');

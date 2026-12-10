@@ -20,6 +20,7 @@ import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '../firebase';
 import { SiteContentEntry } from '../types';
 
@@ -313,15 +314,23 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {categoryResources.map((res) => (
+            {categoryResources.map((res, idx) => (
               <article
                 key={res.id}
                 className="bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex flex-col justify-between gap-4 transition-all"
               >
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-[#16803C]">
-                    {res.resourceType} · {res.classOrForm}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#16803C]">
+                      {res.resourceType} · {res.classOrForm}
+                    </p>
+                    {isRecentlyPosted(res.uploadDate, idx) && (
+                      <NewPostBadge
+                        onClick={() => setPreviewResource(res)}
+                        title={`Nyaraka mpya: ${res.title}`}
+                      />
+                    )}
+                  </div>
                   <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
                     {res.title}
                   </h3>

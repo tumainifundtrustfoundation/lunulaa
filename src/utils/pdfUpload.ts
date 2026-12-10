@@ -313,6 +313,7 @@ export function mapDocumentToPortalResource(doc: DocumentMetadata): PortalResour
 
   return {
     id: doc.id,
+    documentId: doc.id,
     title: doc.title,
     subject: doc.subject || doc.category || 'General Education',
     educationLevel: doc.educationLevel || categoryObj?.title || 'Secondary Education',

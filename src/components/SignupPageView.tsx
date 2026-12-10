@@ -11,7 +11,6 @@ import {
   User,
 } from 'lucide-react';
 import Logo from './Logo';
-import { DiagnosticsResult } from '../utils/firebaseDiagnostics';
 
 export interface SignupPageViewProps {
   onClose: () => void;
@@ -29,12 +28,6 @@ export interface SignupPageViewProps {
   authError: string | null;
   authLoading: boolean;
   otpSuccessMessage: string | null;
-  unauthorizedDomainInfo: { hostname: string; projectId: string } | null;
-  domainCopied: boolean;
-  setDomainCopied: (val: boolean) => void;
-  diagnosticsRunning: boolean;
-  diagnosticsResult: DiagnosticsResult | null;
-  handleRunDiagnostics: () => void;
   handleGoogleSignIn: () => void;
   handleEmailAuthSubmit: (e: React.FormEvent) => void;
   onOpenPolicy: (doc: 'privacy' | 'terms') => void;
@@ -208,12 +201,6 @@ export default function SignupPageView({
   authError,
   authLoading,
   otpSuccessMessage,
-  unauthorizedDomainInfo,
-  domainCopied,
-  setDomainCopied,
-  diagnosticsRunning,
-  diagnosticsResult,
-  handleRunDiagnostics,
   handleGoogleSignIn,
   handleEmailAuthSubmit,
   onOpenPolicy,
@@ -241,9 +228,9 @@ export default function SignupPageView({
           </span>
         </button>
 
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Logo size="sm" variant="inverted" />
-          <span className="font-sans font-extrabold text-sm sm:text-base text-white tracking-normal whitespace-nowrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <Logo size="md" variant="inverted" />
+          <span className="font-display font-extrabold text-base sm:text-lg text-white tracking-tight whitespace-nowrap">
             Lupanulla Elimu Hub
           </span>
         </div>
@@ -287,27 +274,11 @@ export default function SignupPageView({
 
               {/* Notices & Error Handling */}
               {authError && (
-                <div className="mb-4 bg-rose-50 rounded-xl p-3 border border-rose-200 text-xs text-rose-700 space-y-2">
+                <div className="mb-4 bg-rose-50 rounded-xl p-3 border border-rose-200 text-xs text-rose-700">
                   <div className="flex items-start gap-2">
                     <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-600" />
                     <p className="font-semibold leading-relaxed">{authError}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleRunDiagnostics}
-                    disabled={diagnosticsRunning}
-                    className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-[11px] py-1.5 px-3 rounded-lg transition-colors cursor-pointer"
-                  >
-                    {diagnosticsRunning
-                      ? 'Checking Firebase setup...'
-                      : 'Diagnose Firebase Connection'}
-                  </button>
-                  {diagnosticsResult && (
-                    <div className="bg-slate-900 text-slate-100 p-2.5 rounded-lg text-[11px] space-y-1">
-                      <p className="font-bold text-amber-300">{diagnosticsResult.rawMessage}</p>
-                      <p className="text-slate-200">{diagnosticsResult.adviceEnglish}</p>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -315,30 +286,6 @@ export default function SignupPageView({
                 <div className="mb-4 bg-emerald-50 rounded-xl p-3 border border-emerald-200 flex items-start gap-2 text-xs text-emerald-800 font-semibold">
                   <CheckCircle size={15} className="shrink-0 mt-0.5 text-emerald-600" />
                   <p className="leading-relaxed">{otpSuccessMessage}</p>
-                </div>
-              )}
-
-              {unauthorizedDomainInfo && (
-                <div className="mb-4 bg-amber-50 rounded-xl p-3 border border-amber-200 text-xs text-slate-800 space-y-2">
-                  <p className="font-bold text-amber-900">
-                    Authorize this domain in Firebase Console:
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 bg-white px-2 py-1 rounded border border-amber-200 text-[11px] font-mono truncate">
-                      {unauthorizedDomainInfo.hostname}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(unauthorizedDomainInfo.hostname);
-                        setDomainCopied(true);
-                        setTimeout(() => setDomainCopied(false), 2000);
-                      }}
-                      className="px-2.5 py-1 rounded bg-[#1239B5] text-white font-bold text-[11px] cursor-pointer"
-                    >
-                      {domainCopied ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
                 </div>
               )}
 

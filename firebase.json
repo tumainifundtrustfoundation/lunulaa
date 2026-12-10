@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-lunulaa-cb1c53a3-9f4e-4a9c-b1a3-b0443248408a",
+      "database": "ai-studio-lunulaa-8703be22-8db1-489f-9cd3-874622560450",
       "rules": "firestore.rules"
     }
   ]

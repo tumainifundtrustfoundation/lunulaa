@@ -6,44 +6,44 @@ interface LogoProps {
   variant?: 'default' | 'inverted';
 }
 
-const OFFICIAL_LOGO_URL =
-  'https://tk9rw7hjwx6mslhx.public.blob.vercel-storage.com/creative%20educational%20institute.jpg';
-const FALLBACK_LOGO_URL = '/images/lupanulla-brand-logo.jpg';
+const PRIMARY_LOGO_URL = '/images/lupanulla-brand-logo.jpg';
+const FALLBACK_LOGO_URL = '/logo.jpg';
+const ICON_FALLBACK_URL = '/favicon.png';
 
 /**
  * Official circular crest logo for Lupanulla Elimu Hub — Tanzania.
- * Zooms slightly inside a circular mask so the deep blue seal sits cleanly
- * without square outer margins on both light and dark surfaces.
+ * Renders crisp local brand artwork with high-contrast framing on light and dark backgrounds.
  */
 export default function Logo({ className = '', size = 'md', variant = 'default' }: LogoProps) {
-  const [imgSrc, setImgSrc] = useState<string>(OFFICIAL_LOGO_URL);
+  const [imgSrc, setImgSrc] = useState<string>(PRIMARY_LOGO_URL);
 
   const sizeClasses = {
-    sm: 'h-9 w-9',
-    md: 'h-10 w-10',
-    lg: 'h-20 w-20',
+    sm: 'h-10 w-10',
+    md: 'h-12 w-12',
+    lg: 'h-24 w-24',
   };
 
   const ringClass =
     variant === 'inverted'
-      ? 'ring-2 ring-white/25 bg-[#0F3D75]'
-      : 'ring-1 ring-[#0F3D75]/20 bg-[#0F3D75]';
+      ? 'ring-2 ring-amber-200/80 bg-[#0F3D75] shadow-md'
+      : 'ring-2 ring-[#0F3D75]/25 bg-[#0F3D75] shadow-sm';
 
   return (
     <div
-      className={`${sizeClasses[size]} shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden shadow-sm ${ringClass} ${className}`}
+      className={`${sizeClasses[size]} shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass} ${className}`}
       aria-label="Lupanulla Elimu Hub Logo"
     >
       <img
         src={imgSrc}
         alt="Lupanulla Elimu Hub — Tanzania"
-        referrerPolicy="no-referrer"
         onError={() => {
-          if (imgSrc !== FALLBACK_LOGO_URL) {
+          if (imgSrc === PRIMARY_LOGO_URL) {
             setImgSrc(FALLBACK_LOGO_URL);
+          } else if (imgSrc === FALLBACK_LOGO_URL) {
+            setImgSrc(ICON_FALLBACK_URL);
           }
         }}
-        className="w-full h-full object-cover scale-[1.24]"
+        className="w-full h-full object-cover scale-[1.2] transition-transform duration-300"
       />
     </div>
   );

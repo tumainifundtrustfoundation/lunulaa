@@ -124,7 +124,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [publisher, setPublisher] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [publishStatus, setPublishStatus] = useState<'approved' | 'pending'>(isAdmin ? 'approved' : 'pending');
+  const [publishStatus, setPublishStatus] = useState<'approved' | 'hidden' | 'pending'>(isAdmin ? 'approved' : 'pending');
 
   // Upload source mode
   const [uploadMethod, setUploadMethod] = useState<'pdf_storage' | 'drive_url' | 'google_picker'>('pdf_storage');
@@ -157,13 +157,13 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
 
   useEffect(() => {
     let active = true;
-    fetchDocuments().then((docs) => {
+    fetchDocuments(isAdmin ? undefined : { status: 'approved' }).then((docs) => {
       if (active) setExistingDocs(docs);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     return () => {
@@ -380,7 +380,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
           ? 'Past Papers'
           : 'Notes';
 
-      const targetStatus: 'approved' | 'pending' = isAdmin ? publishStatus : 'pending';
+      const targetStatus: 'approved' | 'hidden' | 'pending' = isAdmin ? publishStatus : 'pending';
 
       const docPayload: any = {
         title: cleanTitle,
@@ -420,13 +420,18 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         uploadedBy: userProfile.uid,
         uploadedByName: userProfile.name || userProfile.email || 'Contributor',
         copyrightAccepted: true,
+        isHidden: targetStatus === 'hidden',
         views: 0,
         downloadsCount: 0,
       };
 
       const newDocId = await saveDocumentMetadata(docPayload);
-      if (isAdmin && targetStatus === 'approved') {
-        await updateDocument(newDocId, { status: 'approved', updatedAt: Date.now() });
+      if (isAdmin && (targetStatus === 'approved' || targetStatus === 'hidden')) {
+        await updateDocument(newDocId, {
+          status: targetStatus,
+          isHidden: targetStatus === 'hidden',
+          updatedAt: Date.now(),
+        });
       }
 
       setUploadProgress(100);
@@ -438,7 +443,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
       });
 
       // Refresh local duplicate-check list
-      const updated = await fetchDocuments();
+      const updated = await fetchDocuments(isAdmin ? undefined : { status: 'approved' });
       setExistingDocs(updated);
     } catch (err: any) {
       console.error('PDF upload failed:', err);
@@ -531,7 +536,11 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
               <p className="text-sm text-slate-600">
                 <strong>{uploadedDoc.title}</strong> has been saved to the database with status{' '}
                 <span className="font-semibold text-[#16803C]">
-                  {uploadedDoc.status === 'approved' ? 'Published (Live on Website)' : 'Pending Admin Review'}
+                  {uploadedDoc.status === 'approved'
+                    ? 'Published (Live on Website)'
+                    : uploadedDoc.status === 'hidden'
+                    ? 'Nyaraka ya Mficho (Inaonekana Baada ya Ku-login)'
+                    : 'Pending Admin Review'}
                 </span>
                 .
               </p>
@@ -937,10 +946,11 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                   <label className="text-xs font-semibold text-slate-700">Publication Status</label>
                   <select
                     value={publishStatus}
-                    onChange={(e) => setPublishStatus(e.target.value as 'approved' | 'pending')}
+                    onChange={(e) => setPublishStatus(e.target.value as 'approved' | 'hidden' | 'pending')}
                     className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
                   >
                     <option value="approved">Published (Immediately visible on website)</option>
+                    <option value="hidden">Nyaraka ya Mficho (Inaonekana Baada ya Ku-login Tu)</option>
                     <option value="pending">Draft / Pending Review</option>
                   </select>
                 </div>
@@ -1028,6 +1038,8 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                     ? 'Uploading...'
                     : isAdmin && publishStatus === 'approved'
                     ? 'Upload & Publish PDF'
+                    : isAdmin && publishStatus === 'hidden'
+                    ? 'Upload Nyaraka ya Mficho'
                     : 'Submit Resource'}
                 </span>
               </button>

@@ -17,6 +17,13 @@ import {
   Clock
 } from 'lucide-react';
 import { updateUserProfile, submitPaymentTransaction } from '../firebase';
+import {
+  PAYMENT_PHONE,
+  PAYMENT_PHONE_FORMATTED,
+  PAYMENT_PHONE_INTL,
+  PAYMENT_ACCOUNT_NAME,
+  getPaymentWhatsAppUrl,
+} from '../utils/paymentConfig';
 
 interface PremiumViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -371,43 +378,19 @@ export default function PremiumView({
               <div className="flex gap-3">
                 <span className="w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">3</span>
                 <div className="pt-0.5 space-y-2">
-                  <p className="font-bold text-slate-950">Maelezo ya Akaunti ya Malipo:</p>
-                  {payMethod === 'mpesa' && (
-                    <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-2xl space-y-1.5 text-xs">
-                      <p className="text-slate-800">Lipa Namba ya Vodacom (VodaLipa):</p>
-                      <p className="font-extrabold text-amber-600 font-mono text-base tracking-wider bg-white px-2 py-1 rounded border border-amber-200/50 w-fit">50640388</p>
-                      <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-tight">Thibitisha Jina: <span className="font-extrabold text-slate-800">LAWRENT JOSEPH MDEGELA</span></p>
-                    </div>
-                  )}
-                  {payMethod === 'airtel' && (
-                    <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-2xl space-y-1.5 text-xs">
-                      <p className="text-slate-800">Namba ya Airtel Money:</p>
-                      <p className="font-extrabold text-amber-600 font-mono text-base tracking-wider bg-white px-2 py-1 rounded border border-amber-200/50 w-fit">0684458632</p>
-                      <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-tight">Thibitisha Jina: <span className="font-extrabold text-slate-800">YOHANA MARCO BAHATI</span></p>
-                    </div>
-                  )}
-                  {payMethod === 'tigopesa' && (
-                    <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-2xl space-y-3 text-xs">
-                      <div className="space-y-1">
-                        <p className="text-slate-800 font-bold">Namba ya Tigo Pesa (Tuma Pesa):</p>
-                        <p className="font-extrabold text-amber-600 font-mono text-base tracking-wider bg-white px-2 py-1 rounded border border-amber-200/50 w-fit">0652637810</p>
-                        <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-tight">Thibitisha Jina: <span className="font-extrabold text-slate-850">SIGBERT EVARIST MINJA</span> au jina husika la muamala</p>
-                      </div>
-                      <div className="border-t border-amber-100/60 pt-2 text-[10px] text-slate-500 font-semibold">
-                        Njia mbadala kama huna Tigo Pesa ya moja kwa moja:
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-slate-800 font-bold">Chaguo la 2: Lipa kwenda VodaLipa Vodacom</p>
-                        <p className="font-extrabold text-slate-900 font-mono">Lipa Namba: 50640388</p>
-                        <p className="text-[10px] text-slate-400">Jina: LAWRENT JOSEPH MDEGELA</p>
-                      </div>
-                      <div className="space-y-1 border-t border-amber-100/60 pt-2">
-                        <p className="text-slate-800 font-bold">Chaguo la 3: Tuma Airtel Money</p>
-                        <p className="font-extrabold text-slate-900 font-mono">Namba: 0684458632</p>
-                        <p className="text-[10px] text-slate-400">Jina: YOHANA MARCO BAHATI</p>
-                      </div>
-                    </div>
-                  )}
+                  <p className="font-bold text-slate-950">Namba Moja Rasmi ya Malipo ({payMethod === 'mpesa' ? 'M-Pesa' : payMethod === 'airtel' ? 'Airtel Money' : 'Tigo Pesa'}):</p>
+                  <div className="bg-amber-50 border border-amber-100 p-3.5 rounded-2xl space-y-1.5 text-xs">
+                    <p className="text-slate-800 font-semibold">Tuma Pesa / Lipa kwenda Namba Rasmi ya Malipo:</p>
+                    <p className="font-extrabold text-amber-700 font-mono text-base tracking-wider bg-white px-2.5 py-1 rounded border border-amber-200/70 w-fit">
+                      {PAYMENT_PHONE_FORMATTED}
+                    </p>
+                    <p className="text-[10px] text-slate-600 font-semibold uppercase tracking-tight">
+                      Thibitisha Jina: <span className="font-extrabold text-slate-900">{PAYMENT_ACCOUNT_NAME}</span>
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Namba hii moja inapokea malipo kutoka mitandao yote (M-Pesa, Tigo Pesa, Airtel Money, na Halopesa).
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -490,21 +473,18 @@ export default function PremiumView({
                 Kama umepata changamoto yoyote wakati wa kufanya malipo au SMS haijafika, tafadhali tupigie au wasiliana nasi moja kwa moja kwa msaada wa haraka kupitia:
               </p>
               <div className="flex flex-col gap-2.5 pt-1">
-                <a href="tel:0652637810" className="flex items-center gap-2 text-xs font-bold text-white hover:text-amber-400 hover:underline">
+                <a href={`tel:${PAYMENT_PHONE}`} className="flex items-center gap-2 text-xs font-bold text-white hover:text-amber-400 hover:underline font-mono">
                   <PhoneCall size={14} className="text-amber-400 animate-pulse" />
-                  Piga Simu (Sigbert): 0652637810
+                  Piga Simu (Malipo &amp; Msaada): {PAYMENT_PHONE_FORMATTED} ({PAYMENT_PHONE_INTL})
                 </a>
-                <a href="tel:0684458632" className="flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-amber-400 hover:underline">
-                  <PhoneCall size={14} className="text-amber-400/80" />
-                  Piga Simu (Yohana): 0684458632
-                </a>
-                <a href="tel:0699479032" className="flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-amber-400 hover:underline">
-                  <PhoneCall size={14} className="text-amber-400/70" />
-                  Piga Simu (Lawrent/Support): 0699479032
-                </a>
-                <a href="https://wa.me/255684458632?text=Habari,%20nahitaji%20msaada%20wa%20malipo%20ya%20Lupanulla%20Premium" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs font-bold text-emerald-400 hover:text-emerald-300 hover:underline">
+                <a
+                  href={getPaymentWhatsAppUrl('Habari, nahitaji msaada wa malipo ya Lupanulla Premium')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-xs font-bold text-emerald-400 hover:text-emerald-300 hover:underline"
+                >
                   <MessageCircle size={14} className="text-emerald-400 animate-pulse" />
-                  Msaada wa WhatsApp (Yohana) &rarr;
+                  Msaada wa WhatsApp ({PAYMENT_PHONE_FORMATTED}) &rarr;
                 </a>
               </div>
             </div>
@@ -541,7 +521,9 @@ export default function PremiumView({
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2 max-w-md mx-auto">
             <a
-              href={`https://wa.me/255684458632?text=Habari%20Admin,%20nimewasilisha%20muamala%20wangu%20wa%20Lupanulla%20Premium%20kwa%20ajili%20ya%20uhakiki.%0A%0AJina:%20${encodeURIComponent(userProfile?.name || '')}%0ABarua%20Pepe:%20${encodeURIComponent(userProfile?.email || '')}%0ANamba%20ya%20Muamala:%20${encodeURIComponent(transactionId.trim().toUpperCase())}%0AKifurushi:%20${encodeURIComponent(activePlanDetails.name)}`}
+              href={getPaymentWhatsAppUrl(
+                `Habari Admin, nimewasilisha muamala wangu wa Lupanulla Premium kwa ajili ya uhakiki.\n\nJina: ${userProfile?.name || ''}\nBarua Pepe: ${userProfile?.email || ''}\nNamba ya Muamala: ${transactionId.trim().toUpperCase()}\nKifurushi: ${activePlanDetails.name}`
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-2"

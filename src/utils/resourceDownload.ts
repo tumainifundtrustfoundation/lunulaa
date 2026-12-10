@@ -36,10 +36,15 @@ export function resolveDirectDownloadUrl(url?: string): string | null {
   return null;
 }
 
+export function isGoogleDriveUrl(url?: string): boolean {
+  if (!url) return false;
+  return /\/file\/d\/([a-zA-Z0-9_-]+)/.test(url) || (url.includes('drive.google.com') && /[?&]id=([a-zA-Z0-9_-]+)/.test(url));
+}
+
 /**
- * Resolves an embeddable preview URL for either Firebase Storage PDFs or Google Drive PDFs.
+ * Wraps any direct PDF / Firebase Storage URL with Google Docs Viewer for universal inline embedding.
  */
-export function resolvePdfPreviewUrl(url?: string): string | null {
+export function resolveGoogleDocsViewerUrl(url?: string): string | null {
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed || trimmed === '#' || trimmed.includes('orimi.com/pdf-test.pdf')) {
@@ -51,6 +56,38 @@ export function resolvePdfPreviewUrl(url?: string): string | null {
     trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (driveMatch && driveMatch[1]) {
     return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+  }
+
+  if (trimmed.includes('docs.google.com/gview') || trimmed.includes('docs.google.com/viewer')) {
+    return trimmed;
+  }
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(trimmed)}`;
+  }
+
+  return null;
+}
+
+/**
+ * Resolves an embeddable preview URL for either Firebase Storage PDFs or Google Drive PDFs.
+ */
+export function resolvePdfPreviewUrl(url?: string, useGoogleViewer = false): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#' || trimmed.includes('orimi.com/pdf-test.pdf')) {
+    return null;
+  }
+
+  const driveMatch =
+    trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+    trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
+  }
+
+  if (useGoogleViewer && /^https?:\/\//i.test(trimmed) && !trimmed.includes('docs.google.com/')) {
+    return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(trimmed)}`;
   }
 
   if (/^https?:\/\//i.test(trimmed)) {

@@ -811,62 +811,28 @@ export default function PDFPreviewer({
     handleResize(); // trigger initial check
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+  const hasValidPdfUrl = Boolean(driveUrl && driveUrl.trim() && driveUrl.trim() !== '#');
   const [viewMode, setViewMode] = useState<'interactive' | 'iframe'>(() => {
-    return [
-      'mock-bio-f4-2026', 'mock-geo-f4-2026', 'mock-chem-f4-2026',
-      'mock-math-f4-2026', 'mock-pe-f4-2026', 'mock-chem2-f4-2026',
-      'mock-chinese-f4-2026', 'mock-civics-f4-2026', 'mock-commerce-f4-2026',
-      'mock-phy-f4-2026', 'necta-phy-f4-2023', 'necta-math-f4-2022',
-      'mock-hist-f4-2024', 'chem-practical-handout'
-    ].includes(documentId) ? 'interactive' : 'iframe';
+    return hasValidPdfUrl ? 'iframe' : 'interactive';
   });
+  const [useGoogleViewer, setUseGoogleViewer] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  
+
   const pageContainerRef = useRef<HTMLDivElement>(null);
 
   const formattedDrive = useMemo(() => formatGoogleDriveUrls(driveUrl), [driveUrl]);
 
-  const iframeSrcDoc = useMemo(() => {
-    const activeUrl = formattedDrive.embedUrl || driveUrl;
-    return `
-      <!DOCTYPE html>
-      <html lang="sw" style="width: 100%; height: 100%; margin: 0; padding: 0;">
-      <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-        <title>${documentTitle.replace(/"/g, '&quot;')}</title>
-        <style>
-          html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #0f172a;
-          }
-          .pdf-wrapper {
-            width: 100%;
-            height: 100%;
-            position: relative;
-            -webkit-overflow-scrolling: touch;
-            overflow: auto;
-          }
-          iframe {
-            width: 100%;
-            height: 100%;
-            border: 0;
-            display: block;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="pdf-wrapper">
-          <iframe src="${activeUrl}" allowfullscreen></iframe>
-        </div>
-      </body>
-      </html>
-    `;
-  }, [formattedDrive, driveUrl, documentTitle]);
+  const activePdfIframeUrl = useMemo(() => {
+    if (!driveUrl || !driveUrl.trim() || driveUrl.trim() === '#') return '';
+    if (formattedDrive.isDrive && formattedDrive.embedUrl) {
+      return formattedDrive.embedUrl;
+    }
+    const clean = driveUrl.trim();
+    if (useGoogleViewer && /^https?:\/\//i.test(clean) && !clean.includes('docs.google.com/')) {
+      return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(clean)}`;
+    }
+    return formattedDrive.embedUrl || clean;
+  }, [formattedDrive, driveUrl, useGoogleViewer]);
 
   // Toggle fullscreen state
   const toggleFullscreen = () => {
@@ -923,16 +889,9 @@ export default function PDFPreviewer({
     setCurrentPage(1);
     setRotation(0);
     setSearchQuery('');
-    
-    const isSeed = [
-      'mock-bio-f4-2026', 'mock-geo-f4-2026', 'mock-chem-f4-2026',
-      'mock-math-f4-2026', 'mock-pe-f4-2026', 'mock-chem2-f4-2026',
-      'mock-chinese-f4-2026', 'mock-civics-f4-2026', 'mock-commerce-f4-2026',
-      'mock-phy-f4-2026', 'necta-phy-f4-2023', 'necta-math-f4-2022',
-      'mock-hist-f4-2024', 'chem-practical-handout'
-    ].includes(documentId);
-    setViewMode(isSeed ? 'interactive' : 'iframe');
-  }, [documentId]);
+    setUseGoogleViewer(false);
+    setViewMode(driveUrl && driveUrl.trim() && driveUrl.trim() !== '#' ? 'iframe' : 'interactive');
+  }, [documentId, driveUrl]);
 
   // High-fidelity page content database
   const documentPages = useMemo((): PageData[] => {
@@ -3164,23 +3123,25 @@ export default function PDFPreviewer({
           </div>
         </div>
 
-        {/* Middle: Render View Toggle (Interactive vs. direct iframe) */}
+        {/* Middle: Render View Toggle (Real PDF file first vs. Interactive Notes) */}
         <div className="flex bg-slate-800 p-1 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 border border-slate-700">
           <button
-            onClick={() => setViewMode('interactive')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
-              viewMode === 'interactive' ? 'bg-cyan-500 text-slate-950 shadow-sm font-black' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Sparkles size={12} /> Interactive HD Reader
-          </button>
-          <button
+            type="button"
             onClick={() => setViewMode('iframe')}
-            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
               viewMode === 'iframe' ? 'bg-cyan-500 text-slate-950 shadow-sm font-black' : 'text-slate-400 hover:text-white'
             }`}
           >
-            <Eye size={12} /> Direct PDF File
+            <Eye size={12} /> Faili Halisi la PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('interactive')}
+            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+              viewMode === 'interactive' ? 'bg-cyan-500 text-slate-950 shadow-sm font-black' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Sparkles size={12} /> Muhtasari / Interactive
           </button>
         </div>
 
@@ -3322,54 +3283,65 @@ export default function PDFPreviewer({
       <div className="flex-1 flex overflow-hidden relative">
         
         {viewMode === 'iframe' ? (
-          <div className="w-full h-full bg-slate-900 relative flex flex-col items-center justify-center p-0 sm:p-4">
-            <iframe 
-              srcDoc={iframeSrcDoc}
-              className="w-full h-full border-0"
-              title={documentTitle}
-              allowFullScreen
-            ></iframe>
-            
-            {/* Responsive floating hint widget */}
-            <div className={`absolute left-4 right-4 bg-slate-950/95 border border-slate-800 p-3 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xl backdrop-blur-sm z-10 animate-fade-in ${isMobile ? 'bottom-4' : 'top-4 max-w-md md:max-w-none'}`}>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 bg-cyan-500/10 text-cyan-400 rounded-lg flex items-center justify-center border border-cyan-500/20 shrink-0">
-                  <Info size={12} />
-                </div>
-                <p className="text-[10px] text-slate-300 font-semibold leading-relaxed">
-                  {isMobile 
-                    ? 'Je, PDF inachelewa au inaonekana vibaya? Unaweza kuifungua moja kwa moja au kusoma kama Notisi Mahiri.'
-                    : 'Hali ya Direct Preview: Inapakia kutoka Google Drive. Ikishindwa kuonekana au unataka kuandika highlights, bofya "Interactive HD Reader" juu au "Smart Notes".'
-                  }
-                </p>
-              </div>
-              <div className="flex gap-2 w-full md:w-auto shrink-0 justify-end">
-                <a 
-                  href={(() => {
-                    if (driveUrl.includes('https://docs.google.com/viewer?url=')) {
-                      const extracted = driveUrl.split('https://docs.google.com/viewer?url=')[1]?.split('&embedded=true')[0];
-                      if (extracted) {
-                        return decodeURIComponent(extracted);
-                      }
-                    }
-                    return driveUrl;
-                  })()} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex-1 md:flex-initial text-center py-1.5 px-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px] uppercase rounded-xl transition-all shadow-lg cursor-pointer"
-                >
-                  Fungua Kwenye Tab Mpya
-                </a>
+          <div className="w-full h-full bg-slate-900 flex flex-col">
+            {/* Slim top helper strip (non-overlapping so 100% of PDF remains unobstructed) */}
+            <div className="bg-slate-950 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 shrink-0">
+              <span className="font-semibold text-slate-300 truncate">
+                {activePdfIframeUrl ? 'Inaonyesha faili la PDF moja kwa moja' : 'Hakuna kiungo cha PDF kilichowekwa kwenye faili hili.'}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {!formattedDrive.isDrive && activePdfIframeUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setUseGoogleViewer((prev) => !prev)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[10px] uppercase cursor-pointer"
+                  >
+                    {useGoogleViewer ? 'Direct PDF View' : 'Google PDF Viewer'}
+                  </button>
+                )}
+                {activePdfIframeUrl && (
+                  <a
+                    href={formattedDrive.directUrl || driveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px] uppercase transition-colors"
+                  >
+                    Fungua Kwenye Tab Mpya
+                  </a>
+                )}
                 {onSwitchToNotes && (
-                  <button 
+                  <button
+                    type="button"
                     onClick={onSwitchToNotes}
-                    className="flex-1 md:flex-initial py-1.5 px-3 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-extrabold text-[10px] uppercase rounded-xl transition-all cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[10px] uppercase cursor-pointer"
                   >
                     Notisi Mahiri
                   </button>
                 )}
               </div>
             </div>
+
+            {activePdfIframeUrl ? (
+              <iframe
+                key={activePdfIframeUrl}
+                src={activePdfIframeUrl}
+                className="w-full flex-1 border-0 bg-white"
+                title={documentTitle}
+                allowFullScreen
+              />
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-300 space-y-3">
+                <FileText size={36} className="text-slate-500" />
+                <p className="text-sm font-bold">Faili halisi la PDF bado halijaambatanishwa.</p>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('interactive')}
+                  className="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs cursor-pointer"
+                >
+                  Fungua Muhtasari wa Somo
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <>

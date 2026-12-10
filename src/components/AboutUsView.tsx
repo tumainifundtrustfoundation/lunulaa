@@ -16,6 +16,7 @@ import Logo from './Logo';
 import RichTextRenderer from './RichTextRenderer';
 import { fetchSiteContent } from '../firebase';
 import { SiteContentEntry } from '../types';
+import { PAYMENT_PHONE, PAYMENT_PHONE_INTL } from '../utils/paymentConfig';
 
 interface AboutUsViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -185,11 +186,11 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               <span className="truncate">tumainifundtrustfoundation@gmail.com</span>
             </a>
             <a
-              href="tel:+255699479032"
+              href={`tel:${PAYMENT_PHONE}`}
               className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 transition-colors"
             >
               <Phone size={16} className="text-[#86EFAC] shrink-0" />
-              <span>+255 699 479 032 (Dar es Salaam, Tanzania)</span>
+              <span className="font-mono">{PAYMENT_PHONE_INTL} (Dar es Salaam, Tanzania)</span>
             </a>
             <a
               href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"

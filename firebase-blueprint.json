@@ -163,8 +163,12 @@
         },
         "status": {
           "type": "string",
-          "enum": ["pending", "approved", "rejected"],
-          "description": "Moderation status of the document."
+          "enum": ["pending", "approved", "rejected", "hidden"],
+          "description": "Moderation and visibility status of the document (hidden is accessible only to signed-in users)."
+        },
+        "isHidden": {
+          "type": "boolean",
+          "description": "Whether the document is hidden/private (mficho) until user login."
         }
       },
       "required": ["id", "title", "description", "category", "tags", "fileId", "driveUrl", "uploadedBy", "uploadedByName", "createdAt", "views", "status"]

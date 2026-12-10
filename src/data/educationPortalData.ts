@@ -62,7 +62,7 @@ export interface PortalResource {
   externalUrl?: string;
   storagePath?: string;
   fileFormat?: string;
-  status?: 'pending' | 'approved' | 'rejected';
+  status?: 'pending' | 'approved' | 'rejected' | 'hidden';
   documentId?: string;
 }
 

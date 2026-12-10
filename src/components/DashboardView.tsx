@@ -31,6 +31,7 @@ import { DocumentMetadata, UserBookmark } from '../types';
 import { getUserLevelInfo, XP_LEVELS } from '../utils/xpLevels';
 import FocusTimer from './FocusTimer';
 import CalendarBanner from './CalendarBanner';
+import LoggedInMemberHub from './LoggedInMemberHub';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -96,41 +97,11 @@ export default function DashboardView({ onNavigate, userProfile, language = 'sw'
 
   const [chartData] = useState<any[]>([]);
   const [chartFilter, setChartFilter] = useState<'all' | 'minutes' | 'xp'>('all');
-  
-  // PWA Install State
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [showInstallBtn, setShowInstallBtn] = useState(false);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e: any) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setShowInstallBtn(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', () => {
-      setShowInstallBtn(false);
-      setDeferredPrompt(null);
-    });
-
     loadRecentDocs();
     loadBookmarks();
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    };
   }, []);
-
-  const handleInstallClick = async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setShowInstallBtn(false);
-    }
-    setDeferredPrompt(null);
-  };
 
   const loadBookmarks = async () => {
     if (!userProfile?.uid) return;
@@ -221,28 +192,6 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
 
   return (
     <div id="dashboard-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50">
-      
-      {/* ── PWA Install CTA Banner ── */}
-      {showInstallBtn && (
-        <section className="bg-cyan-600 rounded-3xl p-4 sm:p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg shadow-cyan-600/20 border border-cyan-500/30 animate-bounce-subtle">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center flex-shrink-0">
-              <Sparkles size={24} className="text-white animate-pulse" />
-            </div>
-            <div>
-              <h3 className="font-bold text-sm sm:text-base">Weka Lupanulla kwenye Home Screen</h3>
-              <p className="text-white/80 text-[10px] sm:text-xs font-medium">Pata uzoefu wa app, notisi za haraka, na soma offline ukiwa na icon yako mwenyewe!</p>
-            </div>
-          </div>
-          <button 
-            onClick={handleInstallClick}
-            className="bg-slate-950 hover:bg-slate-900 text-white font-extrabold text-xs px-6 py-2.5 rounded-xl transition-all shadow-md flex items-center gap-1.5 shrink-0"
-          >
-            Weka App Sasa
-          </button>
-        </section>
-      )}
-
       {/* ── Welcome Banner with Floating Ambient Particles ── */}
       <section className="relative rounded-3xl overflow-hidden bg-slate-950 border border-slate-800 p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8">
         {/* Floating Stars Particle Effect Simulation */}
@@ -320,6 +269,11 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
           </div>
         </div>
       </section>
+
+      {/* ── 4-Part Logged-In Member Hub (Videos, Nyaraka za Mficho, Vitabu Vinavyouzwa, Nyaraka za Mwalimu) ── */}
+      {userProfile && (
+        <LoggedInMemberHub userProfile={userProfile} onNavigate={onNavigate} />
+      )}
 
       {/* ── Interactive Date & Calendar Planner Banner ── */}
       <CalendarBanner userProfile={userProfile} onNavigate={onNavigate} />

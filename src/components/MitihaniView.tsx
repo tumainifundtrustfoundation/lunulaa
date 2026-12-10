@@ -35,9 +35,14 @@ import {
   Edit,
   Trash2,
   Wand2,
-  Loader
+  Loader,
+  ExternalLink
 } from 'lucide-react';
 import { autoDetectLinkMetadata, formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
+import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
+import { getRelatedDocuments } from '../utils/relatedDocuments';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { 
   fetchDocuments, 
   fetchExamResultByCode, 
@@ -85,7 +90,8 @@ export default function MitihaniView({
 
   // Quick View states for PDF Preview Modal
   const [quickViewDoc, setQuickViewDoc] = useState<DocumentMetadata | null>(null);
-  const [quickViewTab, setQuickViewTab] = useState<'summary' | 'pdf'>('summary');
+  const [quickViewTab, setQuickViewTab] = useState<'summary' | 'pdf'>('pdf');
+  const [quickViewGoogleViewer, setQuickViewGoogleViewer] = useState(false);
 
   // Purchase states for Paid Documents
   const [purchasingDoc, setPurchasingDoc] = useState<DocumentMetadata | null>(null);
@@ -281,7 +287,8 @@ export default function MitihaniView({
 
   const handleDocClick = (doc: DocumentMetadata) => {
     setQuickViewDoc(doc);
-    setQuickViewTab('summary');
+    setQuickViewTab('pdf');
+    setQuickViewGoogleViewer(false);
   };
 
   const extractGoogleDriveId = (url: string): string | null => {
@@ -303,7 +310,7 @@ export default function MitihaniView({
   };
 
   const getDownloadInfo = (doc: DocumentMetadata) => {
-    const activeDriveUrl = doc.driveUrl || localStorage.getItem('lupa_drive_' + doc.id);
+    const activeDriveUrl = doc.driveUrl || (doc as any).downloadUrl || localStorage.getItem('lupa_drive_' + doc.id);
     if (activeDriveUrl) {
       const formatted = formatGoogleDriveUrls(activeDriveUrl);
       return { 
@@ -365,8 +372,7 @@ export default function MitihaniView({
       waMessage += `💰 *JUMLA YA KULIPIA:* TSh ${(purchasingDoc.price || 0).toLocaleString()}\n\n`;
       waMessage += `Tafadhali wasilisha agizo langu na unipe maelekezo ya jinsi ya kutuma malipo ili nipate nyenzo hii. Asante!`;
 
-      const encodedMessage = encodeURIComponent(waMessage);
-      const waUrl = `https://wa.me/255699479032?text=${encodedMessage}`;
+      const waUrl = getPaymentWhatsAppUrl(waMessage);
 
       alert(`Agizo limetengenezwa! Unahamishiwa WhatsApp kukamilisha malipo...`);
       setShowPurchaseModal(false);
@@ -1203,12 +1209,13 @@ export default function MitihaniView({
                     </h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {docs.map((doc) => {
+                    {docs.map((doc, idx) => {
                       const isBookmarked = bookmarkedIds.includes(doc.id);
                       const docAccent = doc.accent || 'border-cyan-200';
                       const fileKB = doc.sizeKB || 150;
                       const typeLabel = doc.type || (doc.tags.includes('NECTA') ? 'NECTA' : 'Mock');
                       const isPremium = doc.tags.includes('premium') || doc.tags.includes('PRO');
+                      const showNewBadge = isRecentlyPosted((doc as any).createdAt || doc.year, idx);
 
                       return (
                         <div 
@@ -1224,6 +1231,12 @@ export default function MitihaniView({
                             <div className="space-y-1.5">
                               <div className="flex justify-between items-start gap-1">
                                 <div className="flex flex-wrap items-center gap-1.5">
+                                  {showNewBadge && (
+                                    <NewPostBadge
+                                      onClick={() => handleDocClick(doc)}
+                                      title={`Mtihani mpya: ${doc.title}`}
+                                    />
+                                  )}
                                   {isPremium && (
                                     <span className="bg-amber-400 text-amber-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
                                       <Crown size={10} /> PRO
@@ -1317,12 +1330,13 @@ export default function MitihaniView({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {sortedDocs.map((doc) => {
+              {sortedDocs.map((doc, idx) => {
                 const isBookmarked = bookmarkedIds.includes(doc.id);
                 const docAccent = doc.accent || 'border-cyan-200';
                 const fileKB = doc.sizeKB || 150;
                 const typeLabel = doc.type || (doc.tags.includes('NECTA') ? 'NECTA' : 'Mock');
                 const isPremium = doc.tags.includes('premium') || doc.tags.includes('PRO');
+                const showNewBadge = isRecentlyPosted((doc as any).createdAt || doc.year, idx);
 
                 return (
                   <div 
@@ -1338,6 +1352,12 @@ export default function MitihaniView({
                       <div className="space-y-1.5">
                         <div className="flex justify-between items-start gap-1">
                           <div className="flex flex-wrap items-center gap-1.5">
+                            {showNewBadge && (
+                              <NewPostBadge
+                                onClick={() => handleDocClick(doc)}
+                                title={`Mtihani mpya: ${doc.title}`}
+                              />
+                            )}
                             {isPremium && (
                               <span className="bg-amber-400 text-amber-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
                                 <Crown size={10} /> PRO
@@ -1819,7 +1839,7 @@ export default function MitihaniView({
       {/* ── QUICK VIEW MODAL OVERLAY ── */}
       {quickViewDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-2 sm:p-4 animate-fade-in animate-duration-150 text-left">
-          <div className="bg-white text-slate-800 w-full max-w-5xl h-[90vh] md:h-[80vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative border border-slate-100">
+          <div className="bg-white text-slate-800 w-full max-w-5xl h-[92dvh] md:h-[82dvh] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row relative border border-slate-100">
             {/* Close Button */}
             <button 
               type="button"
@@ -1830,9 +1850,21 @@ export default function MitihaniView({
             </button>
 
             {/* LEFT SIDE: Preview & Tabs */}
-            <div className="w-full md:w-1/2 bg-slate-950 flex flex-col h-[40%] md:h-full border-b md:border-b-0 md:border-r border-slate-800 relative">
+            <div className="w-full md:w-1/2 bg-slate-950 flex flex-col h-[52%] md:h-full border-b md:border-b-0 md:border-r border-slate-800 relative">
               {/* Tab Selector */}
               <div className="flex bg-slate-900 p-1.5 border-b border-slate-800 justify-center items-center gap-2 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setQuickViewTab('pdf')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                    quickViewTab === 'pdf' 
+                      ? 'bg-cyan-500 text-slate-950 shadow-sm' 
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <FileText size={13} />
+                  Faili Halisi la PDF
+                </button>
                 <button
                   type="button"
                   onClick={() => setQuickViewTab('summary')}
@@ -1845,22 +1877,10 @@ export default function MitihaniView({
                   <BookOpen size={13} />
                   Muhtasari wa Maswali
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setQuickViewTab('pdf')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-                    quickViewTab === 'pdf' 
-                      ? 'bg-cyan-500 text-slate-950 shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <FileText size={13} />
-                  Soma Karatasi (PDF View)
-                </button>
               </div>
 
               {/* Tab Contents */}
-              <div className="flex-1 p-4 overflow-y-auto flex flex-col justify-start">
+              <div className={`flex-1 ${quickViewTab === 'pdf' ? 'p-2 sm:p-3 overflow-hidden' : 'p-4 overflow-y-auto'} flex flex-col justify-start`}>
                 {quickViewTab === 'summary' ? (
                   <div className="space-y-4 max-w-md mx-auto w-full text-slate-200 py-4">
                     {/* Visual Cover Mini-Preview */}
@@ -1954,32 +1974,59 @@ export default function MitihaniView({
                     })()}
                   </div>
                 ) : (
-                  <div className="w-full h-full flex flex-col justify-center items-center py-2">
-                    {/* Render Real PDF iframe preview */}
+                  <div className="w-full h-full flex flex-col">
                     {(() => {
-                      let embedUrl = '';
-                      if (quickViewDoc.driveUrl) {
-                        const parsedId = extractGoogleDriveId(quickViewDoc.driveUrl);
-                        if (parsedId) {
-                          embedUrl = `https://drive.google.com/file/d/${parsedId}/preview`;
-                        } else {
-                          embedUrl = quickViewDoc.driveUrl;
-                        }
-                      } else {
-                        const downloadInfo = getDownloadInfo(quickViewDoc);
-                        embedUrl = `https://docs.google.com/viewer?url=${encodeURIComponent(downloadInfo.url)}&embedded=true`;
+                      const rawPdfUrl = quickViewDoc.driveUrl || (quickViewDoc as any).downloadUrl || getDownloadInfo(quickViewDoc).url;
+                      const embedUrl = resolvePdfPreviewUrl(rawPdfUrl, quickViewGoogleViewer);
+                      const directUrl = resolveDirectDownloadUrl(rawPdfUrl);
+                      const isDriveSource = isGoogleDriveUrl(rawPdfUrl);
+
+                      if (!embedUrl) {
+                        return (
+                          <div className="w-full h-full rounded-2xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center p-6 text-center space-y-2">
+                            <FileText size={32} className="text-slate-500" />
+                            <p className="text-xs font-bold text-slate-300">Faili la PDF halijaambatanishwa bado</p>
+                            <p className="text-[11px] text-slate-400 max-w-xs">
+                              Tumia tab ya Muhtasari wa Maswali au wasiliana na msimamizi ili kupata nakala kamili.
+                            </p>
+                          </div>
+                        );
                       }
 
                       return (
-                        <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 flex flex-col relative min-h-[250px] md:min-h-0">
-                          <div className="absolute top-2 left-2 bg-slate-950/80 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] text-slate-300 font-extrabold z-10 flex items-center gap-1 border border-slate-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 animate-pulse" />
-                            Hakiki PDF ya Mtandaoni
+                        <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 flex flex-col min-h-[260px] md:min-h-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 text-[11px] shrink-0">
+                            <span className="text-slate-200 font-bold flex items-center gap-1.5">
+                              <FileText size={12} className="text-cyan-400" />
+                              PDF Viewer
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {!isDriveSource && (
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickViewGoogleViewer((v) => !v)}
+                                  className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-700 cursor-pointer"
+                                >
+                                  {quickViewGoogleViewer ? 'Direct PDF View' : 'Google PDF Viewer'}
+                                </button>
+                              )}
+                              {directUrl && (
+                                <a
+                                  href={directUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-bold"
+                                >
+                                  <span>Fungua Tab</span>
+                                  <ExternalLink size={11} />
+                                </a>
+                              )}
+                            </div>
                           </div>
-                          <iframe 
-                            src={embedUrl} 
-                            className="w-full h-full border-0 rounded-2xl bg-slate-900" 
-                            title="PDF Preview"
+                          <iframe
+                            src={embedUrl}
+                            className="w-full flex-1 border-0 bg-white"
+                            title={quickViewDoc.title}
                             referrerPolicy="no-referrer"
                           />
                         </div>
@@ -1991,7 +2038,7 @@ export default function MitihaniView({
             </div>
 
             {/* RIGHT SIDE: Details & Actions */}
-            <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col h-[60%] md:h-full justify-between overflow-y-auto">
+            <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col h-[48%] md:h-full justify-between overflow-y-auto">
               <div className="space-y-6">
                 {/* Header Badge & Completed Checkbox */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2065,6 +2112,43 @@ export default function MitihaniView({
                     <span className="text-slate-900 text-xs font-extrabold">{quickViewDoc.category || 'Past Papers'}</span>
                   </div>
                 </div>
+
+                {/* Related Exams / Documents */}
+                {(() => {
+                  const related = getRelatedDocuments(quickViewDoc, documents, {
+                    maxCount: 3,
+                    includeHidden: Boolean(userProfile),
+                  });
+                  if (related.length === 0) return null;
+                  return (
+                    <div className="space-y-2 pt-2 text-left">
+                      <span className="text-[10px] text-slate-500 font-black uppercase tracking-wider flex items-center gap-1.5">
+                        <BookOpen size={12} className="text-cyan-600" />
+                        Nyaraka Zinazohusiana (Related Documents)
+                      </span>
+                      <div className="space-y-1.5">
+                        {related.map((rel) => (
+                          <button
+                            key={rel.id}
+                            type="button"
+                            onClick={() => setQuickViewDoc(rel)}
+                            className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 hover:border-cyan-300 transition-all cursor-pointer flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-[9px] font-extrabold text-cyan-700 uppercase block">
+                                {getDocSubject(rel)} · {rel.year || 2024}
+                              </span>
+                              <span className="text-xs font-bold text-slate-900 line-clamp-1">
+                                {rel.title}
+                              </span>
+                            </div>
+                            <ArrowRight size={13} className="text-slate-400 shrink-0" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Action Buttons inside footer-like space */}

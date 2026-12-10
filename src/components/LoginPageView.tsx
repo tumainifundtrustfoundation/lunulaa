@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 import SignupPageView from './SignupPageView';
-import { DiagnosticsResult } from '../utils/firebaseDiagnostics';
 
 export interface LoginPageViewProps {
   onClose: () => void;
@@ -38,12 +37,6 @@ export interface LoginPageViewProps {
   emailLinkVerifying: boolean;
   emailLinkError: string | null;
   completeEmailLinkSignIn: (emailToSignIn: string) => void;
-  unauthorizedDomainInfo: { hostname: string; projectId: string } | null;
-  domainCopied: boolean;
-  setDomainCopied: (val: boolean) => void;
-  diagnosticsRunning: boolean;
-  diagnosticsResult: DiagnosticsResult | null;
-  handleRunDiagnostics: () => void;
   handleGoogleSignIn: () => void;
   handleEmailAuthSubmit: (e: React.FormEvent) => void;
   handleForgotPassword: (e: React.FormEvent) => void;
@@ -286,12 +279,6 @@ export default function LoginPageView({
   emailLinkVerifying,
   emailLinkError,
   completeEmailLinkSignIn,
-  unauthorizedDomainInfo,
-  domainCopied,
-  setDomainCopied,
-  diagnosticsRunning,
-  diagnosticsResult,
-  handleRunDiagnostics,
   handleGoogleSignIn,
   handleEmailAuthSubmit,
   handleForgotPassword,
@@ -348,12 +335,6 @@ export default function LoginPageView({
         authError={authError}
         authLoading={authLoading}
         otpSuccessMessage={otpSuccessMessage}
-        unauthorizedDomainInfo={unauthorizedDomainInfo}
-        domainCopied={domainCopied}
-        setDomainCopied={setDomainCopied}
-        diagnosticsRunning={diagnosticsRunning}
-        diagnosticsResult={diagnosticsResult}
-        handleRunDiagnostics={handleRunDiagnostics}
         handleGoogleSignIn={handleGoogleSignIn}
         handleEmailAuthSubmit={handleEmailAuthSubmit}
         onOpenPolicy={onOpenPolicy}
@@ -406,9 +387,9 @@ export default function LoginPageView({
           <span className="hidden sm:inline">{language === 'sw' ? 'Rudi Lupanulla Elimu' : 'Back to Portal'}</span>
         </button>
 
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Logo size="sm" variant="inverted" />
-          <span className="font-sans font-extrabold text-sm sm:text-base text-[#0F3D75] lg:text-white tracking-normal whitespace-nowrap">
+        <div className="flex flex-col items-center gap-1.5 min-w-0">
+          <Logo size="md" variant="inverted" />
+          <span className="font-display font-extrabold text-sm sm:text-base text-[#0F3D75] lg:text-white tracking-tight whitespace-nowrap text-center">
             Lupanulla Elimu Hub
           </span>
         </div>
@@ -428,27 +409,11 @@ export default function LoginPageView({
 
             {/* Shared Error & Success Notices */}
             {authError && (
-              <div className="mb-4 bg-white rounded-xl p-3.5 border border-rose-200 text-xs text-rose-700 space-y-2.5 shadow-xs">
+              <div className="mb-4 bg-white rounded-xl p-3.5 border border-rose-200 text-xs text-rose-700 shadow-xs">
                 <div className="flex items-start gap-2">
                   <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-600" />
                   <p className="font-semibold leading-relaxed">{authError}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleRunDiagnostics}
-                  disabled={diagnosticsRunning}
-                  className="w-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white font-bold text-[11px] py-2 px-3 rounded-lg transition-colors cursor-pointer"
-                >
-                  {diagnosticsRunning
-                    ? 'Checking Firebase setup...'
-                    : 'Diagnose Firebase Connection'}
-                </button>
-                {diagnosticsResult && (
-                  <div className="bg-slate-900 text-slate-100 p-3 rounded-lg text-[11px] space-y-1.5">
-                    <p className="font-bold text-amber-300">{diagnosticsResult.rawMessage}</p>
-                    <p className="text-slate-200">{diagnosticsResult.adviceEnglish}</p>
-                  </div>
-                )}
               </div>
             )}
 
@@ -463,38 +428,6 @@ export default function LoginPageView({
               <div className="mb-4 bg-white rounded-xl p-3.5 border border-emerald-200 flex items-start gap-2 text-xs text-emerald-800 font-semibold shadow-xs">
                 <CheckCircle size={16} className="shrink-0 mt-0.5 text-emerald-600" />
                 <p className="leading-relaxed">{linkSentMessage}</p>
-              </div>
-            )}
-
-            {unauthorizedDomainInfo && (
-              <div className="mb-4 bg-white rounded-xl p-3.5 border border-amber-200 text-xs text-slate-800 space-y-2 shadow-xs">
-                <p className="font-bold text-amber-900">
-                  Authorize this domain in Firebase Console:
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-slate-100 px-2.5 py-1.5 rounded-lg text-[11px] font-mono truncate">
-                    {unauthorizedDomainInfo.hostname}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(unauthorizedDomainInfo.hostname);
-                      setDomainCopied(true);
-                      setTimeout(() => setDomainCopied(false), 2000);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#003CA8] text-white font-bold text-[11px] cursor-pointer"
-                  >
-                    {domainCopied ? 'Copied' : 'Copy'}
-                  </button>
-                </div>
-                <a
-                  href={`https://console.firebase.google.com/project/${unauthorizedDomainInfo.projectId}/authentication/settings`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block text-[#003CA8] font-bold underline text-[11px]"
-                >
-                  Open Firebase Authentication Settings &rarr;
-                </a>
               </div>
             )}
 

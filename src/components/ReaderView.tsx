@@ -36,13 +36,14 @@ import {
   Pencil,
   Copy
 } from 'lucide-react';
-import { fetchDocuments, saveHighlight, fetchHighlights, updateHighlightNote, deleteHighlight, toggleBookmark, fetchUserBookmarks, submitFeedback, updateDocument, savePDFPageNote, fetchPDFPageNotes, deletePDFPageNote, saveVocabularyItem, fetchVocabularyItems, deleteVocabularyItem } from '../firebase';
+import { auth, fetchDocuments, fetchDocumentById, saveHighlight, fetchHighlights, updateHighlightNote, deleteHighlight, toggleBookmark, fetchUserBookmarks, submitFeedback, updateDocument, savePDFPageNote, fetchPDFPageNotes, deletePDFPageNote, saveVocabularyItem, fetchVocabularyItems, deleteVocabularyItem } from '../firebase';
 import { DocumentMetadata, HighlightAnnotation, UserBookmark, PDFPageNote, VocabularyItem } from '../types';
 import RichTextRenderer from './RichTextRenderer';
 import FlashcardsModal from './FlashcardsModal';
 import PDFPreviewer from './PDFPreviewer';
 import { jsPDF } from 'jspdf';
 import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { getRelatedDocuments } from '../utils/relatedDocuments';
 
 interface ReaderViewProps {
   documentId: string;
@@ -56,6 +57,8 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   const [error, setError] = useState<string | null>(null);
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isFlashcardsOpen, setIsFlashcardsOpen] = useState(false);
+  const [relatedDocs, setRelatedDocs] = useState<DocumentMetadata[]>([]);
+  const [loadingRelated, setLoadingRelated] = useState(false);
 
   // Copyright Reporting States
   const [isReportingOpen, setIsReportingOpen] = useState(false);
@@ -597,10 +600,38 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
     }
   }, [documentId, userProfile?.uid]);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [documentId]);
+
+  const loadRelatedDocuments = async (currentDoc: DocumentMetadata) => {
+    setLoadingRelated(true);
+    try {
+      const canSeeHidden = Boolean(auth.currentUser);
+      const [approved, hidden] = await Promise.all([
+        fetchDocuments({ status: 'approved' }),
+        canSeeHidden ? fetchDocuments({ status: 'hidden' }) : Promise.resolve([]),
+      ]);
+      const matched = getRelatedDocuments(currentDoc, [...approved, ...hidden], {
+        maxCount: 6,
+        includeHidden: canSeeHidden,
+      });
+      setRelatedDocs(matched);
+    } catch (relErr) {
+      console.warn('loadRelatedDocuments warning:', relErr);
+      setRelatedDocs([]);
+    } finally {
+      setLoadingRelated(false);
+    }
+  };
+
   const loadDocument = async () => {
     try {
       setLoading(true);
       setError(null);
+      setRelatedDocs([]);
 
       if (!documentId) {
         setDoc(null);
@@ -608,10 +639,19 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
         return;
       }
 
-      const fetched = await fetchDocuments();
-      const found = fetched.find((d) => d.id === documentId);
+      let found = await fetchDocumentById(documentId);
+      if (!found) {
+        const fetched = await fetchDocuments({ status: 'approved' });
+        found = fetched.find((d) => d.id === documentId) || null;
+      }
 
       if (found) {
+        const isHiddenDoc = found.status === 'hidden' || found.isHidden === true;
+        if (isHiddenDoc && !userProfile) {
+          setDoc(null);
+          setError('Nyaraka hii imewekwa mficho kwa wanachama waliologin tu. Tafadhali ingia kwenye akaunti yako ili kuisoma.');
+          return;
+        }
         const canAccess =
           !found.isForSale ||
           (userProfile &&
@@ -622,6 +662,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           setError('Nyaraka hii inauzwa. Tafadhali inunue kwanza ili uweze kuisoma.');
         } else {
           setDoc(found);
+          void loadRelatedDocuments(found);
         }
       } else {
         setDoc(null);
@@ -1080,7 +1121,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               <PDFPreviewer 
                 documentId={doc.id}
                 documentTitle={doc.title}
-                driveUrl={doc.driveUrl}
+                driveUrl={doc.driveUrl || doc.downloadUrl || ''}
                 category={doc.category}
                 year={doc.year}
                 type={doc.type}
@@ -1438,14 +1479,146 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
             <h4 className="font-bold text-slate-900 text-xs uppercase">Lebo za Somo (Tags)</h4>
             <div className="flex flex-wrap gap-1.5">
-              {doc.tags.map(t => (
+              {(doc.tags || []).map(t => (
                 <span key={t} className="text-[10px] bg-slate-50 border border-slate-150 text-slate-500 font-bold px-2 py-0.5 rounded">#{t}</span>
               ))}
             </div>
           </div>
+
+          {/* Sidebar Related Documents */}
+          <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="font-bold text-slate-900 text-xs uppercase flex items-center gap-1.5">
+                <BookOpen size={14} className="text-cyan-600" />
+                Related Documents
+              </h4>
+              <button
+                type="button"
+                onClick={() => onNavigate('library')}
+                className="text-[10px] font-bold text-cyan-700 hover:underline cursor-pointer"
+              >
+                Zote &rarr;
+              </button>
+            </div>
+            {loadingRelated ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-14 rounded-xl bg-slate-100 animate-pulse" />
+                ))}
+              </div>
+            ) : relatedDocs.length > 0 ? (
+              <div className="space-y-2">
+                {relatedDocs.slice(0, 4).map((rel) => (
+                  <button
+                    key={rel.id}
+                    type="button"
+                    onClick={() => onNavigate('reader', rel.id)}
+                    className="w-full text-left p-2.5 rounded-2xl border border-slate-100 hover:border-cyan-300 bg-slate-50/70 hover:bg-cyan-50/50 transition-all group cursor-pointer space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-cyan-700">
+                        {rel.subject || rel.category}
+                      </span>
+                      <span className="text-[9px] font-semibold text-slate-400">
+                        {rel.year || 2024}
+                      </span>
+                    </div>
+                    <p className="text-xs font-bold text-slate-900 group-hover:text-cyan-800 line-clamp-2 leading-snug">
+                      {rel.title}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Hakuna nyaraka nyingine zilizohusiana kwa sasa. Bofya &ldquo;Zote&rdquo; kuvinjari maktaba.
+              </p>
+            )}
+          </div>
         </div>
 
       </div>
+
+      {/* Full-Width Related Documents Section Below Reader */}
+      <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="space-y-0.5">
+            <h3 className="font-display font-extrabold text-slate-950 text-base sm:text-lg flex items-center gap-2">
+              <FileText size={18} className="text-[#0F3D75]" />
+              Nyaraka Zinazohusiana (Related Documents)
+            </h3>
+            <p className="text-xs text-slate-500 font-medium">
+              Masomo, mitihani na miongozo mingine inayofanana na {doc.subject || doc.category || 'nyaraka hii'}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('library')}
+            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:border-[#0F3D75] text-xs font-bold text-slate-700 hover:text-[#0F3D75] transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            Fungua Maktaba Yote <ChevronRight size={14} />
+          </button>
+        </div>
+
+        {loadingRelated ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-32 rounded-2xl bg-slate-100 animate-pulse" />
+            ))}
+          </div>
+        ) : relatedDocs.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            {relatedDocs.map((rel) => (
+              <div
+                key={rel.id}
+                onClick={() => onNavigate('reader', rel.id)}
+                className="group rounded-2xl border border-slate-200 hover:border-[#0F3D75] bg-slate-50/50 hover:bg-white p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 shadow-2xs hover:shadow-md"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0F3D75] border border-blue-100">
+                      {rel.subject || rel.category}
+                    </span>
+                    <span className="text-[10px] font-mono font-bold text-slate-400">
+                      {rel.type || 'PDF'} · {rel.year || 2024}
+                    </span>
+                  </div>
+                  <h4 className="font-display font-bold text-sm text-slate-900 group-hover:text-[#0F3D75] line-clamp-2 leading-snug">
+                    {rel.title}
+                  </h4>
+                  {rel.description && (
+                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                      {rel.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[11px] font-bold">
+                  <span className="text-slate-400 flex items-center gap-1">
+                    <Eye size={12} /> {(rel.views || 0).toLocaleString()}
+                  </span>
+                  <span className="text-[#16803C] group-hover:translate-x-0.5 transition-transform inline-flex items-center gap-1">
+                    Soma Nyaraka <ChevronRight size={13} />
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center space-y-2">
+            <p className="text-xs font-semibold text-slate-600">
+              Hii ndiyo nyaraka pekee iliyochapishwa kwenye maktaba kwa sasa.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate('library')}
+              className="px-4 py-2 rounded-xl bg-[#0F3D75] text-white text-xs font-bold cursor-pointer"
+            >
+              Tazama Maktaba Kuu
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Printable Document Container (Only visible during print) */}
       <div className="hidden print:block print-only-container">

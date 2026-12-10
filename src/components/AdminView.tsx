@@ -2,7 +2,8 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
-import { validatePdfFileFull, buildResourceStoragePath } from '../utils/pdfUpload';
+import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
+import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
 const RichTextEditor = lazy(() => import('./RichTextEditor'));
@@ -247,10 +248,15 @@ export default function AdminView({
   const [docYear, setDocYear] = useState<number>(2026);
   const [docRegion, setDocRegion] = useState<string>('');
   const [docStatus, setDocStatus] = useState<'pending' | 'approved' | 'rejected' | 'hidden'>('approved');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [docFileProgress, setDocFileProgress] = useState<number>(0);
+  const [docIsUploading, setDocIsUploading] = useState<boolean>(false);
+  const [docFormFeedback, setDocFormFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isDocSaving, setIsDocSaving] = useState<boolean>(false);
   const [adminDocSearch, setAdminDocSearch] = useState<string>( '');
 
   // --- NEW: Exam Manager Tab State Variables ---
+  const [examType, setExamType] = useState<string>('NECTA');
   const [examLevel, setExamLevel] = useState<string>('f4');
   const [examSubject, setExamSubject] = useState<string>('physics');
   const [examYear, setExamYear] = useState<number>(2023);
@@ -267,6 +273,7 @@ export default function AdminView({
   const [examSearch, setExamSearch] = useState<string>('');
   const [examLevelFilter, setExamLevelFilter] = useState<string>('all');
   const [examSubjectFilter, setExamSubjectFilter] = useState<string>('all');
+  const [examFormFeedback, setExamFormFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isExamSaving, setIsExamSaving] = useState<boolean>(false);
 
   // --- NEW: News states ---
@@ -1576,6 +1583,10 @@ export default function AdminView({
     setDocYear(2026);
     setDocRegion('');
     setDocStatus('approved');
+    setDocFile(null);
+    setDocFileProgress(0);
+    setDocIsUploading(false);
+    setDocFormFeedback(null);
     setIsDocFormOpen(true);
   };
 
@@ -1596,36 +1607,126 @@ export default function AdminView({
     setDocYear(docItem.year || 2026);
     setDocRegion((docItem as any).region || docItem.accent || '');
     setDocStatus(docItem.status || 'approved');
+    setDocFile(null);
+    setDocFileProgress(0);
+    setDocIsUploading(false);
+    setDocFormFeedback(null);
     setIsDocFormOpen(true);
+  };
+
+  const handleDocFileSelection = async (file: File | null) => {
+    setDocFormFeedback(null);
+    if (!file) {
+      setDocFile(null);
+      return;
+    }
+    const check = await validatePdfFileFull(file);
+    if (!check.valid) {
+      setDocFile(null);
+      setDocFormFeedback({ type: 'error', text: check.error || 'Faili lililochaguliwa si PDF halali.' });
+      return;
+    }
+    setDocFile(file);
+    if (!docTitle.trim()) {
+      setDocTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
+    }
   };
 
   const handleSaveDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!docTitle) {
-      alert('Tafadhali jaza jina la nyaraka.');
+    setDocFormFeedback(null);
+
+    if (!docTitle.trim()) {
+      setDocFormFeedback({ type: 'error', text: 'Tafadhali jaza jina la nyaraka.' });
       return;
     }
-    if (!docDriveUrl) {
-      alert('Tafadhali jaza Drive URL au Link ya nyaraka.');
+    if (!docFile && !docDriveUrl.trim()) {
+      setDocFormFeedback({ type: 'error', text: 'Tafadhali chagua faili la PDF la kupakia au weka Drive URL / Link ya nyaraka.' });
       return;
     }
     
     setIsDocSaving(true);
     try {
-      const tags = docTagsInput.split(',').map(t => t.trim()).filter(Boolean);
+      const levelLower = docEducationLevel.toLowerCase();
+      const resolvedCategorySlug = levelLower.includes('primary')
+        ? 'primary'
+        : levelLower.includes('a-level') || levelLower.includes('advanced')
+        ? 'advanced'
+        : levelLower.includes('universit')
+        ? 'universities'
+        : 'secondary';
+
+      let finalFileId = docFileId.trim() || editingDoc?.fileId || `custom-${Date.now()}`;
+      let finalDriveUrl = docDriveUrl.trim();
+      let finalDownloadUrl = (editingDoc as any)?.downloadUrl || '';
+      let uploadedStoragePath: string | undefined = editingDoc?.storagePath;
+      let sizeBytes = (editingDoc as any)?.sizeBytes || 0;
+
+      if (docFile) {
+        const pdfCheck = await validatePdfFileFull(docFile);
+        if (!pdfCheck.valid) {
+          throw new Error(pdfCheck.error || 'Faili lililochaguliwa si PDF halali.');
+        }
+        setDocIsUploading(true);
+        setDocFileProgress(0);
+        try {
+          const destPath = buildResourceStoragePath(resolvedCategorySlug, docFile.name);
+          const uploadResult = await uploadPdfToStorage(docFile, destPath, (pct) => {
+            setDocFileProgress(pct);
+          });
+          finalFileId = uploadResult.storagePath;
+          uploadedStoragePath = uploadResult.storagePath;
+          finalDriveUrl = uploadResult.downloadUrl;
+          finalDownloadUrl = uploadResult.downloadUrl;
+          sizeBytes = uploadResult.sizeBytes;
+        } finally {
+          setDocIsUploading(false);
+        }
+      } else if (finalDriveUrl) {
+        const formatted = formatGoogleDriveUrls(finalDriveUrl);
+        finalDriveUrl = formatted.embedUrl || finalDriveUrl;
+        finalDownloadUrl = formatted.directUrl || finalDriveUrl;
+        if (!docFileId.trim() && formatted.driveId) {
+          finalFileId = formatted.driveId;
+        }
+      }
+
+      const rawTags = docTagsInput.split(',').map(t => t.trim()).filter(Boolean);
+      const extraTags: string[] = [docEducationLevel, docClassLevel, docSubject];
+      if (docSubject.toLowerCase().includes('math')) extraTags.push('Mathematics');
+      if (docSubject.toLowerCase().includes('english')) extraTags.push('English');
+      if (docCategory.toLowerCase().includes('necta') || docCategory.toLowerCase().includes('past paper')) {
+        extraTags.push('NECTA');
+      }
+      const tags = Array.from(new Set([...rawTags, ...extraTags.filter(Boolean)]));
+
       const parsedYear = Number(docYear) || 2026;
       const safeDocHtml = sanitizeRichHtml(docDescriptionHtml || '').slice(0, 50000);
       const cleanDocPlain = (docDescription || extractPlainText(safeDocHtml)).trim().slice(0, 1000);
-      
+      const cleanTitle = docTitle.trim().slice(0, 200);
+      const cleanCategory = (docCategory || 'Notes').trim().slice(0, 100);
+      const normalizedType =
+        cleanCategory.toLowerCase().includes('necta') || cleanCategory.toLowerCase().includes('past paper')
+          ? 'NECTA'
+          : cleanCategory.toLowerCase().includes('mock')
+          ? 'Mock'
+          : cleanCategory.toLowerCase().includes('terminal')
+          ? 'Terminal'
+          : cleanCategory;
+
       const payload: Partial<DocumentMetadata> = {
-        title: docTitle,
+        title: cleanTitle,
         description: cleanDocPlain,
         ...(safeDocHtml ? { descriptionHtml: safeDocHtml } : {}),
         ...(docDescriptionJson ? { descriptionJson: docDescriptionJson } : {}),
-        category: docCategory,
-        tags: tags,
-        driveUrl: docDriveUrl,
-        fileId: docFileId || `custom-${Date.now()}`,
+        category: cleanCategory,
+        categorySlug: resolvedCategorySlug,
+        tags,
+        driveUrl: finalDriveUrl,
+        ...(finalDownloadUrl ? { downloadUrl: finalDownloadUrl } : {}),
+        ...(uploadedStoragePath ? { storagePath: uploadedStoragePath } : {}),
+        ...(sizeBytes > 0 ? { sizeBytes, sizeKB: Math.max(1, Math.round(sizeBytes / 1024)) } : {}),
+        fileId: finalFileId,
         uploadedBy: userProfile?.uid || 'admin',
         uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
         year: parsedYear,
@@ -1633,64 +1734,41 @@ export default function AdminView({
         isHidden: docStatus === 'hidden',
         rating: 5,
         downloadsCount: editingDoc?.downloadsCount || 0,
-        // New extended library parameters
         educationLevel: docEducationLevel,
         classLevel: docClassLevel,
+        classOrForm: docClassLevel,
         subject: docSubject,
-        documentType: docCategory,
+        documentType: cleanCategory,
         region: docRegion,
         thumbnailUrl: docThumbnailUrl,
-        type: docCategory
+        type: normalizedType
       } as any;
 
       if (editingDoc) {
-        // Edit existing document
         await updateDocument(editingDoc.id, payload);
-        alert('Nyaraka imerekebishwa kikamilifu!');
-        await logAdminAction('edit_document', editingDoc.id, docTitle, `Updated document metadata details in library.`);
+        await logAdminAction('edit_document', editingDoc.id, cleanTitle, `Updated document metadata details in library.`);
       } else {
-        // Create new document metadata
-        const newId = await saveDocumentMetadata({
-          title: docTitle,
-          description: cleanDocPlain,
-          ...(safeDocHtml ? { descriptionHtml: safeDocHtml } : {}),
-          ...(docDescriptionJson ? { descriptionJson: docDescriptionJson } : {}),
-          category: docCategory,
-          tags: tags,
-          driveUrl: docDriveUrl,
-          fileId: docFileId || `custom-${Date.now()}`,
-          uploadedBy: userProfile?.uid || 'admin',
-          uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
-          year: parsedYear,
-          status: docStatus,
-          isHidden: docStatus === 'hidden',
-          // New properties mapping
-          educationLevel: docEducationLevel,
-          classLevel: docClassLevel,
-          subject: docSubject,
-          documentType: docCategory,
-          region: docRegion,
-          thumbnailUrl: docThumbnailUrl,
-          type: docCategory
-        } as any);
-        
-        // Apply target status when different from pending default
-        if (docStatus !== 'pending') {
-          await updateDocument(newId, { status: docStatus, isHidden: docStatus === 'hidden' });
-        }
-        alert('Nyaraka mpya imehifadhiwa kikamilifu!');
-        await logAdminAction('create_document', newId, docTitle, `Added new document directly to system library.`);
+        const newId = await saveDocumentMetadata(payload as any);
+        await logAdminAction('create_document', newId, cleanTitle, `Added new document directly to system library.`);
       }
 
-      // Close Form and Reload Docs
+      setDocFormFeedback({
+        type: 'success',
+        text: editingDoc ? 'Nyaraka imerekebishwa kikamilifu!' : 'Nyaraka mpya imehifadhiwa kikamilifu!',
+      });
       setIsDocFormOpen(false);
       setEditingDoc(null);
+      setDocFile(null);
+      setDocFileProgress(0);
       const docs = await fetchDocuments();
       docs.sort((a, b) => b.createdAt - a.createdAt);
       setAllDocs(docs);
     } catch (err: any) {
       console.error('Error saving document:', err);
-      alert('Imeshindikana kuhifadhi nyaraka: ' + (err.message || err));
+      setDocFormFeedback({
+        type: 'error',
+        text: `Imeshindikana kuhifadhi nyaraka: ${err?.message || err}`,
+      });
     } finally {
       setIsDocSaving(false);
     }
@@ -3033,9 +3111,13 @@ export default function AdminView({
                             <button
                               type="button"
                               onClick={async () => {
-                                const nextStatus = doc.status === 'hidden' ? 'approved' : 'hidden';
-                                await updateDocument(doc.id, { status: nextStatus, isHidden: nextStatus === 'hidden' });
-                                setAllDocs(prev => prev.map(item => item.id === doc.id ? { ...item, status: nextStatus, isHidden: nextStatus === 'hidden' } : item));
+                                try {
+                                  const nextStatus = doc.status === 'hidden' ? 'approved' : 'hidden';
+                                  await updateDocument(doc.id, { status: nextStatus, isHidden: nextStatus === 'hidden' });
+                                  setAllDocs(prev => prev.map(item => item.id === doc.id ? { ...item, status: nextStatus, isHidden: nextStatus === 'hidden' } : item));
+                                } catch (err) {
+                                  console.error('Failed to toggle visibility:', err);
+                                }
                               }}
                               className={`p-1.5 rounded-lg transition-all text-[11px] font-bold ${
                                 doc.status === 'hidden'
@@ -3083,6 +3165,16 @@ export default function AdminView({
                     </div>
 
                     <form onSubmit={handleSaveDocument} className="p-6 overflow-y-auto max-h-[70vh] space-y-4 text-left">
+                      {docFormFeedback && (
+                        <div className={`rounded-2xl p-3.5 text-xs font-bold flex items-start gap-2.5 border ${
+                          docFormFeedback.type === 'error'
+                            ? 'bg-rose-50 text-rose-800 border-rose-200'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}>
+                          {docFormFeedback.type === 'error' ? <XCircle size={16} className="shrink-0 mt-0.5" /> : <CheckCircle size={16} className="shrink-0 mt-0.5" />}
+                          <span className="flex-1">{docFormFeedback.text}</span>
+                        </div>
+                      )}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="md:col-span-2 space-y-1">
                           <label className="text-xs font-bold text-gray-600">Jina la Nyaraka (Title) *</label>
@@ -3190,11 +3282,75 @@ export default function AdminView({
                           />
                         </div>
 
+                        <div className="md:col-span-2 space-y-2">
+                          <label className="text-xs font-bold text-gray-600 block">Pakia Faili la PDF Moja kwa Moja (Hiari)</label>
+                          <div
+                            onDragOver={(e) => e.preventDefault()}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              if (e.dataTransfer.files?.[0]) {
+                                handleDocFileSelection(e.dataTransfer.files[0]);
+                              }
+                            }}
+                            onClick={() => document.getElementById('admin-doc-file-input')?.click()}
+                            className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all ${
+                              docFile ? 'border-emerald-500 bg-emerald-50/20' : 'border-gray-200 hover:border-indigo-400 hover:bg-slate-50'
+                            }`}
+                          >
+                            <input
+                              type="file"
+                              id="admin-doc-file-input"
+                              accept="application/pdf,.pdf"
+                              onChange={(e) => handleDocFileSelection(e.target.files?.[0] || null)}
+                              className="hidden"
+                            />
+                            {docFile ? (
+                              <div className="flex items-center justify-between gap-3 text-left">
+                                <div className="flex items-center gap-2.5 text-emerald-700 min-w-0">
+                                  <FileCheck size={20} className="shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-bold truncate">{docFile.name}</p>
+                                    <p className="text-[10px] font-mono text-gray-500">{(docFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(ev) => {
+                                    ev.stopPropagation();
+                                    setDocFile(null);
+                                  }}
+                                  className="px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
+                                >
+                                  Ondoa
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-center gap-2 text-xs text-gray-500 font-semibold">
+                                <Upload size={16} className="text-indigo-500" />
+                                <span>Bofya au buruta faili la PDF (hadi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB)</span>
+                              </div>
+                            )}
+                          </div>
+                          {docIsUploading && (
+                            <div className="bg-slate-900 rounded-xl p-3 text-white space-y-1">
+                              <div className="flex justify-between text-[10px] font-mono font-bold">
+                                <span className="text-cyan-400">INAPAKIA PDF...</span>
+                                <span>{docFileProgress}%</span>
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div style={{ width: `${docFileProgress}%` }} className="h-full bg-cyan-400 rounded-full transition-all" />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
                         <div className="md:col-span-2 space-y-1">
-                          <label className="text-xs font-bold text-gray-600">Google Drive / File URL *</label>
+                          <label className="text-xs font-bold text-gray-600">
+                            Google Drive / File URL {docFile ? '(Au acha wazi kama umepakia PDF hapo juu)' : '*'}
+                          </label>
                           <input
                             type="url"
-                            required
+                            required={!docFile}
                             placeholder="https://drive.google.com/... au kiungo mbadala cha faili"
                             value={docDriveUrl}
                             onChange={(e) => setDocDriveUrl(e.target.value)}
@@ -3260,10 +3416,10 @@ export default function AdminView({
                         </button>
                         <button
                           type="submit"
-                          disabled={isDocSaving}
+                          disabled={isDocSaving || docIsUploading}
                           className="px-6 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 rounded-xl transition-all shadow-md inline-flex items-center gap-1.5"
                         >
-                          {isDocSaving ? 'Inahifadhi...' : 'Hifadhi Nyaraka'}
+                          {docIsUploading ? `Inapakia PDF (${docFileProgress}%)...` : isDocSaving ? 'Inahifadhi...' : 'Hifadhi Nyaraka'}
                         </button>
                       </div>
                     </form>
@@ -3454,12 +3610,21 @@ export default function AdminView({
               f6: 'Kidato cha 6 (ACSEE)'
             };
 
+            const EXAM_TYPE_LABELS: Record<string, { type: string; category: string; resourceType: string; publisher: string }> = {
+              NECTA: { type: 'NECTA', category: 'NECTA', resourceType: 'NECTA Past Papers', publisher: 'NECTA Tanzania' },
+              Mock: { type: 'Mock', category: 'Mock Exams', resourceType: 'Regional Mock Examinations', publisher: 'Regional Mock Board' },
+              'Pre-NECTA': { type: 'Mock', category: 'Pre-NECTA', resourceType: 'Pre-NECTA Examinations', publisher: 'Pre-NECTA Examination Board' },
+              Terminal: { type: 'Terminal', category: 'Terminal Exams', resourceType: 'School Examinations', publisher: 'Lupanulla Elimu Hub' },
+              'Marking Scheme': { type: 'NECTA', category: 'Marking Schemes', resourceType: 'Marking Schemes', publisher: 'NECTA Tanzania' },
+            };
+
+            const selectedExamTypeConfig = EXAM_TYPE_LABELS[examType] || EXAM_TYPE_LABELS.NECTA;
             const subjectsList = EXAM_SUBJECTS_MAP[examLevel] || [];
             
             // Auto-generate default title
             const activeLevelName = NECTA_LEVEL_LABELS[examLevel] || examLevel.toUpperCase();
             const activeSubjectName = subjectsList.find(s => s.id === examSubject)?.name || examSubject;
-            const autoGeneratedTitle = `NECTA ${activeSubjectName} ${activeLevelName} - ${examYear}`;
+            const autoGeneratedTitle = `${examType} ${activeSubjectName} ${activeLevelName} - ${examYear}`;
 
             // Handle level change and sync subject
             const handleExamLevelChange = (lvl: string) => {
@@ -3470,19 +3635,48 @@ export default function AdminView({
               }
             };
 
+            // Validate selected PDF immediately on pick or drop
+            const handleExamFileSelection = async (file: File | null) => {
+              setExamFormFeedback(null);
+              if (!file) {
+                setExamFile(null);
+                return;
+              }
+              const check = await validatePdfFileFull(file);
+              if (!check.valid) {
+                setExamFile(null);
+                setExamFormFeedback({
+                  type: 'error',
+                  text: check.error || 'Tafadhali chagua faili halali la PDF (isiyozidi 25MB).',
+                });
+                return;
+              }
+              setExamFile(file);
+              if (!examTitle.trim()) {
+                setExamTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
+              }
+            };
+
             // Handle Save Exam past paper
             const handleSaveExamMetadata = async (e: React.FormEvent) => {
               e.preventDefault();
-              const finalTitle = examTitle.trim() || autoGeneratedTitle;
+              setExamFormFeedback(null);
+              const finalTitle = (examTitle.trim() || autoGeneratedTitle).slice(0, 200);
               
-              if (!examDriveUrl && !examFile) {
-                alert('Tafadhali chagua faili la PDF la kupakia au uweke kiungo cha Google Drive.');
+              if (!examDriveUrl.trim() && !examFile) {
+                setExamFormFeedback({
+                  type: 'error',
+                  text: 'Tafadhali chagua faili la PDF la kupakia au uweke kiungo cha Google Drive / PDF URL.',
+                });
                 return;
               }
 
               setIsExamSaving(true);
               try {
-                let finalFileId = `necta-file-${Date.now()}`;
+                const categorySlugForStorage =
+                  examLevel === 'std7' ? 'primary' : examLevel === 'f6' ? 'advanced' : 'secondary';
+
+                let finalFileId = `exam-file-${Date.now()}`;
                 let finalDriveUrl = examDriveUrl.trim();
                 let uploadedStoragePath: string | undefined = undefined;
                 let uploadedDownloadUrl: string | undefined = undefined;
@@ -3497,39 +3691,60 @@ export default function AdminView({
 
                   setExamIsUploading(true);
                   setExamFileProgress(0);
-                  const categorySlugForStorage =
-                    examLevel === 'std7' ? 'primary' : examLevel === 'f6' ? 'advanced' : 'secondary';
-                  const destPath = buildResourceStoragePath(categorySlugForStorage, examFile.name);
-                  const uploadResult = await uploadPdfToStorage(examFile, destPath, (pct) => {
-                    setExamFileProgress(pct);
-                  });
-                  setExamIsUploading(false);
-
-                  finalFileId = uploadResult.storagePath;
-                  uploadedStoragePath = uploadResult.storagePath;
-                  uploadedDownloadUrl = uploadResult.downloadUrl;
-                  finalDriveUrl = uploadResult.downloadUrl;
-                  sizeBytes = uploadResult.sizeBytes;
+                  try {
+                    const destPath = buildResourceStoragePath(categorySlugForStorage, examFile.name);
+                    const uploadResult = await uploadPdfToStorage(examFile, destPath, (pct) => {
+                      setExamFileProgress(pct);
+                    });
+                    finalFileId = uploadResult.storagePath;
+                    uploadedStoragePath = uploadResult.storagePath;
+                    uploadedDownloadUrl = uploadResult.downloadUrl;
+                    finalDriveUrl = uploadResult.downloadUrl;
+                    sizeBytes = uploadResult.sizeBytes;
+                  } finally {
+                    setExamIsUploading(false);
+                  }
+                } else if (finalDriveUrl) {
+                  const formatted = formatGoogleDriveUrls(finalDriveUrl);
+                  finalDriveUrl = formatted.embedUrl || finalDriveUrl;
+                  uploadedDownloadUrl = formatted.directUrl || finalDriveUrl;
+                  if (formatted.driveId) {
+                    finalFileId = formatted.driveId;
+                  }
                 }
 
                 // Compile indexing tags to match MitihaniView exact lookup logic
-                const autoTags: string[] = ['NECTA', examLevel, examSubject, String(examYear)];
-                
-                // Add level indicators to match the robust lookup tags
+                const autoTags: string[] = [
+                  examType,
+                  selectedExamTypeConfig.type,
+                  'Past Paper',
+                  examLevel,
+                  examSubject,
+                  activeSubjectName,
+                  String(examYear),
+                ];
+
+                if (examSubject.includes('math')) autoTags.push('Mathematics', 'Hisabati');
+                if (examSubject === 'english') autoTags.push('English');
+                if (examSubject === 'kiswahili') autoTags.push('Kiswahili');
+                if (examSubject === 'adv-math') autoTags.push('Advanced Mathematics');
+                if (examSubject === 'basic-math') autoTags.push('Basic Mathematics');
+                if (examSubject === 'social-studies') autoTags.push('Social Studies');
+                if (examSubject === 'civic-moral') autoTags.push('Civic & Moral Education');
+                if (examSubject === 'general-studies') autoTags.push('General Studies');
+
                 if (examLevel === 'std7') {
-                  autoTags.push('psle', 'primary', 'darasa la 7');
+                  autoTags.push('psle', 'primary', 'Primary', 'darasa la 7');
                 } else if (examLevel === 'f2') {
-                  autoTags.push('ftsee', 'ftna', 'kidato cha pili');
+                  autoTags.push('ftsee', 'ftna', 'O-Level', 'kidato cha pili');
                 } else if (examLevel === 'f4') {
-                  autoTags.push('csee', 'kidato cha nne');
+                  autoTags.push('csee', 'O-Level', 'kidato cha nne');
                 } else if (examLevel === 'f6') {
-                  autoTags.push('acsee', 'kidato cha sita');
+                  autoTags.push('acsee', 'A-Level', 'advanced', 'kidato cha sita');
                 }
 
-                // Add lowercased subject words to tags list
                 autoTags.push(examSubject.toLowerCase());
                 
-                // Add any user tags
                 const customTags = examTagsInput.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
                 const finalTags = Array.from(new Set([...autoTags, ...customTags]));
 
@@ -3537,13 +3752,15 @@ export default function AdminView({
                 const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
                 const examPayload: any = {
                   title: finalTitle,
-                  description: cleanExamPlain || `Mtihani rasmi wa kitaifa wa NECTA wa somo la ${activeSubjectName} kwa ${activeLevelName} mwaka ${examYear}.`,
+                  description: cleanExamPlain || `${selectedExamTypeConfig.resourceType} wa somo la ${activeSubjectName} kwa ${activeLevelName} mwaka ${examYear}.`,
                   ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
                   ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
-                  category: 'NECTA',
-                  categorySlug: examLevel === 'std7' ? 'primary' : examLevel === 'f6' ? 'advanced' : 'secondary',
-                  type: 'NECTA',
-                  resourceType: 'NECTA Past Papers',
+                  category: selectedExamTypeConfig.category.slice(0, 100),
+                  categorySlug: categorySlugForStorage,
+                  type: selectedExamTypeConfig.type,
+                  examinationType: examType,
+                  resourceType: selectedExamTypeConfig.resourceType,
+                  documentType: 'Past Papers',
                   fileFormat: 'PDF',
                   tags: finalTags,
                   driveUrl: finalDriveUrl,
@@ -3552,11 +3769,11 @@ export default function AdminView({
                   fileId: finalFileId,
                   uploadedBy: userProfile?.uid || 'admin',
                   uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
-                  publisher: 'NECTA Tanzania',
+                  publisher: selectedExamTypeConfig.publisher,
                   year: Number(examYear),
                   status: 'approved',
-                  sizeBytes,
-                  sizeKB: sizeBytes > 0 ? Math.max(1, Math.round(sizeBytes / 1024)) : 0,
+                  isHidden: false,
+                  ...(sizeBytes > 0 ? { sizeBytes, sizeKB: Math.max(1, Math.round(sizeBytes / 1024)) } : {}),
                   downloadsCount: 0,
                   views: 0,
                   educationLevel:
@@ -3585,16 +3802,19 @@ export default function AdminView({
                 };
 
                 if (examEditingId) {
-                  // Update existing exam document
                   await updateDocument(examEditingId, examPayload);
-                  await logAdminAction('edit_exam_metadata', examEditingId, finalTitle, `Updated NECTA Exam past paper details.`);
-                  alert('Mtihani umerekebishwa kikamilifu kwenye Firestore!');
+                  await logAdminAction('edit_exam_metadata', examEditingId, finalTitle, `Updated ${examType} past paper details.`);
+                  setExamFormFeedback({
+                    type: 'success',
+                    text: 'Mtihani umerekebishwa na kusasishwa kikamilifu kwenye Firestore!',
+                  });
                 } else {
-                  // Create new document record in the documents collection
                   const newId = await saveDocumentMetadata(examPayload);
-                  await updateDocument(newId, { status: 'approved' }); // Ensure approved status immediately
-                  await logAdminAction('create_exam_metadata', newId, finalTitle, `Created new NECTA Exam past paper metadata.`);
-                  alert('Mtihani mpya umesajiliwa kikamilifu kwenye Firestore!');
+                  await logAdminAction('create_exam_metadata', newId, finalTitle, `Created new ${examType} past paper metadata.`);
+                  setExamFormFeedback({
+                    type: 'success',
+                    text: `Mtihani "${finalTitle}" umepakiwa na kuchapishwa kikamilifu kwenye Maktaba ya Mitihani!`,
+                  });
                 }
 
                 // Reset form fields
@@ -3614,14 +3834,19 @@ export default function AdminView({
                 setAllDocs(refreshedDocs);
               } catch (error: any) {
                 console.error('Failed to save exam metadata:', error);
-                alert(`Imeshindikana kuhifadhi mtihani: ${error.message || error}`);
+                setExamFormFeedback({
+                  type: 'error',
+                  text: `Imeshindikana kuhifadhi mtihani: ${error?.message || error}`,
+                });
               } finally {
+                setExamIsUploading(false);
                 setIsExamSaving(false);
               }
             };
 
             // Start editing an existing past paper
             const handleEditExamClick = (docItem: DocumentMetadata) => {
+              setExamFormFeedback(null);
               setExamEditingId(docItem.id);
               setExamTitle(docItem.title || '');
               setExamDescription(docItem.description || '');
@@ -3629,30 +3854,39 @@ export default function AdminView({
               setExamDescriptionJson(docItem.descriptionJson || null);
               setExamDriveUrl(docItem.driveUrl || '');
               setExamYear(docItem.year || 2023);
+
+              const rawType = ((docItem as any).examinationType || docItem.type || docItem.category || 'NECTA').toLowerCase();
+              if (rawType.includes('marking')) setExamType('Marking Scheme');
+              else if (rawType.includes('pre-necta')) setExamType('Pre-NECTA');
+              else if (rawType.includes('mock')) setExamType('Mock');
+              else if (rawType.includes('terminal') || rawType.includes('school')) setExamType('Terminal');
+              else setExamType('NECTA');
               
               // Resolve level from tags or classLevel
               let lvl = 'f4';
-              const tagsStr = docItem.tags?.map(t => t.toLowerCase()).join(' ') || '';
-              if (tagsStr.includes('psle') || tagsStr.includes('std7') || tagsStr.includes('primary')) {
+              const tagsStr = `${docItem.tags?.join(' ') || ''} ${docItem.educationLevel || ''} ${docItem.classLevel || ''}`.toLowerCase();
+              if (tagsStr.includes('psle') || tagsStr.includes('std7') || tagsStr.includes('primary') || tagsStr.includes('standard 7')) {
                 lvl = 'std7';
-              } else if (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('ftna')) {
+              } else if (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('ftna') || tagsStr.includes('form 2')) {
                 lvl = 'f2';
-              } else if (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('sita')) {
+              } else if (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('sita') || tagsStr.includes('form 6') || tagsStr.includes('a-level')) {
                 lvl = 'f6';
               }
               setExamLevel(lvl);
 
-              // Resolve subject from tags or title
+              // Resolve subject from tags, subject, or title
               const levelSubs = EXAM_SUBJECTS_MAP[lvl] || [];
+              const combinedSubj = `${docItem.subject || ''} ${docItem.title || ''} ${tagsStr}`.toLowerCase();
               let foundSub = levelSubs[0]?.id || 'physics';
               for (const sub of levelSubs) {
-                if (tagsStr.includes(sub.id.toLowerCase()) || docItem.title?.toLowerCase().includes(sub.id.toLowerCase())) {
+                const subKey = sub.id.replace(/-/g, ' ');
+                if (combinedSubj.includes(sub.id.toLowerCase()) || combinedSubj.includes(subKey) || combinedSubj.includes(sub.name.toLowerCase())) {
                   foundSub = sub.id;
                   break;
                 }
               }
               setExamSubject(foundSub);
-              setExamTagsInput(docItem.tags?.filter(t => !['NECTA', 'psle', 'primary', 'ftsee', 'ftna', 'csee', 'acsee', 'f2', 'f4', 'f6', 'darasa la 7', 'kidato cha pili', 'kidato cha nne', 'kidato cha sita', foundSub, String(docItem.year)].includes(t)).join(', ') || '');
+              setExamTagsInput(docItem.tags?.filter(t => !['NECTA', 'Mock', 'Terminal', 'Pre-NECTA', 'Past Paper', 'psle', 'primary', 'Primary', 'O-Level', 'A-Level', 'ftsee', 'ftna', 'csee', 'acsee', 'f2', 'f4', 'f6', 'darasa la 7', 'kidato cha pili', 'kidato cha nne', 'kidato cha sita', foundSub, String(docItem.year)].includes(t)).join(', ') || '');
               
               // Scroll form smoothly into view
               const element = document.getElementById('exam-manager-form-container');
@@ -3671,34 +3905,51 @@ export default function AdminView({
               setExamDriveUrl('');
               setExamTagsInput('');
               setExamFile(null);
+              setExamFileProgress(0);
+              setExamFormFeedback(null);
             };
 
-            // Get filtered list of NECTA exams
+            // Get filtered list of registered exams (NECTA, Mock, Pre-NECTA, Terminal, Marking Schemes)
             const filteredExams = allDocs.filter(docItem => {
-              const isNecta = docItem.type?.toUpperCase() === 'NECTA' || docItem.category?.toUpperCase() === 'NECTA' || docItem.tags?.some(t => t.toUpperCase() === 'NECTA');
-              if (!isNecta) return false;
+              const combinedMeta = `${docItem.type || ''} ${docItem.category || ''} ${docItem.resourceType || ''} ${docItem.documentType || ''} ${(docItem.tags || []).join(' ')}`.toLowerCase();
+              const isExamDoc =
+                combinedMeta.includes('necta') ||
+                combinedMeta.includes('past paper') ||
+                combinedMeta.includes('mock') ||
+                combinedMeta.includes('terminal') ||
+                combinedMeta.includes('exam') ||
+                combinedMeta.includes('mtihani') ||
+                combinedMeta.includes('marking') ||
+                combinedMeta.includes('majaribio');
+              if (!isExamDoc) return false;
 
               if (examSearch) {
                 const term = examSearch.toLowerCase();
                 const matchesTitle = docItem.title?.toLowerCase().includes(term);
                 const matchesDesc = docItem.description?.toLowerCase().includes(term);
                 const matchesTags = docItem.tags?.some(t => t.toLowerCase().includes(term));
-                if (!matchesTitle && !matchesDesc && !matchesTags) return false;
+                const matchesSubject = docItem.subject?.toLowerCase().includes(term);
+                if (!matchesTitle && !matchesDesc && !matchesTags && !matchesSubject) return false;
               }
 
               if (examLevelFilter !== 'all') {
-                const tagsStr = docItem.tags?.map(t => t.toLowerCase()).join(' ') || '';
+                const tagsStr = `${(docItem.tags || []).join(' ')} ${docItem.educationLevel || ''} ${docItem.classLevel || ''} ${docItem.categorySlug || ''}`.toLowerCase();
                 const levelMatches = 
-                  (examLevelFilter === 'std7' && (tagsStr.includes('psle') || tagsStr.includes('primary') || tagsStr.includes('darasa la 7'))) ||
-                  (examLevelFilter === 'f2' && (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('kidato cha pili') || tagsStr.includes('ftna'))) ||
-                  (examLevelFilter === 'f4' && (tagsStr.includes('csee') || tagsStr.includes('f4') || tagsStr.includes('kidato cha nne'))) ||
-                  (examLevelFilter === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita')));
+                  (examLevelFilter === 'std7' && (tagsStr.includes('psle') || tagsStr.includes('primary') || tagsStr.includes('darasa la 7') || tagsStr.includes('standard 7'))) ||
+                  (examLevelFilter === 'f2' && (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('kidato cha pili') || tagsStr.includes('ftna') || tagsStr.includes('form 2') || tagsStr.includes('form ii'))) ||
+                  (examLevelFilter === 'f4' && (tagsStr.includes('csee') || tagsStr.includes('f4') || tagsStr.includes('kidato cha nne') || tagsStr.includes('form 4') || tagsStr.includes('form iv'))) ||
+                  (examLevelFilter === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita') || tagsStr.includes('form 6') || tagsStr.includes('form vi') || tagsStr.includes('advanced')));
                 if (!levelMatches) return false;
               }
 
               if (examSubjectFilter !== 'all') {
-                const tagsStr = docItem.tags?.map(t => t.toLowerCase()).join(' ') || '';
-                const subjectMatches = tagsStr.includes(examSubjectFilter.toLowerCase()) || docItem.title?.toLowerCase().includes(examSubjectFilter.toLowerCase());
+                const combinedSubj = `${(docItem.tags || []).join(' ')} ${docItem.subject || ''} ${docItem.title || ''}`.toLowerCase();
+                const normalizedFilter = examSubjectFilter.toLowerCase().replace(/-/g, ' ');
+                const subjectMatches =
+                  combinedSubj.includes(examSubjectFilter.toLowerCase()) ||
+                  combinedSubj.includes(normalizedFilter) ||
+                  (examSubjectFilter === 'mathematics' && combinedSubj.includes('math')) ||
+                  (examSubjectFilter === 'basic-math' && combinedSubj.includes('math'));
                 if (!subjectMatches) return false;
               }
 
@@ -3717,14 +3968,14 @@ export default function AdminView({
                         <GraduationCap size={12} className="animate-pulse" />
                         MFUMO WA USIMAMIZI WA MITIHANI (EXAM MANAGER)
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-sans font-black text-white leading-tight uppercase">Upload &amp; Tag NECTA Past Papers</h2>
+                      <h2 className="text-xl sm:text-2xl font-sans font-black text-white leading-tight uppercase">Upload &amp; Tag Mitihani (NECTA, Mock &amp; Terminal)</h2>
                       <p className="text-xs text-slate-300 leading-relaxed font-semibold font-sans">
-                        Kama msimamizi, hapa unaweza kupakia na kutag masomo, madarasa, na miaka kwa ajili ya past papers za NECTA. Nyaraka hizi zitasawazishwa moja kwa moja na Maktaba ya Mitihani ambapo wanafunzi wanaweza kuzisoma mtandaoni au kuzipakua.
+                        Kama msimamizi, hapa unaweza kupakia PDF moja kwa moja au kuweka link ya Drive na kutag masomo, madarasa, na miaka kwa ajili ya mitihani yote. Nyaraka hizi zitasawazishwa moja kwa moja na Maktaba ya Mitihani.
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl px-5 py-3 text-center">
-                        <p className="text-[10px] text-slate-400 font-mono uppercase font-black tracking-wider font-sans">Papers Zilizopo</p>
+                        <p className="text-[10px] text-slate-400 font-mono uppercase font-black tracking-wider font-sans">Mitihani Iliyopo</p>
                         <p className="text-xl font-mono font-black text-cyan-400 mt-1">{filteredExams.length}</p>
                       </div>
                     </div>
@@ -3739,12 +3990,42 @@ export default function AdminView({
                     <div className="border-b border-gray-50 pb-4">
                       <h3 className="text-base font-sans font-extrabold text-gray-900 flex items-center gap-2">
                         <PlusCircle size={18} className="text-indigo-600" />
-                        {examEditingId ? 'Hariri Past Paper' : 'Sajili Past Paper Mpya'}
+                        {examEditingId ? 'Hariri Mtihani / Past Paper' : 'Sajili Mtihani Mpya'}
                       </h3>
                       <p className="text-xs text-gray-400 mt-1 font-sans">Jaza fomu hii kwa umakini ili mfumo uweze kuiweka kwenye makundi sahihi ya mitihani.</p>
                     </div>
 
+                    {examFormFeedback && (
+                      <div className={`rounded-2xl p-3.5 text-xs font-bold flex items-start gap-2.5 border ${
+                        examFormFeedback.type === 'error'
+                          ? 'bg-rose-50 text-rose-800 border-rose-200'
+                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      }`}>
+                        {examFormFeedback.type === 'error' ? <XCircle size={16} className="shrink-0 mt-0.5" /> : <CheckCircle size={16} className="shrink-0 mt-0.5" />}
+                        <span className="flex-1">{examFormFeedback.text}</span>
+                        <button type="button" onClick={() => setExamFormFeedback(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+
                     <form onSubmit={handleSaveExamMetadata} className="space-y-5">
+
+                      {/* Select Exam Type */}
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-gray-500 font-extrabold uppercase tracking-wide block font-sans">0. Aina ya Mtihani</label>
+                        <select
+                          value={examType}
+                          onChange={(e) => setExamType(e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-xs text-gray-800 transition-colors font-sans"
+                        >
+                          <option value="NECTA">NECTA Past Paper (PSLE / FTNA / CSEE / ACSEE)</option>
+                          <option value="Mock">Regional / Zonal Mock Exam</option>
+                          <option value="Pre-NECTA">Pre-NECTA Examination</option>
+                          <option value="Terminal">Terminal / Annual / School Exam</option>
+                          <option value="Marking Scheme">Marking Scheme (Mwongozo wa Sahihisho)</option>
+                        </select>
+                      </div>
                       
                       {/* Select level */}
                       <div className="space-y-1.5">
@@ -3842,12 +4123,7 @@ export default function AdminView({
                             onDrop={(e) => {
                               e.preventDefault();
                               if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                                const f = e.dataTransfer.files[0];
-                                if (f.type === 'application/pdf' || f.name.endsWith('.pdf')) {
-                                  setExamFile(f);
-                                } else {
-                                  alert('Tafadhali buruta faili la PDF pekee.');
-                                }
+                                handleExamFileSelection(e.dataTransfer.files[0]);
                               }
                             }}
                             onClick={() => document.getElementById('exam-manager-file-input')?.click()}
@@ -3860,11 +4136,9 @@ export default function AdminView({
                             <input
                               type="file"
                               id="exam-manager-file-input"
-                              accept="application/pdf"
+                              accept="application/pdf,.pdf"
                               onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                  setExamFile(e.target.files[0]);
-                                }
+                                handleExamFileSelection(e.target.files?.[0] || null);
                               }}
                               className="hidden"
                             />
@@ -3872,13 +4146,13 @@ export default function AdminView({
                               <div className="space-y-2 text-emerald-600 animate-fade-in">
                                 <FileCheck className="mx-auto" size={28} />
                                 <p className="text-xs font-bold truncate px-2">{examFile.name}</p>
-                                <p className="text-[10px] font-mono font-black text-slate-500">{(examFile.size / 1024).toFixed(1)} KB</p>
+                                <p className="text-[10px] font-mono font-black text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
                               </div>
                             ) : (
                               <div className="space-y-2 text-gray-400">
                                 <Upload className="mx-auto text-gray-300" size={28} />
                                 <p className="text-xs font-bold text-gray-700">Buruta &amp; dondosha au bofya kuchagua PDF</p>
-                                <p className="text-[10px] text-gray-400">PDF pekee, isiyozidi 15MB</p>
+                                <p className="text-[10px] text-gray-400">PDF pekee, isiyozidi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB</p>
                               </div>
                             )}
                           </div>
@@ -3919,13 +4193,13 @@ export default function AdminView({
                         />
                       </div>
 
-                      {/* Simulated upload progress loader bar */}
+                      {/* Real Firebase Storage upload progress bar */}
                       {examIsUploading && (
-                        <div className="space-y-1.5 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white animate-pulse">
+                        <div className="space-y-1.5 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white">
                           <div className="flex justify-between items-center text-[10px] font-mono font-bold">
                             <span className="text-cyan-400 flex items-center gap-1.5">
                               <RefreshCw size={10} className="animate-spin" />
-                              INAPAKIA KWENYE LUPANULLA CLOUD...
+                              INAPAKIA PDF KWENYE FIREBASE STORAGE...
                             </span>
                             <span>{examFileProgress}%</span>
                           </div>
@@ -3934,10 +4208,6 @@ export default function AdminView({
                               style={{ width: `${examFileProgress}%` }}
                               className="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 rounded-full transition-all duration-150"
                             />
-                          </div>
-                          <div className="flex justify-between items-center text-[9px] text-slate-400 font-mono pt-1">
-                            <span>Muda uliosalia: ~2 sec</span>
-                            <span>Kasi: 4.8 MB/s</span>
                           </div>
                         </div>
                       )}
@@ -3956,16 +4226,20 @@ export default function AdminView({
                         <button
                           type="submit"
                           disabled={isExamSaving || examIsUploading}
-                          className="flex-[2] bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-200 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl transition-all shadow-md cursor-pointer hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                          className="flex-[2] bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl transition-all shadow-md cursor-pointer hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
                         >
-                          {isExamSaving ? (
+                          {examIsUploading ? (
+                            <>
+                              <RefreshCw size={14} className="animate-spin" /> Inapakia PDF ({examFileProgress}%)...
+                            </>
+                          ) : isExamSaving ? (
                             <>
                               <RefreshCw size={14} className="animate-spin" /> Kuhifadhi...
                             </>
                           ) : examEditingId ? (
                             'Hifadhi Mabadiliko'
                           ) : (
-                            'Okoa Past Paper'
+                            'Hifadhi Mtihani'
                           )}
                         </button>
                       </div>
@@ -3979,7 +4253,7 @@ export default function AdminView({
                       <div>
                         <h3 className="text-base font-sans font-extrabold text-gray-900 flex items-center gap-2">
                           <FileCheck size={18} className="text-indigo-600" />
-                          Catalog ya Past Papers za NECTA
+                          Catalog ya Mitihani &amp; Past Papers
                         </h3>
                         <p className="text-xs text-gray-400 mt-1">Orodha ya mitihani yote halisi iliyosajiliwa na kuhifadhiwa kwenye database ya Firestore.</p>
                       </div>

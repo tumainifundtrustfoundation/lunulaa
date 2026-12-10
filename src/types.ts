@@ -411,6 +411,7 @@ export interface WebsiteNews {
   createdAt: number;
   relevanceExplanation?: string;
   imageUrl?: string;
+  category?: string;
 }
 
 export type SiteContentSectionType =

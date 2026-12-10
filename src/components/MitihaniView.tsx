@@ -36,10 +36,14 @@ import {
   Trash2,
   Wand2,
   Loader,
-  ExternalLink
+  ExternalLink,
+  Upload,
+  FileCheck,
+  XCircle
 } from 'lucide-react';
 import { autoDetectLinkMetadata, formatGoogleDriveUrls } from '../utils/linkAutoDetector';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
+import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
@@ -54,7 +58,8 @@ import {
   saveOrder,
   saveDocumentMetadata,
   updateDocument,
-  deleteDocumentMetadata
+  deleteDocumentMetadata,
+  uploadPdfToStorage
 } from '../firebase';
 import { DocumentMetadata, ExamResult, UserBookmark } from '../types';
 import { GoogleAdSenseUnit } from './MatangazoView';
@@ -122,6 +127,11 @@ export default function MitihaniView({
   const [examPaperNo, setExamPaperNo] = useState('Paper 1');
   const [examIsForSale, setExamIsForSale] = useState(false);
   const [examPrice, setExamPrice] = useState(0);
+  const [examFile, setExamFile] = useState<File | null>(null);
+  const [examFileProgress, setExamFileProgress] = useState(0);
+  const [examIsUploading, setExamIsUploading] = useState(false);
+  const [examModalError, setExamModalError] = useState<string | null>(null);
+  const [examActionToast, setExamActionToast] = useState<string | null>(null);
   const [isAdminActionLoading, setIsAdminActionLoading] = useState(false);
   const [examAutoDetecting, setExamAutoDetecting] = useState(false);
 
@@ -136,7 +146,9 @@ export default function MitihaniView({
         setExamTitle(meta.title);
       }
       if (meta.category) {
-        setExamSubject(meta.category);
+        if (meta.category === 'Mathematics') setExamSubject('Basic Mathematics');
+        else if (meta.category === 'English') setExamSubject('English Language');
+        else setExamSubject(meta.category);
       }
       if (meta.year) {
         setExamYear(Number(meta.year) || new Date().getFullYear());
@@ -165,6 +177,24 @@ export default function MitihaniView({
     }
   };
 
+  const handleExamFileSelection = async (file: File | null) => {
+    setExamModalError(null);
+    if (!file) {
+      setExamFile(null);
+      return;
+    }
+    const check = await validatePdfFileFull(file);
+    if (!check.valid) {
+      setExamFile(null);
+      setExamModalError(check.error || 'Faili lililochaguliwa si PDF halali (isiyozidi 25MB).');
+      return;
+    }
+    setExamFile(file);
+    if (!examTitle.trim()) {
+      setExamTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
+    }
+  };
+
   const handleOpenAddModal = () => {
     setEditingExam(null);
     setExamTitle('');
@@ -182,6 +212,10 @@ export default function MitihaniView({
     setExamPaperNo('Paper 1');
     setExamIsForSale(false);
     setExamPrice(0);
+    setExamFile(null);
+    setExamFileProgress(0);
+    setExamIsUploading(false);
+    setExamModalError(null);
     setIsAddExamModalOpen(true);
   };
 
@@ -202,44 +236,127 @@ export default function MitihaniView({
     setExamPaperNo((doc as any).paperNo || 'Paper 1');
     setExamIsForSale(!!doc.isForSale);
     setExamPrice(doc.price || 0);
+    setExamFile(null);
+    setExamFileProgress(0);
+    setExamIsUploading(false);
+    setExamModalError(null);
     setIsEditExamModalOpen(true);
   };
 
   const handleSaveExam = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!examTitle.trim() || !examDriveUrl.trim()) {
-      alert('Tafadhali jaza Jina la Mtihani na Drive URL ya faili la PDF!');
+    setExamModalError(null);
+    const cleanTitle = examTitle.trim().slice(0, 200);
+    if (!cleanTitle) {
+      setExamModalError('Tafadhali jaza Kichwa cha Mtihani (Title).');
+      return;
+    }
+    if (!examFile && !examDriveUrl.trim()) {
+      setExamModalError('Tafadhali pakia faili la PDF au uweke Google Drive / PDF URL!');
       return;
     }
 
     setIsAdminActionLoading(true);
     try {
-      const tags = examTagsInput.split(',').map(t => t.trim()).filter(Boolean);
-      if (!tags.some(t => t.toLowerCase() === 'necta') && examCategory.toLowerCase() === 'past papers') {
-        tags.push('NECTA');
+      const categorySlug =
+        examLevel === 'Primary' ? 'primary' : examLevel === 'A-Level' ? 'advanced' : 'secondary';
+
+      let finalDriveUrl = examDriveUrl.trim();
+      let finalDownloadUrl = (editingExam as any)?.downloadUrl || '';
+      let finalFileId = examFileId.trim() || editingExam?.fileId || `exam-${Date.now()}`;
+      let uploadedStoragePath: string | undefined = editingExam?.storagePath;
+      let sizeBytes = (editingExam as any)?.sizeBytes || 0;
+
+      if (examFile) {
+        const pdfCheck = await validatePdfFileFull(examFile);
+        if (!pdfCheck.valid) {
+          throw new Error(pdfCheck.error || 'Faili lililochaguliwa si PDF halali.');
+        }
+        setExamIsUploading(true);
+        setExamFileProgress(0);
+        try {
+          const destPath = buildResourceStoragePath(categorySlug, examFile.name);
+          const uploadResult = await uploadPdfToStorage(examFile, destPath, (pct) => {
+            setExamFileProgress(pct);
+          });
+          finalDriveUrl = uploadResult.downloadUrl;
+          finalDownloadUrl = uploadResult.downloadUrl;
+          finalFileId = uploadResult.storagePath;
+          uploadedStoragePath = uploadResult.storagePath;
+          sizeBytes = uploadResult.sizeBytes;
+        } finally {
+          setExamIsUploading(false);
+        }
+      } else if (finalDriveUrl) {
+        const formatted = formatGoogleDriveUrls(finalDriveUrl);
+        finalDriveUrl = formatted.embedUrl || finalDriveUrl;
+        finalDownloadUrl = formatted.directUrl || finalDriveUrl;
+        if (!examFileId.trim() && formatted.driveId) {
+          finalFileId = formatted.driveId;
+        }
       }
+
+      const normalizedType =
+        examCategory === 'Past Papers'
+          ? 'NECTA'
+          : examCategory === 'Mock Exams'
+          ? 'Mock'
+          : 'Terminal';
+      const normalizedResourceType =
+        examCategory === 'Past Papers'
+          ? 'NECTA Past Papers'
+          : examCategory === 'Mock Exams'
+          ? 'Regional Mock Examinations'
+          : 'School Examinations';
+
+      const userTags = examTagsInput.split(',').map(t => t.trim()).filter(Boolean);
+      const autoTags: string[] = [
+        normalizedType,
+        examLevel,
+        examClassLevel,
+        examSubject,
+        String(Number(examYear) || new Date().getFullYear()),
+        'Past Paper',
+      ];
+      if (examSubject.toLowerCase().includes('math')) autoTags.push('Mathematics');
+      if (examSubject.toLowerCase().includes('english')) autoTags.push('English');
+      if (examLevel === 'Primary') autoTags.push('primary', 'psle');
+      else if (examLevel === 'A-Level') autoTags.push('advanced', 'acsee');
+      else if (examClassLevel.toLowerCase().includes('form 2')) autoTags.push('ftsee', 'ftna');
+      else if (examClassLevel.toLowerCase().includes('form 4')) autoTags.push('csee');
+
+      const tags = Array.from(new Set([...userTags, ...autoTags]));
 
       const safeExamHtml = sanitizeRichHtml(examDescriptionHtml || '').slice(0, 50000);
       const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
       const payload: any = {
-        title: examTitle.trim(),
-        description: cleanExamPlain,
+        title: cleanTitle,
+        description: cleanExamPlain || `${normalizedResourceType} - ${examSubject} (${examClassLevel}, ${examYear}).`,
         ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
         ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
-        category: examCategory,
-        tags: tags,
-        driveUrl: examDriveUrl.trim(),
-        fileId: examFileId.trim() || `exam-${Date.now()}`,
+        category: examCategory.slice(0, 100),
+        categorySlug,
+        type: normalizedType,
+        resourceType: normalizedResourceType,
+        tags,
+        driveUrl: finalDriveUrl,
+        ...(finalDownloadUrl ? { downloadUrl: finalDownloadUrl } : {}),
+        ...(uploadedStoragePath ? { storagePath: uploadedStoragePath } : {}),
+        ...(sizeBytes > 0 ? { sizeBytes, sizeKB: Math.max(1, Math.round(sizeBytes / 1024)) } : {}),
+        fileId: finalFileId,
+        fileFormat: 'PDF',
         uploadedBy: userProfile?.uid || 'admin',
         uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
         year: Number(examYear) || new Date().getFullYear(),
         status: 'approved',
+        isHidden: false,
         rating: 5,
         downloadsCount: editingExam?.downloadsCount || 0,
         educationLevel: examLevel,
         classLevel: examClassLevel,
+        classOrForm: examClassLevel,
         subject: examSubject,
-        documentType: examCategory,
+        documentType: 'Past Papers',
         paperNo: examPaperNo,
         isForSale: examIsForSale,
         price: examIsForSale ? Number(examPrice) || 0 : 0,
@@ -248,18 +365,21 @@ export default function MitihaniView({
 
       if (editingExam) {
         await updateDocument(editingExam.id, payload);
-        alert('Mtihani umerekebishwa kikamilifu!');
+        setExamActionToast('Mtihani umerekebishwa kikamilifu!');
         setIsEditExamModalOpen(false);
       } else {
         await saveDocumentMetadata(payload);
-        alert('Mtihani mpya umeongezwa kikamilifu!');
+        setExamActionToast(`Mtihani "${cleanTitle}" umeongezwa kikamilifu!`);
         setIsAddExamModalOpen(false);
       }
+      setExamFile(null);
+      setExamFileProgress(0);
       await loadDocs();
     } catch (err: any) {
       console.error('Error saving exam:', err);
-      alert('Imeshindikana kuhifadhi mtihani: ' + (err.message || err));
+      setExamModalError('Imeshindikana kuhifadhi mtihani: ' + (err?.message || err));
     } finally {
+      setExamIsUploading(false);
       setIsAdminActionLoading(false);
     }
   };
@@ -649,24 +769,44 @@ export default function MitihaniView({
 
   // Filter application
   const filteredDocs = documents.filter((doc) => {
-    // Basic global search (Title, Tags, Category, etc.)
+    const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
+    const safeTitle = doc.title || '';
+    const safeDescription = doc.description || '';
+    const safeSubject = doc.subject || '';
+
+    // Basic global search (Title, Tags, Category, Subject, etc.)
+    const searchLower = searchQuery.toLowerCase();
     const matchesSearch = !searchQuery || 
-      doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      doc.tags.some(t => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      safeTitle.toLowerCase().includes(searchLower) ||
+      safeDescription.toLowerCase().includes(searchLower) ||
+      safeSubject.toLowerCase().includes(searchLower) ||
+      safeTags.some(t => t.toLowerCase().includes(searchLower));
 
     // Advanced specific filters
-    const docType = doc.type || (doc.tags.some(t => t.toLowerCase() === 'necta') ? 'NECTA' : 'Majaribio');
-    const matchesType = !selectedType || docType.toLowerCase() === selectedType.toLowerCase();
+    const docTypeRaw = `${doc.type || ''} ${doc.resourceType || ''} ${doc.category || ''} ${safeTags.join(' ')}`.toLowerCase();
+    const docType = doc.type || (docTypeRaw.includes('necta') ? 'NECTA' : docTypeRaw.includes('mock') ? 'Mock' : docTypeRaw.includes('terminal') ? 'Terminal' : 'Majaribio');
+    const matchesType = !selectedType ||
+      docType.toLowerCase() === selectedType.toLowerCase() ||
+      docTypeRaw.includes(selectedType.toLowerCase());
 
-    const matchesSubject = !selectedSubject || doc.tags.some(t => t.toLowerCase() === selectedSubject.toLowerCase());
+    const subFilterLower = selectedSubject.toLowerCase();
+    const combinedSubjectText = `${safeSubject} ${safeTitle} ${safeTags.join(' ')}`.toLowerCase();
+    const matchesSubject = !selectedSubject ||
+      safeTags.some(t => t.toLowerCase() === subFilterLower || t.toLowerCase().includes(subFilterLower)) ||
+      safeSubject.toLowerCase().includes(subFilterLower) ||
+      safeTitle.toLowerCase().includes(subFilterLower) ||
+      (subFilterLower === 'mathematics' && (combinedSubjectText.includes('math') || combinedSubjectText.includes('hisabati')));
 
-    const docYear = doc.year || (doc.tags.includes('2023') ? 2023 : doc.tags.includes('2022') ? 2022 : 2024);
+    const docYear = doc.year || (safeTags.includes('2023') ? 2023 : safeTags.includes('2022') ? 2022 : 2024);
     const matchesYear = !selectedYear || String(docYear) === selectedYear;
 
-    const isPrimary = doc.tags.some(t => ['primary', 'msingi', 'darasa'].includes(t.toLowerCase()));
-    const isAlevel = doc.tags.some(t => ['advanced', 'a-level', 'form v', 'form vi', 'kidato cha tano', 'kidato cha sita'].includes(t.toLowerCase()));
-    const isOlevel = !isPrimary && !isAlevel;
+    const combinedLevelText = `${safeTags.join(' ')} ${doc.educationLevel || ''} ${doc.classLevel || ''} ${doc.classOrForm || ''} ${doc.categorySlug || ''}`.toLowerCase();
+    const isPrimary =
+      doc.categorySlug === 'primary' ||
+      ['primary', 'msingi', 'darasa', 'standard', 'psle', 'sfna', 'std7', 'std4'].some(k => combinedLevelText.includes(k));
+    const isAlevel =
+      doc.categorySlug === 'advanced' ||
+      ['advanced', 'a-level', 'form v', 'form vi', 'form 5', 'form 6', 'kidato cha tano', 'kidato cha sita', 'acsee', 'f6'].some(k => combinedLevelText.includes(k));
 
     let docLevel = 'O-Level';
     if (isPrimary) docLevel = 'Primary';
@@ -679,6 +819,8 @@ export default function MitihaniView({
 
   const getDocSubject = (doc: DocumentMetadata) => {
     if (doc.subject) return doc.subject;
+    const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
+    const safeTitle = (doc.title || '').toLowerCase();
     // Look through standard subjects
     const subjects = [
       'Mathematics', 'Basic Mathematics', 'Advanced Mathematics', 'Physics', 'Chemistry', 'Biology', 
@@ -686,8 +828,8 @@ export default function MitihaniView({
     ];
     for (const s of subjects) {
       if (
-        doc.title.toLowerCase().includes(s.toLowerCase()) || 
-        doc.tags.some(t => t.toLowerCase() === s.toLowerCase() || t.toLowerCase().includes(s.toLowerCase()))
+        safeTitle.includes(s.toLowerCase()) || 
+        safeTags.some(t => t.toLowerCase() === s.toLowerCase() || t.toLowerCase().includes(s.toLowerCase()))
       ) {
         // Normalize names
         if (s.toLowerCase().includes('math')) return 'Mathematics (Hisabati)';
@@ -817,7 +959,8 @@ export default function MitihaniView({
     const IconComponent = theme.icon || BookOpen;
     
     const year = doc.year || 2024;
-    const typeLabel = doc.type || (doc.tags.includes('NECTA') ? 'NECTA' : 'Mock');
+    const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
+    const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
     const imageUrl = (doc as any).imageUrl || (doc as any).coverImage || theme.image || null;
 
     return (
@@ -887,21 +1030,23 @@ export default function MitihaniView({
 
   // Sort application
   const sortedDocs = [...filteredDocs].sort((a, b) => {
+    const aTags = Array.isArray(a.tags) ? a.tags : [];
+    const bTags = Array.isArray(b.tags) ? b.tags : [];
     if (sortBy === 'subjectYear') {
       const subA = getDocSubject(a);
       const subB = getDocSubject(b);
       const subCompare = subA.localeCompare(subB);
       if (subCompare !== 0) return subCompare;
       
-      const yrA = a.year || (a.tags.includes('2023') ? 2023 : a.tags.includes('2022') ? 2022 : a.tags.includes('2024') ? 2024 : 2026);
-      const yrB = b.year || (b.tags.includes('2023') ? 2023 : b.tags.includes('2022') ? 2022 : b.tags.includes('2024') ? 2024 : 2026);
+      const yrA = a.year || (aTags.includes('2023') ? 2023 : aTags.includes('2022') ? 2022 : aTags.includes('2024') ? 2024 : 2026);
+      const yrB = b.year || (bTags.includes('2023') ? 2023 : bTags.includes('2022') ? 2022 : bTags.includes('2024') ? 2024 : 2026);
       return yrB - yrA; // Newer year first
     } else if (sortBy === 'newest') {
       return b.createdAt - a.createdAt;
     } else if (sortBy === 'views') {
       return b.views - a.views;
     } else if (sortBy === 'alphabetical') {
-      return a.title.localeCompare(b.title);
+      return (a.title || '').localeCompare(b.title || '');
     }
     return 0;
   });
@@ -909,21 +1054,27 @@ export default function MitihaniView({
   // Find matching verified document in the system
   const parsedYear = parseInt(nectaWizardYear, 10);
   const matchingDoc = documents.find(d => {
-    const matchesYear = d.year === parsedYear;
-    const matchesType = d.type?.toUpperCase() === 'NECTA';
+    const matchesYear = Number(d.year) === parsedYear;
+    const dTags = Array.isArray(d.tags) ? d.tags : [];
+    const combinedType = `${d.type || ''} ${d.category || ''} ${d.resourceType || ''} ${dTags.join(' ')}`.toLowerCase();
+    const matchesType = combinedType.includes('necta') || combinedType.includes('past paper');
     
-    // Tag matching is very robust
-    const tagsStr = d.tags?.map(t => t.toLowerCase()).join(' ') || '';
+    const tagsStr = `${dTags.join(' ')} ${d.educationLevel || ''} ${d.classLevel || ''} ${d.classOrForm || ''} ${d.categorySlug || ''}`.toLowerCase();
     const levelMatch = 
-      (nectaWizardLevel === 'std7' && (tagsStr.includes('psle') || tagsStr.includes('primary') || tagsStr.includes('darasa la 7'))) ||
-      (nectaWizardLevel === 'std4' && (tagsStr.includes('sfna') || tagsStr.includes('primary') || tagsStr.includes('darasa la 4'))) ||
-      (nectaWizardLevel === 'f2' && (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('kidato cha pili') || tagsStr.includes('ftna'))) ||
-      (nectaWizardLevel === 'f4' && (tagsStr.includes('csee') || tagsStr.includes('f4') || tagsStr.includes('kidato cha nne'))) ||
-      (nectaWizardLevel === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita')));
+      (nectaWizardLevel === 'std7' && (tagsStr.includes('psle') || tagsStr.includes('primary') || tagsStr.includes('darasa la 7') || tagsStr.includes('standard 7') || tagsStr.includes('standard vii'))) ||
+      (nectaWizardLevel === 'std4' && (tagsStr.includes('sfna') || tagsStr.includes('primary') || tagsStr.includes('darasa la 4') || tagsStr.includes('standard 4') || tagsStr.includes('standard iv'))) ||
+      (nectaWizardLevel === 'f2' && (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('kidato cha pili') || tagsStr.includes('ftna') || tagsStr.includes('form 2') || tagsStr.includes('form ii'))) ||
+      (nectaWizardLevel === 'f4' && (tagsStr.includes('csee') || tagsStr.includes('f4') || tagsStr.includes('kidato cha nne') || tagsStr.includes('form 4') || tagsStr.includes('form iv'))) ||
+      (nectaWizardLevel === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita') || tagsStr.includes('form 6') || tagsStr.includes('form vi') || tagsStr.includes('advanced')));
 
-    // Simple subject match
-    const subjectMatch = tagsStr.includes(nectaWizardSubject.toLowerCase()) || 
-                         d.title?.toLowerCase().includes(nectaWizardSubject.toLowerCase());
+    const subjLower = nectaWizardSubject.toLowerCase();
+    const subjSpaced = subjLower.replace(/-/g, ' ');
+    const combinedSubjectText = `${tagsStr} ${d.subject || ''} ${d.title || ''}`.toLowerCase();
+    const subjectMatch =
+      combinedSubjectText.includes(subjLower) ||
+      combinedSubjectText.includes(subjSpaced) ||
+      (subjLower === 'basic-math' && (combinedSubjectText.includes('basic math') || combinedSubjectText.includes('mathematics'))) ||
+      (subjLower === 'adv-math' && combinedSubjectText.includes('advanced math'));
 
     return matchesYear && matchesType && levelMatch && subjectMatch;
   });
@@ -956,6 +1107,17 @@ export default function MitihaniView({
 
   return (
     <div id="mitihani-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50 relative">
+      {examActionToast && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            <CheckCircle size={16} className="text-emerald-600 shrink-0" />
+            <span>{examActionToast}</span>
+          </div>
+          <button type="button" onClick={() => setExamActionToast(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+            <X size={15} />
+          </button>
+        </div>
+      )}
       {/* Exam Timer Floating Widget */}
       {showTimer && <ExamTimer onClose={() => setShowTimer(false)} />}
       
@@ -1213,8 +1375,9 @@ export default function MitihaniView({
                       const isBookmarked = bookmarkedIds.includes(doc.id);
                       const docAccent = doc.accent || 'border-cyan-200';
                       const fileKB = doc.sizeKB || 150;
-                      const typeLabel = doc.type || (doc.tags.includes('NECTA') ? 'NECTA' : 'Mock');
-                      const isPremium = doc.tags.includes('premium') || doc.tags.includes('PRO');
+                      const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
+                      const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
+                      const isPremium = safeTags.includes('premium') || safeTags.includes('PRO');
                       const showNewBadge = isRecentlyPosted((doc as any).createdAt || doc.year, idx);
 
                       return (
@@ -1595,6 +1758,15 @@ export default function MitihaniView({
 
             {/* Modal Body / Scrollable Form */}
             <form onSubmit={handleSaveExam} className="flex-1 overflow-y-auto p-6 space-y-4">
+              {examModalError && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-bold text-rose-800 flex items-start gap-2.5 text-left">
+                  <XCircle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+                  <span className="flex-1">{examModalError}</span>
+                  <button type="button" onClick={() => setExamModalError(null)} className="text-rose-500 hover:text-rose-700 cursor-pointer">
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
                 {/* Title */}
                 <div className="md:col-span-2 space-y-1">
@@ -1711,10 +1883,75 @@ export default function MitihaniView({
                   </select>
                 </div>
 
-                {/* Google Drive PDF URL */}
-                <div className="md:col-span-2 space-y-1">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Google Drive, YouTube au Link ya PDF (URL) *</label>
+                {/* Direct PDF Upload + Google Drive PDF URL */}
+                <div className="md:col-span-2 space-y-2.5">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    Pakia Faili la PDF Moja kwa Moja (Hiari - Hadi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB)
+                  </label>
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (e.dataTransfer.files?.[0]) {
+                        handleExamFileSelection(e.dataTransfer.files[0]);
+                      }
+                    }}
+                    onClick={() => document.getElementById('mitihani-exam-file-input')?.click()}
+                    className={`border-2 border-dashed rounded-2xl p-4 text-center cursor-pointer transition-all ${
+                      examFile ? 'border-emerald-500 bg-emerald-50/30' : 'border-slate-200 hover:border-emerald-400 hover:bg-slate-50'
+                    }`}
+                  >
+                    <input
+                      type="file"
+                      id="mitihani-exam-file-input"
+                      accept="application/pdf,.pdf"
+                      onChange={(e) => handleExamFileSelection(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                    {examFile ? (
+                      <div className="flex items-center justify-between gap-3 text-left">
+                        <div className="flex items-center gap-2.5 text-emerald-700 min-w-0">
+                          <FileCheck size={20} className="shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">{examFile.name}</p>
+                            <p className="text-[10px] font-mono text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setExamFile(null);
+                          }}
+                          className="px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 cursor-pointer"
+                        >
+                          Ondoa
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center gap-2 text-xs text-slate-500 font-semibold">
+                        <Upload size={16} className="text-emerald-600" />
+                        <span>Bofya au buruta faili la PDF kutoka kwenye kifaa chako</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {examIsUploading && (
+                    <div className="bg-slate-900 rounded-xl p-3 text-white space-y-1">
+                      <div className="flex justify-between text-[10px] font-mono font-bold">
+                        <span className="text-cyan-400">INAPAKIA PDF KWENYE FIREBASE STORAGE...</span>
+                        <span>{examFileProgress}%</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div style={{ width: `${examFileProgress}%` }} className="h-full bg-emerald-400 rounded-full transition-all" />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between items-center pt-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      {examFile ? 'AU Google Drive / Link ya PDF (Si Lazima kama umepakia PDF)' : 'Google Drive, YouTube au Link ya PDF (URL) *'}
+                    </label>
                     <button
                       type="button"
                       onClick={() => handleAutoDetectExam(examDriveUrl)}
@@ -1727,16 +1964,10 @@ export default function MitihaniView({
                   </div>
                   <input 
                     type="url" 
-                    required
+                    required={!examFile}
                     value={examDriveUrl}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setExamDriveUrl(val);
-                      if (val && val.length > 15) {
-                        handleAutoDetectExam(val);
-                      }
-                    }}
-                    placeholder="https://drive.google.com/file/d/... au https://www.youtube.com/watch?v=..."
+                    onChange={(e) => setExamDriveUrl(e.target.value)}
+                    placeholder="https://drive.google.com/file/d/... au https://.../mtihani.pdf"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-800"
                   />
                 </div>
@@ -1825,10 +2056,10 @@ export default function MitihaniView({
                 </button>
                 <button
                   type="submit"
-                  disabled={isAdminActionLoading}
+                  disabled={isAdminActionLoading || examIsUploading}
                   className="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {isAdminActionLoading ? 'Inahifadhi...' : 'Hifadhi Mtihani'}
+                  {examIsUploading ? `Inapakia PDF (${examFileProgress}%)...` : isAdminActionLoading ? 'Inahifadhi...' : 'Hifadhi Mtihani'}
                 </button>
               </div>
             </form>
@@ -2079,7 +2310,7 @@ export default function MitihaniView({
                     {quickViewDoc.title}
                   </h3>
                   <p className="text-slate-500 text-xs leading-relaxed font-semibold">
-                    {quickViewDoc.description || `Soma na upakue mtihani rasmi wa kitaifa wa NECTA wa mwaka {quickViewDoc.year} kwa somo hili. Karatasi hii ipo kwenye mfumo wa Lupanulla Document Cloud na inakuwezesha kujipima uwezo wako.`}
+                    {quickViewDoc.description || `Soma na upakue mtihani rasmi wa kitaifa wa NECTA wa mwaka ${quickViewDoc.year || 2024} kwa somo hili. Karatasi hii ipo kwenye mfumo wa Lupanulla Document Cloud na inakuwezesha kujipima uwezo wako.`}
                   </p>
                 </div>
 

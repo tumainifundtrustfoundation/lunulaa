@@ -19,7 +19,6 @@ import {
   fetchDocuments,
   uploadPdfToStorage,
   getAccessToken,
-  updateDocument,
 } from '../firebase';
 import { UserProfile, DocumentMetadata } from '../types';
 import {
@@ -171,12 +170,34 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
     };
   }, [localPreviewUrl]);
 
+  const syncExamTypeForResource = (nextResourceType: ResourceType, nextCategorySlug: EducationCategorySlug) => {
+    if (nextResourceType === 'NECTA Past Papers') {
+      if (nextCategorySlug === 'primary') return 'PSLE';
+      if (nextCategorySlug === 'advanced') return 'ACSEE';
+      if (nextCategorySlug === 'secondary') return 'CSEE';
+      return 'CSEE';
+    }
+    if (nextResourceType === 'Regional Mock Examinations') return 'Regional Mock';
+    if (nextResourceType === 'Pre-NECTA Examinations') return 'Pre-NECTA';
+    if (nextResourceType === 'School Examinations') return 'Terminal / Annual';
+    if (nextResourceType === 'Marking Schemes') return 'Marking Scheme';
+    return 'Curriculum / Non-Exam';
+  };
+
   const handleCategoryChange = (slug: EducationCategorySlug) => {
     setCategorySlug(slug);
     const classOpts = CLASS_OPTIONS_BY_CATEGORY[slug] || [];
     if (classOpts.length > 0) {
       setClassOrForm(classOpts[0]);
     }
+    if (resourceType === 'NECTA Past Papers') {
+      setExaminationType(syncExamTypeForResource(resourceType, slug));
+    }
+  };
+
+  const handleResourceTypeChange = (nextType: ResourceType) => {
+    setResourceType(nextType);
+    setExaminationType(syncExamTypeForResource(nextType, categorySlug));
   };
 
   const handleFileSelection = async (file: File | null) => {
@@ -256,7 +277,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
       return;
     }
 
-    const cleanTitle = title.trim();
+    const cleanTitle = title.trim().slice(0, 200);
     const resolvedSubject = subject === '__custom__' ? customSubject.trim() : subject;
 
     if (!cleanTitle) {
@@ -351,12 +372,38 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         `${resourceType} for ${resolvedSubject} (${classOrForm}, ${year}).`
       )
         .trim()
-        .slice(0, 2000);
+        .slice(0, 1000);
 
       const userTags = tagsInput
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean);
+
+      const levelNormalizedTags: string[] = [];
+      if (categorySlug === 'primary') levelNormalizedTags.push('Primary', 'psle');
+      else if (categorySlug === 'advanced') levelNormalizedTags.push('A-Level', 'acsee');
+      else if (categorySlug === 'secondary') {
+        levelNormalizedTags.push('O-Level');
+        if (classOrForm.toLowerCase().includes('form ii') || classOrForm.toLowerCase().includes('ftna')) {
+          levelNormalizedTags.push('ftna', 'ftsee');
+        } else {
+          levelNormalizedTags.push('csee');
+        }
+      }
+
+      const subjectNormalizedTags: string[] = [];
+      const subjLower = resolvedSubject.toLowerCase();
+      if (subjLower.includes('math')) subjectNormalizedTags.push('Mathematics');
+      if (subjLower.includes('english')) subjectNormalizedTags.push('English');
+      if (subjLower.includes('kiswahili')) subjectNormalizedTags.push('Kiswahili');
+
+      const examTypeNormalizedTags: string[] = [];
+      if (resourceType === 'NECTA Past Papers') examTypeNormalizedTags.push('NECTA', 'Past Paper');
+      else if (resourceType === 'Regional Mock Examinations') examTypeNormalizedTags.push('Mock', 'Past Paper');
+      else if (resourceType === 'Pre-NECTA Examinations') examTypeNormalizedTags.push('Pre-NECTA', 'Past Paper');
+      else if (resourceType === 'School Examinations') examTypeNormalizedTags.push('Terminal', 'Past Paper');
+      else if (resourceType === 'Marking Schemes') examTypeNormalizedTags.push('Marking Scheme', 'NECTA');
+
       const tags = Array.from(
         new Set([
           educationLevel,
@@ -365,9 +412,12 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
           resourceType,
           String(year),
           region,
+          ...levelNormalizedTags,
+          ...subjectNormalizedTags,
+          ...examTypeNormalizedTags,
           ...userTags,
         ])
-      ).slice(0, 15);
+      ).slice(0, 20);
 
       const legacyDocumentType: 'Notes' | 'Books' | 'Past Papers' =
         resourceType === 'Textbooks'
@@ -387,7 +437,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         description: plainDesc,
         ...(safeHtml ? { descriptionHtml: safeHtml } : {}),
         ...(descriptionJson ? { descriptionJson } : {}),
-        category: resolvedSubject,
+        category: resolvedSubject.slice(0, 100),
         categorySlug,
         educationLevel,
         classOrForm,
@@ -396,10 +446,12 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         resourceType,
         documentType: legacyDocumentType,
         type:
-          resourceType === 'NECTA Past Papers'
+          resourceType === 'NECTA Past Papers' || resourceType === 'Marking Schemes'
             ? 'NECTA'
-            : resourceType === 'Regional Mock Examinations'
+            : resourceType === 'Regional Mock Examinations' || resourceType === 'Pre-NECTA Examinations'
             ? 'Mock'
+            : resourceType === 'School Examinations'
+            ? 'Terminal'
             : resourceType === 'Textbooks'
             ? 'Books'
             : 'Notes',
@@ -416,23 +468,17 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         downloadUrl: finalDownloadUrl,
         ...(finalStoragePath ? { storagePath: finalStoragePath } : {}),
         sizeBytes: finalSizeBytes,
-        sizeKB: finalSizeBytes > 0 ? Math.max(1, Math.round(finalSizeBytes / 1024)) : undefined,
+        ...(finalSizeBytes > 0 ? { sizeKB: Math.max(1, Math.round(finalSizeBytes / 1024)) } : {}),
         uploadedBy: userProfile.uid,
         uploadedByName: userProfile.name || userProfile.email || 'Contributor',
         copyrightAccepted: true,
+        status: targetStatus,
         isHidden: targetStatus === 'hidden',
         views: 0,
         downloadsCount: 0,
       };
 
       const newDocId = await saveDocumentMetadata(docPayload);
-      if (isAdmin && (targetStatus === 'approved' || targetStatus === 'hidden')) {
-        await updateDocument(newDocId, {
-          status: targetStatus,
-          isHidden: targetStatus === 'hidden',
-          updatedAt: Date.now(),
-        });
-      }
 
       setUploadProgress(100);
       setUploadedDoc({
@@ -591,7 +637,22 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
           {validationError && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 flex items-start gap-3 text-sm text-red-800">
               <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
-              <div className="flex-1">{validationError}</div>
+              <div className="flex-1 space-y-2">
+                <p>{validationError}</p>
+                {uploadMethod === 'pdf_storage' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUploadMethod('drive_url');
+                      setValidationError(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-red-200 text-xs font-semibold text-[#0F3D75] hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Link2 size={13} />
+                    <span>Tumia Google Drive / PDF Link Mbadala</span>
+                  </button>
+                )}
+              </div>
               <button type="button" onClick={() => setValidationError(null)} className="text-red-500 hover:text-red-700 cursor-pointer">
                 <X size={16} />
               </button>
@@ -865,7 +926,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                 <label className="text-xs font-semibold text-slate-700">Resource Category *</label>
                 <select
                   value={resourceType}
-                  onChange={(e) => setResourceType(e.target.value as ResourceType)}
+                  onChange={(e) => handleResourceTypeChange(e.target.value as ResourceType)}
                   className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
                 >
                   {RESOURCE_TYPES.map((rt) => (

@@ -156,7 +156,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
       let combinedAnns: Announcement[] = [...(fetched || [])];
       
       try {
-        const fetchedNews = await fetchWebsiteNews();
+        const fetchedNews = await fetchWebsiteNews({ status: 'approved' });
         // Only show approved news to the public!
         const approvedNews = fetchedNews.filter(n => n.status === 'approved');
         approvedNews.sort((a, b) => b.createdAt - a.createdAt);

@@ -436,6 +436,24 @@ export const toggleTopicFavorite = async (uid: string, topicId: string, isAdding
   }
 };
 
+const sanitizeFirestoreValue = (value: any): any => {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value
+      .map(sanitizeFirestoreValue)
+      .filter((item) => item !== undefined);
+  }
+  const cleaned: Record<string, any> = {};
+  for (const [k, v] of Object.entries(value)) {
+    const nextVal = sanitizeFirestoreValue(v);
+    if (nextVal !== undefined) {
+      cleaned[k] = nextVal;
+    }
+  }
+  return cleaned;
+};
+
 /**
  * Upload a document record to Firestore
  */
@@ -446,18 +464,50 @@ export const saveDocumentMetadata = async (
     views?: number
   }
 ): Promise<string> => {
+  if (!auth.currentUser) {
+    throw new Error('Tafadhali ingia kwenye akaunti yako kwanza kabla ya kuhifadhi nyaraka. (Please sign in first.)');
+  }
+
   const docRef = doc(collection(db, 'documents'));
-  const fullDoc: DocumentMetadata = {
+  const raw: Record<string, any> = {
     ...docData,
     id: docRef.id,
+    title: String(docData.title || '').trim().slice(0, 200),
+    description: String(docData.description ?? '').trim().slice(0, 1000),
+    category: String(docData.category || 'General').trim().slice(0, 100),
+    fileId: String(docData.fileId || `doc-${Date.now()}`).trim(),
+    driveUrl: String(docData.driveUrl || (docData as any).downloadUrl || '').trim(),
+    uploadedBy: auth.currentUser.uid,
+    uploadedByName: String(
+      docData.uploadedByName || auth.currentUser.displayName || auth.currentUser.email || 'Msimamizi Lupanulla'
+    ).trim().slice(0, 200) || 'Msimamizi Lupanulla',
     createdAt: docData.createdAt || Date.now(),
-    views: docData.views || 0,
-    status: docData.status || 'pending', // Requires admin approval by default
-    rating: 5,
-    downloadsCount: 0
+    views: 0,
+    status: docData.status || 'pending',
+    rating: typeof docData.rating === 'number' ? docData.rating : 5,
+    downloadsCount: typeof docData.downloadsCount === 'number' ? docData.downloadsCount : 0,
   };
-  await setDoc(docRef, fullDoc);
-  return docRef.id;
+
+  if (typeof raw.descriptionHtml === 'string') {
+    raw.descriptionHtml = raw.descriptionHtml.slice(0, 50000);
+  }
+  if (raw.descriptionJson === null || typeof raw.descriptionJson !== 'object' || Array.isArray(raw.descriptionJson)) {
+    delete raw.descriptionJson;
+  }
+
+  const fullDoc = sanitizeFirestoreValue(raw) as DocumentMetadata;
+  try {
+    await setDoc(docRef, fullDoc);
+    return docRef.id;
+  } catch (err: any) {
+    console.error('saveDocumentMetadata failed:', err);
+    if (err?.code === 'permission-denied') {
+      throw new Error(
+        'Ruhusa imekataliwa na Firestore (permission-denied). Hakikisha umeingia na akaunti yenye ruhusa au maelezo hayajazidi urefu uliowekwa.'
+      );
+    }
+    throw err;
+  }
 };
 
 /**
@@ -502,11 +552,35 @@ export const incrementDocumentDownloads = async (id: string): Promise<void> => {
  * Update document status or info
  */
 export const updateDocument = async (id: string, updates: Partial<DocumentMetadata>): Promise<void> => {
+  const raw: Record<string, any> = { ...updates };
+  if (typeof raw.title === 'string') {
+    raw.title = raw.title.trim().slice(0, 200);
+  }
+  if (typeof raw.description === 'string') {
+    raw.description = raw.description.trim().slice(0, 1000);
+  }
+  if (typeof raw.category === 'string') {
+    raw.category = raw.category.trim().slice(0, 100);
+  }
+  if (typeof raw.descriptionHtml === 'string') {
+    raw.descriptionHtml = raw.descriptionHtml.slice(0, 50000);
+  }
+  if (raw.descriptionJson === null || (raw.descriptionJson !== undefined && (typeof raw.descriptionJson !== 'object' || Array.isArray(raw.descriptionJson)))) {
+    delete raw.descriptionJson;
+  }
+
+  const cleanedUpdates = sanitizeFirestoreValue(raw);
   try {
     const docRef = doc(db, 'documents', id);
-    await updateDoc(docRef, updates);
+    await updateDoc(docRef, cleanedUpdates);
   } catch (err: any) {
-    console.warn(`updateDocument error for ${id} (likely offline):`, err.message || err);
+    console.error(`updateDocument error for ${id}:`, err?.message || err);
+    if (err?.code === 'permission-denied') {
+      throw new Error(
+        'Ruhusa imekataliwa wakati wa kusasisha nyaraka (permission-denied). Hakikisha umeingia na akaunti sahihi.'
+      );
+    }
+    throw err;
   }
 };
 
@@ -1855,17 +1929,25 @@ export const fetchWebsiteNews = async (filters?: { status?: 'pending' | 'approve
   const path = 'website_news';
   try {
     const colRef = collection(db, path);
-    let q = query(colRef);
+    const constraints = [];
     if (filters?.status) {
-      q = query(q, where('status', '==', filters.status));
+      constraints.push(where('status', '==', filters.status));
     }
+    constraints.push(limit(100));
+    const q = query(colRef, ...constraints);
     const snap = await getDocs(q);
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as WebsiteNews));
     // Sort by createdAt desc in-memory to prevent "missing index" Firestore errors
-    return list.sort((a, b) => b.createdAt - a.createdAt);
-  } catch (error) {
-    console.error('Error fetching website news:', error);
-    return [];
+    return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (error: any) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
+    if (error?.code === 'permission-denied' || String(error?.message || '').includes('Missing or insufficient permissions')) {
+      console.warn('fetchWebsiteNews: Permission denied. Deploy firestore.rules to your Firebase project to enable public approved news reads.');
+      return [];
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
   }
 };
 
@@ -1873,15 +1955,27 @@ export const saveWebsiteNews = async (newsData: Omit<WebsiteNews, 'id' | 'create
   const path = 'website_news';
   try {
     const colRef = collection(db, path);
-    const payload = {
+    const raw: Record<string, any> = {
       ...newsData,
+      title: String(newsData.title || '').trim().slice(0, 300),
+      source: String(newsData.source || 'Lupanulla').trim().slice(0, 200) || 'Lupanulla',
+      content: String(newsData.content || '').slice(0, 50000),
+      status: newsData.status || 'pending',
       createdAt: Date.now()
     };
+    if (typeof raw.url === 'string') raw.url = raw.url.trim().slice(0, 1000);
+    if (typeof raw.relevanceExplanation === 'string') raw.relevanceExplanation = raw.relevanceExplanation.slice(0, 2000);
+    if (typeof raw.contentHtml === 'string') raw.contentHtml = raw.contentHtml.slice(0, 100000);
+    if (typeof raw.imageUrl === 'string') raw.imageUrl = raw.imageUrl.trim().slice(0, 1000);
+    if (typeof raw.category === 'string') raw.category = raw.category.trim().slice(0, 120);
+    if (raw.contentJson === null || typeof raw.contentJson !== 'object' || Array.isArray(raw.contentJson)) {
+      delete raw.contentJson;
+    }
+    const payload = sanitizeFirestoreValue(raw);
     const docRef = await addDoc(colRef, payload);
     return docRef.id;
   } catch (error: any) {
     handleFirestoreError(error, OperationType.CREATE, path);
-    throw error;
   }
 };
 
@@ -1889,10 +1983,22 @@ export const updateWebsiteNews = async (id: string, updates: Partial<WebsiteNews
   const path = `website_news/${id}`;
   try {
     const docRef = doc(db, 'website_news', id);
-    await updateDoc(docRef, updates);
+    const raw: Record<string, any> = { ...updates };
+    if (typeof raw.title === 'string') raw.title = raw.title.trim().slice(0, 300);
+    if (typeof raw.source === 'string') raw.source = raw.source.trim().slice(0, 200);
+    if (typeof raw.content === 'string') raw.content = raw.content.slice(0, 50000);
+    if (typeof raw.url === 'string') raw.url = raw.url.trim().slice(0, 1000);
+    if (typeof raw.relevanceExplanation === 'string') raw.relevanceExplanation = raw.relevanceExplanation.slice(0, 2000);
+    if (typeof raw.contentHtml === 'string') raw.contentHtml = raw.contentHtml.slice(0, 100000);
+    if (typeof raw.imageUrl === 'string') raw.imageUrl = raw.imageUrl.trim().slice(0, 1000);
+    if (typeof raw.category === 'string') raw.category = raw.category.trim().slice(0, 120);
+    if (raw.contentJson === null || (raw.contentJson !== undefined && (typeof raw.contentJson !== 'object' || Array.isArray(raw.contentJson)))) {
+      delete raw.contentJson;
+    }
+    const cleanUpdates = sanitizeFirestoreValue(raw);
+    await updateDoc(docRef, cleanUpdates);
   } catch (error: any) {
     handleFirestoreError(error, OperationType.UPDATE, path);
-    throw error;
   }
 };
 
@@ -1903,7 +2009,6 @@ export const deleteWebsiteNews = async (id: string): Promise<void> => {
     await deleteDoc(docRef);
   } catch (error: any) {
     handleFirestoreError(error, OperationType.DELETE, path);
-    throw error;
   }
 };
 
@@ -2226,52 +2331,109 @@ export const uploadPdfToStorage = (
   onProgress?: (percent: number) => void
 ): Promise<StorageUploadResult> => {
   return new Promise((resolve, reject) => {
+    if (!auth.currentUser) {
+      reject(
+        new Error(
+          'Tafadhali ingia kwenye akaunti yako kwanza kabla ya kupakia faili la PDF. (Please sign in first.)'
+        )
+      );
+      return;
+    }
+
+    let settled = false;
+    let lastProgressAt = Date.now();
+    let stallTimer: ReturnType<typeof setInterval> | null = null;
+
+    const cleanupTimer = () => {
+      if (stallTimer !== null) {
+        clearInterval(stallTimer);
+        stallTimer = null;
+      }
+    };
+
     try {
       const fileRef = storageRef(storage, destinationPath);
       const task = uploadBytesResumable(fileRef, file, {
         contentType: 'application/pdf',
         customMetadata: {
           originalFilename: file.name.slice(0, 120),
-          uploadedBy: auth.currentUser?.uid || 'anonymous',
+          uploadedBy: auth.currentUser.uid,
         },
       });
+
+      // Guard against silent network/CORS/Storage-not-enabled hangs
+      stallTimer = setInterval(() => {
+        if (settled) {
+          cleanupTimer();
+          return;
+        }
+        if (Date.now() - lastProgressAt > 30000) {
+          settled = true;
+          cleanupTimer();
+          try {
+            task.cancel();
+          } catch {
+            // ignore cancel errors
+          }
+          reject(
+            new Error(
+              'Upakiaji wa PDF kwenye Firebase Storage umesimama kwa muda mrefu (timeout). Hakikisha intaneti yako ipo sawa na Firebase Storage imewashwa, au tumia Google Drive PDF Link.'
+            )
+          );
+        }
+      }, 3000);
 
       task.on(
         'state_changed',
         (snapshot) => {
+          lastProgressAt = Date.now();
           if (snapshot.totalBytes > 0 && onProgress) {
             const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
             onProgress(pct);
           }
         },
         (error) => {
+          if (settled) return;
+          settled = true;
+          cleanupTimer();
+
           let message = error.message || 'PDF upload failed.';
-          if (error.code === 'storage/unauthorized') {
+          if (error.code === 'storage/unauthorized' || error.code === 'storage/unauthenticated') {
             message =
-              'Firebase Storage denied upload permission. Ensure Firebase Storage is enabled and storage.rules allows authorized PDF uploads.';
+              'Firebase Storage imekataa ruhusa ya kupakia faili (storage/unauthorized). Hakikisha umeingia kwenye akaunti yako na Storage rules zimewekwa sawa, au tumia Google Drive PDF Link.';
           } else if (error.code === 'storage/bucket-not-found' || error.code === 'storage/project-not-found') {
             message =
-              'Firebase Storage bucket is not activated yet in Firebase Console. Enable Storage in your Firebase project or use a verified Google Drive PDF link.';
+              'Firebase Storage bucket haijawashwa kwenye Firebase Console. Washa Storage kwenye mradi wako wa Firebase au tumia Google Drive PDF Link.';
+          } else if (error.code === 'storage/retry-limit-exceeded' || error.code === 'storage/unknown') {
+            message =
+              'Mtandao au Firebase Storage haikupatikana (CORS / Storage haijawashwa). Jaribu tena au tumia Google Drive PDF Link.';
           } else if (error.code === 'storage/canceled') {
-            message = 'PDF upload was cancelled.';
+            message = 'Upakiaji wa faili la PDF umesitishwa (cancelled).';
           }
           reject(new Error(message));
         },
         async () => {
+          if (settled) return;
           try {
             const downloadUrl = await getDownloadURL(task.snapshot.ref);
+            settled = true;
+            cleanupTimer();
             resolve({
               downloadUrl,
               storagePath: destinationPath,
               sizeBytes: file.size,
             });
           } catch (urlErr: any) {
-            reject(new Error(urlErr?.message || 'Uploaded file succeeded but failed to generate download URL.'));
+            settled = true;
+            cleanupTimer();
+            reject(new Error(urlErr?.message || 'Faili limepakiwa lakini imeshindikana kupata link ya kupakua.'));
           }
         }
       );
     } catch (err: any) {
-      reject(new Error(err?.message || 'Unable to start Firebase Storage upload.'));
+      settled = true;
+      cleanupTimer();
+      reject(new Error(err?.message || 'Imeshindikana kuanza upakiaji wa Firebase Storage.'));
     }
   });
 };

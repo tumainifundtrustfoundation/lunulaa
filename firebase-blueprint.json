@@ -442,6 +442,26 @@
         "updatedByName": { "type": "string", "maxLength": 160 }
       },
       "required": ["id", "slug", "sectionType", "title", "contentHtml", "plainText", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "WebsiteNews": {
+      "title": "Website News",
+      "description": "Education news items collected or published by administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 300 },
+        "source": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 50000 },
+        "contentHtml": { "type": "string", "maxLength": 100000 },
+        "contentJson": { "type": "object" },
+        "url": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "integer" },
+        "relevanceExplanation": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["title", "source", "content", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -560,6 +580,12 @@
         "$ref": "#/entities/SiteContent"
       },
       "description": "Admin-managed global rich text articles, page descriptions, FAQs, course guides, teacher materials, and announcements."
+    },
+    "/website_news/{newsId}": {
+      "schema": {
+        "$ref": "#/entities/WebsiteNews"
+      },
+      "description": "Education news articles collected or published by administrators."
     }
   }
 }

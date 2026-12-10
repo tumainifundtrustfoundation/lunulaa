@@ -1,8 +1,11 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-lunulaa-8703be22-8db1-489f-9cd3-874622560450",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
-  ]
+  ],
+  "storage": {
+    "rules": "storage.rules"
+  }
 }

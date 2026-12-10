@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   getResilientFirestoreSettings,
   isOfflineConnectivityError,
@@ -14,6 +16,18 @@ test('resolveFirestoreDatabaseId preserves named database IDs and normalizes def
   assert.equal(resolveFirestoreDatabaseId('(default)'), undefined);
   assert.equal(resolveFirestoreDatabaseId(''), undefined);
   assert.equal(resolveFirestoreDatabaseId(undefined), undefined);
+});
+
+test('active firebase-applet-config.json is configured for lupanulla-elimu-hub-2026 with default Firestore DB', () => {
+  const raw = readFileSync(resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+  const config = JSON.parse(raw) as Record<string, string>;
+  assert.equal(config.projectId, 'lupanulla-elimu-hub-2026');
+  assert.equal(config.authDomain, 'lupanulla-elimu-hub-2026.firebaseapp.com');
+  assert.equal(config.storageBucket, 'lupanulla-elimu-hub-2026.firebasestorage.app');
+  assert.equal(config.messagingSenderId, '536062080668');
+  assert.equal(config.appId, '1:536062080668:web:653208ad22e5b8bb26df59');
+  assert.equal(config.measurementId, 'G-HJGQ5FKGYM');
+  assert.equal(resolveFirestoreDatabaseId(config.firestoreDatabaseId), undefined);
 });
 
 test('getResilientFirestoreSettings uses auto-detect long polling rather than forced long polling', () => {

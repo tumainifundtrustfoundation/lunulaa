@@ -53,7 +53,7 @@ import {
 } from './utils/firestoreInitConfig';
 
 // Initialize Firebase
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 
@@ -77,14 +77,13 @@ const dbId = resolveFirestoreDatabaseId((firebaseConfig as { firestoreDatabaseId
 
 let dbInstance: Firestore;
 try {
-  dbInstance = initializeFirestore(
-    app,
-    {
-      ...getResilientFirestoreSettings(),
-      localCache: memoryLocalCache(),
-    },
-    dbId
-  );
+  const firestoreSettings = {
+    ...getResilientFirestoreSettings(),
+    localCache: memoryLocalCache(),
+  };
+  dbInstance = dbId
+    ? initializeFirestore(app, firestoreSettings, dbId)
+    : initializeFirestore(app, firestoreSettings);
 } catch {
   // Fallback if Firestore was already initialized on this app instance (e.g. hot reload)
   dbInstance = dbId ? getFirestore(app, dbId) : getFirestore(app);

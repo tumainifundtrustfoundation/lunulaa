@@ -1,12 +1,11 @@
 {
-  "projectId": "gen-lang-client-0237424296",
-  "appId": "1:109802615198:web:616bced5de76f410ace68f",
-  "apiKey": "AIzaSyCVlMZ_x3GjckFIG4mejPeaxgIf2ssyd8k",
-  "authDomain": "gen-lang-client-0237424296.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-lunulaa-8703be22-8db1-489f-9cd3-874622560450",
-  "storageBucket": "gen-lang-client-0237424296.firebasestorage.app",
-  "messagingSenderId": "109802615198",
-  "measurementId": "",
-  "oAuthClientId": "109802615198-nfmt02m3f6ilsb14rhgcu0lt3m336qti.apps.googleusercontent.com",
+  "projectId": "lupanulla-elimu-hub-2026",
+  "appId": "1:536062080668:web:653208ad22e5b8bb26df59",
+  "apiKey": "AIzaSyBR1WurUKs2xgLuLgIf6NPXwSZeD1BnYxo",
+  "authDomain": "lupanulla-elimu-hub-2026.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "lupanulla-elimu-hub-2026.firebasestorage.app",
+  "messagingSenderId": "536062080668",
+  "measurementId": "G-HJGQ5FKGYM",
   "recaptchaSiteKey": ""
 }

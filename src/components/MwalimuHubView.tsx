@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { 
   Sparkles, 
   Calculator, 
@@ -25,11 +25,32 @@ import {
   BookOpen,
   Check,
   Crown,
-  Share2
+  Share2,
+  Eye
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { PortalResource } from '../data/educationPortalData';
+import { mapDocumentToPortalResource } from '../utils/pdfUpload';
+import { downloadPortalResourcePdf } from '../utils/resourceDownload';
+import ResourcePreviewModal from './ResourcePreviewModal';
+import RichTextRenderer from './RichTextRenderer';
+import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '../firebase';
+import { SiteContentEntry } from '../types';
+import { sanitizeRichHtml } from '../utils/richText';
 
-interface MockStudent {
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
+
+const TEACHER_RESOURCE_TYPES = new Set([
+  'Lesson Plans',
+  'Schemes of Work',
+  'Teaching Guides',
+  'Marking Schemes',
+  'Practical Guides',
+  'School Examinations',
+  'Reference Materials',
+]);
+
+interface StudentRecord {
   id: string;
   name: string;
   regNo: string;
@@ -51,31 +72,35 @@ interface MockStudent {
   smsSent?: boolean;
 }
 
-const INITIAL_MOCK_STUDENTS: MockStudent[] = [
-  { id: '1', name: 'Asha Hamisi', regNo: 'S0101/0001/2026', civics: 78, history: 85, geography: 74, kiswahili: 90, english: 82, physics: 68, chemistry: 72, biology: 80, basicMath: 65, phone: '0712345601' },
-  { id: '2', name: 'Baraka John', regNo: 'S0101/0002/2026', civics: 45, history: 38, geography: 52, kiswahili: 61, english: 55, physics: 30, chemistry: 42, biology: 48, basicMath: 22, phone: '0712345602' },
-  { id: '3', name: 'Catherine Joseph', regNo: 'S0101/0003/2026', civics: 88, history: 92, geography: 89, kiswahili: 95, english: 91, physics: 85, chemistry: 88, biology: 90, basicMath: 84, phone: '0712345603' },
-  { id: '4', name: 'Dennis Aloyce', regNo: 'S0101/0004/2026', civics: 62, history: 58, geography: 65, kiswahili: 70, english: 68, physics: 55, chemistry: 60, biology: 64, basicMath: 48, phone: '0712345604' },
-  { id: '5', name: 'Elisha Mosses', regNo: 'S0101/0005/2026', civics: 35, history: 28, geography: 41, kiswahili: 50, english: 44, physics: 18, chemistry: 25, biology: 32, basicMath: 15, phone: '0712345605' },
-  { id: '6', name: 'Faraja Ally', regNo: 'S0101/0006/2026', civics: 92, history: 88, geography: 84, kiswahili: 91, english: 87, physics: 76, chemistry: 80, biology: 85, basicMath: 78, phone: '0712345606' },
-  { id: '7', name: 'Grace Wilson', regNo: 'S0101/0007/2026', civics: 55, history: 62, geography: 58, kiswahili: 67, english: 60, physics: 45, chemistry: 48, biology: 52, basicMath: 38, phone: '0712345607' },
-  { id: '8', name: 'Halima Ramadhani', regNo: 'S0101/0008/2026', civics: 82, history: 78, geography: 80, kiswahili: 88, english: 85, physics: 70, chemistry: 74, biology: 78, basicMath: 68, phone: '0712345608' },
-  { id: '9', name: 'Iddi Kassim', regNo: 'S0101/0009/2026', civics: 41, history: 45, geography: 38, kiswahili: 55, english: 48, physics: 32, chemistry: 35, biology: 40, basicMath: 25, phone: '0712345609' },
-  { id: '10', name: 'Juma Ally', regNo: 'S0101/0010/2026', civics: 70, history: 75, geography: 68, kiswahili: 82, english: 74, physics: 62, chemistry: 65, biology: 70, basicMath: 55, phone: '0712345610' },
-];
-
 export default function MwalimuHubView() {
   const [activeTab, setActiveTab] = useState<'mchakataji' | 'nyaraka' | 'ratiba' | 'maelewano'>('mchakataji');
   
-  // Results Processor State
-  const [students, setStudents] = useState<MockStudent[]>(INITIAL_MOCK_STUDENTS);
+  // Live Teacher PDFs from Firestore
+  const [teacherResources, setTeacherResources] = useState<PortalResource[]>([]);
+  const [loadingTeacherResources, setLoadingTeacherResources] = useState(true);
+
+  // Results Processor State (starts empty; teacher adds real students or uploads CSV)
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [newStudent, setNewStudent] = useState({
+    name: '',
+    regNo: '',
+    phone: '',
+    civics: 0,
+    history: 0,
+    geography: 0,
+    kiswahili: 0,
+    english: 0,
+    physics: 0,
+    chemistry: 0,
+    biology: 0,
+    basicMath: 0,
+  });
   const [processed, setProcessed] = useState(false);
   const [processingLog, setProcessingLog] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedStudent, setSelectedStudent] = useState<MockStudent | null>(null);
-  const [totalSimulatedCount, setTotalSimulatedCount] = useState(10); // can scale up to 2150
+  const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(null);
   
   // Lesson Plan State
   const [selectedSubject, setSelectedSubject] = useState('Physics');
@@ -97,16 +122,34 @@ export default function MwalimuHubView() {
   const [timetabling, setTimetabling] = useState(false);
   const [timetableLogs, setTimetableLogs] = useState<string[]>([]);
 
-  // Log Mtandao
-  const [logBooks, setLogBooks] = useState<any[]>([
-    { id: '1', date: '21/07/2026', subject: 'Physics', class: 'Form 4G', topic: 'Electromagnetism', subtopic: 'Faraday\'s Law of induction', status: 'Inamalikwa', attendance: '45/48', remark: 'Wanafunzi walielewa vizuri majaribio ya coil na sumaku.' },
-    { id: '2', date: '20/07/2026', subject: 'Basic Math', class: 'Form 3A', topic: 'Probability', subtopic: 'Mutually exclusive events', status: 'Kamilifu', attendance: '38/40', remark: 'Zoezi la 3 limefanywa na kusahihishwa.' }
-  ]);
-  const [newLog, setNewLog] = useState({ subject: 'Physics', class: 'Form 4G', topic: '', subtopic: '', attendance: '45/48', remark: '' });
+  // Logbook (starts empty; teacher adds real entries)
+  const [logBooks, setLogBooks] = useState<any[]>([]);
+  const [newLog, setNewLog] = useState({ subject: 'Physics', class: 'Form 4A', topic: '', subtopic: '', attendance: '', remark: '', remarkHtml: '' });
+  const [cmsTeacherResources, setCmsTeacherResources] = useState<SiteContentEntry[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteContent({ sectionType: 'teacher_resource' }).then((items) => {
+      if (active) setCmsTeacherResources(items);
+    });
+    fetchDocuments({ status: 'approved' })
+      .then((docs) => {
+        if (!active) return;
+        const mapped = docs
+          .map(mapDocumentToPortalResource)
+          .filter((r) => TEACHER_RESOURCE_TYPES.has(r.resourceType));
+        setTeacherResources(mapped);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingTeacherResources(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   // Order/Inquiry Form State
   const [selectedServices, setSelectedServices] = useState<string[]>([
-    'Mfumo wa Kuchakata Matokeo (2000+ Students)',
+    'Mfumo wa Kuchakata Matokeo ya Shule',
     'SMS Gateway Integration for Parents'
   ]);
   const [schoolName, setSchoolName] = useState('');
@@ -125,23 +168,59 @@ export default function MwalimuHubView() {
     return { grade: 'F', points: 5, remark: 'Imefeli (Fail)' };
   };
 
-  // Run Results Processing (Simulated 2000+ students in 10 seconds)
+  const handleAddStudent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudent.name.trim()) return;
+    const record: StudentRecord = {
+      id: `st-${Date.now()}`,
+      name: newStudent.name.trim(),
+      regNo: newStudent.regNo.trim() || `S0000/${String(students.length + 1).padStart(4, '0')}/${new Date().getFullYear()}`,
+      phone: newStudent.phone.trim(),
+      civics: Number(newStudent.civics) || 0,
+      history: Number(newStudent.history) || 0,
+      geography: Number(newStudent.geography) || 0,
+      kiswahili: Number(newStudent.kiswahili) || 0,
+      english: Number(newStudent.english) || 0,
+      physics: Number(newStudent.physics) || 0,
+      chemistry: Number(newStudent.chemistry) || 0,
+      biology: Number(newStudent.biology) || 0,
+      basicMath: Number(newStudent.basicMath) || 0,
+    };
+    setStudents((prev) => [...prev, record]);
+    setProcessed(false);
+    setNewStudent({
+      name: '',
+      regNo: '',
+      phone: '',
+      civics: 0,
+      history: 0,
+      geography: 0,
+      kiswahili: 0,
+      english: 0,
+      physics: 0,
+      chemistry: 0,
+      biology: 0,
+      basicMath: 0,
+    });
+  };
+
+  // Run Results Processing on real entered student records
   const handleStartProcessing = () => {
+    if (students.length === 0) {
+      setProcessingLog([`[${new Date().toLocaleTimeString('sw-TZ')}] Ongeza angalau mwanafunzi mmoja kwanza kabla ya kuchakata matokeo.`]);
+      return;
+    }
     setIsProcessing(true);
     setProcessed(false);
     setProgress(0);
     setProcessingLog([]);
 
     const logs = [
-      'Inasafisha na kupakia orodha ya faili...',
-      'Imepata rekodi za wanafunzi 2,150 kutoka kwenye lahajakazi (Excel)...',
+      `Inasoma rekodi za wanafunzi ${students.length} zilizoingizwa...`,
       'Inakokotoa wastani na jumla ya kila mwanafunzi...',
       'Inapanga madaraja (A, B, C, D, F) kwa masomo yote 9 kulingana na miongozo ya NECTA...',
-      'Inatathmini pointi za masomo 7 bora kwa kila mwanafunzi...',
-      'Inagawanya wanafunzi kwenye madaraja ya Division (I, II, III, IV, Zero)...',
-      'Inapanga namba za nafasi (Ranks) kwa shule nzima na madarasa yao...',
-      'Inatengeneza ripoti binafsi za wazazi (Parent Progress Reports)...',
-      'Inasawazisha msimbo wa SMS tayari kwa kutuma kupitia mtandao...'
+      'Inatathmini pointi za masomo 7 bora na Division (I, II, III, IV, 0)...',
+      'Inapanga nafasi (Ranks) na kuandaa muhtasari wa ripoti...'
     ];
 
     let currentStep = 0;
@@ -152,14 +231,10 @@ export default function MwalimuHubView() {
         currentStep++;
       } else {
         clearInterval(interval);
-        
-        // Calculate ranks and division for current mock list
         const processedList = students.map(student => {
           const subjects = [student.civics, student.history, student.geography, student.kiswahili, student.english, student.physics, student.chemistry, student.biology, student.basicMath];
           const total = subjects.reduce((a, b) => a + b, 0);
           const avg = Math.round(total / subjects.length);
-          
-          // NECTA Points Calculation (7 best subjects)
           const pointsList = subjects.map(s => calculateGrades(s).points).sort((a, b) => a - b);
           const best7Points = pointsList.slice(0, 7).reduce((a, b) => a + b, 0);
 
@@ -179,7 +254,6 @@ export default function MwalimuHubView() {
           };
         });
 
-        // Sort by total desc for rank
         const sorted = [...processedList].sort((a, b) => (b.total || 0) - (a.total || 0));
         const ranked = sorted.map((stud, idx) => ({
           ...stud,
@@ -187,13 +261,27 @@ export default function MwalimuHubView() {
         }));
 
         setStudents(ranked);
-        setTotalSimulatedCount(2150); // Scale view to represent the teacher's 2000+ claim
         setIsProcessing(false);
         setProcessed(true);
-        setSelectedStudent(ranked[0]);
+        setSelectedStudent(ranked[0] || null);
       }
-    }, 450);
+    }, 300);
   };
+
+  const processedSummary = (() => {
+    if (!processed || students.length === 0) {
+      return { avgPoints: '--', passRate: '0%', divOneCount: 0 };
+    }
+    const avgPts =
+      students.reduce((sum, s) => sum + (s.points || 0), 0) / students.length;
+    const passed = students.filter((s) => s.division && s.division !== 'Division 0').length;
+    const div1 = students.filter((s) => s.division === 'Division I').length;
+    return {
+      avgPoints: `${avgPts.toFixed(1)} pts`,
+      passRate: `${Math.round((passed / students.length) * 100)}%`,
+      divOneCount: div1,
+    };
+  })();
 
   // Generate Lesson Plan
   const handleGenerateLessonPlan = () => {
@@ -255,10 +343,11 @@ export default function MwalimuHubView() {
       subtopic: newLog.subtopic,
       status: 'Kamilifu',
       attendance: newLog.attendance,
-      remark: newLog.remark || 'Imerekodiwa kwenye log ya mtandao kwa ufanisi.'
+      remark: newLog.remark || 'Imerekodiwa kwenye log ya mtandao kwa ufanisi.',
+      remarkHtml: newLog.remarkHtml ? sanitizeRichHtml(newLog.remarkHtml) : undefined,
     };
     setLogBooks([item, ...logBooks]);
-    setNewLog({ ...newLog, topic: '', subtopic: '', remark: '' });
+    setNewLog({ ...newLog, topic: '', subtopic: '', remark: '', remarkHtml: '' });
   };
 
   const handleServiceToggle = (service: string) => {
@@ -287,77 +376,162 @@ export default function MwalimuHubView() {
     }, 1500);
   };
 
+  const [previewTeacherDoc, setPreviewTeacherDoc] = useState<PortalResource | null>(null);
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-16">
+    <div id="teachers-resource-centre" className="min-h-screen bg-[#F6F8FA] text-slate-800 font-sans pb-16 space-y-8">
       {/* ── HEADER BANNER ── */}
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 text-white relative overflow-hidden py-12 px-4 sm:px-6 lg:px-8 border-b border-cyan-500/20">
-        <div className="absolute inset-0 bg-[radial-gradient(#0891b2_1px,transparent_1px)] [background-size:16px_16px] opacity-15"></div>
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+      <div className="bg-[#0F3D75] text-white rounded-2xl overflow-hidden py-10 px-6 sm:px-10 border border-[#0B2D57]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           
-          <div className="space-y-4 max-w-3xl text-left">
-            <span className="inline-flex items-center gap-1.5 bg-cyan-500/10 text-cyan-400 text-xs font-black px-3 py-1 rounded-full border border-cyan-500/20 uppercase tracking-widest">
-              <Sparkles size={12} /> Zana za Kidijitali kwa Walimu
-            </span>
-            <h1 className="font-display font-black text-3xl sm:text-4xl text-white uppercase tracking-tight leading-tight">
-              Mfumo wa Kuchakata Matokeo na Nyaraka za Walimu 🇹🇿
+          <div className="space-y-3 max-w-3xl text-left">
+            <p className="text-xs font-semibold text-emerald-300 tracking-wide">
+              Teachers&rsquo; Resource Centre &mdash; Tanzania Curriculum &amp; School Tools
+            </p>
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-tight">
+              Teachers&rsquo; Resource Centre &amp; Academic Administration Suite
             </h1>
-            <p className="text-slate-300 text-sm sm:text-base font-semibold leading-relaxed max-w-2xl">
-              Tengeneza Scheme of work, Lesson plan, Ratiba Kuu, Log ya Mtandao, na chakata matokeo ya wanafunzi <strong className="text-cyan-400">2,000+ ndani ya dakika 10 tu</strong> na kutuma SMS za matokeo kwa wazazi kiotomatiki!
+            <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed max-w-2xl">
+              Download TIE-aligned Lesson Plans, Schemes of Work, Academic Reports, Teaching Materials, Assessment Tools, and Examination Templates&mdash;plus process school results and generate class timetables in minutes.
             </p>
           </div>
 
-          <div className="bg-slate-900/80 backdrop-blur-md p-6 rounded-3xl border border-slate-800 flex flex-col shrink-0 w-full md:w-80 shadow-2xl space-y-4">
+          <div className="bg-white/10 backdrop-blur-sm p-5 rounded-xl border border-white/15 flex flex-col shrink-0 w-full md:w-80 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-slate-400">Gharama za Huduma</span>
-              <span className="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded uppercase">Maelewaneo</span>
+              <span className="text-xs font-semibold text-blue-100">School Systems &amp; Setup</span>
+              <span className="text-[11px] font-semibold text-emerald-300">Custom Deployment</span>
             </div>
-            <div className="space-y-1">
-              <span className="text-2xl font-black text-cyan-400 block">TZS 100,000+</span>
-              <span className="text-[11px] text-slate-400 block font-medium">Inategemea na idadi ya wanafunzi na mawanda ya mfumo</span>
+            <div className="space-y-0.5">
+              <span className="text-2xl font-bold text-white font-mono tabular-nums block">TZS 100,000+</span>
+              <span className="text-xs text-blue-100/80 block">Scalable by school enrollment &amp; SMS modules</span>
             </div>
             <button
+              type="button"
               onClick={() => setActiveTab('maelewano')}
-              className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider py-3 px-4 rounded-xl shadow-lg shadow-cyan-500/20 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-4 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <Phone size={14} /> Wasiliana Kufanya Malipo
+              <Phone size={14} /> Request School System Setup
             </button>
           </div>
 
         </div>
       </div>
 
+      {/* ── READY-TO-DOWNLOAD TEACHERS' RESOURCE TEMPLATES ── */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold text-[#16803C]">Downloadable Teaching Toolkit</p>
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0F3D75]">
+              Lesson Plans, Schemes of Work, Academic Reports &amp; Exam Templates
+            </h2>
+          </div>
+          <span className="text-xs text-slate-500 font-medium">
+            Free PDF templates aligned with TIE &amp; NECTA standards
+          </span>
+        </div>
+
+        {loadingTeacherResources ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Loading teacher resources...
+          </div>
+        ) : teacherResources.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
+            <FileText size={30} className="mx-auto text-slate-400" />
+            <h3 className="font-display font-bold text-base text-slate-900">
+              No teacher resources or templates have been uploaded yet.
+            </h3>
+            <p className="text-xs text-slate-600 max-w-md mx-auto">
+              Verified Lesson Plans, Schemes of Work, Marking Schemes, and Teaching Guides uploaded by administrators will appear here. Please check back soon.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {teacherResources.map((doc) => (
+              <div
+                key={doc.id}
+                className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4 hover:border-[#0F3D75]/40 hover:shadow-sm transition-all"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#16803C]">{doc.resourceType}</span>
+                    <span className="font-mono tabular-nums text-slate-500">{doc.year}</span>
+                  </div>
+                  <h3 className="font-sans font-bold text-sm text-slate-900 leading-snug">
+                    {doc.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                    {doc.summary}
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-500">{doc.classOrForm}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTeacherDoc(doc)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Eye size={13} /> View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadPortalResourcePdf(doc, async () => {
+                          if (doc.documentId) {
+                            await incrementDocumentDownloads(doc.documentId);
+                          }
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Download size={13} /> PDF
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <ResourcePreviewModal
+        resource={previewTeacherDoc}
+        onClose={() => setPreviewTeacherDoc(null)}
+      />
+
       {/* ── NAV TABS ── */}
-      <div className="bg-white border-b border-slate-200 sticky top-16 z-30 shadow-xs">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs">
         <div className="max-w-7xl mx-auto px-4 flex overflow-x-auto gap-2 py-3 scrollbar-none justify-start sm:justify-center">
           <button
             onClick={() => setActiveTab('mchakataji')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0 transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'mchakataji' 
-                ? 'bg-slate-900 text-white shadow-md' 
+                ? 'bg-[#0F3D75] text-white' 
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <FileSpreadsheet size={15} className={activeTab === 'mchakataji' ? 'text-cyan-400' : 'text-slate-400'} />
-            Mchakataji wa Matokeo &amp; SMS
+            <FileSpreadsheet size={15} className={activeTab === 'mchakataji' ? 'text-emerald-300' : 'text-slate-400'} />
+            Academic Reports &amp; Results Processor
           </button>
 
           <button
             onClick={() => setActiveTab('nyaraka')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0 transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'nyaraka' 
-                ? 'bg-slate-900 text-white shadow-md' 
+                ? 'bg-[#0F3D75] text-white' 
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            <FileText size={15} className={activeTab === 'nyaraka' ? 'text-cyan-400' : 'text-slate-400'} />
-            Lesson Plan &amp; Scheme of Work
+            <FileText size={15} className={activeTab === 'nyaraka' ? 'text-emerald-300' : 'text-slate-400'} />
+            Lesson Plan &amp; Scheme Generator
           </button>
 
           <button
             onClick={() => setActiveTab('ratiba')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0 transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold shrink-0 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'ratiba' 
-                ? 'bg-slate-900 text-white shadow-md' 
+                ? 'bg-[#0F3D75] text-white' 
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -395,44 +569,102 @@ export default function MwalimuHubView() {
                       <FileSpreadsheet size={20} />
                     </div>
                     <div>
-                      <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Kuanzisha Mchakataji</h3>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Majaribio ya kuchakata wanafunzi 2,150</p>
+                      <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Mchakataji wa Matokeo</h3>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Ingiza alama halisi za wanafunzi wako</p>
                     </div>
                   </div>
 
                   <div className="space-y-4">
-                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-semibold space-y-2">
-                      <h4 className="text-slate-700 font-bold uppercase tracking-wide">Hatua ya 1: Pakia Faili la Wanafunzi</h4>
-                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Bofya kitufe cha mfano hapa chini kupakia orodha kamili ya wanafunzi wenye alama za masomo tayari kuchakatwa.</p>
-                      
-                      <div className="flex flex-col gap-2 pt-2">
-                        <button
-                          onClick={handleStartProcessing}
-                          disabled={isProcessing}
-                          className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
-                        >
-                          <Clock size={14} className={isProcessing ? 'animate-spin' : ''} />
-                          {isProcessing ? 'Inachakata...' : 'Pakia & Chakata 2,150 Students'}
-                        </button>
-                        <span className="text-[10px] text-slate-400 text-center font-medium block">Mfumo hufanya wastani, division, na ranks katika sekunde 4!</span>
+                    <form onSubmit={handleAddStudent} className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-semibold space-y-2.5">
+                      <h4 className="text-slate-700 font-bold uppercase tracking-wide">Hatua ya 1: Ongeza Mwanafunzi</h4>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Jina la mwanafunzi"
+                        value={newStudent.name}
+                        onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                        className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          placeholder="Namba (mf. S0101/0001)"
+                          value={newStudent.regNo}
+                          onChange={(e) => setNewStudent({ ...newStudent, regNo: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Simu ya mzazi"
+                          value={newStudent.phone}
+                          onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
+                          className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900"
+                        />
                       </div>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {([
+                          ['civics', 'Civ'],
+                          ['history', 'Hist'],
+                          ['geography', 'Geo'],
+                          ['kiswahili', 'Kisw'],
+                          ['english', 'Eng'],
+                          ['physics', 'Phy'],
+                          ['chemistry', 'Chem'],
+                          ['biology', 'Bio'],
+                          ['basicMath', 'Math'],
+                        ] as const).map(([field, label]) => (
+                          <label key={field} className="space-y-0.5">
+                            <span className="text-[10px] text-slate-500">{label}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              value={newStudent[field]}
+                              onChange={(e) =>
+                                setNewStudent({ ...newStudent, [field]: Number(e.target.value) })
+                              }
+                              className="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs text-slate-900"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full bg-[#0F3D75] hover:bg-[#0B2D57] text-white py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus size={14} /> Ongeza Kwenye Orodha
+                      </button>
+                    </form>
+
+                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-semibold space-y-2">
+                      <h4 className="text-slate-700 font-bold uppercase tracking-wide">Hatua ya 2: Chakata Division &amp; Ranks</h4>
+                      <button
+                        type="button"
+                        onClick={handleStartProcessing}
+                        disabled={isProcessing || students.length === 0}
+                        className="w-full bg-slate-900 hover:bg-slate-800 text-white py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+                      >
+                        <Clock size={14} className={isProcessing ? 'animate-spin' : ''} />
+                        {isProcessing ? 'Inachakata...' : `Chakata Wanafunzi (${students.length})`}
+                      </button>
                     </div>
 
                     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-semibold space-y-3">
                       <h4 className="text-slate-700 font-bold uppercase tracking-wide flex items-center justify-between">
-                        <span>Hatua ya 2: Shirikisha Matokeo</span>
+                        <span>Hatua ya 3: Shirikisha Matokeo</span>
                         {processed && <span className="bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded uppercase">Tayari</span>}
                       </h4>
-                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Shirikisha matokeo ya wanafunzi 2,150 kwa wazazi kupitia WhatsApp au pakua muhtasari kamili.</p>
+                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Shirikisha matokeo ya mwanafunzi uliyemchagua kwa mzazi kupitia WhatsApp.</p>
                       
                       <button
+                        type="button"
                         onClick={() => {
                           if (selectedStudent) {
-                            const text = encodeURIComponent(`Ndugu Mzazi wa ${selectedStudent.name} (${selectedStudent.regNo}). Matokeo ya Mtihani: Wastani: ${selectedStudent.avg}%, Nafasi: ${selectedStudent.rank} kati ya 2150. Division: ${selectedStudent.division} (Pointi ${selectedStudent.points}). Lupanulla Elimu Hub.`);
+                            const text = encodeURIComponent(`Ndugu Mzazi wa ${selectedStudent.name} (${selectedStudent.regNo}). Matokeo ya Mtihani: Wastani: ${selectedStudent.avg}%, Nafasi: ${selectedStudent.rank} kati ya ${students.length}. Division: ${selectedStudent.division} (Pointi ${selectedStudent.points}). Lupanulla Elimu Hub.`);
                             window.open(`https://wa.me/?text=${text}`, '_blank');
                           }
                         }}
-                        disabled={!processed}
+                        disabled={!processed || !selectedStudent}
                         className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
                       >
                         <Share2 size={14} />
@@ -451,7 +683,7 @@ export default function MwalimuHubView() {
                   
                   <div className="bg-slate-950 p-4 rounded-2xl font-mono text-[10px] text-slate-300 h-48 overflow-y-auto space-y-1.5 scrollbar-none">
                     {processingLog.length === 0 ? (
-                      <span className="text-slate-500 block italic">Mfumo upo tayari kufanya kazi. Bofya kitufe cha kupakia hapo juu ili kuanza.</span>
+                      <span className="text-slate-500 block italic">Ongeza wanafunzi kisha bofya kitufe cha kuchakata ili kuanza.</span>
                     ) : (
                       processingLog.map((log, idx) => (
                         <div key={idx} className="text-emerald-400">{log}</div>
@@ -467,19 +699,19 @@ export default function MwalimuHubView() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wanafunzi Waliochakatwa</span>
-                    <span className="text-slate-900 font-black text-lg block mt-1">{processed ? '2,150' : '0'}</span>
+                    <span className="text-slate-900 font-black text-lg block mt-1">{processed ? students.length : 0}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Shule (GPA)</span>
-                    <span className="text-slate-900 font-black text-lg block mt-1">{processed ? 'Division II.21' : '--'}</span>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Pointi</span>
+                    <span className="text-slate-900 font-black text-lg block mt-1">{processedSummary.avgPoints}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Ufaulu (Pass Rate)</span>
-                    <span className="text-emerald-600 font-black text-lg block mt-1">{processed ? '94.2%' : '0%'}</span>
+                    <span className="text-emerald-600 font-black text-lg block mt-1">{processedSummary.passRate}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
                     <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango cha Division I</span>
-                    <span className="text-cyan-600 font-black text-lg block mt-1">{processed ? '482 Students' : '--'}</span>
+                    <span className="text-cyan-600 font-black text-lg block mt-1">{processed ? `${processedSummary.divOneCount}` : '--'}</span>
                   </div>
                 </div>
 
@@ -487,7 +719,7 @@ export default function MwalimuHubView() {
                 {isProcessing && (
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
                     <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                      <span>Kuchakata Matokeo ya Wanafunzi 2,150...</span>
+                      <span>Kuchakata Matokeo ya Wanafunzi {students.length}...</span>
                       <span>{progress}%</span>
                     </div>
                     <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
@@ -504,7 +736,7 @@ export default function MwalimuHubView() {
                   <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
                       <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Orodha ya Matokeo (Result Slip Panel)</h3>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Mfano wa wanafunzi 10 wa mwanzo katika shule</p>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Rekodi za wanafunzi ({students.length})</p>
                     </div>
                     <div className="relative w-full sm:w-60">
                       <input 
@@ -536,54 +768,63 @@ export default function MwalimuHubView() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
-                        {students
-                          .filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase()))
-                          .map((stud) => (
-                            <tr 
-                              key={stud.id} 
-                              onClick={() => setSelectedStudent(stud)}
-                              className={`hover:bg-slate-50 transition-all cursor-pointer ${selectedStudent?.id === stud.id ? 'bg-cyan-500/5' : ''}`}
-                            >
-                              <td className="py-3 px-4">
-                                <div className="font-extrabold text-slate-900 leading-none">{stud.name}</div>
-                                <span className="text-[10px] text-slate-400 font-semibold mt-1 block">{stud.regNo}</span>
-                              </td>
-                              <td className={`py-3 px-4 ${stud.civics < 30 ? 'text-red-500' : ''}`}>{stud.civics}</td>
-                              <td className={`py-3 px-4 ${stud.history < 30 ? 'text-red-500' : ''}`}>{stud.history}</td>
-                              <td className={`py-3 px-4 ${stud.geography < 30 ? 'text-red-500' : ''}`}>{stud.geography}</td>
-                              <td className={`py-3 px-4 ${stud.kiswahili < 30 ? 'text-red-500' : ''}`}>{stud.kiswahili}</td>
-                              <td className={`py-3 px-4 ${stud.english < 30 ? 'text-red-500' : ''}`}>{stud.english}</td>
-                              <td className={`py-3 px-4 ${stud.physics < 30 ? 'text-red-500' : ''}`}>{stud.physics}</td>
-                              <td className={`py-3 px-4 ${stud.basicMath < 30 ? 'text-red-500' : ''}`}>{stud.basicMath}</td>
-                              <td className="py-3 px-4 text-slate-900 font-black">{processed ? stud.points : '--'}</td>
-                              <td className="py-3 px-4">
-                                {processed ? (
-                                  <span className={`inline-block text-[10px] font-black px-2 py-0.5 rounded-md ${
-                                    stud.division?.includes('I') && !stud.division?.includes('IV') && !stud.division?.includes('III')
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : stud.division === 'Division 0'
-                                      ? 'bg-red-100 text-red-800'
-                                      : 'bg-amber-100 text-amber-800'
-                                  }`}>
-                                    {stud.division}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400">--</span>
-                                )}
-                              </td>
-                              <td className="py-3 px-4 text-center">
-                                <button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedStudent(stud);
-                                  }}
-                                  className="text-cyan-600 hover:text-cyan-800 text-[11px] font-black uppercase tracking-wider"
-                                >
-                                  Hakiki
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                        {students.length === 0 ? (
+                          <tr>
+                            <td colSpan={11} className="py-10 px-4 text-center text-slate-500 text-xs">
+                              No student records added yet. Use the form on the left to add student scores and compute NECTA divisions and ranks.
+                            </td>
+                          </tr>
+                        ) : (
+                          students
+                            .filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                            .map((stud) => (
+                              <tr 
+                                key={stud.id} 
+                                onClick={() => setSelectedStudent(stud)}
+                                className={`hover:bg-slate-50 transition-all cursor-pointer ${selectedStudent?.id === stud.id ? 'bg-cyan-500/5' : ''}`}
+                              >
+                                <td className="py-3 px-4">
+                                  <div className="font-extrabold text-slate-900 leading-none">{stud.name}</div>
+                                  <span className="text-[10px] text-slate-400 font-semibold mt-1 block">{stud.regNo}</span>
+                                </td>
+                                <td className={`py-3 px-4 ${stud.civics < 30 ? 'text-red-500' : ''}`}>{stud.civics}</td>
+                                <td className={`py-3 px-4 ${stud.history < 30 ? 'text-red-500' : ''}`}>{stud.history}</td>
+                                <td className={`py-3 px-4 ${stud.geography < 30 ? 'text-red-500' : ''}`}>{stud.geography}</td>
+                                <td className={`py-3 px-4 ${stud.kiswahili < 30 ? 'text-red-500' : ''}`}>{stud.kiswahili}</td>
+                                <td className={`py-3 px-4 ${stud.english < 30 ? 'text-red-500' : ''}`}>{stud.english}</td>
+                                <td className={`py-3 px-4 ${stud.physics < 30 ? 'text-red-500' : ''}`}>{stud.physics}</td>
+                                <td className={`py-3 px-4 ${stud.basicMath < 30 ? 'text-red-500' : ''}`}>{stud.basicMath}</td>
+                                <td className="py-3 px-4 text-slate-900 font-black">{processed ? stud.points : '--'}</td>
+                                <td className="py-3 px-4">
+                                  {processed ? (
+                                    <span className={`inline-block text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                      stud.division?.includes('I') && !stud.division?.includes('IV') && !stud.division?.includes('III')
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : stud.division === 'Division 0'
+                                        ? 'bg-red-100 text-red-800'
+                                        : 'bg-amber-100 text-amber-800'
+                                    }`}>
+                                      {stud.division}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">--</span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-center">
+                                  <button 
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedStudent(stud);
+                                    }}
+                                    className="text-cyan-600 hover:text-cyan-800 text-[11px] font-black uppercase tracking-wider cursor-pointer"
+                                  >
+                                    Hakiki
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -669,7 +910,7 @@ export default function MwalimuHubView() {
                           <div className="bg-slate-800 p-4 rounded-2xl rounded-tl-none text-slate-100 text-[11px] leading-relaxed font-semibold">
                             {processed ? (
                               <>
-                                Ndugu Mzazi wa <strong className="text-cyan-400">{selectedStudent.name}</strong> ({selectedStudent.regNo}). Matokeo ya Mtihani: CIV:{calculateGrades(selectedStudent.civics).grade}, HIST:{calculateGrades(selectedStudent.history).grade}, GEO:{calculateGrades(selectedStudent.geography).grade}, KISW:{calculateGrades(selectedStudent.kiswahili).grade}, ENGL:{calculateGrades(selectedStudent.english).grade}, PHY:{calculateGrades(selectedStudent.physics).grade}, CHEM:{calculateGrades(selectedStudent.chemistry).grade}, BIO:{calculateGrades(selectedStudent.biology).grade}, MATH:{calculateGrades(selectedStudent.basicMath).grade}. Wastani: {selectedStudent.avg}%, Nafasi: {selectedStudent.rank} kati ya 2150. Division: {selectedStudent.division} (Pointi {selectedStudent.points}). Lupanulla Elimu Hub.
+                                Ndugu Mzazi wa <strong className="text-cyan-400">{selectedStudent.name}</strong> ({selectedStudent.regNo}). Matokeo ya Mtihani: CIV:{calculateGrades(selectedStudent.civics).grade}, HIST:{calculateGrades(selectedStudent.history).grade}, GEO:{calculateGrades(selectedStudent.geography).grade}, KISW:{calculateGrades(selectedStudent.kiswahili).grade}, ENGL:{calculateGrades(selectedStudent.english).grade}, PHY:{calculateGrades(selectedStudent.physics).grade}, CHEM:{calculateGrades(selectedStudent.chemistry).grade}, BIO:{calculateGrades(selectedStudent.biology).grade}, MATH:{calculateGrades(selectedStudent.basicMath).grade}. Wastani: {selectedStudent.avg}%, Nafasi: {selectedStudent.rank} kati ya {students.length}. Division: {selectedStudent.division} (Pointi {selectedStudent.points}). Lupanulla Elimu Hub.
                               </>
                             ) : (
                               <span className="text-slate-400 italic">Tafadhali chakata matokeo kwanza ili kuzalisha muundo wa matokeo ya mzazi.</span>
@@ -1043,14 +1284,24 @@ export default function MwalimuHubView() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 block uppercase">Maoni (Remarks / Observations)</label>
-                      <textarea 
-                        rows={2}
-                        placeholder="Wanafunzi walifanya vyema..."
-                        value={newLog.remark}
-                        onChange={(e) => setNewLog({ ...newLog, remark: e.target.value })}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 outline-none font-semibold text-slate-700"
-                      />
+                      <Suspense fallback={<div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">Inapakia kihariri...</div>}>
+                        <RichTextEditor
+                          id="mwalimu-logbook-remark-editor"
+                          label="Maoni (Remarks / Teaching Notes)"
+                          value={newLog.remarkHtml || newLog.remark}
+                          onChange={(payload) =>
+                            setNewLog((prev) => ({
+                              ...prev,
+                              remark: payload.plainText,
+                              remarkHtml: payload.html,
+                            }))
+                          }
+                          compact
+                          minHeight="110px"
+                          showPreviewToggle
+                          placeholder="Wanafunzi walifanya vyema... (unaweza kutumia bold, rangi, orodha, n.k.)"
+                        />
+                      </Suspense>
                     </div>
 
                     <button 
@@ -1073,7 +1324,12 @@ export default function MwalimuHubView() {
                           <span className="text-slate-400 text-[10px]">{item.date}</span>
                         </div>
                         <div className="text-slate-900 font-extrabold text-[11px]">{item.topic} &rarr; {item.subtopic}</div>
-                        <p className="text-[10.5px] text-slate-500 font-medium italic">{item.remark}</p>
+                        <RichTextRenderer
+                          html={item.remarkHtml}
+                          fallbackText={item.remark}
+                          compact
+                          className="text-[11px] text-slate-600"
+                        />
                         <div className="flex items-center gap-3 text-[10px] text-slate-400 font-bold pt-1 uppercase">
                           <span>Mahudhurio: {item.attendance}</span>
                           <span className="text-emerald-600">● {item.status}</span>
@@ -1083,6 +1339,34 @@ export default function MwalimuHubView() {
                   </div>
                 </div>
               </div>
+
+              {/* Admin-Published Rich Teacher Resources */}
+              {cmsTeacherResources.length > 0 && (
+                <div className="mt-8 bg-white p-6 rounded-3xl border border-blue-200 shadow-sm space-y-4 text-left">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display font-black text-[#0F3D75] text-sm uppercase tracking-wider">
+                      Miongozo &amp; Nyenzo za Walimu (Published Teaching Guides)
+                    </h3>
+                    <span className="text-[11px] font-bold text-[#16803C] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                      {cmsTeacherResources.length} Published
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {cmsTeacherResources.map((res) => (
+                      <article key={res.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                        <h4 className="font-black text-slate-900 text-sm">{res.title}</h4>
+                        {res.subtitle && <p className="text-xs text-slate-500 font-semibold">{res.subtitle}</p>}
+                        <RichTextRenderer
+                          html={res.contentHtml}
+                          json={res.contentJson}
+                          fallbackText={res.plainText}
+                          compact
+                        />
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             </div>
           </div>

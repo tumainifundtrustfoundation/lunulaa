@@ -16,7 +16,7 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
 
   const isExternal = (result as any).isExternal;
   const sourceUrl = result.publishedAt 
-    ? "https://lupanulla.elimu.hub/records/verified" 
+    ? "https://www.lupanulla.co.tz/#matokeo" 
     : ((result as any).sourceUrl || "https://matokeo.necta.go.tz");
   
   // Format published/verification date nicely

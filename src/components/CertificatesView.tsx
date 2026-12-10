@@ -23,30 +23,7 @@ interface CertificatesViewProps {
 }
 
 export default function CertificatesView({ language, userProfile }: CertificatesViewProps) {
-  const [certs, setCerts] = useState<Certificate[]>([
-    {
-      id: '1',
-      studentName: userProfile?.name || 'Mwanafunzi Lupanulla',
-      courseName: 'Form 4 Mathematics National Mock Preparation Course',
-      subject: 'Mathematics',
-      grade: 'Division I (A)',
-      score: 94,
-      dateAwarded: '2026-06-15',
-      verificationCode: 'LUP-MATH-2026-9812',
-      issuedBy: 'Lupanulla Academic Board'
-    },
-    {
-      id: '2',
-      studentName: userProfile?.name || 'Mwanafunzi Lupanulla',
-      courseName: 'Ordinary Level Physics: Mechanics and Motion Mastery',
-      subject: 'Physics',
-      grade: 'Division I (A)',
-      score: 88,
-      dateAwarded: '2026-07-02',
-      verificationCode: 'LUP-PHYS-2026-3021',
-      issuedBy: 'Lupanulla Academic Board'
-    }
-  ]);
+  const [certs, setCerts] = useState<Certificate[]>([]);
 
   const [searchCode, setSearchCode] = useState('');
   const [verificationResult, setVerificationResult] = useState<Certificate | null>(null);
@@ -66,19 +43,14 @@ export default function CertificatesView({ language, userProfile }: Certificates
         
         // Filter certs that match this logged-in student
         const matchedDbCerts = dbCerts.filter(c => 
-          (c.studentEmail && c.studentEmail.toLowerCase() === userEmail) ||
-          (c.studentName && c.studentName.toLowerCase() === userName)
+          (userEmail && c.studentEmail && c.studentEmail.toLowerCase() === userEmail) ||
+          (userName && c.studentName && c.studentName.toLowerCase() === userName)
         );
 
-        if (matchedDbCerts.length > 0) {
-          setCerts(prev => {
-            const existingCodes = prev.map(c => c.verificationCode.toUpperCase());
-            const newCerts = matchedDbCerts.filter(c => !existingCodes.includes(c.verificationCode.toUpperCase()));
-            return [...newCerts, ...prev];
-          });
-        }
+        setCerts(matchedDbCerts);
       } catch (err) {
         console.error('Error loading real certificates:', err);
+        setCerts([]);
       } finally {
         setLoading(false);
       }
@@ -86,6 +58,8 @@ export default function CertificatesView({ language, userProfile }: Certificates
 
     if (userProfile?.uid) {
       loadRealCerts();
+    } else {
+      setCerts([]);
     }
   }, [userProfile?.uid]);
 
@@ -146,19 +120,9 @@ export default function CertificatesView({ language, userProfile }: Certificates
 
     setVerifying(true);
     try {
-      // 1. Check Firestore real database
       const realMatched = await fetchCertificateByCode(code);
       if (realMatched) {
         setVerificationResult(realMatched);
-        return;
-      }
-
-      // 2. Check local mock certs
-      const matched = certs.find(c => c.verificationCode.toUpperCase() === code) || 
-                      (code === 'LUP-MATH-2026-9812' ? certs[0] : null);
-
-      if (matched) {
-        setVerificationResult(matched);
       } else {
         setVerificationError(dict.invalidCode);
       }
@@ -297,7 +261,8 @@ export default function CertificatesView({ language, userProfile }: Certificates
                         <Printer size={12} />
                       </button>
                       <button 
-                        onClick={() => alert('📥 Upakuaji umeanza! Faili lako la cheti la PDF linajengwa sasa hivi.')}
+                        onClick={() => handlePrint(c)}
+                        title={dict.downloadBtn}
                         className="flex-1 bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                       >
                         <Download size={12} />

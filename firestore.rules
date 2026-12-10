@@ -21,22 +21,56 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin"
+        request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin"
+        )) ||
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
+          request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
+        ))
       );
     }
 
     function isSuperAdmin() {
-      return isSignedIn() && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin");
+      return isSignedIn() && (
+        request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin") ||
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
+          request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
+        ))
+      );
     }
 
     function isValidId(id) {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidSiteContent(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.slug is string && data.slug.size() > 0 && data.slug.size() <= 140
+        && data.sectionType in ['article', 'page', 'faq', 'course_guide', 'teacher_resource', 'announcement']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 240
+        && data.contentHtml is string && data.contentHtml.size() <= 100000
+        && data.plainText is string && data.plainText.size() <= 50000
+        && data.status in ['draft', 'published']
+        && data.createdAt is int
+        && data.updatedAt is int
+        && data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 400))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 120))
+        && (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 160))
+        && (!('contentJson' in data) || data.contentJson is map);
+    }
+
     function isValidEducationalResource(data) {
       return data.title is string && data.title.size() > 0 && data.title.size() <= 200
         && data.description is string && data.description.size() <= 1000
+        && (!('descriptionHtml' in data) || (data.descriptionHtml is string && data.descriptionHtml.size() <= 50000))
+        && (!('descriptionJson' in data) || data.descriptionJson is map)
         && data.url is string && data.url.size() > 0 && data.url.size() <= 500
         && data.category is string && data.category.size() > 0 && data.category.size() <= 100
         && (data.isVerified == true || data.isVerified == false)
@@ -74,7 +108,10 @@ service cloud.firestore {
 
     match /videos/{vidId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+        && request.resource.data.youtubeId is string && request.resource.data.youtubeId.size() >= 6 && request.resource.data.youtubeId.size() <= 32
+        && (!('views' in request.resource.data) || request.resource.data.views == 0);
       allow update, delete: if isAdmin();
     }
 
@@ -93,7 +130,13 @@ service cloud.firestore {
         && (
           request.resource.data.role == "student" 
           || (
-            (request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" || request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com") 
+            (
+              request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+              (request.auth.token.email_verified == true && (
+                request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
+                request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
+              ))
+            )
             && request.resource.data.role == "super_admin"
             && request.resource.data.subscription == "premium"
           )
@@ -107,7 +150,13 @@ service cloud.firestore {
           && (
             (request.resource.data.role == resource.data.role && request.resource.data.subscription == resource.data.subscription)
             || (
-              (request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" || request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com")
+              (
+                request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+                (request.auth.token.email_verified == true && (
+                  request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
+                  request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
+                ))
+              )
               && request.resource.data.role == "super_admin"
               && request.resource.data.subscription == "premium"
             )
@@ -139,14 +188,16 @@ service cloud.firestore {
         && request.resource.data.views == 0
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
         && request.resource.data.description is string && request.resource.data.description.size() <= 1000
+        && (!('descriptionHtml' in request.resource.data) || (request.resource.data.descriptionHtml is string && request.resource.data.descriptionHtml.size() <= 50000))
+        && (!('descriptionJson' in request.resource.data) || request.resource.data.descriptionJson is map)
         && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 100
         && request.resource.data.fileId is string && request.resource.data.fileId.size() > 0
         && request.resource.data.driveUrl is string && request.resource.data.driveUrl.size() > 0
         && request.resource.data.uploadedByName is string && request.resource.data.uploadedByName.size() > 0;
 
-      allow update: if isSignedIn() && isValidId(docId) && (
+      allow update: if isValidId(docId) && (
         isAdmin() 
-        || (resource.data.uploadedBy == request.auth.uid 
+        || (isSignedIn() && resource.data.uploadedBy == request.auth.uid 
             && request.resource.data.uploadedBy == resource.data.uploadedBy
             && request.resource.data.status == resource.data.status
             && request.resource.data.views == resource.data.views
@@ -154,8 +205,15 @@ service cloud.firestore {
             && request.resource.data.driveUrl == resource.data.driveUrl
             && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
             && request.resource.data.description is string && request.resource.data.description.size() <= 1000
+            && (!('descriptionHtml' in request.resource.data) || (request.resource.data.descriptionHtml is string && request.resource.data.descriptionHtml.size() <= 50000))
+            && (!('descriptionJson' in request.resource.data) || request.resource.data.descriptionJson is map)
             && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 100)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'downloadsCount']))
+        || (resource.data.status == "approved"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+            && request.resource.data.views == resource.data.views + 1)
+        || (resource.data.status == "approved"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['downloadsCount'])
+            && request.resource.data.downloadsCount == (('downloadsCount' in resource.data && resource.data.downloadsCount is int) ? resource.data.downloadsCount + 1 : 1))
       );
 
       allow delete: if isSignedIn() && isValidId(docId) && (
@@ -166,14 +224,19 @@ service cloud.firestore {
     // Notifications collection
     match /notifications/{notifId} {
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == "all");
-      allow create: if true; // Allow system to create notifications via client triggers if needed, but consider server-only in future
+      allow create: if isSignedIn() && (isAdmin() || request.resource.data.userId == request.auth.uid);
       allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == "all") && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if isAdmin();
     }
 
     // Feedback collection
     match /feedback/{feedbackId} {
-      allow create: if isSignedIn();
+      allow create: if (isSignedIn() || (
+        request.resource.data.status == "new"
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+      ));
       allow read, write: if isAdmin();
     }
 
@@ -307,6 +370,19 @@ service cloud.firestore {
       allow read, list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Global Site Rich Content CMS collection
+    match /site_content/{contentId} {
+      allow get: if isValidId(contentId) && (resource.data.status == "published" || isAdmin());
+      allow list: if resource.data.status == "published" || isAdmin();
+      allow create: if isSignedIn() && isAdmin() && isValidId(contentId)
+        && request.resource.data.id == contentId
+        && isValidSiteContent(request.resource.data);
+      allow update: if isSignedIn() && isAdmin() && isValidId(contentId)
+        && request.resource.data.id == contentId
+        && isValidSiteContent(request.resource.data);
+      allow delete: if isSignedIn() && isAdmin() && isValidId(contentId);
     }
 
     // Default deny

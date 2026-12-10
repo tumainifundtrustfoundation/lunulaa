@@ -1,4 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
+
 import { 
   FileText, 
   Search, 
@@ -99,6 +103,8 @@ export default function MitihaniView({
   // Admin form fields
   const [examTitle, setExamTitle] = useState('');
   const [examDescription, setExamDescription] = useState('');
+  const [examDescriptionHtml, setExamDescriptionHtml] = useState('');
+  const [examDescriptionJson, setExamDescriptionJson] = useState<Record<string, any> | null>(null);
   const [examSubject, setExamSubject] = useState('Physics');
   const [examYear, setExamYear] = useState(new Date().getFullYear());
   const [examLevel, setExamLevel] = useState('O-Level');
@@ -157,6 +163,8 @@ export default function MitihaniView({
     setEditingExam(null);
     setExamTitle('');
     setExamDescription('');
+    setExamDescriptionHtml('');
+    setExamDescriptionJson(null);
     setExamSubject('Physics');
     setExamYear(new Date().getFullYear());
     setExamLevel('O-Level');
@@ -175,6 +183,8 @@ export default function MitihaniView({
     setEditingExam(doc);
     setExamTitle(doc.title || '');
     setExamDescription(doc.description || '');
+    setExamDescriptionHtml(doc.descriptionHtml || doc.description || '');
+    setExamDescriptionJson(doc.descriptionJson || null);
     setExamSubject((doc as any).subject || 'Physics');
     setExamYear(doc.year || new Date().getFullYear());
     setExamLevel((doc as any).educationLevel || 'O-Level');
@@ -203,9 +213,13 @@ export default function MitihaniView({
         tags.push('NECTA');
       }
 
+      const safeExamHtml = sanitizeRichHtml(examDescriptionHtml || '').slice(0, 50000);
+      const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
       const payload: any = {
         title: examTitle.trim(),
-        description: examDescription.trim(),
+        description: cleanExamPlain,
+        ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
+        ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
         category: examCategory,
         tags: tags,
         driveUrl: examDriveUrl.trim(),
@@ -495,426 +509,13 @@ export default function MitihaniView({
     }
   };
 
-  // Seed documents array if Firebase Firestore is completely empty
-  const localSeedDocs: DocumentMetadata[] = [
-    {
-      id: 'necta-phy-f4-2023',
-      title: 'NECTA Physics Form IV (CSEE) 2023 Past Paper',
-      description: 'Official national examination paper for Physics paper 1, complete with questions on mechanics, thermal physics, waves, electromagnetism and modern physics.',
-      category: 'Science & Technology',
-      tags: ['Physics', 'CSEE', 'NECTA', '2023', 'Form IV'],
-      fileId: 'sample-drive-id-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 5, // 5 days ago
-      views: 1240,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2023,
-      type: 'NECTA',
-      sizeKB: 245,
-      accent: 'border-cyan-400'
-    },
-    {
-      id: 'necta-math-f4-2022',
-      title: 'NECTA Basic Mathematics Form IV 2022 Past Paper',
-      description: 'Official national mathematics paper 1 for form four secondary school candidates. Covers sets, quadratic equations, geometry, and trigonometry.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'CSEE', 'NECTA', '2022', 'Form IV'],
-      fileId: 'sample-drive-id-2',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 10, // 10 days ago
-      views: 950,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2022,
-      type: 'NECTA',
-      sizeKB: 180,
-      accent: 'border-amber-400'
-    },
-    {
-      id: 'mock-hist-f4-2024',
-      title: 'Dar es Salaam Mock History Form IV 2024 Past Paper',
-      description: 'Region mock assessment history examination paper 1. Contains great structure aligning with new syllabus updates.',
-      category: 'History & Humanities',
-      tags: ['History', 'Mock', 'Dar es Salaam', '2024', 'Form IV'],
-      fileId: 'sample-drive-id-3',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'author-1',
-      uploadedByName: 'Mwl. Kamau',
-      createdAt: Date.now() - 3600000 * 24 * 2, // 2 days ago
-      views: 310,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2024,
-      type: 'Mock',
-      sizeKB: 140,
-      accent: 'border-purple-400'
-    },
-    {
-      id: 'mock-bio-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Biology 1',
-      description: 'Official regional mock examination paper for Biology 1. Features high-quality questions on physiology, classification, genetics, ecology, and evolution aligned with the latest NECTA syllabus.',
-      category: 'Science & Technology',
-      tags: ['Biology', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-4',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1, // 1 day ago
-      views: 1845,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 210,
-      accent: 'border-green-400'
-    },
-    {
-      id: 'uvinza-math-f1-2026',
-      title: 'Uvinza District Council - Form One Terminal Joint Examination, May 2026 - Mathematics',
-      description: 'Joint terminal examination for Form One students in Uvinza District. Covers branches of mathematics, fractions, weight, and profit calculations.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'Form One', 'Terminal', 'Uvinza', '2026'],
-      fileId: 'uvinza-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now(),
-      views: 45,
-      status: 'approved',
-      paperNo: 'Terminal',
-      year: 2026,
-      type: 'Terminal',
-      sizeKB: 320,
-      accent: 'border-cyan-500'
-    },
-    {
-      id: 'chamwino-math-f1-2026',
-      title: 'Chamwino District - Form One Terminal Examination - Basic Mathematics, May 2026',
-      description: 'Standard terminal assessment for Form One candidates in Chamwino. Focuses on basic operations, rational numbers, and mathematical definitions.',
-      category: 'Mathematics',
-      tags: ['Basic Mathematics', 'Form One', 'Terminal', 'Chamwino', '2026'],
-      fileId: 'chamwino-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now(),
-      views: 67,
-      status: 'approved',
-      paperNo: 'Terminal',
-      year: 2026,
-      type: 'Terminal',
-      sizeKB: 290,
-      accent: 'border-indigo-500'
-    },
-    {
-      id: 'busega-math-f1-2026',
-      title: 'Busega District Council - Form One Terminal Examination - Mathematics, May 2026',
-      description: 'Regional terminal evaluation for Busega district. Includes significant figures, decimals, and algebraic simplifications.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'Form One', 'Terminal', 'Busega', '2026'],
-      fileId: 'busega-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now(),
-      views: 89,
-      status: 'approved',
-      paperNo: 'Terminal',
-      year: 2026,
-      type: 'Terminal',
-      sizeKB: 310,
-      accent: 'border-emerald-500'
-    },
-    {
-      id: 'tulia-math-f1-2026',
-      title: 'Dr. Tulia Ackson Secondary School - Form One Opening Examination, July 2026',
-      description: 'Opening assessment for new Form One students. Covers branches of mathematics, rational numbers, and variable expressions.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'Form One', 'Opening', 'Dr. Tulia Ackson', '2026'],
-      fileId: 'tulia-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now(),
-      views: 110,
-      status: 'approved',
-      paperNo: 'Opening',
-      year: 2026,
-      type: 'Terminal',
-      sizeKB: 275,
-      accent: 'border-amber-600'
-    },
-    {
-      id: 'mock-geo-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Geography',
-      description: 'Official regional mock examination paper for Geography. Contains Section A (Multiple choice & matching), Section B (Map extract of Liwale 280/4 & statistical data representation), and Section C (consequences of manufacturing, poverty vs environmental degradation, and tourism).',
-      category: 'Geography & Environment',
-      tags: ['Geography', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-5',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.1,
-      views: 1420,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 320,
-      accent: 'border-cyan-400'
-    },
-    {
-      id: 'mock-chem-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chemistry 1',
-      description: 'Official regional mock examination paper for Chemistry 1. Includes detailed questions on laboratory safety, organic compounds, electrochemistry, and chemical reactions.',
-      category: 'Science & Technology',
-      tags: ['Chemistry', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-6',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.2,
-      views: 1680,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 285,
-      accent: 'border-rose-400'
-    },
-    {
-      id: 'mock-math-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Basic Mathematics',
-      description: 'Official regional mock examination paper for Basic Mathematics. Covers algebra, set theory, vectors, coordinate geometry, trigonometry, and statistics.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-7',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.3,
-      views: 2150,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 340,
-      accent: 'border-amber-400'
-    },
-    {
-      id: 'mock-pe-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Physical Education',
-      description: 'Official regional mock examination paper for Physical Education. Examines gymnastics, swimming stroke order, relay zones, and sports injuries.',
-      category: 'Physical Education & Sports',
-      tags: ['Physical Education', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-8',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.4,
-      views: 920,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 210,
-      accent: 'border-purple-400'
-    },
-    {
-      id: 'mock-phy-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Physics 1',
-      description: 'Official regional mock examination paper for Physics 1. Features high-fidelity questions on mechanics, thermal physics, sound, magnetism, electronics, and waves.',
-      category: 'Science & Technology',
-      tags: ['Physics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-9',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.5,
-      views: 1950,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 310,
-      accent: 'border-indigo-400'
-    },
-    {
-      id: 'mock-chem2-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chemistry 2 (Actual Practical)',
-      description: 'Official regional mock practical examination paper for Chemistry 2. Consists of Question 1 (Volumetric analysis of Sodium Hydroxide contaminating a drinking water source) and Question 2 (Chemical kinetics of Sodium Thiosulphate and Hydrochloric acid reaction at different temperatures).',
-      category: 'Science & Technology',
-      tags: ['Chemistry', 'Practical', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-10',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.55,
-      views: 1250,
-      status: 'approved',
-      paperNo: 'Paper 2',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 290,
-      accent: 'border-emerald-500'
-    },
-    {
-      id: 'chem-practical-handout',
-      title: 'Chemistry Practical Solutions - IV (Subject Handout)',
-      description: 'A comprehensive chemistry practical guide prepared by Sir. Donny Company. Contains detailed volumetric analysis, rate of chemical reactions & equilibrium, qualitative analysis, balanced equations, tables of results, and calculation steps.',
-      category: 'Science & Technology',
-      tags: ['Chemistry', 'Practical', 'Handout', 'Guide', 'Form IV', 'NECTA'],
-      fileId: 'sample-drive-id-chem-handout',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Sir. Donny',
-      createdAt: Date.now() - 3600000 * 24 * 0.5,
-      views: 2450,
-      status: 'approved',
-      paperNo: 'Practical Guide',
-      year: 2026,
-      type: 'Handout',
-      sizeKB: 412,
-      accent: 'border-cyan-500'
-    },
-    {
-      id: 'mock-chinese-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chinese Language',
-      description: 'Official regional mock examination paper for Chinese Language. Covers Pinyin, character translation, comprehension reading, matching patterns, and short composition writing topics.',
-      category: 'Languages & Linguistics',
-      tags: ['Chinese', 'Mock', 'Morogoro', '2026', 'Form IV', 'Language'],
-      fileId: 'sample-drive-id-11',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.6,
-      views: 840,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 320,
-      accent: 'border-red-500'
-    },
-    {
-      id: 'mock-civics-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Civics',
-      description: 'Official regional mock examination paper for Civics. Evaluates human rights, courtship systems, cultural practices, local government roles, globalization effects, and reproductive education.',
-      category: 'History & Humanities',
-      tags: ['Civics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-12',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.65,
-      views: 1100,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 195,
-      accent: 'border-blue-500'
-    },
-    {
-      id: 'mock-commerce-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Commerce',
-      description: 'Official regional mock examination paper for Commerce. Includes calculations on stock turnover, cost of goods sold, gross profit markup, business risk management, partnership categories, and taxation systems.',
-      category: 'Business & Economics',
-      tags: ['Commerce', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-13',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.7,
-      views: 950,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 230,
-      accent: 'border-amber-500'
-    }
-  ];
-
   const loadResults = async () => {
     try {
       const results = await fetchExamResults();
-      if (results && results.length > 0) {
-        setDbResults(results);
-      } else {
-        setDbResults([
-          {
-            id: "seed-1",
-            studentName: "Yohana Marco Bahati",
-            candidateCode: "S0101/0001/2026",
-            examType: "NECTA Mock Examination",
-            level: "Form IV",
-            year: 2026,
-            division: "Division I",
-            gpa: 1.14,
-            subjects: [
-              { subject: "Basic Mathematics", grade: "A", score: 88 },
-              { subject: "Physics", grade: "A", score: 85 },
-              { subject: "Chemistry", grade: "B", score: 76 },
-              { subject: "Biology", grade: "A", score: 81 },
-              { subject: "English Language", grade: "B", score: 78 },
-              { subject: "Civics", grade: "A", score: 82 },
-              { subject: "History", grade: "B", score: 74 }
-            ],
-            publishedAt: Date.now() - 3600000 * 24 * 10,
-            status: "published"
-          },
-          {
-            id: "seed-2",
-            studentName: "Anna John Simba",
-            candidateCode: "S0101/0002/2026",
-            examType: "NECTA Mock Examination",
-            level: "Form IV",
-            year: 2026,
-            division: "Division II",
-            gpa: 2.43,
-            subjects: [
-              { subject: "Basic Mathematics", grade: "C", score: 58 },
-              { subject: "Physics", grade: "B", score: 68 },
-              { subject: "Chemistry", grade: "C", score: 55 },
-              { subject: "Biology", grade: "B", score: 65 },
-              { subject: "English Language", grade: "B", score: 70 },
-              { subject: "Civics", grade: "C", score: 52 },
-              { subject: "History", grade: "D", score: 48 }
-            ],
-            publishedAt: Date.now() - 3600000 * 24 * 10,
-            status: "published"
-          },
-          {
-            id: "seed-3",
-            studentName: "Juma Shaban Mwinyi",
-            candidateCode: "S1245/0050/2026",
-            examType: "NECTA Terminal Examination",
-            level: "Form IV",
-            year: 2026,
-            division: "Division III",
-            gpa: 3.57,
-            subjects: [
-              { subject: "Basic Mathematics", grade: "D", score: 44 },
-              { subject: "Physics", grade: "D", score: 41 },
-              { subject: "Chemistry", grade: "C", score: 52 },
-              { subject: "Biology", grade: "D", score: 43 },
-              { subject: "English Language", grade: "C", score: 50 },
-              { subject: "Civics", grade: "D", score: 40 },
-              { subject: "History", grade: "F", score: 32 }
-            ],
-            publishedAt: Date.now() - 3600000 * 24 * 10,
-            status: "published"
-          }
-        ]);
-      }
+      setDbResults(results || []);
     } catch (err) {
       console.error("Error loading exam results:", err);
+      setDbResults([]);
     }
   };
 
@@ -965,23 +566,11 @@ export default function MitihaniView({
       setLoading(true);
       setError(null);
       const fetched = await fetchDocuments({ status: 'approved' });
-      
-      // Combine fetched documents with our default pre-populated seeds
-      // To ensure a full, rich library even if Firestore is currently blank
-      const combined = [...fetched];
-      
-      // Prevent duplicates by ID
-      localSeedDocs.forEach(seed => {
-        if (!combined.some(d => d.id === seed.id)) {
-          combined.push(seed);
-        }
-      });
-
-      setDocuments(combined);
+      setDocuments(fetched || []);
     } catch (e) {
       console.error(e);
-      // Fallback to local seeds on error to protect user experience
-      setDocuments(localSeedDocs);
+      setError('Imeshindwa kupakia nyaraka za mitihani kwa sasa. Tafadhali jaribu tena.');
+      setDocuments([]);
     } finally {
       setLoading(false);
     }
@@ -1408,516 +997,6 @@ export default function MitihaniView({
             )}
           </div>
         </div>
-      </section>
-
-      {/* ── NEW: Exam Results Verification & Transcript Portal ── */}
-      <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center flex-shrink-0">
-              <ShieldCheck size={22} />
-            </div>
-            <div>
-              <h2 className="font-sans font-black text-slate-900 text-base uppercase tracking-tight">Kituo cha Hakiki na Kutazama Matokeo</h2>
-              <p className="text-xs text-slate-400">Hakiki matokeo rasmi ya NECTA Mock, Terminal, na majaribio ya shule</p>
-            </div>
-          </div>
-          <span className="self-start sm:self-auto bg-indigo-50 text-indigo-700 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1 rounded-full border border-indigo-100">
-            Mfumo wa Uhakiki Umewashwa (Active)
-          </span>
-        </div>
-
-        <form onSubmit={handleLookupResult} className="max-w-xl space-y-3">
-          <div className="space-y-1">
-            <label className="block text-slate-400 font-bold uppercase text-[9px] tracking-wider">Ingiza Namba ya Mtihani (Candidate Code)</label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-3.5 text-slate-400" size={16} />
-                <input 
-                  type="text" 
-                  required
-                  value={candidateCode}
-                  onChange={(e) => setCandidateCode(e.target.value)}
-                  placeholder="Mfano: S0101/0001/2026 au LUP-2026-88"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-3 pl-10 pr-4 text-xs font-mono font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-slate-800 placeholder-slate-400"
-                />
-              </div>
-              <button 
-                type="submit"
-                disabled={checkingResult}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs px-6 py-3 rounded-2xl transition-all shadow-md flex items-center gap-1.5 whitespace-nowrap disabled:opacity-75"
-              >
-                {checkingResult ? (
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
-                ) : (
-                  <span>Tafuta Matokeo</span>
-                )}
-              </button>
-            </div>
-          </div>
-        </form>
-
-        <div className="flex flex-wrap gap-2 items-center text-[10px] text-slate-400 font-bold">
-          <span>Namba za majaribio ya haraka (Mifano):</span>
-          <button
-            type="button"
-            onClick={() => setCandidateCode('S0101/0001/2026')}
-            className="px-2 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-md border border-slate-200 font-mono transition-colors cursor-pointer"
-          >
-            S0101/0001/2026
-          </button>
-          <button
-            type="button"
-            onClick={() => setCandidateCode('S0101/0002/2026')}
-            className="px-2 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 rounded-md border border-slate-200 font-mono transition-colors cursor-pointer"
-          >
-            S0101/0002/2026
-          </button>
-        </div>
-
-        {/* Info Block */}
-        <div className="bg-indigo-50/45 border border-indigo-100 rounded-2xl p-4 max-w-xl text-xs space-y-1.5 text-indigo-950 font-medium">
-          <p className="font-extrabold uppercase text-[10px] text-indigo-700 tracking-wider">Matokeo yanayopatikana sasa:</p>
-          <ul className="list-disc list-inside space-y-0.5 text-indigo-900 font-semibold">
-            <li>Form IV NECTA Mock Examinations (2026)</li>
-            <li>Form IV NECTA Terminal (2026)</li>
-          </ul>
-        </div>
-
-        {/* Orodha ya Matokeo Yaliyosajiliwa (Registered Exam Results List) */}
-        {dbResults && dbResults.length > 0 && (
-          <div className="space-y-3 max-w-xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display font-extrabold text-[10px] text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                Matokeo ya Ndani (Database Results List)
-              </h3>
-              <span className="text-[9px] bg-indigo-50 text-indigo-700 font-extrabold px-2 py-0.5 rounded-full">
-                {dbResults.length} Zilizopo
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {dbResults.map((res) => (
-                <div 
-                  key={res.id} 
-                  className="bg-white border border-slate-200 hover:border-indigo-200 p-4 rounded-2xl flex flex-col justify-between gap-3 shadow-sm transition-all"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[9px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
-                        {res.candidateCode}
-                      </span>
-                      <span className="text-[9px] text-slate-400 font-bold uppercase">{res.examType.split(' ')[0]}</span>
-                    </div>
-                    <h4 className="font-bold text-slate-900 text-xs line-clamp-1">{res.studentName}</h4>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400 font-semibold">
-                      <span>{res.level} &bull; {res.year}</span>
-                      <span>&bull;</span>
-                      <span className="text-emerald-600 font-black">{res.division}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2 border-t border-slate-100 pt-3 mt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCandidateCode(res.candidateCode);
-                        setCheckedResult(res);
-                        setResultLookupError(null);
-                      }}
-                      className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-black text-[9px] uppercase py-2 px-2.5 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1"
-                    >
-                      <Search className="w-3 h-3" /> Tazama
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedResultForModal(res);
-                        setIsValidationModalOpen(true);
-                      }}
-                      className="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-[9px] uppercase py-2 px-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-sm"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5" /> Hakiki
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Error Feedback */}
-        {resultLookupError && (
-          <div className="bg-rose-50 border border-rose-100 rounded-2xl p-4 flex gap-3 text-xs text-rose-700">
-            <AlertCircle className="flex-shrink-0 text-rose-500" size={16} />
-            <p className="font-semibold leading-normal">{resultLookupError}</p>
-          </div>
-        )}
-
-        {/* Verified Result Transcript Card */}
-        {checkedResult && (
-          <div className="border border-indigo-200 rounded-3xl bg-slate-50 overflow-hidden shadow-md animate-fade-in max-w-2xl">
-            {/* Transcript Header */}
-            <div className="bg-gradient-to-r from-indigo-900 to-slate-900 p-5 sm:p-6 text-white relative">
-              <div className="absolute top-4 right-4 flex gap-1.5">
-                {(checkedResult as any).isExternal ? (
-                  <div className="bg-cyan-400 text-slate-950 font-black text-[9px] uppercase tracking-widest px-2.5 py-1 rounded-full shadow flex items-center gap-1.5">
-                    <Globe size={10} />
-                    MTANDAONI (ONLINE NECTA)
-                  </div>
-                ) : (
-                  <div className="bg-emerald-500 text-slate-950 font-black text-[9px] uppercase tracking-widest px-2.5 py-1 rounded-full shadow flex items-center gap-1">
-                    <CheckCircle2 size={10} />
-                    HAKIKIWA (VERIFIED)
-                  </div>
-                )}
-              </div>
-              <div className="space-y-1">
-                <span className="text-[10px] text-indigo-300 font-bold uppercase tracking-widest">Ripoti Rasmi ya Maendeleo ya Taaluma</span>
-                <h3 className="font-display font-extrabold text-base sm:text-lg leading-tight">{checkedResult.studentName}</h3>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10px] text-slate-300 pt-1">
-                  <span>Candidate No: <strong className="text-white">{checkedResult.candidateCode}</strong></span>
-                  <span>•</span>
-                  <span>Exam: <strong className="text-white">{checkedResult.examType} ({checkedResult.year})</strong></span>
-                  <span>•</span>
-                  <span>Class: <strong className="text-white">{checkedResult.level}</strong></span>
-                </div>
-              </div>
-            </div>
-
-            {/* Transcript Details & Scores */}
-            <div className="p-5 sm:p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-4 bg-white border border-slate-100 rounded-2xl p-4 shadow-sm">
-                <div>
-                  <span className="text-slate-400 block font-extrabold text-[9px] uppercase tracking-wider mb-0.5">Msimamo wa Divisheni</span>
-                  <span className="text-slate-800 font-black text-sm sm:text-base uppercase">{checkedResult.division}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block font-extrabold text-[9px] uppercase tracking-wider mb-0.5">Wastani wa Alama (GPA)</span>
-                  <span className="text-indigo-600 font-mono font-black text-sm sm:text-base">{checkedResult.gpa}</span>
-                </div>
-              </div>
-
-              {/* Subject Table */}
-              <div className="bg-white border border-slate-150 rounded-2xl overflow-hidden shadow-sm">
-                <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-150 flex justify-between font-extrabold text-[10px] text-slate-500 uppercase tracking-wider">
-                  <span>Somo (Subject)</span>
-                  <div className="flex gap-8">
-                    <span>Alama</span>
-                    <span>Daraja (Grade)</span>
-                  </div>
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {checkedResult.subjects.map((sub, idx) => {
-                    const g = sub.grade.trim().toUpperCase();
-                    const badgeClass = g === 'A' ? 'bg-green-100 text-green-800 border-green-200' :
-                                       g === 'B' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                                       g === 'C' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                                       g === 'D' ? 'bg-orange-100 text-orange-800 border-orange-200' :
-                                       'bg-rose-100 text-rose-800 border-rose-200';
-                    return (
-                      <div key={idx} className="px-4 py-3 flex justify-between items-center hover:bg-slate-50/50">
-                        <span className="font-bold text-slate-700">{sub.subject}</span>
-                        <div className="flex gap-12 font-mono items-center">
-                          <span className="text-slate-500 w-8 text-right font-bold">{sub.score}%</span>
-                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border text-center w-24 ${badgeClass}`}>
-                            Grade {sub.grade}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Verification Footer Disclaimer */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 text-[10px] text-slate-400 leading-normal">
-                <p className="flex-1">
-                  * Ripoti hii imetolewa na kuhakikiwa kielektroniki kutoka kwenye Hifadhi ya Takwimu ya Lupanulla Elimu Hub. 
-                  Hakuna saini ya mkono inayohitajika.
-                </p>
-                <div className="flex gap-2 self-end shrink-0">
-                  <button 
-                    onClick={() => {
-                      setSelectedResultForModal(checkedResult);
-                      setIsValidationModalOpen(true);
-                    }}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-black px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer"
-                  >
-                    <ShieldCheck size={12} />
-                    Hakiki (Validate)
-                  </button>
-                  <button 
-                    onClick={() => window.print()}
-                    className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Printer size={12} />
-                    Chapa (Print)
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Dynamic AdSense Integration Area inside Verification section */}
-        {adsenseActive && (
-          <div className="pt-2">
-            <GoogleAdSenseUnit 
-              slot="1377068250" 
-              adFormat="auto" 
-              className="shadow-sm border-indigo-200 bg-indigo-50/5" 
-            />
-          </div>
-        )}
-      </section>
-
-      {/* ── NEW: Maktaba Kuu ya Past Papers za NECTA (Verified & Database Driven) ── */}
-      <section id="necta-past-papers-center" className="bg-gradient-to-br from-indigo-950 via-slate-900 to-cyan-950 border border-cyan-500/20 rounded-3xl p-6 sm:p-8 text-white shadow-xl space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-cyan-500/10 pb-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 bg-cyan-500/15 text-cyan-400 rounded-xl flex items-center justify-center flex-shrink-0 border border-cyan-400/30">
-              <BookOpen size={22} className="animate-pulse" />
-            </div>
-            <div>
-              <h2 className="font-sans font-black text-white text-base uppercase tracking-tight">Maktaba ya Past Papers za NECTA (Iliyohakikiwa)</h2>
-              <p className="text-xs text-slate-300">Tafuta na upakue mitihani yote halisi ya kitaifa iliyohakikiwa na walimu wetu ili kuepuka viungo vilivyoharibika.</p>
-            </div>
-          </div>
-          <span className="self-start sm:self-auto bg-emerald-500/10 text-emerald-300 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1">
-            <ShieldCheck size={12} className="text-emerald-400 animate-pulse" />
-            Maktaba Iliyohakikiwa Active
-          </span>
-        </div>
-
-        {/* Wizard step selectors */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Step 1: Select Level */}
-          <div className="space-y-3">
-            <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Hatua ya 1: Chagua Ngazi ya Elimu</span>
-            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-              {NECTA_LEVELS.map((lvl) => {
-                const isActive = nectaWizardLevel === lvl.id;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => {
-                      setNectaWizardLevel(lvl.id);
-                      // Default to the first subject of that level to keep state valid
-                      const subs = NECTA_SUBJECTS[lvl.id] || [];
-                      if (subs.length > 0) {
-                        setNectaWizardSubject(subs[0].id);
-                      }
-                    }}
-                    className={`w-full text-left p-3 rounded-2xl border transition-all flex flex-col justify-between cursor-pointer ${
-                      isActive 
-                        ? 'bg-cyan-500/15 border-cyan-400 text-white shadow-md' 
-                        : 'bg-slate-900/50 border-slate-800 text-slate-300 hover:bg-slate-800/45 hover:border-slate-700'
-                    }`}
-                  >
-                    <span className="font-bold text-xs uppercase">{lvl.name}</span>
-                    <span className="text-[10px] text-slate-400 mt-0.5 line-clamp-1">{lvl.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step 2: Select Subject */}
-          <div className="space-y-3">
-            <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Hatua ya 2: Chagua Somo</span>
-            <div className="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
-              {(NECTA_SUBJECTS[nectaWizardLevel] || []).map((sub) => {
-                const isActive = nectaWizardSubject === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => setNectaWizardSubject(sub.id)}
-                    className={`text-center p-2.5 rounded-xl border text-xs font-bold transition-all line-clamp-2 min-h-[46px] flex items-center justify-center cursor-pointer ${
-                      isActive 
-                        ? 'bg-cyan-500/20 border-cyan-400 text-white shadow shadow-cyan-500/10' 
-                        : 'bg-slate-900/40 border-slate-800/80 text-slate-400 hover:bg-slate-800/30'
-                    }`}
-                  >
-                    {sub.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Step 3: Select Year */}
-          <div className="space-y-3">
-            <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Hatua ya 3: Chagua Mwaka wa Mtihani</span>
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-64 overflow-y-auto pr-1">
-              {NECTA_YEARS.map((yr) => {
-                const isActive = nectaWizardYear === yr;
-                return (
-                  <button
-                    key={yr}
-                    type="button"
-                    onClick={() => setNectaWizardYear(yr)}
-                    className={`py-2 px-1 rounded-lg border text-[11px] font-mono font-bold transition-all text-center cursor-pointer ${
-                      isActive 
-                        ? 'bg-amber-400 border-amber-400 text-slate-950 shadow-md font-black' 
-                        : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:bg-slate-800/30'
-                    }`}
-                  >
-                    {yr}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-        </div>
-
-        {/* Selected past paper detail card */}
-        {nectaWizardLevel && nectaWizardSubject && nectaWizardYear && (
-          <div className="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 mt-2">
-            <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-6 animate-fade-in">
-              <div className="space-y-3 max-w-xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="bg-cyan-500/10 text-cyan-300 border border-cyan-400/20 text-[9px] font-mono font-extrabold uppercase px-2 py-0.5 rounded flex items-center gap-1">
-                    <ShieldCheck size={10} className="text-emerald-400 animate-pulse" />
-                    {matchingDoc ? 'ILIYOHAKIKIWA (VERIFIED)' : 'LUPANULLA DOCUMENT CLOUD'}
-                  </span>
-                  <span className="bg-amber-400/10 text-amber-300 border border-amber-400/20 text-[9px] font-mono font-extrabold uppercase px-2 py-0.5 rounded">
-                    MWAKA {nectaWizardYear}
-                  </span>
-                </div>
-                <h3 className="font-sans font-black text-white text-base sm:text-lg leading-tight">
-                  {matchingDoc ? matchingDoc.title : `NECTA ${currentSubjectLabel} - ${currentLevelLabel} Past Paper (${nectaWizardYear})`}
-                </h3>
-                <p className="text-xs text-slate-350 leading-relaxed font-semibold">
-                  {matchingDoc ? matchingDoc.description : `Soma na upakue mtihani rasmi wa kitaifa wa NECTA wa mwaka ${nectaWizardYear} kwa somo la ${currentSubjectLabel}. Karatasi hii ipo kwenye mfumo wa Lupanulla Document Cloud na inakuwezesha kujipima uwezo wako.`}
-                </p>
-                <div className="flex flex-wrap items-center gap-4 text-[10px] text-slate-400 font-mono">
-                  <span>Matazamaji: {matchingDoc ? matchingDoc.views.toLocaleString() : '1,500+'}</span>
-                  <span>•</span>
-                  <span>Saizi: {matchingDoc ? `${matchingDoc.sizeKB} KB` : '1.2 MB'}</span>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch gap-3 shrink-0 justify-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    let docToPreview: DocumentMetadata;
-                    if (matchingDoc) {
-                      docToPreview = matchingDoc;
-                    } else {
-                      const levelName = nectaWizardLevel === 'std4' ? 'Darasa la 4' :
-                                        nectaWizardLevel === 'std7' ? 'Darasa la 7' :
-                                        nectaWizardLevel === 'f2' ? 'Kidato cha 2' :
-                                        nectaWizardLevel === 'f4' ? 'Kidato cha 4' : 'Kidato cha 6';
-                      const label = `NECTA ${currentSubjectLabel} (${levelName}) - ${nectaWizardYear}`;
-                      docToPreview = {
-                        id: `necta-${nectaWizardLevel}-${nectaWizardSubject}-${nectaWizardYear}`,
-                        title: label,
-                        description: `Soma na upakue mtihani rasmi wa kitaifa wa NECTA wa mwaka ${nectaWizardYear} kwa somo la ${currentSubjectLabel}. Karatasi hii ipo kwenye mfumo wa Lupanulla Document Cloud na inakuwezesha kujipima uwezo wako.`,
-                        category: 'NECTA',
-                        type: 'NECTA',
-                        tags: ['NECTA', nectaWizardLevel, nectaWizardSubject, String(nectaWizardYear)],
-                        year: parseInt(nectaWizardYear, 10),
-                        views: 1540,
-                        downloadsCount: 380,
-                        sizeKB: 1250,
-                        createdAt: Date.now(),
-                        status: 'approved'
-                      } as DocumentMetadata;
-                    }
-                    handleDocClick(docToPreview);
-                  }}
-                  className="bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-black text-xs px-5 py-3 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.01]"
-                >
-                  <Eye size={15} />
-                  Soma Mtandaoni
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    let downloadUrl = '';
-                    let downloadTitle = `NECTA ${nectaWizardSubject.toUpperCase()} (${nectaWizardLevel}) - ${nectaWizardYear}`;
-                    if (matchingDoc && matchingDoc.driveUrl) {
-                      const formatted = formatGoogleDriveUrls(matchingDoc.driveUrl);
-                      downloadUrl = formatted.directUrl || formatted.embedUrl || matchingDoc.driveUrl;
-                      downloadTitle = matchingDoc.title;
-                    } else {
-                      const customDrive = localStorage.getItem('lupa_drive_necta-' + nectaWizardLevel + '-' + nectaWizardSubject + '-' + nectaWizardYear);
-                      if (customDrive) {
-                        const formatted = formatGoogleDriveUrls(customDrive);
-                        downloadUrl = formatted.directUrl || customDrive;
-                      }
-                    }
-
-                    if (!downloadUrl) {
-                      const userLink = prompt(`Ingiza au weka Kiungo cha Google Drive cha Mtihani wa NECTA ${nectaWizardSubject.toUpperCase()} (${nectaWizardYear}):`, `https://drive.google.com/file/d/...`);
-                      if (userLink && userLink.trim()) {
-                        const formatted = formatGoogleDriveUrls(userLink.trim());
-                        downloadUrl = formatted.directUrl || userLink.trim();
-                        localStorage.setItem('lupa_drive_necta-' + nectaWizardLevel + '-' + nectaWizardSubject + '-' + nectaWizardYear, userLink.trim());
-                      } else {
-                        return;
-                      }
-                    }
-
-                    window.dispatchEvent(new CustomEvent('start-pdf-download', {
-                      detail: { 
-                        title: downloadTitle, 
-                        url: downloadUrl 
-                      }
-                    }));
-                  }}
-                  className="bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs px-5 py-3 rounded-2xl border border-slate-700 transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.01]"
-                >
-                  <Download size={15} />
-                  Pakua PDF
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowTimer(true);
-                    alert(`⏱️ Kipima muda kimeanzishwa! Una dakika 180 (Masaa 3) kufanya mtihani huu. Unaweza kuona saa inayorudi nyuma juu ya skrini yako sasa.`);
-                  }}
-                  className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-5 py-3 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.01]"
-                >
-                  <Clock size={15} />
-                  Zoezi la Saa (Timer)
-                </button>
-              </div>
-            </div>
-
-            {/* Verification & Request section at the bottom */}
-            {!matchingDoc && (
-              <div className="border-t border-slate-800/80 pt-4 mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <p className="text-[10.5px] text-slate-400 font-semibold max-w-xl">
-                  💡 <strong className="text-slate-300">Ukaguzi wa Ubora:</strong> Karatasi hii imepakiwa moja kwa moja kutoka kwenye Lupanulla Public Index. Unaweza kuomba jopo la walimu wetu kuikagua, kuisahihisha, au kuweka majibu yake (marking scheme) kwenye mfumo wetu.
-                </p>
-                {isPaperAlreadyRequested ? (
-                  <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1 rounded-full font-black uppercase tracking-wider shrink-0 flex items-center gap-1">
-                    ✓ Ombi la Uhakiki Limepokelewa
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleRequestPaper}
-                    disabled={isRequesting}
-                    className="text-[10px] bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 hover:text-amber-200 border border-amber-400/20 px-3 py-1.5 rounded-xl font-bold uppercase tracking-wider shrink-0 transition-all cursor-pointer"
-                  >
-                    {isRequesting ? 'Inatuma...' : 'Omba Uhakiki na Majibu'}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </section>
 
       {/* ── Trending & Popular Past Papers Carousel Slider ── */}
@@ -2523,14 +1602,23 @@ export default function MitihaniView({
 
                 {/* Description */}
                 <div className="md:col-span-2 space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Maelezo Mafupi (Description)</label>
-                  <textarea 
-                    value={examDescription}
-                    onChange={(e) => setExamDescription(e.target.value)}
-                    placeholder="Maelezo kidogo kuhusu mtihani huu..."
-                    rows={2}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-800"
-                  />
+                  <Suspense fallback={<div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">Loading rich text editor...</div>}>
+                    <RichTextEditor
+                      id="mitihani-exam-description-editor"
+                      label="Maelezo Mafupi &amp; Maelekezo (Description &amp; Instructions)"
+                      value={examDescriptionHtml || examDescription}
+                      initialJson={examDescriptionJson}
+                      onChange={(payload) => {
+                        setExamDescriptionHtml(payload.html);
+                        setExamDescriptionJson(payload.json);
+                        setExamDescription(payload.plainText);
+                      }}
+                      compact
+                      minHeight="130px"
+                      showPreviewToggle
+                      placeholder="Maelezo na maelekezo muhimu kuhusu mtihani huu..."
+                    />
+                  </Suspense>
                 </div>
 
                 {/* Subject */}

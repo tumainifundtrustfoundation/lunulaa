@@ -33,6 +33,7 @@ import {
   fetchDocuments
 } from '../firebase';
 import { Product, Order, QuickBuyOrder } from '../types';
+import RichTextRenderer from './RichTextRenderer';
 
 interface DukaViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -83,63 +84,6 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [showWishlistOnly, setShowWishlistOnly] = useState(false);
 
-  const defaultProducts: Product[] = [
-    {
-      id: 'prod-mstahiki',
-      name: 'Mstahiki Meya - Timothy Arege (TIE Approved)',
-      description: 'Kitabu teule cha kuigiza cha fasihi ya Kiswahili kwa ajili ya Kidato cha Tatu na Nne kilichoidhinishwa na TIE.',
-      price: 12000,
-      stockQuantity: 45,
-      category: 'Sanaa',
-      imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?q=80&w=1974&auto=format&fit=crop'
-    },
-    {
-      id: 'prod-chem-manual',
-      name: 'Practical Chemistry Manual (Lupa Notes series)',
-      description: 'Miongozo na maelekezo rahisi ya kufanya majaribio ya kemia ya sekondari (Form I-IV titration & identification).',
-      price: 15000,
-      stockQuantity: 28,
-      category: 'Sayansi',
-      imageUrl: 'https://images.unsplash.com/photo-1581093588401-fbb62a02f120?q=80&w=2069&auto=format&fit=crop'
-    },
-    {
-      id: 'prod-math-guide',
-      name: 'Advanced Mathematics Guidebook (Form V & VI)',
-      description: 'Chambuzi za hesabu za juu, formulas, na suluhisho la hatua kwa hatua kwa mada zote za calculus, algebra, na trigonometry.',
-      price: 25000,
-      stockQuantity: 15,
-      category: 'Hisabati',
-      imageUrl: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?q=80&w=1770&auto=format&fit=crop'
-    },
-    {
-      id: 'prodcasio',
-      name: 'Scientific Calculator - Casio FX-991EX ClassWiz',
-      description: 'Kikokotozi asilia cha kisayansi kilichoidhinishwa kwa mitihani ya NECTA Advanced Mathematics na Physics.',
-      price: 55000,
-      stockQuantity: 10,
-      category: 'Vifaa',
-      imageUrl: 'https://images.unsplash.com/photo-1628126235206-5260b9ea6441?q=80&w=2070&auto=format&fit=crop'
-    },
-    {
-      id: 'prod-think-grow-rich',
-      name: 'Think and Grow Rich - Napoleon Hill',
-      description: 'Kitabu maarufu duniani cha mafanikio na utajiri. Jifunze misingi 13 ya kuelekea kwenye mafanikio ya kifedha na maisha.',
-      price: 15000,
-      stockQuantity: 50,
-      category: 'Maendeleo Binafsi',
-      imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1974&auto=format&fit=crop'
-    },
-    {
-      id: 'prod-cant-beat-god-givin',
-      name: "You Can't Beat God Givin' - R.W. Schambach",
-      description: 'Miracle Testimonies from Ordinary People Serving an Extraordinary God. Jifunze kanuni ya kiungu ya baraka kupitia utoaji wa moyo.',
-      price: 15000,
-      stockQuantity: 100,
-      category: 'Maendeleo Binafsi',
-      imageUrl: 'https://images.unsplash.com/photo-1585829365234-70b052c91207?q=80&w=2000&auto=format&fit=crop'
-    }
-  ];
-
   useEffect(() => {
     loadProducts();
     // Load existing cart from local storage
@@ -160,7 +104,6 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
       setLoading(true);
       // 1. Fetch physical/e-book products from products collection
       const fetched = await fetchProducts();
-      const baseProducts = fetched.length > 0 ? fetched : defaultProducts;
 
       // 2. Fetch digital documents (Books or Notes) that are for sale from documents collection
       let digitalProducts: Product[] = [];
@@ -170,23 +113,25 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
         digitalProducts = forSaleDocs.map(d => ({
           id: d.id,
           name: d.title,
-          description: d.description || `Notisi/Kitabu kwa ajili ya somo la ${d.subject || d.category || 'Masomo'}. Ngazi: ${(d as any).educationLevel || 'Zote'}`,
+          description: d.description || `Notisi/Kitabu kwa ajili ya somo la ${d.subject || d.category || 'Masomo'}. Ngazi: ${d.educationLevel || 'Zote'}`,
+          descriptionHtml: d.descriptionHtml,
+          descriptionJson: d.descriptionJson,
           price: d.price || 0,
           stockQuantity: 9999, // Digital items have unlimited virtual stock
           category: d.documentType === 'Books' ? 'Vitabu (PDF)' : 'Notisi (PDF)',
-          imageUrl: (d as any).thumbnailUrl || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1974&auto=format&fit=crop',
+          imageUrl: (d as any).thumbnailUrl || '',
           isDigitalDoc: true,
-          driveUrl: d.driveUrl,
+          driveUrl: d.downloadUrl || d.driveUrl,
           uploadedByName: d.uploadedByName || 'Mwanachama'
         } as any));
       } catch (err) {
         console.warn('Failed to load digital documents for bookstore:', err);
       }
 
-      setProducts([...baseProducts, ...digitalProducts]);
+      setProducts([...(fetched || []), ...digitalProducts]);
     } catch (e) {
       console.error(e);
-      setProducts(defaultProducts);
+      setProducts([]);
     } finally {
       setLoading(false);
     }
@@ -508,7 +453,14 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-1.5">
                         <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug line-clamp-2">{prod.name}</h3>
-                        <p className="text-slate-500 text-xs line-clamp-3 leading-relaxed">{prod.description}</p>
+                        <RichTextRenderer
+                          html={prod.descriptionHtml}
+                          json={prod.descriptionJson}
+                          fallbackText={prod.description}
+                          compact
+                          clampLines={3}
+                          className="text-slate-500 text-xs"
+                        />
                         
                         {/* Jina la aliyepakia / Mwandishi */}
                         {(prod as any).uploadedByName && (
@@ -916,9 +868,11 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       Ipo Stock
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                    {selectedProduct.description}
-                  </p>
+                  <RichTextRenderer
+                    html={selectedProduct.descriptionHtml}
+                    json={selectedProduct.descriptionJson}
+                    fallbackText={selectedProduct.description}
+                  />
                 </div>
 
                 <div className="pt-4 space-y-4 border-t border-slate-100">

@@ -4,4 +4,4 @@ Disallow: /api/
 Disallow: /admin/
 Disallow: /dashboard/
 
-Sitemap: https://lupanulla.co.tz/sitemap.xml
+Sitemap: https://www.lupanulla.co.tz/sitemap.xml

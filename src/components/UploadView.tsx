@@ -1,871 +1,1042 @@
-import React, { useState, useRef } from 'react';
-import { 
-  Upload, 
-  FileText, 
-  FolderOpen, 
-  Plus, 
-  Trash, 
-  CheckCircle, 
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import {
+  UploadCloud,
+  FileText,
+  CheckCircle,
   AlertCircle,
-  HelpCircle,
-  ArrowRight,
-  Sparkles,
-  ShieldAlert,
-  Loader,
-  Wand2,
-  Database,
+  ShieldCheck,
+  Loader2,
+  Eye,
+  Download,
+  ExternalLink,
   HardDrive,
-  RefreshCw,
-  BookOpen
+  Link2,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
-import { saveDocumentMetadata, getAccessToken, auth } from '../firebase';
-import { DocumentMetadata } from '../types';
-import { openGooglePicker, PickedFile } from '../utils/googlePicker';
-import { autoDetectLinkMetadata, extractGoogleDriveId as extractDriveIdUtil } from '../utils/linkAutoDetector';
+import {
+  saveDocumentMetadata,
+  fetchDocuments,
+  uploadPdfToStorage,
+  getAccessToken,
+  updateDocument,
+} from '../firebase';
+import { UserProfile, DocumentMetadata } from '../types';
+import {
+  EDUCATION_CATEGORIES,
+  EducationCategorySlug,
+  RESOURCE_TYPES,
+  TANZANIA_REGIONS,
+  EXAMINATION_TYPES,
+  ResourceType,
+} from '../data/educationPortalData';
+import {
+  validatePdfFileFull,
+  buildResourceStoragePath,
+  findDuplicateDocument,
+  formatFileSizeLabel,
+  MAX_PDF_SIZE_BYTES,
+} from '../utils/pdfUpload';
+import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { openGooglePicker } from '../utils/googlePicker';
+import UploadGuideWidget from './UploadGuideWidget';
+
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
 
 interface UploadViewProps {
   onNavigate: (view: string, id?: string) => void;
-  userProfile: any;
+  userProfile: UserProfile | null;
 }
 
-export function extractGoogleDriveId(url: string): string | null {
-  if (!url) return null;
-  const regD = /\/d\/([a-zA-Z0-9-_]+)/;
-  const matchD = url.match(regD);
-  if (matchD && matchD[1]) {
-    return matchD[1];
-  }
-  const regId = /[?&]id=([a-zA-Z0-9-_]+)/;
-  const matchId = url.match(regId);
-  if (matchId && matchId[1]) {
-    return matchId[1];
-  }
-  if (/^[a-zA-Z0-9-_]{20,100}$/.test(url.trim())) {
-    return url.trim();
-  }
-  return null;
-}
+const CLASS_OPTIONS_BY_CATEGORY: Record<EducationCategorySlug, string[]> = {
+  nursery: ['Baby Class', 'Middle Class', 'Pre-Primary (Pre-Unit)'],
+  primary: [
+    'Standard I',
+    'Standard II',
+    'Standard III',
+    'Standard IV (SFNA)',
+    'Standard V',
+    'Standard VI',
+    'Standard VII (PSLE)',
+  ],
+  secondary: ['Form I', 'Form II (FTNA)', 'Form III', 'Form IV (CSEE)'],
+  advanced: ['Form V', 'Form VI (ACSEE)', 'Form V & VI'],
+  colleges: ['NTA Level 4 (Basic Cert)', 'NTA Level 5 (Technician)', 'NTA Level 6 (Ordinary Diploma)', 'DSEE / GATCE'],
+  universities: [
+    'Year 1 Undergraduate',
+    'Year 2 Undergraduate',
+    'Year 3–4 Undergraduate',
+    'Postgraduate / Research',
+  ],
+  technical: ['VETA Level I', 'VETA Level II', 'VETA Level III', 'Full Technician Certificate'],
+  professional: [
+    'Foundation Level',
+    'Intermediate Level',
+    'Final / Board Level',
+    'Executive Short Courses',
+  ],
+};
+
+const COMMON_SUBJECTS = [
+  'Mathematics',
+  'Basic Mathematics',
+  'Advanced Mathematics',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'English Language',
+  'Kiswahili',
+  'Civics',
+  'History',
+  'Geography',
+  'Commerce',
+  'Book-Keeping',
+  'Economics',
+  'Accountancy',
+  'General Studies',
+  'Science & Technology',
+  'Social Studies',
+  'Civic & Moral Education',
+  'Information & Computer Studies (ICS)',
+  'Agriculture',
+  'Education & Pedagogy',
+  'Engineering & Technical',
+  'Business Administration',
+  'Law & Governance',
+  'General Education',
+];
 
 export default function UploadView({ onNavigate, userProfile }: UploadViewProps) {
-  const [uploadMethod, setUploadMethod] = useState<'file' | 'link'>('file');
-  const [driveUrlInput, setDriveUrlInput] = useState('');
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
-  const [dragActive, setDragActive] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [pickedFromDrive, setPickedFromDrive] = useState<PickedFile | null>(null);
-  
-  // Fields Form
+  // Core metadata fields
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('Science & Technology');
-  const [year, setYear] = useState('2026');
-  const [type, setType] = useState('NECTA');
+  const [descriptionHtml, setDescriptionHtml] = useState('');
+  const [descriptionJson, setDescriptionJson] = useState<Record<string, any> | null>(null);
+  const [categorySlug, setCategorySlug] = useState<EducationCategorySlug>('secondary');
+  const [classOrForm, setClassOrForm] = useState('Form IV (CSEE)');
+  const [subject, setSubject] = useState('Basic Mathematics');
+  const [customSubject, setCustomSubject] = useState('');
+  const [resourceType, setResourceType] = useState<ResourceType>('Study Notes');
+  const [examinationType, setExaminationType] = useState('Curriculum / Non-Exam');
+  const [region, setRegion] = useState('National (NECTA)');
+  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [publisher, setPublisher] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [documentType, setDocumentType] = useState<'Notes' | 'Books' | 'Past Papers'>('Notes');
-  const [isForSale, setIsForSale] = useState(false);
-  const [price, setPrice] = useState('0');
-  
-  // Copyright & Source Attribution Form Fields
-  const [sourceName, setSourceName] = useState('');
-  const [sourceUrl, setSourceUrl] = useState('');
+  const [publishStatus, setPublishStatus] = useState<'approved' | 'pending'>(isAdmin ? 'approved' : 'pending');
+
+  // Upload source mode
+  const [uploadMethod, setUploadMethod] = useState<'pdf_storage' | 'drive_url' | 'google_picker'>('pdf_storage');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const [showLocalPreview, setShowLocalPreview] = useState(false);
+  const [driveUrlInput, setDriveUrlInput] = useState('');
+  const [pickerFile, setPickerFile] = useState<{ id: string; name: string; embedUrl: string; downloadUrl: string; sizeBytes?: number } | null>(null);
+
+  // Legal / copyright confirmation
   const [copyrightAccepted, setCopyrightAccepted] = useState(false);
-  
-  // Status states
+  const [allowDuplicate, setAllowDuplicate] = useState(false);
+
+  // Operational state
+  const [existingDocs, setExistingDocs] = useState<DocumentMetadata[]>([]);
+  const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [autoDetecting, setAutoDetecting] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [uploadedDocId, setUploadedDocId] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadedDoc, setUploadedDoc] = useState<{
+    id: string;
+    title: string;
+    downloadUrl: string;
+    status: string;
+  } | null>(null);
 
-  const runAutoDetect = async (inputStr?: string) => {
-    const target = inputStr || driveUrlInput || selectedFile?.name || pickedFromDrive?.name || title;
-    if (!target || !target.trim()) return;
+  useEffect(() => {
+    setPublishStatus(isAdmin ? 'approved' : 'pending');
+  }, [isAdmin]);
 
-    setAutoDetecting(true);
-    try {
-      const meta = await autoDetectLinkMetadata(target);
-      if (meta.title && meta.title !== 'Nyenzo ya Masomo') {
-        setTitle(meta.title);
-      }
-      if (meta.category) setCategory(meta.category);
-      if (meta.documentType) {
-        setDocumentType(meta.documentType);
-        if (meta.documentType === 'Notes') setType('Notes');
-        else if (meta.documentType === 'Books') setType('Books');
-        else setType(meta.type || 'NECTA');
-      }
-      if (meta.type && meta.documentType === 'Past Papers') setType(meta.type);
-      if (meta.year) setYear(meta.year);
-      if (meta.description && (!description || description.length < 5)) {
-        setDescription(meta.description);
-      }
-    } catch (err) {
-      console.warn('Auto detect failed:', err);
-    } finally {
-      setAutoDetecting(false);
+  useEffect(() => {
+    let active = true;
+    fetchDocuments().then((docs) => {
+      if (active) setExistingDocs(docs);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    };
+  }, [localPreviewUrl]);
+
+  const handleCategoryChange = (slug: EducationCategorySlug) => {
+    setCategorySlug(slug);
+    const classOpts = CLASS_OPTIONS_BY_CATEGORY[slug] || [];
+    if (classOpts.length > 0) {
+      setClassOrForm(classOpts[0]);
     }
   };
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const handleFileSelection = async (file: File | null) => {
+    setValidationError(null);
+    setDuplicateWarning(null);
+    setAllowDuplicate(false);
 
-  if (!userProfile) {
-    return (
-      <div className="max-w-md mx-auto my-12 bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-sm space-y-6 animate-fade-in">
-        <div className="w-16 h-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto shadow-inner">
-          <ShieldAlert size={32} />
-        </div>
-        <div className="space-y-2">
-          <h3 className="font-display font-extrabold text-xl text-slate-900 uppercase">Ulinzi wa Firebase Auth</h3>
-          <p className="text-slate-500 text-xs sm:text-sm leading-relaxed font-semibold">
-            Ili kuhifadhi au kuweka notisi, vitabu vya masomo, na nyaraka salama kwenye Lupanulla Elimu Hub, unapaswa kujiunga au kuingia kwenye akaunti yako.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal'))}
-            className="w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-xs rounded-xl shadow-md transition-all uppercase cursor-pointer"
-          >
-            Ingia kwenye Akaunti (Sign In)
-          </button>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('open-signup-modal'))}
-            className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl transition-all uppercase cursor-pointer"
-          >
-            Tengeneza Akaunti Mpya (Sign Up)
-          </button>
-        </div>
-      </div>
-    );
-  }
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl);
+      setLocalPreviewUrl(null);
+    }
 
-  const handlePickFromDrive = async () => {
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    const check = await validatePdfFileFull(file);
+    if (!check.valid) {
+      setSelectedFile(null);
+      setValidationError(check.error || 'Invalid PDF file.');
+      return;
+    }
+
+    setSelectedFile(file);
+    const previewBlobUrl = URL.createObjectURL(file);
+    setLocalPreviewUrl(previewBlobUrl);
+
+    if (!title.trim()) {
+      const cleaned = file.name
+        .replace(/\.pdf$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      setTitle(cleaned);
+    }
+  };
+
+  const handleOpenGooglePicker = async () => {
+    setValidationError(null);
     try {
       const token = getAccessToken();
       if (!token) {
-        alert('Tafadhali unganisha akaunti yako ya Google kwanza kwenye ukurasa wa "Maktaba ya Google" ili kutumia Google Picker!');
+        setValidationError('Please sign in with Google first to pick a PDF from Google Drive, or upload a PDF directly from your device.');
         return;
       }
-
       await openGooglePicker({
         mimeType: 'application/pdf',
-        onSelected: (selected) => {
-          if (selected.length > 0) {
-            const file = selected[0];
-            setPickedFromDrive(file);
-            setSelectedFile(null); // Clear local file if chosen from Drive
-            
-            // Set default title from the file name (removing .pdf extension if present)
-            const cleanTitle = file.name.replace(/\.[^/.]+$/, "");
-            setTitle(cleanTitle);
+        onSelected: (files) => {
+          const picked = files[0];
+          if (!picked) return;
+          const formatted = formatGoogleDriveUrls(picked.url || `https://drive.google.com/file/d/${picked.id}/view`);
+          setPickerFile({
+            id: picked.id,
+            name: picked.name,
+            embedUrl: formatted.embedUrl,
+            downloadUrl: formatted.directUrl,
+            sizeBytes: picked.sizeBytes,
+          });
+          if (!title.trim()) {
+            setTitle(picked.name.replace(/\.pdf$/i, ''));
           }
         },
-        onCancel: () => {
-          console.log('Picker cancelled');
-        }
       });
     } catch (err: any) {
-      alert(err.message || 'Mchakato wa kuanzisha Google Picker umeshindikana.');
+      setValidationError(err?.message || 'Unable to open Google Drive Picker.');
     }
-  };
-
-  const handleDrag = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
-        setSelectedFile(file);
-      } else {
-        alert('Tafadhali pakia faili la PDF pekee.');
-      }
-    }
-  };
-
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
-    }
-  };
-
-  const handleButtonClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleRemoveFile = () => {
-    setSelectedFile(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Secure input validation to prevent invalid Firestore entries and cross-site scripts
-    if (!title || title.trim() === '') {
-      setError('Tafadhali weka jina (title) la nyenzo hii kabla ya kupakia.');
-      return;
-    }
-    if (title.length > 200) {
-      setError('Jina la nyenzo ni refu mno. Tafadhali punguza jina lisizidi herufi 200.');
-      return;
-    }
-    if (description && description.length > 1000) {
-      setError('Maelezo (description) ni marefu mno. Tafadhali punguza yasizidi herufi 1000.');
+    setValidationError(null);
+    setDuplicateWarning(null);
+
+    if (!userProfile) {
+      setValidationError('Please sign in to upload educational resources.');
       return;
     }
 
-    if (!copyrightAccepted) {
-      setError('Tafadhali thibitisha na kukubali vigezo vya hakimiliki kwa kuweka alama ya vyema kwenye kisanduku cha makubaliano chini ya fomu.');
+    const cleanTitle = title.trim();
+    const resolvedSubject = subject === '__custom__' ? customSubject.trim() : subject;
+
+    if (!cleanTitle) {
+      setValidationError('Please enter a clear Resource Title.');
       return;
     }
-    
-    if (uploadMethod === 'file') {
-      if (!selectedFile && !pickedFromDrive) {
-        setError('Tafadhali chagua faili la PDF la kupakia au chagua kutoka Google Drive kwanza.');
-        return;
-      }
-    } else {
-      if (!driveUrlInput || driveUrlInput.trim() === '') {
-        setError('Tafadhali weka kiungo halali cha Google Drive.');
-        return;
-      }
-      const parsedId = extractGoogleDriveId(driveUrlInput);
-      if (!parsedId) {
-        setError('Imeshindikana kupata kitambulisho cha faili kutoka kwenye kiungo hicho. Tafadhali hakikisha ni kiungo sahihi cha Google Drive au Google Docs.');
-        return;
-      }
+    if (!resolvedSubject) {
+      setValidationError('Please select or enter a Subject.');
+      return;
     }
+    if (!copyrightAccepted) {
+      setValidationError('Please confirm that this educational material is genuine and authorized for publication.');
+      return;
+    }
+
+    // Duplicate check
+    const duplicate = findDuplicateDocument(existingDocs, {
+      title: cleanTitle,
+      subject: resolvedSubject,
+      year,
+      fileName: selectedFile?.name,
+    });
+    if (duplicate && !allowDuplicate) {
+      setDuplicateWarning(
+        `A similar resource ("${duplicate.title}") already exists in the library. Rename this upload or check "Upload anyway" to proceed.`
+      );
+      return;
+    }
+
+    // Validate selected source
+    if (uploadMethod === 'pdf_storage') {
+      const check = await validatePdfFileFull(selectedFile);
+      if (!check.valid) {
+        setValidationError(check.error || 'Please choose a valid PDF file (max 25 MB).');
+        return;
+      }
+    } else if (uploadMethod === 'drive_url') {
+      const rawUrl = driveUrlInput.trim();
+      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+        setValidationError('Please enter a valid HTTPS link to the PDF document.');
+        return;
+      }
+      if (rawUrl.includes('orimi.com/pdf-test.pdf') || rawUrl.includes('example.com')) {
+        setValidationError('Placeholder or test URLs are not allowed. Please provide a genuine document URL.');
+        return;
+      }
+    } else if (uploadMethod === 'google_picker' && !pickerFile) {
+      setValidationError('Please select a PDF file from Google Drive first.');
+      return;
+    }
+
+    setUploading(true);
+    setUploadProgress(5);
 
     try {
-      setUploading(true);
-      setError(null);
+      const categoryObj = EDUCATION_CATEGORIES.find((c) => c.slug === categorySlug);
+      const educationLevel = categoryObj?.title || 'Secondary Education';
 
-      let fileId = '';
-      let driveUrl = '';
-      let sizeKB = 0;
+      let finalDriveUrl = '';
+      let finalDownloadUrl = '';
+      let finalFileId = '';
+      let finalStoragePath: string | undefined;
+      let finalSizeBytes = 0;
 
-      if (uploadMethod === 'file') {
-        if (pickedFromDrive) {
-          fileId = pickedFromDrive.id;
-          driveUrl = pickedFromDrive.url;
-          sizeKB = pickedFromDrive.sizeBytes ? Math.round(pickedFromDrive.sizeBytes / 1024) : 120;
-        } else if (selectedFile) {
-          sizeKB = Math.round(selectedFile.size / 1024);
-          fileId = 'drive-file-' + Math.random().toString(36).substring(2, 11);
-          driveUrl = 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true';
-        }
-      } else {
-        const parsedId = extractGoogleDriveId(driveUrlInput)!;
-        fileId = parsedId;
-        // Directly construct standard Google Drive embedded URL for secure reading in iframe
-        driveUrl = `https://drive.google.com/file/d/${parsedId}/preview`;
-        sizeKB = 1536; // Generic document size estimate in KB
+      if (uploadMethod === 'pdf_storage' && selectedFile) {
+        const storagePath = buildResourceStoragePath(categorySlug, selectedFile.name);
+        const uploaded = await uploadPdfToStorage(selectedFile, storagePath, (pct) => {
+          setUploadProgress(Math.max(10, Math.min(95, pct)));
+        });
+        finalDriveUrl = uploaded.downloadUrl;
+        finalDownloadUrl = uploaded.downloadUrl;
+        finalStoragePath = uploaded.storagePath;
+        finalFileId = uploaded.storagePath.split('/').pop() || `pdf_${Date.now()}`;
+        finalSizeBytes = uploaded.sizeBytes;
+      } else if (uploadMethod === 'drive_url') {
+        const formatted = formatGoogleDriveUrls(driveUrlInput.trim());
+        finalDriveUrl = formatted.embedUrl || driveUrlInput.trim();
+        finalDownloadUrl = formatted.directUrl || driveUrlInput.trim();
+        finalFileId = formatted.driveId || `link_${Date.now()}`;
+        setUploadProgress(75);
+      } else if (uploadMethod === 'google_picker' && pickerFile) {
+        finalDriveUrl = pickerFile.embedUrl;
+        finalDownloadUrl = pickerFile.downloadUrl;
+        finalFileId = pickerFile.id;
+        finalSizeBytes = pickerFile.sizeBytes || 0;
+        setUploadProgress(75);
       }
 
-      const tagsArray = tagsInput
+      const safeHtml = sanitizeRichHtml(descriptionHtml || '').slice(0, 50000);
+      const plainDesc = (
+        extractPlainText(safeHtml) ||
+        `${resourceType} for ${resolvedSubject} (${classOrForm}, ${year}).`
+      )
+        .trim()
+        .slice(0, 2000);
+
+      const userTags = tagsInput
         .split(',')
-        .map(t => t.trim())
-        .filter(t => t.length > 0);
-      
-      // Auto-tagging based on form details
-      tagsArray.push(type);
-      tagsArray.push(year);
-      tagsArray.push(category);
-      tagsArray.push(documentType);
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const tags = Array.from(
+        new Set([
+          educationLevel,
+          classOrForm,
+          resolvedSubject,
+          resourceType,
+          String(year),
+          region,
+          ...userTags,
+        ])
+      ).slice(0, 15);
+
+      const legacyDocumentType: 'Notes' | 'Books' | 'Past Papers' =
+        resourceType === 'Textbooks'
+          ? 'Books'
+          : resourceType === 'NECTA Past Papers' ||
+            resourceType === 'Regional Mock Examinations' ||
+            resourceType === 'Pre-NECTA Examinations' ||
+            resourceType === 'School Examinations' ||
+            resourceType === 'Marking Schemes'
+          ? 'Past Papers'
+          : 'Notes';
+
+      const targetStatus: 'approved' | 'pending' = isAdmin ? publishStatus : 'pending';
 
       const docPayload: any = {
-        title,
-        description,
-        category,
-        tags: tagsArray,
-        fileId,
-        driveUrl,
-        uploadedBy: auth.currentUser?.uid || userProfile?.uid || 'guest',
-        uploadedByName: auth.currentUser?.displayName || userProfile?.name || 'Mwandishi Mgeni',
-        createdAt: Date.now(),
+        title: cleanTitle,
+        description: plainDesc,
+        ...(safeHtml ? { descriptionHtml: safeHtml } : {}),
+        ...(descriptionJson ? { descriptionJson } : {}),
+        category: resolvedSubject,
+        categorySlug,
+        educationLevel,
+        classOrForm,
+        classLevel: classOrForm,
+        subject: resolvedSubject,
+        resourceType,
+        documentType: legacyDocumentType,
+        type:
+          resourceType === 'NECTA Past Papers'
+            ? 'NECTA'
+            : resourceType === 'Regional Mock Examinations'
+            ? 'Mock'
+            : resourceType === 'Textbooks'
+            ? 'Books'
+            : 'Notes',
+        examinationType,
+        region,
+        year: Number(year),
+        publisher: publisher.trim() || userProfile.name || 'Lupanulla Elimu Hub',
+        sourceName: publisher.trim() || userProfile.name || 'Lupanulla Elimu Hub',
+        fileFormat: 'PDF',
+        mimeType: 'application/pdf',
+        tags,
+        fileId: finalFileId,
+        driveUrl: finalDriveUrl,
+        downloadUrl: finalDownloadUrl,
+        ...(finalStoragePath ? { storagePath: finalStoragePath } : {}),
+        sizeBytes: finalSizeBytes,
+        sizeKB: finalSizeBytes > 0 ? Math.max(1, Math.round(finalSizeBytes / 1024)) : undefined,
+        uploadedBy: userProfile.uid,
+        uploadedByName: userProfile.name || userProfile.email || 'Contributor',
+        copyrightAccepted: true,
         views: 0,
-        status: 'pending', // Requires admin approval by default as per rules
-        year: Number(year) || 2024,
-        type: type,
-        sizeKB: sizeKB,
-        documentType: documentType,
-        isForSale: isForSale,
-        price: isForSale ? (parseInt(price, 10) || 0) : 0,
-        sourceName: sourceName.trim(),
-        sourceUrl: sourceUrl.trim(),
-        copyrightAccepted: copyrightAccepted,
-        reportCount: 0
+        downloadsCount: 0,
       };
 
-      const docId = await saveDocumentMetadata(docPayload);
-      setUploadedDocId(docId);
-      setSuccess(true);
-      setSelectedFile(null);
-      setPickedFromDrive(null);
-      setDriveUrlInput('');
-      setTitle('');
-      setDescription('');
-      setTagsInput('');
-      setIsForSale(false);
-      setPrice('0');
-      setDocumentType('Notes');
-      setSourceName('');
-      setSourceUrl('');
-      setCopyrightAccepted(false);
+      const newDocId = await saveDocumentMetadata(docPayload);
+      if (isAdmin && targetStatus === 'approved') {
+        await updateDocument(newDocId, { status: 'approved', updatedAt: Date.now() });
+      }
 
+      setUploadProgress(100);
+      setUploadedDoc({
+        id: newDocId,
+        title: cleanTitle,
+        downloadUrl: finalDownloadUrl,
+        status: targetStatus,
+      });
+
+      // Refresh local duplicate-check list
+      const updated = await fetchDocuments();
+      setExistingDocs(updated);
     } catch (err: any) {
-      console.error('File upload error:', err);
-      setError('Mchakato wa kupakia faili umeshindwa. Tafadhali hakikisha muunganisho wako wa mtandao upo sawa na ujaribu tena.');
+      console.error('PDF upload failed:', err);
+      setValidationError(err?.message || 'Upload failed. Please check your connection and try again.');
     } finally {
       setUploading(false);
     }
   };
 
+  const handleResetForm = () => {
+    setTitle('');
+    setDescriptionHtml('');
+    setDescriptionJson(null);
+    setPublisher('');
+    setTagsInput('');
+    setSelectedFile(null);
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl);
+      setLocalPreviewUrl(null);
+    }
+    setShowLocalPreview(false);
+    setDriveUrlInput('');
+    setPickerFile(null);
+    setCopyrightAccepted(false);
+    setAllowDuplicate(false);
+    setDuplicateWarning(null);
+    setValidationError(null);
+    setUploadProgress(0);
+    setUploadedDoc(null);
+  };
+
+  if (!userProfile) {
+    return (
+      <div id="upload-view-gate" className="max-w-2xl mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-xl bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center">
+          <UploadCloud size={28} />
+        </div>
+        <h1 className="font-display font-bold text-2xl text-[#0F3D75]">Sign In to Upload Educational Resources</h1>
+        <p className="text-sm text-slate-600">
+          Only signed-in administrators and authorized contributors can upload PDF study notes, past papers, marking schemes, textbooks, and teaching guides.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal'))}
+          className="px-6 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
+        >
+          Sign In to Continue
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div id="upload-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50 max-w-4xl mx-auto">
-      
-      {/* Upload Banner */}
-      <section className="bg-gradient-to-r from-cyan-600 to-indigo-950 p-6 rounded-3xl text-white shadow-md relative overflow-hidden border border-cyan-500/10 text-center sm:text-left">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        <div className="relative z-10 space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-bold uppercase tracking-wider">
-            <Upload size={12} /> Firebase Cloud Storage &amp; Sync
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-display font-extrabold uppercase">Pakia Mtihani au Notisi Mpya</h1>
-          <p className="text-slate-200 text-xs leading-relaxed max-w-xl">
-            Shiriki nyenzo zako za elimu (Mitihani, Miongozo, Notisi) na jamii ya Lupanulla. Faili zitahifadhiwa salama kwenye <strong>Firebase Storage</strong> na kusawazishwa moja kwa moja kwenye maktaba kuu ya <strong>MitihaniView</strong>.
+    <div id="upload-view" className="max-w-5xl mx-auto space-y-6 pb-12 font-sans">
+      {/* Header */}
+      <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-[#16803C] uppercase tracking-wider">
+            Educational Resource Management
+          </p>
+          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F3D75]">
+            Upload Verified PDF Educational Material
+          </h1>
+          <p className="text-sm text-slate-600">
+            Upload genuine study notes, NECTA past papers, regional mocks, marking schemes, textbooks, lesson plans, and college resources.
           </p>
         </div>
-      </section>
-
-      {/* Storage & Sync Status Assurance Card */}
-      <section className="bg-white border border-cyan-100 rounded-3xl p-5 sm:p-6 shadow-sm relative overflow-hidden space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-600 flex items-center justify-center shrink-0 shadow-inner">
-              <Database size={20} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-display font-extrabold text-sm uppercase text-slate-900">
-                  Hifadhi na Ulandanishi wa Mitihani
-                </h3>
-                <span className="bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase px-2 py-0.5 rounded-full border border-emerald-300">
-                  Firebase Cloud Active
-                </span>
-              </div>
-              <p className="text-slate-500 text-xs font-semibold mt-0.5">
-                Mitihani unayopakia inahifadhiwa wapi na inapatikana vipi?
-              </p>
-            </div>
-          </div>
+        {isAdmin && (
           <button
             type="button"
-            onClick={() => onNavigate('mitihani')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-extrabold transition-all cursor-pointer shadow-sm shrink-0"
+            onClick={() => onNavigate('admin', 'documents')}
+            className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F3D75] shrink-0 cursor-pointer"
           >
-            <BookOpen size={13} className="text-cyan-400" />
-            <span>Fungua MitihaniView</span>
-            <ArrowRight size={13} />
+            Manage All Resources in Admin
           </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          {/* Firebase Storage Explanation */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0 font-bold mt-0.5">
-              <HardDrive size={16} />
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-bold text-xs text-slate-900 uppercase flex items-center gap-1">
-                1. Hifadhi ya Firebase Storage &amp; Firestore
-              </h4>
-              <p className="text-[11.5px] text-slate-600 leading-relaxed font-medium">
-                Nyaraka na mitihani yote inayopakiwa inahifadhiwa salama kwenye hifadhi ya wingu ya <strong>Firebase Storage</strong> pamoja na kanzidata ya <strong>Cloud Firestore</strong> kwa usalama na upatikanaji wa usiku na mchana.
-              </p>
-            </div>
-          </div>
-
-          {/* Automatic Sync to MitihaniView */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-600 border border-cyan-200 flex items-center justify-center shrink-0 font-bold mt-0.5">
-              <RefreshCw size={16} />
-            </div>
-            <div className="space-y-1">
-              <h4 className="font-bold text-xs text-slate-900 uppercase flex items-center gap-1">
-                2. Ulandanishi wa Moja kwa Moja (MitihaniView)
-              </h4>
-              <p className="text-[11.5px] text-slate-600 leading-relaxed font-medium">
-                Mchakato wa kupakia ukikamilika, mtihani au notisi yako inasawazishwa kiotomatiki na kutokea papo hapo kwenye orodha kuu ya <strong>MitihaniView</strong> ili wanafunzi na walimu waweze kuisoma na kuipakua.
-              </p>
-            </div>
-          </div>
-        </div>
+        )}
       </section>
 
-      {success ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-sm space-y-6 max-w-lg mx-auto py-12">
-          <div className="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
-            <CheckCircle size={32} className="stroke-[2.5]" />
-          </div>
-          <div className="space-y-2">
-            <h3 className="font-display font-extrabold text-xl text-slate-900 uppercase">Kazi Imekamilika!</h3>
-            <p className="text-slate-500 text-xs sm:text-sm leading-relaxed max-w-xs mx-auto font-medium">
-              Faili lako limetungwa kikamilifu, limehifadhiwa kwenye wingu la Google Drive, na limeorodheshwa kwenye maktaba ya Lupanulla Elimu Hub.
-            </p>
-          </div>
-          <div className="flex justify-center gap-3 pt-2">
-            <button 
-              onClick={() => setSuccess(false)}
-              className="px-5 py-2.5 bg-slate-900 text-white font-bold text-xs rounded-xl"
-            >
-              Pakia Nyingine
-            </button>
-            <button 
-              onClick={() => onNavigate('mitihani')}
-              className="px-5 py-2.5 bg-cyan-600 text-white font-bold text-xs rounded-xl flex items-center gap-1"
-            >
-              Nenda Kwenye Maktaba &rarr;
-            </button>
-          </div>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          
-          {/* Form left Column details */}
-          <div className="md:col-span-2 bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-5">
-            <h3 className="font-display font-bold text-slate-950 text-sm uppercase border-b border-slate-100 pb-3">Taarifa za Nyaraka</h3>
-            
-            {error && (
-              <div className="bg-red-50 border border-red-150 rounded-2xl p-4 flex gap-3 text-xs text-red-700 font-semibold items-center">
-                <AlertCircle size={18} className="flex-shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
-
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kichwa cha Mtihani au Notisi (Title)</label>
-                  <button
-                    type="button"
-                    onClick={() => runAutoDetect()}
-                    disabled={autoDetecting}
-                    className="text-[10px] text-cyan-600 hover:text-cyan-700 font-extrabold flex items-center gap-1 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-200 cursor-pointer disabled:opacity-50"
-                  >
-                    {autoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
-                    <span>Utambuzi wa Jina &amp; Somo (Auto-Detect)</span>
-                  </button>
-                </div>
-                <input 
-                  type="text" 
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Mfano: NECTA Basic Mathematics Form IV 2023 Past Paper" 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Maelezo fupi ya Nyaraka (Description)</label>
-                <textarea 
-                  required
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Elezea kwa muhtasari yaliyomo kwenye mtihani huu au notisi hii..." 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800 h-24 resize-none"
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aina ya Nyenzo (Resource Type)</label>
-                  <select 
-                    value={documentType}
-                    onChange={(e) => {
-                      const val = e.target.value as 'Notes' | 'Books' | 'Past Papers';
-                      setDocumentType(val);
-                      if (val === 'Notes') setType('Notes');
-                      else if (val === 'Books') setType('Books');
-                      else setType('NECTA');
-                    }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
-                  >
-                    <option value="Notes">Notisi (Study Notes)</option>
-                    <option value="Books">Kitabu (Book / Novel)</option>
-                    <option value="Past Papers">Mtihani (Past Paper)</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aina ya Mtihani (Type)</label>
-                  <select 
-                    value={type}
-                    onChange={(e) => setType(e.target.value)}
-                    disabled={documentType !== 'Past Papers'}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer disabled:opacity-50"
-                  >
-                    {documentType === 'Past Papers' ? (
-                      <>
-                        <option value="NECTA">NECTA National</option>
-                        <option value="Mock">Mock za Mkoa/Wilaya</option>
-                        <option value="Terminal">Terminal &amp; Midterm</option>
-                        <option value="Majaribio">Majaribio ya Mada</option>
-                      </>
-                    ) : (
-                      <option value={documentType === 'Notes' ? 'Notes' : 'Books'}>{documentType === 'Notes' ? 'Study Notes' : 'Book / Reading Material'}</option>
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mada (Category)</label>
-                  <select 
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
-                  >
-                    <option value="Science & Technology">Science &amp; Technology</option>
-                    <option value="Mathematics">Mathematics</option>
-                    <option value="History & Humanities">History &amp; Humanities</option>
-                    <option value="Language & Literature">Language &amp; Literature</option>
-                    <option value="Business & Economics">Business &amp; Economics</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mwaka (Year)</label>
-                  <select 
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
-                  >
-                    {Array.from({ length: 2026 - 1994 + 1 }, (_, i) => 2026 - i).map(yr => (
-                      <option key={yr} value={yr.toString()}>{yr}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2 bg-cyan-50/30 border border-cyan-100/50 rounded-2xl p-4 mt-2">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-extrabold text-cyan-800 uppercase tracking-wider block">Njia ya Umiliki (Access Type)</label>
-                  <div className="flex gap-4 pt-1">
-                    <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-                      <input 
-                        type="radio" 
-                        name="isForSale" 
-                        checked={!isForSale} 
-                        onChange={() => { setIsForSale(false); setPrice('0'); }} 
-                        className="text-cyan-600 focus:ring-cyan-500" 
-                      />
-                      Bure (Free Access)
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-                      <input 
-                        type="radio" 
-                        name="isForSale" 
-                        checked={isForSale} 
-                        onChange={() => setIsForSale(true)} 
-                        className="text-cyan-600 focus:ring-cyan-500" 
-                      />
-                      Inauzwa (Paid / Premium)
-                    </label>
-                  </div>
-                </div>
-
-                {isForSale && (
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-extrabold text-cyan-850 uppercase tracking-wider block">Bei ya Kuuza (TSh)</label>
-                    <input 
-                      type="number" 
-                      min="100"
-                      step="50"
-                      required
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      placeholder="Mfano: 1500" 
-                      className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                    />
-                    <span className="text-[9px] text-slate-400 font-semibold block">Weka bei kwa TSh. Mfano: 1500</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Lebo / Tags (Tenganisha kwa koma)</label>
-                <input 
-                  type="text" 
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder="Mfano: Mathematics, CSEE, NECTA, Form IV" 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                />
-              </div>
-
-              {/* Copyright & Source Attribution Section */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-250/60 pb-2.5">
-                  <ShieldAlert size={16} className="text-cyan-600" />
-                  <h4 className="text-xs font-extrabold text-slate-900 uppercase">Hati ya Hakimiliki & Chanzo cha Nyaraka</h4>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Chanzo Halisi (Source Name - Optional)</label>
-                    <input 
-                      type="text" 
-                      value={sourceName}
-                      onChange={(e) => setSourceName(e.target.value)}
-                      placeholder="Mfano: Maktaba Tetea, NECTA, au Mwandishi" 
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Kiungo cha Chanzo (Source URL - Optional)</label>
-                    <input 
-                      type="url" 
-                      value={sourceUrl}
-                      onChange={(e) => setSourceUrl(e.target.value)}
-                      placeholder="https://example.com/original-file" 
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-1">
-                  <label className="flex items-start gap-2.5 cursor-pointer">
-                    <input 
-                      type="checkbox" 
-                      required
-                      checked={copyrightAccepted}
-                      onChange={(e) => setCopyrightAccepted(e.target.checked)}
-                      className="mt-0.5 rounded text-cyan-600 focus:ring-cyan-500 border-slate-350"
-                    />
-                    <span className="text-[10.5px] text-slate-600 font-bold leading-normal select-none">
-                      Ninathibitisha kuwa rasilimali hii haikiuki hakimiliki ya mtu au tovuti yoyote. Nakubali kuwa nikipakia maudhui yenye hati miliki bila idhini, rasilimali hii itaondolewa mara moja.
-                    </span>
-                  </label>
-                </div>
-              </div>
+      {/* Success Banner */}
+      {uploadedDoc ? (
+        <section className="bg-white border-2 border-[#16803C]/30 rounded-2xl p-6 sm:p-8 space-y-5">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-[#ECFDF3] text-[#16803C] flex items-center justify-center shrink-0">
+              <CheckCircle size={26} />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-display font-bold text-xl text-slate-900">
+                Resource Uploaded Successfully
+              </h2>
+              <p className="text-sm text-slate-600">
+                <strong>{uploadedDoc.title}</strong> has been saved to the database with status{' '}
+                <span className="font-semibold text-[#16803C]">
+                  {uploadedDoc.status === 'approved' ? 'Published (Live on Website)' : 'Pending Admin Review'}
+                </span>
+                .
+              </p>
             </div>
           </div>
 
-          {/* Form right Column select drag-and-drop file / Paste Link */}
-          <div className="md:col-span-1 space-y-6">
-            <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
-              
-              {/* Method Tabs */}
-              <div className="flex border-b border-slate-100 pb-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setUploadMethod('file')}
-                  className={`flex-1 pb-2 text-center text-xs font-bold transition-all border-b-2 ${
-                    uploadMethod === 'file'
-                      ? 'border-cyan-500 text-cyan-600 font-extrabold'
-                      : 'border-transparent text-slate-400 hover:text-slate-600'
-                  }`}
-                >
-                  Pakia Faili (PDF)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setUploadMethod('link')}
-                  className={`flex-1 pb-2 text-center text-xs font-bold transition-all border-b-2 ${
-                    uploadMethod === 'link'
-                      ? 'border-cyan-500 text-cyan-600 font-extrabold'
-                      : 'border-transparent text-slate-400 hover:text-slate-600'
-                  }`}
-                >
-                  Kiungo cha Drive
-                </button>
-              </div>
-
-              {uploadMethod === 'file' ? (
-                <>
-                  <input 
-                    ref={fileInputRef}
-                    type="file" 
-                    accept=".pdf"
-                    className="hidden"
-                    onChange={handleFileSelect}
-                  />
-
-                  {pickedFromDrive ? (
-                    <div className="border-2 border-cyan-200 bg-cyan-50/20 rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 py-10 relative">
-                      <div className="w-12 h-12 bg-cyan-100 text-cyan-600 rounded-full flex items-center justify-center shadow-inner">
-                        <FileText size={24} />
-                      </div>
-                      <div className="space-y-1">
-                        <span className="inline-block px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-700 text-[9px] font-extrabold uppercase tracking-wider">
-                          Google Drive (Picked)
-                        </span>
-                        <p className="font-bold text-slate-900 text-xs truncate max-w-[150px]">{pickedFromDrive.name}</p>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase">PDF Faili la Google Drive</p>
-                      </div>
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          setPickedFromDrive(null);
-                        }}
-                        className="text-red-500 hover:text-red-600 font-bold text-[10px] uppercase mt-2 inline-flex items-center gap-0.5"
-                      >
-                        <Trash size={12} /> Ondoa Faili
-                      </button>
-                    </div>
-                  ) : selectedFile ? (
-                    <div 
-                      className="border-2 border-green-500 bg-green-500/5 rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 py-10"
-                    >
-                      <div className="w-12 h-12 bg-green-100 text-green-600 rounded-full flex items-center justify-center shadow-inner">
-                        <FileText size={24} />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-bold text-slate-900 text-xs truncate max-w-[150px]">{selectedFile.name}</p>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase">{(selectedFile.size / 1024 / 1024).toFixed(2)} MB &bull; PDF</p>
-                      </div>
-                      <button 
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRemoveFile();
-                        }}
-                        className="text-red-500 hover:text-red-600 font-bold text-[10px] uppercase mt-2 inline-flex items-center gap-0.5"
-                      >
-                        <Trash size={12} /> Ondoa Faili
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div 
-                        onDragEnter={handleDrag}
-                        onDragOver={handleDrag}
-                        onDragLeave={handleDrag}
-                        onDrop={handleDrop}
-                        className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-3 py-10 ${
-                          dragActive 
-                            ? 'border-cyan-500 bg-cyan-500/5' 
-                            : 'border-slate-250 hover:border-cyan-400 hover:bg-slate-50'
-                        }`}
-                        onClick={handleButtonClick}
-                      >
-                        <div className="w-12 h-12 bg-slate-50 border border-slate-100 text-slate-400 rounded-full flex items-center justify-center">
-                          <Upload size={24} />
-                        </div>
-                        <div>
-                          <p className="font-bold text-slate-900 text-xs">Vuta faili hapa</p>
-                          <p className="text-[10px] text-slate-400 font-semibold mt-0.5">au bofya kuchagua kwenye kifaa chako</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-center gap-2">
-                        <span className="h-px bg-slate-200 flex-1" />
-                        <span className="text-[10px] text-slate-450 font-bold uppercase tracking-wider">au tumia Drive</span>
-                        <span className="h-px bg-slate-200 flex-1" />
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handlePickFromDrive}
-                        className="w-full py-3 border border-cyan-150 bg-cyan-50/40 hover:bg-cyan-55 text-cyan-700 font-extrabold rounded-xl transition-all flex items-center justify-center gap-2 text-[10px] uppercase tracking-wider shadow-sm"
-                      >
-                        <FolderOpen size={14} />
-                        <span>Chagua Kutoka Google Drive</span>
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="space-y-4 py-2">
-                  <div className="space-y-1">
-                    <div className="flex justify-between items-center">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kiungo cha Google Drive, YouTube au Google Doc</label>
-                      <button
-                        type="button"
-                        onClick={() => runAutoDetect(driveUrlInput)}
-                        disabled={!driveUrlInput || autoDetecting}
-                        className="text-[10px] text-cyan-600 hover:text-cyan-700 font-extrabold flex items-center gap-1 bg-cyan-50 px-2 py-0.5 rounded-md border border-cyan-200 cursor-pointer disabled:opacity-50"
-                      >
-                        {autoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
-                        <span>Utambuzi wa Kiungo (Auto-Detect Link)</span>
-                      </button>
-                    </div>
-                    <input 
-                      type="url" 
-                      required
-                      value={driveUrlInput}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDriveUrlInput(val);
-                        if (val && val.length > 15) {
-                          runAutoDetect(val);
-                        }
-                      }}
-                      placeholder="https://drive.google.com/file/d/... au https://www.youtube.com/watch?v=..." 
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
-                    />
-                  </div>
-                  
-                  <div className="p-3 bg-cyan-50/30 rounded-xl border border-dashed border-cyan-200/50 space-y-1 text-left">
-                    <p className="text-[10px] text-cyan-800 font-extrabold uppercase flex items-center gap-1">
-                      <Sparkles size={11} className="text-amber-500" />
-                      Utambuzi wa Moja kwa Moja (Automatic Detection):
-                    </p>
-                    <p className="text-[9.5px] text-slate-600 font-semibold leading-relaxed">
-                      Weka kiungo cha Google Drive au YouTube. Mfumo wa Lupanulla utatambua jina la mtihani/kitabu, somo (Kiswahili, Physics, Hisabati, n.k.), kidato na mwaka kiotomatiki!
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <button 
-                type="submit"
-                disabled={uploading || (uploadMethod === 'file' ? (!selectedFile && !pickedFromDrive) : !driveUrlInput)}
-                className="w-full py-3 text-xs text-center font-extrabold bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-150 disabled:text-slate-400 text-slate-950 rounded-xl transition-all shadow-md shadow-cyan-500/10 uppercase flex items-center justify-center gap-1.5"
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('reader', uploadedDoc.id)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Eye size={14} />
+              <span>Preview in Reader</span>
+            </button>
+            {uploadedDoc.downloadUrl && (
+              <a
+                href={uploadedDoc.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold"
               >
-                {uploading ? (
-                  <>
-                    <Loader size={14} className="animate-spin" />
-                    <span>Inapakia Sasa...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>PAKIA NYARAKA SASA</span>
-                  </>
-                )}
+                <Download size={14} />
+                <span>Download Uploaded PDF</span>
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => onNavigate('library')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold cursor-pointer"
+            >
+              <ExternalLink size={14} />
+              <span>Open Resource Library</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#0F3D75]/20 bg-[#EDF4FC] hover:bg-[#DCEAF9] text-[#0F3D75] text-xs font-semibold cursor-pointer"
+            >
+              <UploadCloud size={14} />
+              <span>Upload Another Resource</span>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
+          {/* Validation & Duplicate Feedback */}
+          {validationError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 flex items-start gap-3 text-sm text-red-800">
+              <AlertCircle size={18} className="text-red-600 shrink-0 mt-0.5" />
+              <div className="flex-1">{validationError}</div>
+              <button type="button" onClick={() => setValidationError(null)} className="text-red-500 hover:text-red-700 cursor-pointer">
+                <X size={16} />
+              </button>
+            </div>
+          )}
+
+          {duplicateWarning && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2.5 text-sm text-amber-900">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                <p>{duplicateWarning}</p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowDuplicate}
+                  onChange={(e) => setAllowDuplicate(e.target.checked)}
+                  className="rounded border-amber-400 text-[#0F3D75]"
+                />
+                <span>I confirm this is a distinct edition/version — upload anyway</span>
+              </label>
+            </div>
+          )}
+
+          {/* Step 1: PDF File Upload Method */}
+          <div className="space-y-4">
+            <h2 className="font-display font-bold text-base text-[#0F3D75]">
+              1. Select PDF Document Source
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => setUploadMethod('pdf_storage')}
+                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                  uploadMethod === 'pdf_storage'
+                    ? 'border-[#0F3D75] bg-[#EDF4FC]/60 ring-1 ring-[#0F3D75]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[#0F3D75] font-semibold text-sm">
+                  <UploadCloud size={16} />
+                  <span>Direct PDF Upload</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Upload a PDF directly to Firebase Storage (up to {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))} MB).
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setUploadMethod('drive_url')}
+                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                  uploadMethod === 'drive_url'
+                    ? 'border-[#0F3D75] bg-[#EDF4FC]/60 ring-1 ring-[#0F3D75]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[#0F3D75] font-semibold text-sm">
+                  <Link2 size={16} />
+                  <span>Verified PDF / Drive Link</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Attach a public Google Drive PDF link or official institutional PDF URL.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setUploadMethod('google_picker')}
+                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                  uploadMethod === 'google_picker'
+                    ? 'border-[#0F3D75] bg-[#EDF4FC]/60 ring-1 ring-[#0F3D75]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-[#0F3D75] font-semibold text-sm">
+                  <HardDrive size={16} />
+                  <span>Google Drive Picker</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Pick a PDF file directly from your connected Google Drive account.
+                </p>
               </button>
             </div>
 
-            <div className="bg-slate-900 text-white border border-slate-800 rounded-3xl p-6 shadow-sm space-y-3 relative overflow-hidden">
-              <div className="absolute -right-12 -top-12 w-24 h-24 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
-              <h4 className="font-display font-bold text-sm uppercase flex items-center gap-1.5">
-                <ShieldAlert size={16} className="text-amber-500" />
-                Viwango vya Maudhui
-              </h4>
-              <p className="text-slate-400 text-[11px] leading-relaxed font-semibold">
-                Nyaraka zote zinazopakiwa zinapaswa kuwa za kitaaluma na zisivunje hakimiliki ya mwandishi yeyote. Faili zisizo za kiakademia zitafutwa mara moja.
-              </p>
+            {uploadMethod === 'pdf_storage' && (
+              <div className="rounded-xl border-2 border-dashed border-slate-300 bg-[#F8FAFC] p-6 text-center space-y-3">
+                <input
+                  id="pdf-file-input"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(e) => handleFileSelection(e.target.files?.[0] || null)}
+                  className="hidden"
+                />
+                {selectedFile ? (
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-3 px-4 py-3 rounded-xl bg-white border border-slate-200 text-left">
+                      <FileText size={22} className="text-[#16803C] shrink-0" />
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{selectedFile.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {formatFileSizeLabel(selectedFile.size)} · Validated PDF signature
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      {localPreviewUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setShowLocalPreview((prev) => !prev)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0F3D75] cursor-pointer"
+                        >
+                          <Eye size={14} />
+                          <span>{showLocalPreview ? 'Hide PDF Preview' : 'Preview Selected PDF'}</span>
+                        </button>
+                      )}
+                      <label
+                        htmlFor="pdf-file-input"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                      >
+                        Change File
+                      </label>
+                    </div>
+
+                    {showLocalPreview && localPreviewUrl && (
+                      <div className="mt-3 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 h-[420px]">
+                        <iframe
+                          src={localPreviewUrl}
+                          title="Local PDF Preview"
+                          className="w-full h-full border-0"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <label htmlFor="pdf-file-input" className="cursor-pointer block space-y-2">
+                    <div className="w-12 h-12 mx-auto rounded-xl bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center">
+                      <UploadCloud size={24} />
+                    </div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      Click to choose a PDF file from your computer or phone
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Strict validation: genuine .pdf files only · Maximum file size 25 MB
+                    </p>
+                  </label>
+                )}
+              </div>
+            )}
+
+            {uploadMethod === 'drive_url' && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Public Google Drive or Institutional PDF URL *
+                </label>
+                <input
+                  type="url"
+                  value={driveUrlInput}
+                  onChange={(e) => setDriveUrlInput(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view or https://.../document.pdf"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+                <p className="text-xs text-slate-500">
+                  Make sure Google Drive sharing is set to &ldquo;Anyone with the link — Viewer&rdquo; so students can preview and download the PDF.
+                </p>
+              </div>
+            )}
+
+            {uploadMethod === 'google_picker' && (
+              <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-sm text-slate-700">
+                  {pickerFile ? (
+                    <span className="font-semibold text-[#16803C]">
+                      Selected from Drive: {pickerFile.name}
+                    </span>
+                  ) : (
+                    <span>Choose a PDF directly from your Google Drive account.</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenGooglePicker}
+                  className="px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  {pickerFile ? 'Change Drive File' : 'Open Google Drive Picker'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Step 2: Educational Resource Metadata */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <h2 className="font-display font-bold text-base text-[#0F3D75]">
+              2. Resource Details &amp; Academic Classification
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2 space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Resource Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Form Four Physics Complete Notes — Waves & Electromagnetism"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Education Level *</label>
+                <select
+                  value={categorySlug}
+                  onChange={(e) => handleCategoryChange(e.target.value as EducationCategorySlug)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {EDUCATION_CATEGORIES.map((cat) => (
+                    <option key={cat.slug} value={cat.slug}>
+                      {cat.title} ({cat.swahiliTitle})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Class / Form / Program *</label>
+                <select
+                  value={classOrForm}
+                  onChange={(e) => setClassOrForm(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {(CLASS_OPTIONS_BY_CATEGORY[categorySlug] || ['All Levels']).map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Subject *</label>
+                <select
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {COMMON_SUBJECTS.map((subj) => (
+                    <option key={subj} value={subj}>
+                      {subj}
+                    </option>
+                  ))}
+                  <option value="__custom__">Other Subject (Type manually)...</option>
+                </select>
+              </div>
+
+              {subject === '__custom__' && (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Custom Subject Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={customSubject}
+                    onChange={(e) => setCustomSubject(e.target.value)}
+                    placeholder="Enter subject or course name"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Resource Category *</label>
+                <select
+                  value={resourceType}
+                  onChange={(e) => setResourceType(e.target.value as ResourceType)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {RESOURCE_TYPES.map((rt) => (
+                    <option key={rt} value={rt}>
+                      {rt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Examination Type</label>
+                <select
+                  value={examinationType}
+                  onChange={(e) => setExaminationType(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {EXAMINATION_TYPES.map((et) => (
+                    <option key={et} value={et}>
+                      {et}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Region</label>
+                <select
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                >
+                  {TANZANIA_REGIONS.map((reg) => (
+                    <option key={reg} value={reg}>
+                      {reg}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Academic Year *</label>
+                <input
+                  type="number"
+                  min={1990}
+                  max={2035}
+                  required
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Publisher / School / Source</label>
+                <input
+                  type="text"
+                  value={publisher}
+                  onChange={(e) => setPublisher(e.target.value)}
+                  placeholder="e.g. NECTA, TIE, Morogoro Regional Academic Committee, Teacher Name"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-700">Search Tags (comma-separated)</label>
+                <input
+                  type="text"
+                  value={tagsInput}
+                  onChange={(e) => setTagsInput(e.target.value)}
+                  placeholder="e.g. CSEE, Mechanics, Marking Scheme, Competence-Based"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+              </div>
+
+              {isAdmin && (
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Publication Status</label>
+                  <select
+                    value={publishStatus}
+                    onChange={(e) => setPublishStatus(e.target.value as 'approved' | 'pending')}
+                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                  >
+                    <option value="approved">Published (Immediately visible on website)</option>
+                    <option value="pending">Draft / Pending Review</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Rich Text Description */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-slate-700">
+                Resource Description &amp; Learning Instructions
+              </label>
+              <Suspense
+                fallback={
+                  <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                    Loading rich text editor...
+                  </div>
+                }
+              >
+                <RichTextEditor
+                  value={descriptionHtml}
+                  onChange={({ html, json }) => {
+                    setDescriptionHtml(html);
+                    setDescriptionJson(json);
+                  }}
+                  placeholder="Describe the topics covered, exam instructions, syllabus alignment, or study tips..."
+                  minHeight="160px"
+                  compact
+                />
+              </Suspense>
             </div>
           </div>
 
+          {/* Step 3: Confirmation & Submit */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <label className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-[#F8FAFC] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={copyrightAccepted}
+                onChange={(e) => setCopyrightAccepted(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 text-[#16803C]"
+              />
+              <span className="text-xs text-slate-700 leading-relaxed">
+                <strong className="text-slate-900 inline-flex items-center gap-1">
+                  <ShieldCheck size={14} className="text-[#16803C]" /> Authenticity &amp; Copyright Confirmation:
+                </strong>{' '}
+                I confirm that this educational resource is genuine, accurate, and legally permitted for educational distribution on Lupanulla Elimu Hub.
+              </span>
+            </label>
+
+            {uploading && (
+              <div className="space-y-2 p-4 rounded-xl bg-[#EDF4FC] border border-[#0F3D75]/20">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#0F3D75]">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 size={14} className="animate-spin" />
+                    Uploading PDF &amp; saving metadata...
+                  </span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <div className="w-full h-2.5 rounded-full bg-white overflow-hidden">
+                  <div
+                    className="h-full bg-[#16803C] transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleResetForm}
+                disabled={uploading}
+                className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                Clear Form
+              </button>
+              <button
+                type="submit"
+                disabled={uploading}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {uploading ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
+                <span>
+                  {uploading
+                    ? 'Uploading...'
+                    : isAdmin && publishStatus === 'approved'
+                    ? 'Upload & Publish PDF'
+                    : 'Submit Resource'}
+                </span>
+              </button>
+            </div>
+          </div>
         </form>
       )}
 
+      <UploadGuideWidget />
     </div>
   );
 }

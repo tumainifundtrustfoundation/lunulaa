@@ -91,8 +91,8 @@ export async function runFirebaseDiagnostics(): Promise<DiagnosticsResult> {
           domainAuthorized: false,
           errorType: 'UNAUTHORIZED_DOMAIN',
           rawMessage: `HTTP 403 Forbidden: ${errorCode}`,
-          adviceSwahili: `Kivinjari cha Google kimezuia ombi hili kwa sababu ya vizuizi vya domain (Referrer Restrictions) kwenye API Key yako! Kwenye Google Cloud Console > Credentials, chagua API Key yako. Chini ya "Application restrictions", chagua "None" (Inashauriwa kwa maendeleo) au ongeza domain zifuatazo kwenye orodha: "lupanulla.co.tz", "*.europe-west1.run.app", na "*.google.com".`,
-          adviceEnglish: `Google Cloud has blocked this request due to domain/referrer restrictions on your API Key! In Google Cloud Console > Credentials, select your API Key. Under "Application restrictions", choose "None" (recommended for development) or explicitly add these domains to your allowed list: "lupanulla.co.tz", "*.europe-west1.run.app", and "*.google.com".`
+          adviceSwahili: `Kivinjari cha Google kimezuia ombi hili kwa sababu ya vizuizi vya domain (Referrer Restrictions) kwenye API Key yako! Kwenye Google Cloud Console > Credentials, chagua API Key yako. Chini ya "Application restrictions", chagua "None" (Inashauriwa kwa maendeleo) au ongeza domain zifuatazo kwenye orodha: "www.lupanulla.co.tz", "lupanulla.co.tz", "*.europe-west1.run.app", na "*.google.com".`,
+          adviceEnglish: `Google Cloud has blocked this request due to domain/referrer restrictions on your API Key! In Google Cloud Console > Credentials, select your API Key. Under "Application restrictions", choose "None" (recommended for development) or explicitly add these domains to your allowed list: "www.lupanulla.co.tz", "lupanulla.co.tz", "*.europe-west1.run.app", and "*.google.com".`
         };
       }
 

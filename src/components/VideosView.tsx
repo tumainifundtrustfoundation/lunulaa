@@ -92,53 +92,6 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
     }
   };
 
-  const defaultVideos: Video[] = [
-    {
-      id: 'vid-physics-all',
-      title: 'ALL OF PHYSICS explained in 14 Minutes (Muhtasari wa Fizikia Nzima)',
-      subject: 'Physics',
-      level: 'O-Level',
-      teacher: 'Wacky Science',
-      duration: '14:06',
-      youtubeId: 'ZAqIoDhornk',
-      views: 3120,
-      createdAt: Date.now() + 100000
-    },
-    {
-      id: 'vid-physics-intro',
-      title: 'Physics - Basic Introduction (Utangulizi wa Msingi wa Fizikia)',
-      subject: 'Physics',
-      level: 'O-Level',
-      teacher: 'The Organic Chemistry Tutor',
-      duration: '30:00',
-      youtubeId: 'b1t41Q3xRM8',
-      views: 2450,
-      createdAt: Date.now() + 90000
-    },
-    {
-      id: 'vid-math-vectors',
-      title: 'VECTORS Top 10 Must Knows (Mambo 10 Muhimu ya Vectors - Ultimate Study Guide)',
-      subject: 'Mathematics',
-      level: 'O-Level',
-      teacher: 'JensenMath',
-      duration: '18:30',
-      youtubeId: 'l9ioZA9brtc',
-      views: 1890,
-      createdAt: Date.now() + 80000
-    },
-    {
-      id: 'vid-math-prob',
-      title: 'Probability Top 10 Must Knows (Mambo 10 Muhimu ya Probabiliti - Ultimate Study Guide)',
-      subject: 'Mathematics',
-      level: 'O-Level',
-      teacher: 'JensenMath',
-      duration: '22:15',
-      youtubeId: 'LgLgexX7iTs',
-      views: 1720,
-      createdAt: Date.now() + 70000
-    }
-  ];
-
   useEffect(() => {
     loadVideos();
   }, []);
@@ -147,80 +100,20 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
     try {
       setLoading(true);
       const fetched = await fetchVideos();
-      let baseVideos = fetched.length > 0 ? fetched : defaultVideos;
-      
-      // Ensure all requested high-quality featured lessons are present
-      const featuredLessons: Video[] = [
-        {
-          id: 'vid-physics-all',
-          title: 'ALL OF PHYSICS explained in 14 Minutes (Muhtasari wa Fizikia Nzima)',
-          subject: 'Physics',
-          level: 'O-Level',
-          teacher: 'Wacky Science',
-          duration: '14:06',
-          youtubeId: 'ZAqIoDhornk',
-          views: 3120,
-          createdAt: Date.now() + 100000
-        },
-        {
-          id: 'vid-physics-intro',
-          title: 'Physics - Basic Introduction (Utangulizi wa Msingi wa Fizikia)',
-          subject: 'Physics',
-          level: 'O-Level',
-          teacher: 'The Organic Chemistry Tutor',
-          duration: '30:00',
-          youtubeId: 'b1t41Q3xRM8',
-          views: 2450,
-          createdAt: Date.now() + 90000
-        },
-        {
-          id: 'vid-math-vectors',
-          title: 'VECTORS Top 10 Must Knows (Mambo 10 Muhimu ya Vectors - Ultimate Study Guide)',
-          subject: 'Mathematics',
-          level: 'O-Level',
-          teacher: 'JensenMath',
-          duration: '18:30',
-          youtubeId: 'l9ioZA9brtc',
-          views: 1890,
-          createdAt: Date.now() + 80000
-        },
-        {
-          id: 'vid-math-prob',
-          title: 'Probability Top 10 Must Knows (Mambo 10 Muhimu ya Probabiliti - Ultimate Study Guide)',
-          subject: 'Mathematics',
-          level: 'O-Level',
-          teacher: 'JensenMath',
-          duration: '22:15',
-          youtubeId: 'LgLgexX7iTs',
-          views: 1720,
-          createdAt: Date.now() + 70000
-        }
-      ];
-
-      // Merge to ensure no duplicates based on youtubeId
-      let mergedList = [...baseVideos];
-      for (const lesson of featuredLessons) {
-        if (!mergedList.some(v => v.youtubeId === lesson.youtubeId)) {
-          mergedList.unshift(lesson);
-        }
-      }
-
-      // Filter out any broken mock/placeholder videos
-      const mockIds = ['8_z6gD5pUoo', 'b_X6fO3_Ooo', 'c_D2f_S_Poo', 'd_Z2o_P_Qoo'];
-      mergedList = mergedList.filter(
-        v => !mockIds.includes(v.youtubeId) && 
-             !v.youtubeId.endsWith('_Ooo') && 
-             !v.youtubeId.endsWith('_Poo') && 
-             !v.youtubeId.endsWith('_Qoo')
+      // Filter out any legacy broken mock/placeholder YouTube IDs if still in DB
+      const mockIds = ['8_z6gD5pUoo', 'b_X6fO3_Ooo', 'c_D2f_S_Poo', 'd_Z2o_P_Qoo', 'dQw4w9WgXcQ'];
+      const cleaned = (fetched || []).filter(
+        v =>
+          v.youtubeId &&
+          !mockIds.includes(v.youtubeId) &&
+          !v.youtubeId.endsWith('_Ooo') &&
+          !v.youtubeId.endsWith('_Poo') &&
+          !v.youtubeId.endsWith('_Qoo')
       );
-
-      setVideos(mergedList);
+      setVideos(cleaned);
     } catch (e) {
       console.error(e);
-      // Fallback with mock filter
-      const mockIds = ['8_z6gD5pUoo', 'b_X6fO3_Ooo', 'c_D2f_S_Poo', 'd_Z2o_P_Qoo'];
-      const filteredDefaults = defaultVideos.filter(v => !mockIds.includes(v.youtubeId));
-      setVideos(filteredDefaults);
+      setVideos([]);
     } finally {
       setLoading(false);
     }
@@ -237,7 +130,6 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
   const handleOpenAddVideo = () => {
     if (!userProfile) {
       window.dispatchEvent(new CustomEvent('open-login-modal'));
-      alert('Tafadhali ingia au jiunge kwenye akaunti yako ya Lupanulla kwanza ili uweze kuongeza video za masomo.');
       return;
     }
     setShowAddModal(true);
@@ -422,14 +314,20 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
 
             {/* Embed 16:9 responsive frame */}
             <div className="relative pb-[56.25%] h-0 bg-black">
-              <iframe 
-                className="absolute top-0 left-0 w-full h-full"
-                src={`https://www.youtube.com/embed/${activeVideo.youtubeId || 'dQw4w9WgXcQ'}?autoplay=1`}
-                title={activeVideo.title}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              ></iframe>
+              {activeVideo.youtubeId ? (
+                <iframe 
+                  className="absolute top-0 left-0 w-full h-full"
+                  src={`https://www.youtube.com/embed/${activeVideo.youtubeId}?autoplay=1`}
+                  title={activeVideo.title}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                ></iframe>
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-bold">
+                  Kiungo cha video hakipatikani kwa sasa.
+                </div>
+              )}
             </div>
 
             <div className="p-6 space-y-2">
@@ -582,7 +480,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                       handleAutoDetectYouTube(val);
                     }
                   }}
-                  placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ" 
+                  placeholder="https://www.youtube.com/watch?v=..." 
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-500 text-slate-800"
                 />
               </div>

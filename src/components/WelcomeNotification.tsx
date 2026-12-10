@@ -26,22 +26,11 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
   const [hasDismissed, setHasDismissed] = useState(false);
 
   useEffect(() => {
-    // If controlled externally, use that prop
     if (isOpenExternal !== undefined) {
       setIsOpen(isOpenExternal);
       return;
     }
-
-    // Check localStorage to see if user has dismissed or seen it
-    const dismissed = localStorage.getItem('lupa_welcome_notification_dismissed');
-    if (!dismissed) {
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 2000); // Friendly delay after page loads
-      return () => clearTimeout(timer);
-    } else {
-      setHasDismissed(true);
-    }
+    setHasDismissed(true);
   }, [isOpenExternal]);
 
   const handleDismiss = (dontShowAgain = false) => {
@@ -90,20 +79,6 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
 
   return (
     <>
-      {/* Floating help pill shown only if dismissed, allowing users to re-open the welcome hub */}
-      {hasDismissed && isOpenExternal === undefined && (
-        <motion.button
-          id="reopen-welcome-pill"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 left-6 z-[40] bg-white text-slate-800 border border-slate-200/80 px-4 py-2.5 rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2 text-xs font-black uppercase tracking-wider cursor-pointer group hover:bg-slate-50"
-        >
-          <Sparkles size={14} className="text-cyan-500 animate-pulse group-hover:rotate-12 transition-transform" />
-          <span>Kuhusu Lupanulla</span>
-        </motion.button>
-      )}
-
       <AnimatePresence>
         {isOpen && (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">

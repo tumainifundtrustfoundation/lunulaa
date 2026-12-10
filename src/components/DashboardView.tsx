@@ -82,20 +82,19 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
 };
 
 export default function DashboardView({ onNavigate, userProfile, language = 'sw', onAwardPoints }: DashboardViewProps) {
-  const [streakCount, setStreakCount] = useState(5);
+  const [streakCount] = useState(() => (userProfile?.studyTime && userProfile.studyTime > 0 ? 1 : 0));
   const [resultsNumber, setResultsNumber] = useState('');
   const [checkingResults, setCheckingResults] = useState(false);
   const [resultsOutput, setResultsOutput] = useState<string | null>(null);
   const [recentDocs, setRecentDocs] = useState<DocumentMetadata[]>([]);
   const [bookmarks, setBookmarks] = useState<UserBookmark[]>([]);
   const [loadingBookmarks, setLoadingBookmarks] = useState(true);
-  const [activeLeaderboard, setActiveLeaderboard] = useState<'darasa' | 'mkoa'>('darasa');
   const [showLevelsModal, setShowLevelsModal] = useState(false);
 
-  const userXp = userProfile?.xp !== undefined ? userProfile.xp : 2450;
+  const userXp = userProfile?.xp ?? 0;
   const levelInfo = getUserLevelInfo(userXp);
 
-  const [chartData, setChartData] = useState<any[]>([]);
+  const [chartData] = useState<any[]>([]);
   const [chartFilter, setChartFilter] = useState<'all' | 'minutes' | 'xp'>('all');
   
   // PWA Install State
@@ -117,40 +116,6 @@ export default function DashboardView({ onNavigate, userProfile, language = 'sw'
 
     loadRecentDocs();
     loadBookmarks();
-    
-    const generate30DaysData = () => {
-      const data = [];
-      const now = new Date();
-      for (let i = 29; i >= 0; i--) {
-        const d = new Date(now);
-        d.setDate(now.getDate() - i);
-        const day = d.getDate();
-        const monthNamesSw = ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ago', 'Sep', 'Okt', 'Nob', 'Des'];
-        const label = `${day} ${monthNamesSw[d.getMonth()]}`;
-        
-        const dayOfWeek = d.getDay();
-        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-        
-        let studyMinutes = isWeekend 
-          ? Math.floor(15 + Math.random() * 35) 
-          : Math.floor(40 + Math.random() * 80); 
-          
-        if (i === 4 || i === 13 || i === 22) {
-          studyMinutes = 0;
-        }
-
-        const xpEarned = studyMinutes > 0 ? (studyMinutes * 10 + Math.floor(Math.random() * 40)) : 0;
-        
-        data.push({
-          date: label,
-          minutes: studyMinutes,
-          xp: xpEarned,
-        });
-      }
-      return data;
-    };
-    
-    setChartData(generate30DaysData());
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -248,10 +213,10 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
 
   const currentStreakAngle = (streakCount / 7) * 360;
 
-  const totalMinutes = chartData.reduce((sum, item) => sum + item.minutes, 0);
+  const totalMinutes = userProfile?.studyTime || 0;
   const totalHours = (totalMinutes / 60).toFixed(1);
-  const totalXp = chartData.reduce((sum, item) => sum + item.xp, 0);
-  const activeDaysCount = chartData.filter(d => d.minutes > 0).length;
+  const totalXp = userXp;
+  const activeDaysCount = totalMinutes > 0 ? 1 : 0;
   const averageMinutes = activeDaysCount > 0 ? Math.round(totalMinutes / activeDaysCount) : 0;
 
   return (
@@ -491,14 +456,14 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="w-10 h-10 bg-cyan-100 text-cyan-700 rounded-xl flex items-center justify-center mb-3"><BookOpen size={20} /></div>
-          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">12</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Notisi Nilizosoma</span>
+          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{bookmarks.length}</span>
+          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Zilizohifadhiwa</span>
         </div>
 
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="w-10 h-10 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center mb-3"><FileText size={20} /></div>
-          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">8</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Past Papers Zilizopakuliwa</span>
+          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{recentDocs.length}</span>
+          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Mpya Maktaba</span>
         </div>
 
         <div 
@@ -516,9 +481,9 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
         </div>
 
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
-          <div className="w-10 h-10 bg-green-100 text-green-700 rounded-xl flex items-center justify-center mb-3"><Award size={20} /></div>
-          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">#42</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nafasi yangu Kitaifa</span>
+          <div className="w-10 h-10 bg-green-100 text-green-700 rounded-xl flex items-center justify-center mb-3"><Clock size={20} /></div>
+          <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{totalMinutes}m</span>
+          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Muda wa Kujisomea</span>
         </div>
       </div>
 
@@ -673,8 +638,12 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               </ComposedChart>
             </ResponsiveContainer>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 font-semibold">
-              Inapakia takwimu...
+            <div className="w-full h-full flex flex-col items-center justify-center text-center px-6 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200 space-y-2">
+              <TrendingUp size={26} className="text-slate-400" />
+              <p className="text-sm font-bold text-slate-700">No daily study sessions recorded yet</p>
+              <p className="text-xs text-slate-500 max-w-md">
+                Start a Pomodoro focus session or study verified materials from the library to record your real study minutes and XP.
+              </p>
             </div>
           )}
         </div>
@@ -686,69 +655,76 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
         {/* Main Left Content Column: Active courses & Fasihi section */}
         <div className="lg:col-span-2 space-y-8">
           
-          {/* Active Study Progress */}
+          {/* Recently Published Resources */}
           <div className="space-y-4">
-            <h2 className="font-display font-extrabold text-xl text-slate-900 uppercase">Mfululizo wa Masomo Yangu</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div onClick={() => onNavigate('masomo')} className="p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 hover:shadow-sm cursor-pointer transition-all space-y-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[9px] bg-cyan-100 text-cyan-800 font-bold px-2 py-0.5 rounded-full uppercase">PHYSICS</span>
-                    <h3 className="font-bold text-slate-950 text-sm mt-1">Linear Motion</h3>
-                  </div>
-                  <span className="text-xs font-bold text-slate-400">Form IV</span>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                    <span>Mada imekamilika kwa 60%</span>
-                    <span>Sura 3/5</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-cyan-500 h-full rounded-full" style={{ width: '60%' }}></div>
-                  </div>
-                </div>
-              </div>
-
-              <div onClick={() => onNavigate('masomo')} className="p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 hover:shadow-sm cursor-pointer transition-all space-y-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[9px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full uppercase">HISTORY</span>
-                    <h3 className="font-bold text-slate-950 text-sm mt-1">Colonial Economy</h3>
-                  </div>
-                  <span className="text-xs font-bold text-slate-400">Form III</span>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] text-slate-400 font-semibold">
-                    <span>Mada imekamilika kwa 35%</span>
-                    <span>Sura 2/6</span>
-                  </div>
-                  <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                    <div className="bg-purple-500 h-full rounded-full" style={{ width: '35%' }}></div>
-                  </div>
-                </div>
-              </div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display font-extrabold text-xl text-slate-900 uppercase">Nyaraka Mpya za Masomo</h2>
+              <button
+                type="button"
+                onClick={() => onNavigate('library')}
+                className="text-xs font-bold text-[#0F3D75] hover:underline cursor-pointer"
+              >
+                Fungua Maktaba &rarr;
+              </button>
             </div>
+
+            {recentDocs.length === 0 ? (
+              <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-2">
+                <FileText size={28} className="mx-auto text-slate-400" />
+                <p className="text-sm font-bold text-slate-800">No educational resources have been uploaded yet.</p>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Newly uploaded study notes, textbooks, and NECTA past papers will appear here automatically. Please check back soon.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {recentDocs.map((docItem) => (
+                  <button
+                    key={docItem.id}
+                    type="button"
+                    onClick={() => onNavigate('reader', docItem.id)}
+                    className="text-left p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 hover:shadow-sm cursor-pointer transition-all space-y-2.5"
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <span className="text-[10px] bg-cyan-100 text-cyan-800 font-bold px-2 py-0.5 rounded-full uppercase">
+                        {docItem.subject || docItem.category}
+                      </span>
+                      <span className="text-xs font-bold text-slate-400">
+                        {docItem.classOrForm || docItem.year || ''}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-slate-950 text-sm line-clamp-2">{docItem.title}</h3>
+                    <p className="text-xs text-slate-500 line-clamp-2">{docItem.description}</p>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Kiswahili Fasihi Featured Highlight Section (Audio styled player widget) */}
-          <section className="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-3xl border border-teal-100 p-6 flex flex-col sm:flex-row items-center gap-6 shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-teal-600 text-white flex items-center justify-center flex-shrink-0 shadow-lg shadow-teal-600/10">
-              <Volume2 size={32} className="animate-pulse" />
-            </div>
-            <div className="flex-grow space-y-2 text-center sm:text-left">
-              <span className="bg-teal-200 text-teal-800 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">KISWAHILI FASIHI AUDIO</span>
-              <h3 className="font-display font-extrabold text-slate-950 text-lg leading-tight uppercase">Mstahiki Meya (Uchambuzi wa Kitabu)</h3>
-              <p className="text-slate-500 text-xs leading-relaxed max-w-xl">
-                Sikiliza uchambuzi mkuu wa wahusika, mandhari, fani na maudhui ya mchezo wa kuigiza wa &quot;Mstahiki Meya&quot; na Mwandishi Timothy Arege. Inasaidia sana kujibu maswali ya fasihi andishi NECTA.
+          {/* Quick Study Shortcuts */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+            <div className="space-y-1 text-center sm:text-left">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#16803C]">Masomo na Mazoezi</p>
+              <h3 className="font-display font-extrabold text-slate-950 text-lg">Endelea Kujisomea kwa Mpangilio</h3>
+              <p className="text-slate-500 text-xs max-w-xl">
+                Tumia Maktaba ya Nyaraka, Kamusi ya Kiswahili/Kiingereza, au Kikokotoo cha GPA kujiandaa kwa mitihani yako.
               </p>
-              <div className="pt-2 flex flex-wrap gap-2 justify-center sm:justify-start">
-                <button className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-md shadow-teal-600/10 flex items-center gap-1.5">
-                  <Volume2 size={14} /> Sikiliza Sauti (5:42)
-                </button>
-                <button onClick={() => onNavigate('masomo')} className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl transition-all border border-slate-200">
-                  Soma Notisi za Kitabu
-                </button>
-              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 justify-center sm:justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('masomo')}
+                className="bg-[#0F3D75] hover:bg-[#0B2D57] text-white font-bold text-xs px-4 py-2.5 rounded-xl transition-all cursor-pointer"
+              >
+                Soma Notisi
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('kamusi')}
+                className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition-all border border-slate-200 cursor-pointer"
+              >
+                Fungua Kamusi
+              </button>
             </div>
           </section>
 
@@ -849,69 +825,32 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             )}
           </div>
 
-          {/* National Leaderboard Rankings podium */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl space-y-5 relative overflow-hidden">
-            <div className="absolute -right-16 -top-16 w-36 h-36 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none"></div>
-            
+          {/* Current User Standing Card */}
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white shadow-xl space-y-4 relative overflow-hidden">
             <div className="flex justify-between items-center">
               <h3 className="font-display font-bold text-base uppercase flex items-center gap-2">
                 <Trophy size={18} className="text-amber-500" />
-                Mashindano ya Wiki
+                Nafasi Yako (XP)
               </h3>
-              {/* Small tab selector */}
-              <div className="flex bg-slate-800/80 p-0.5 rounded-lg border border-slate-700/50">
-                <button 
-                  onClick={() => setActiveLeaderboard('darasa')}
-                  className={`px-2 py-0.5 text-[9px] font-bold rounded-md transition-all ${activeLeaderboard === 'darasa' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
-                >
-                  Darasa
-                </button>
-                <button 
-                  onClick={() => setActiveLeaderboard('mkoa')}
-                  className={`px-2 py-0.5 text-[9px] font-bold rounded-md transition-all ${activeLeaderboard === 'mkoa' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
-                >
-                  Mkoa
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('leaderboard')}
+                className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
+              >
+                Tazama &rarr;
+              </button>
             </div>
 
-            {/* Podium Rank representation */}
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/30 hover:border-cyan-500/40 transition-all">
-                <div className="flex items-center gap-3">
-                  <span className="w-5 text-center font-display font-extrabold text-amber-500 text-sm">#1</span>
-                  <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500 flex items-center justify-center font-bold text-xs">AM</div>
-                  <div>
-                    <h4 className="font-bold text-xs text-white">Aneth Mwanga</h4>
-                    <span className="text-[9px] text-slate-400 font-semibold">Mwanza Sec &bull; 1,840 XP</span>
-                  </div>
-                </div>
-                <span className="text-[9px] font-bold bg-amber-400/10 text-amber-400 border border-amber-400/20 px-2 py-0.5 rounded-full">Kinara</span>
-              </div>
-
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/30 hover:border-cyan-500/40 transition-all">
-                <div className="flex items-center gap-3">
-                  <span className="w-5 text-center font-display font-extrabold text-slate-400 text-sm">#2</span>
-                  <div className="w-8 h-8 rounded-full bg-slate-400/10 border border-slate-400/30 text-slate-400 flex items-center justify-center font-bold text-xs">JM</div>
-                  <div>
-                    <h4 className="font-bold text-xs text-white">John Mapunda</h4>
-                    <span className="text-[9px] text-slate-400 font-semibold">Feza Boys &bull; 1,620 XP</span>
-                  </div>
-                </div>
-                <span className="text-[9px] font-bold bg-slate-400/10 text-slate-400 border border-slate-400/20 px-2 py-0.5 rounded-full">Mshindi</span>
-              </div>
-
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/30 hover:border-cyan-500/40 transition-all">
-                <div className="flex items-center gap-3">
-                  <span className="w-5 text-center font-display font-extrabold text-amber-700 text-sm">#3</span>
-                  <div className="w-8 h-8 rounded-full bg-amber-700/10 border border-amber-700/30 text-amber-700 flex items-center justify-center font-bold text-xs">SK</div>
-                  <div>
-                    <h4 className="font-bold text-xs text-white">Salma Kiboko</h4>
-                    <span className="text-[9px] text-slate-400 font-semibold">St. Marys &bull; 1,450 XP</span>
-                  </div>
-                </div>
-                <span className="text-[9px] font-bold bg-amber-700/10 text-amber-700 border border-amber-700/20 px-2 py-0.5 rounded-full">Mshindi</span>
-              </div>
+            <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/50 space-y-1.5">
+              <p className="text-xs font-bold text-white">
+                {userProfile?.name || 'Mgeni (Guest)'}
+              </p>
+              <p className="text-[11px] text-slate-300">
+                {userXp.toLocaleString()} XP · Level {levelInfo.level} ({levelInfo.title})
+              </p>
+              <p className="text-[11px] text-slate-400 pt-1">
+                Weekly public rankings update automatically as registered students earn verified study XP.
+              </p>
             </div>
           </div>
 

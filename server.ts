@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
@@ -15,16 +16,30 @@ const PORT = 3000;
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
+function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string } {
+  try {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
 // Helper to fetch the system integrations SMTP configuration from Firestore via ADC
 async function getSystemConfig(): Promise<any> {
   try {
+    const fbConfig = readFirebaseAppletConfig();
+    const projectId = fbConfig.projectId;
+    const databaseId = fbConfig.firestoreDatabaseId || '(default)';
+    if (!projectId) {
+      return null;
+    }
+
     const authHelper = new google.auth.GoogleAuth({
       scopes: ['https://www.googleapis.com/auth/cloud-platform']
     });
     const accessToken = await authHelper.getAccessToken();
-    const projectId = "gen-lang-client-0775792411";
-    const databaseId = "ai-studio-lupanullaelimuhu-abc7a195-7e19-4695-b20a-82e818d9a037";
-    
+
     const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents/system_configs/integrations`;
     const response = await fetch(url, {
       headers: {
@@ -104,7 +119,7 @@ app.post('/api/auth/send-otp', async (req, res) => {
               </p>
             </div>
             <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; text-align: center; font-size: 12px; color: #94a3b8;">
-              <p style="margin: 0 0 4px 0;">&copy; 2026 Lupanulla Elimu Hub. Haki zote zimehifadhiwa.</p>
+              <p style="margin: 0 0 4px 0;">&copy; 2026 <a href="https://www.lupanulla.co.tz" style="color: #0284c7; text-decoration: none;">Lupanulla Elimu Hub</a> (www.lupanulla.co.tz). Haki zote zimehifadhiwa.</p>
               <p style="margin: 0;">Msaada: <a href="mailto:lupanulla.co.tz@hotmail.com" style="color: #0284c7; text-decoration: none;">lupanulla.co.tz@hotmail.com</a></p>
             </div>
           </div>
@@ -1010,8 +1025,8 @@ app.post('/api/ai/crawl-jobs', async (req, res) => {
     const isApiKeyMissing = !key || key === 'MY_GEMINI_API_KEY' || key.trim() === '';
 
     if (isApiKeyMissing) {
-      console.warn('API key missing for jobs crawling. Sending fallback jobs...');
-      return res.json({ jobs: getFallbackJobs() });
+      console.warn('API key missing for jobs crawling. Returning empty jobs list.');
+      return res.json({ jobs: [] });
     }
 
     // Use gemini-3.5-flash for Search Grounding as requested
@@ -1074,8 +1089,8 @@ app.post('/api/ai/crawl-jobs', async (req, res) => {
         }
       }));
     } catch (primaryError: any) {
-      console.warn('Primary jobs crawler with search grounding failed, falling back to static jobs:', primaryError.message || primaryError);
-      return res.json({ jobs: getFallbackJobs() });
+      console.warn('Primary jobs crawler with search grounding failed, returning empty list:', primaryError.message || primaryError);
+      return res.json({ jobs: [] });
     }
 
     const text = response.text || '[]';
@@ -1090,65 +1105,12 @@ app.post('/api/ai/crawl-jobs', async (req, res) => {
       }
     }
 
-    res.json({ jobs: jobItems.length > 0 ? jobItems : getFallbackJobs() });
+    res.json({ jobs: Array.isArray(jobItems) ? jobItems : [] });
   } catch (error: any) {
     console.error('Crawl Jobs API Error:', error);
-    res.json({ jobs: getFallbackJobs() });
+    res.json({ jobs: [] });
   }
 });
-
-function getFallbackJobs() {
-  return [
-    {
-      id: 'google-job-1',
-      title: 'Mwalimu wa Physics na Mathematics (O-Level & A-Level)',
-      school: 'Feza Schools Tanzania',
-      location: 'Dar es Salaam, Kawe',
-      salary: 'TSh 1,200,000 - 1,800,000',
-      type: 'Full-time',
-      subjects: ['Physics', 'Mathematics'],
-      description: 'Tunatafuta mwalimu mzoefu wa kufundisha masomo ya Physics na Advanced Mathematics kwa madarasa ya sekondari. Awe na uzoefu wa angalau miaka 3 katika matokeo ya Division I. Tuma maombi kupitia barua pepe ya shule.',
-      sourceUrl: 'https://www.fezaschools.co.tz/careers',
-      publishedAt: 'Masaa 2 yaliyopita (Google Jobs)'
-    },
-    {
-      id: 'google-job-2',
-      title: 'A-Level Biology & Chemistry Teacher',
-      school: 'Marian Girls High School',
-      location: 'Pwani, Bagamoyo',
-      salary: 'TSh 1,000,000 - 1,500,000',
-      type: 'Full-time',
-      subjects: ['Biology', 'Chemistry'],
-      description: 'Marian Girls inakaribisha maombi ya kazi kwa nafasi ya mwalimu wa Kemia na Biolojia kwa ngazi ya Kidato cha Tano na Sita. Malazi na chakula hutolewa na shule.',
-      sourceUrl: 'http://www.marianschools.ac.tz',
-      publishedAt: 'Siku 1 iliyopita (Google Jobs)'
-    },
-    {
-      id: 'google-job-3',
-      title: 'Primary School English Medium Teacher',
-      school: 'St. Mary\'s International School',
-      location: 'Mbeya',
-      salary: 'TSh 700,000 - 950,000',
-      type: 'Contract',
-      subjects: ['English', 'Social Studies'],
-      description: 'Tunahitaji mwalimu hodari wa kufundisha somo la Kiingereza na Maarifa ya Jamii kwa madarasa ya msingi (Class 4-7). Awe na stashahada au shahada ya elimu.',
-      sourceUrl: 'https://stmarys.ac.tz/careers',
-      publishedAt: 'Siku 3 zilizopita (Google Jobs)'
-    },
-    {
-      id: 'google-job-4',
-      title: 'Mhadhiri Msaidizi wa Sayansi ya Kompyuta (Assistant Lecturer)',
-      school: 'University of Dar es Salaam (UDSM)',
-      location: 'Dar es Salaam, Ubungo',
-      salary: 'Maelezo wakati wa usaili',
-      type: 'Full-time',
-      subjects: ['Computer Science', 'Information Technology'],
-      description: 'UDSM inakaribisha maombi kutoka kwa Watanzania wenye sifa kwa nafasi ya mhadhiri msaidizi wa kufundisha masomo ya IT na Kompyuta. Mwombaji awe na Masters Degree yenye GPA kuanzia 4.0.',
-      sourceUrl: 'https://www.udsm.ac.tz',
-      publishedAt: 'Siku 5 zilizopita (Google Jobs)'
-    }
-  ];
-}
 
 // Helper to parse HTML candidate line for NECTA results
 function parseHtmlForCandidate(
@@ -1564,37 +1526,10 @@ Tafadhali rudisha matokeo kwa lugha ya Kiswahili fasaha katika muundo wa JSON uf
     }
 
     if (fallbackUsed || !response || !response.text) {
-      // Plausible fallback data generation if Gemini fails or is missing key
-      const parts = code.split(/[\/\-\.]/);
-      const schoolCode = parts[0] || 'S0101';
-      const studentNum = parts[1] || '0001';
-      const examYear = parseInt(parts[2], 10) || 2024;
-      
-      const seedResults = [
-        {
-          studentName: "Mwanafunzi Lupanulla",
-          candidateCode: code,
-          examType: "CSEE",
-          level: "Kidato cha Nne",
-          year: examYear,
-          division: "Division I",
-          gpa: 1.86,
-          schoolName: `Sekondari ${schoolCode}`,
-          sourceUrl: "https://matokeo.necta.go.tz",
-          subjects: [
-            { subject: "Basic Mathematics", grade: "B", score: 72 },
-            { subject: "Physics", grade: "C", score: 62 },
-            { subject: "Chemistry", grade: "B", score: 70 },
-            { subject: "Biology", grade: "B", score: 75 },
-            { subject: "English Language", grade: "A", score: 82 },
-            { subject: "Kiswahili", grade: "A", score: 85 },
-            { subject: "Civics", grade: "B", score: 71 },
-            { subject: "History", grade: "C", score: 60 }
-          ]
-        }
-      ];
-
-      return res.json(seedResults[0]);
+      return res.status(404).json({
+        error: `Matokeo rasmi ya namba ${code} hayakupatikana moja kwa moja kwa sasa. Tafadhali hakiki namba yako au tembelea tovuti rasmi ya NECTA (https://matokeo.necta.go.tz/).`,
+        officialPortalUrl: 'https://matokeo.necta.go.tz/'
+      });
     }
 
     const text = response.text || '{}';

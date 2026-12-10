@@ -1,72 +1,50 @@
 import React, { useState } from 'react';
-import { GraduationCap } from 'lucide-react';
-import logoImg from '../assets/images/lupanulla_logo_1783623714916.jpg';
 
 interface LogoProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'inverted';
 }
 
-export default function Logo({ className = '', size = 'md' }: LogoProps) {
-  const [imgError, setImgError] = useState(false);
+const OFFICIAL_LOGO_URL =
+  'https://tk9rw7hjwx6mslhx.public.blob.vercel-storage.com/creative%20educational%20institute.jpg';
+const FALLBACK_LOGO_URL = '/images/lupanulla-brand-logo.jpg';
 
-  const imgSizeClasses = {
-    sm: 'h-[40px] w-auto rounded-lg',
-    md: 'h-[50px] md:h-[60px] w-auto rounded-xl',
-    lg: 'h-[70px] md:h-[80px] w-auto rounded-2xl'
+/**
+ * Official circular crest logo for Lupanulla Elimu Hub — Tanzania.
+ * Zooms slightly inside a circular mask so the deep blue seal sits cleanly
+ * without square outer margins on both light and dark surfaces.
+ */
+export default function Logo({ className = '', size = 'md', variant = 'default' }: LogoProps) {
+  const [imgSrc, setImgSrc] = useState<string>(OFFICIAL_LOGO_URL);
+
+  const sizeClasses = {
+    sm: 'h-9 w-9',
+    md: 'h-10 w-10',
+    lg: 'h-20 w-20',
   };
 
-  const svgSizeClasses = {
-    sm: 'w-10 h-10 rounded-lg',
-    md: 'w-12 h-12 md:w-14 md:h-14 rounded-xl',
-    lg: 'w-16 h-16 md:w-20 md:h-20 rounded-2xl'
-  };
+  const ringClass =
+    variant === 'inverted'
+      ? 'ring-2 ring-white/25 bg-[#0F3D75]'
+      : 'ring-1 ring-[#0F3D75]/20 bg-[#0F3D75]';
 
-  const svgPadding = {
-    sm: 'p-1.5',
-    md: 'p-2',
-    lg: 'p-3.5'
-  };
-
-  const iconSizes = {
-    sm: 18,
-    md: 22,
-    lg: 32
-  };
-
-  if (!imgError) {
-    return (
-      <img
-        src={logoImg}
-        alt="Lupanulla Elimu Hub Logo"
-        referrerPolicy="no-referrer"
-        onError={() => setImgError(true)}
-        className={`${imgSizeClasses[size]} object-contain shadow-md border border-slate-200/50 ${className}`}
-      />
-    );
-  }
-
-  // Beautiful SVG Fallback when image fails to load - Styled to match the new official logo
   return (
-    <div 
-      className={`${svgSizeClasses[size]} ${svgPadding[size]} bg-white shadow-sm border border-slate-200 flex items-center justify-center relative overflow-hidden group ${className}`}
+    <div
+      className={`${sizeClasses[size]} shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden shadow-sm ${ringClass} ${className}`}
+      aria-label="Lupanulla Elimu Hub Logo"
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-900/5 via-transparent to-green-600/5" />
-      
-      <div className="relative z-10 flex flex-col items-center">
-        <div className="flex items-baseline font-black leading-none tracking-tighter">
-          <span className="text-blue-900" style={{ fontSize: iconSizes[size] * 1.2 }}>L</span>
-          <span className="text-green-600" style={{ fontSize: iconSizes[size] * 1.2 }}>N</span>
-        </div>
-        <GraduationCap 
-          size={iconSizes[size] * 0.6} 
-          className="text-blue-900 mt-[-2px] transition-transform duration-300 group-hover:scale-110" 
-        />
-      </div>
-      
-      {/* Subtle background detail */}
-      <div className="absolute -bottom-1 -right-1 w-2/3 h-2/3 bg-green-500/10 rounded-full blur-md" />
+      <img
+        src={imgSrc}
+        alt="Lupanulla Elimu Hub — Tanzania"
+        referrerPolicy="no-referrer"
+        onError={() => {
+          if (imgSrc !== FALLBACK_LOGO_URL) {
+            setImgSrc(FALLBACK_LOGO_URL);
+          }
+        }}
+        className="w-full h-full object-cover scale-[1.24]"
+      />
     </div>
   );
 }
-

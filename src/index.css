@@ -10,14 +10,16 @@
 
 :root, .theme-tanzania-forest {
   color-scheme: light;
-  --color-bg: #fcfaf5; /* Warm, rich Ivory paper canvas */
-  --color-card: #ffffff;
-  --color-text: #0b2516; /* Deep dark forest pine text */
-  --color-text-muted: #3d5e4a; /* Medium foliage green-gray */
-  --color-primary: #059669; /* Emerald forest green (Tanzania Forest core) */
-  --color-primary-hover: #047857; /* Slightly deeper emerald green */
-  --color-primary-light: #f1f8f3; /* Light ivory-tinted mint background */
-  --color-border: #e4ebe5; /* Light mint/ivory border lines */
+  --color-bg: #fef9d9; /* Warm sunlit pale yellow main canvas */
+  --color-card: #fffdf7; /* Soft warm ivory card surface */
+  --color-text: #0f172a; /* High-contrast slate-900 ink */
+  --color-text-muted: #475569; /* Crisp slate-600 muted text */
+  --color-primary: #0f3d75; /* Deep professional blue for readable CTAs & headings */
+  --color-primary-hover: #0b2d57; /* Deeper navy on hover */
+  --color-primary-light: #fef3b3; /* Rich pale yellow highlight surface */
+  --color-secondary: #16803c; /* Fresh education green */
+  --color-secondary-light: #ecfdf3; /* Subtle green highlight */
+  --color-border: #efe2a6; /* Warm pale-yellow hairline border */
 }
 
 .theme-night-mode {
@@ -26,9 +28,11 @@
   --color-card: #111827; /* Dark slate gray container backgrounds */
   --color-text: #f3f4f6; /* Bright crisp easy-to-read slate-50 text */
   --color-text-muted: #9ca3af; /* Muted gray text for headers & subtext */
-  --color-primary: #2dd4bf; /* Bright teal-400 accent color */
-  --color-primary-hover: #14b8a6; /* Teal-500 accent color on hover */
-  --color-primary-light: #115e59; /* Deep teal active text color background */
+  --color-primary: #3b82f6; /* Crisp blue accent color */
+  --color-primary-hover: #2563eb; /* Hover blue */
+  --color-primary-light: #172554; /* Deep blue active surface */
+  --color-secondary: #22c55e; /* Fresh green accent */
+  --color-secondary-light: #052e16;
   --color-border: #1f2937; /* Dark borders matching cards */
 }
 
@@ -41,30 +45,27 @@
   --color-primary: #facc15; /* Extremely bright neon yellow-400 elements */
   --color-primary-hover: #eab308; /* Hover yellow-500 */
   --color-primary-light: #2d2800; /* Dark contrast yellow active backgrounds */
+  --color-secondary: #4ade80;
+  --color-secondary-light: #052e16;
   --color-border: #ffffff; /* Strong white border lines */
 }
 
 /* Smooth global color & background transition for theme switching */
 body, #root, #lupanulla-app,
 .theme-tanzania-forest, .theme-night-mode, .theme-high-contrast,
-.theme-tanzania-forest .bg-white, .theme-night-mode .bg-white, .theme-high-contrast .bg-white,
-.theme-tanzania-forest input, .theme-night-mode input, .theme-high-contrast input,
-.theme-tanzania-forest select, .theme-night-mode select, .theme-high-contrast select,
-.theme-tanzania-forest textarea, .theme-night-mode textarea, .theme-high-contrast textarea,
-.theme-tanzania-forest .border, .theme-night-mode .border, .theme-high-contrast .border,
-.theme-tanzania-forest h1, .theme-night-mode h1, .theme-high-contrast h1,
-.theme-tanzania-forest h2, .theme-night-mode h2, .theme-high-contrast h2,
-.theme-tanzania-forest h3, .theme-night-mode h3, .theme-high-contrast h3 {
-  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-              color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+.theme-night-mode .bg-white, .theme-high-contrast .bg-white,
+.theme-night-mode input, .theme-high-contrast input,
+.theme-night-mode select, .theme-high-contrast select,
+.theme-night-mode textarea, .theme-high-contrast textarea {
+  transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Force overrides on the root or active container element */
 .theme-tanzania-forest, .theme-night-mode, .theme-high-contrast {
-  background-color: var(--color-bg) !important;
-  color: var(--color-text) !important;
+  background-color: var(--color-bg);
+  color: var(--color-text);
 }
 
 /* Global theme transition helper class */
@@ -72,32 +73,38 @@ body.theme-transitioning,
 body.theme-transitioning *,
 body.theme-transitioning *::before,
 body.theme-transitioning *::after {
-  transition: background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important,
-              color 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important,
-              border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important,
-              box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important,
-              fill 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important,
-              stroke 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important,
+              color 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important,
+              border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 /* Smooth browser View Transitions API integration */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.45s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-duration: 0.35s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Override background colors of cards, inputs, and common containers */
-.theme-tanzania-forest .bg-white,
+/* Dark / High-Contrast Theme Overrides ONLY (light mode uses native Tailwind classes cleanly) */
 .theme-night-mode .bg-white,
-.theme-high-contrast .bg-white {
+.theme-high-contrast .bg-white,
+.theme-night-mode .bg-\[\#FFFDF2\],
+.theme-high-contrast .bg-\[\#FFFDF2\],
+.theme-night-mode .bg-\[\#FFFDF7\],
+.theme-high-contrast .bg-\[\#FFFDF7\],
+.theme-night-mode .bg-\[\#FDEFA4\],
+.theme-high-contrast .bg-\[\#FDEFA4\] {
   background-color: var(--color-card) !important;
   color: var(--color-text) !important;
   border-color: var(--color-border) !important;
 }
 
-/* Inputs and interactive items */
-.theme-tanzania-forest input, .theme-tanzania-forest select, .theme-tanzania-forest textarea,
+.theme-night-mode .bg-\[\#FEF9D9\],
+.theme-high-contrast .bg-\[\#FEF9D9\] {
+  background-color: var(--color-bg) !important;
+  color: var(--color-text) !important;
+}
+
 .theme-night-mode input, .theme-night-mode select, .theme-night-mode textarea,
 .theme-high-contrast input, .theme-high-contrast select, .theme-high-contrast textarea {
   background-color: var(--color-card) !important;
@@ -105,79 +112,65 @@ body.theme-transitioning *::after {
   border-color: var(--color-border) !important;
 }
 
-/* General border color overrides */
-.theme-tanzania-forest .border, .theme-tanzania-forest .border-slate-100, .theme-tanzania-forest .border-slate-200,
 .theme-night-mode .border, .theme-night-mode .border-slate-100, .theme-night-mode .border-slate-200,
 .theme-high-contrast .border, .theme-high-contrast .border-slate-100, .theme-high-contrast .border-slate-200 {
   border-color: var(--color-border) !important;
 }
 
-/* Thick borders for high-contrast accessibility */
 .theme-high-contrast .border,
 .theme-high-contrast .border-slate-100,
 .theme-high-contrast .border-slate-200 {
   border-width: 2px !important;
 }
 
-/* Override general texts */
-.theme-tanzania-forest .text-slate-900, .theme-tanzania-forest .text-slate-950, .theme-tanzania-forest .text-slate-800, .theme-tanzania-forest h1, .theme-tanzania-forest h2, .theme-tanzania-forest h3,
-.theme-night-mode .text-slate-900, .theme-night-mode .text-slate-950, .theme-night-mode .text-slate-800, .theme-night-mode h1, .theme-night-mode h2, .theme-night-mode h3,
-.theme-high-contrast .text-slate-900, .theme-high-contrast .text-slate-950, .theme-high-contrast .text-slate-800, .theme-high-contrast h1, .theme-high-contrast h2, .theme-high-contrast h3 {
+.theme-night-mode .text-slate-900, .theme-night-mode .text-slate-950, .theme-night-mode .text-slate-800,
+.theme-high-contrast .text-slate-900, .theme-high-contrast .text-slate-950, .theme-high-contrast .text-slate-800 {
   color: var(--color-text) !important;
 }
 
-.theme-tanzania-forest .text-slate-500, .theme-tanzania-forest .text-slate-400,
-.theme-night-mode .text-slate-500, .theme-night-mode .text-slate-400,
-.theme-high-contrast .text-slate-500, .theme-high-contrast .text-slate-400 {
+.theme-night-mode .text-slate-600, .theme-night-mode .text-slate-500, .theme-night-mode .text-slate-400,
+.theme-high-contrast .text-slate-600, .theme-high-contrast .text-slate-500, .theme-high-contrast .text-slate-400 {
   color: var(--color-text-muted) !important;
 }
 
-/* Accent texts, backgrounds, and active active buttons overrides */
-.theme-tanzania-forest .text-cyan-600,
-.theme-night-mode .text-cyan-600,
-.theme-high-contrast .text-cyan-600 {
-  color: var(--color-primary) !important;
+.theme-night-mode .bg-slate-50,
+.theme-high-contrast .bg-slate-50 {
+  background-color: var(--color-bg) !important;
 }
 
-.theme-tanzania-forest .bg-cyan-600,
-.theme-night-mode .bg-cyan-600,
-.theme-high-contrast .bg-cyan-600 {
-  background-color: var(--color-primary) !important;
-  color: var(--color-bg) !important;
-}
-
-.theme-tanzania-forest .bg-cyan-600:hover, .theme-tanzania-forest .hover\:bg-cyan-700:hover,
-.theme-night-mode .bg-cyan-600:hover, .theme-night-mode .hover\:bg-cyan-700:hover,
-.theme-high-contrast .bg-cyan-600:hover, .theme-high-contrast .hover\:bg-cyan-700:hover {
-  background-color: var(--color-primary-hover) !important;
-  color: var(--color-bg) !important;
-}
-
-.theme-tanzania-forest .bg-cyan-50,
-.theme-night-mode .bg-cyan-50,
-.theme-high-contrast .bg-cyan-50 {
-  background-color: var(--color-primary-light) !important;
-  color: var(--color-primary) !important;
-}
-
-/* Active buttons background in tabs */
-.theme-tanzania-forest .bg-white.text-cyan-600,
-.theme-night-mode .bg-white.text-cyan-600,
-.theme-high-contrast .bg-white.text-cyan-600 {
-  background-color: var(--color-primary) !important;
-  color: var(--color-bg) !important;
-}
-
-.theme-tanzania-forest .text-cyan-700,
-.theme-night-mode .text-cyan-700,
-.theme-high-contrast .text-cyan-700 {
-  color: var(--color-primary-hover) !important;
-}
-
-.theme-tanzania-forest .bg-slate-100,
 .theme-night-mode .bg-slate-100,
 .theme-high-contrast .bg-slate-100 {
-  background-color: var(--color-border) !important;
+  background-color: #1e293b !important;
+}
+
+/* Harmonize main pale-yellow canvas & warm borders across all portal views in default light theme */
+.theme-tanzania-forest,
+.theme-tanzania-forest .bg-slate-50,
+.theme-tanzania-forest .bg-\[\#F6F8FA\] {
+  background-color: #fef9d9;
+}
+
+.theme-tanzania-forest .border-slate-200 {
+  border-color: #efe2a6;
+}
+
+/* Harmonize legacy cyan accents in existing subviews to Deep Professional Blue */
+.theme-tanzania-forest .text-cyan-600,
+.theme-tanzania-forest .text-cyan-700 {
+  color: #0f3d75;
+}
+
+.theme-tanzania-forest .bg-cyan-600 {
+  background-color: #0f3d75;
+}
+
+.theme-tanzania-forest .bg-cyan-600:hover,
+.theme-tanzania-forest .hover\:bg-cyan-700:hover {
+  background-color: #0b2d57;
+}
+
+.theme-tanzania-forest .bg-cyan-50 {
+  background-color: #fef3b3;
 }
 
 /* 3D Flashcard Flip Helper Utilities */
@@ -280,4 +273,258 @@ body.theme-transitioning *::after {
     display: inline !important;
   }
 }
+
+/* =========================================================================
+   LUPANULLA GLOBAL RICH TEXT FORMATTING SYSTEM (.lupanulla-richtext)
+   Consistent typography across public website, mobile, desktop & previews
+   ========================================================================= */
+.lupanulla-richtext {
+  color: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.lupanulla-richtext > *:first-child {
+  margin-top: 0;
+}
+
+.lupanulla-richtext > *:last-child {
+  margin-bottom: 0;
+}
+
+.lupanulla-richtext p {
+  margin-top: 0.55em;
+  margin-bottom: 0.55em;
+}
+
+.lupanulla-richtext h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0f3d75;
+  margin-top: 1.15em;
+  margin-bottom: 0.5em;
+}
+
+.lupanulla-richtext h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0f3d75;
+  margin-top: 1.05em;
+  margin-bottom: 0.45em;
+}
+
+.lupanulla-richtext h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0f172a;
+  margin-top: 0.95em;
+  margin-bottom: 0.4em;
+}
+
+.lupanulla-richtext h4 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #16803c;
+  margin-top: 0.85em;
+  margin-bottom: 0.35em;
+}
+
+.lupanulla-richtext strong,
+.lupanulla-richtext b {
+  font-weight: 700;
+}
+
+.lupanulla-richtext em,
+.lupanulla-richtext i {
+  font-style: italic;
+}
+
+.lupanulla-richtext u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lupanulla-richtext s,
+.lupanulla-richtext del {
+  text-decoration: line-through;
+}
+
+.lupanulla-richtext sup {
+  font-size: 0.72em;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.lupanulla-richtext sub {
+  font-size: 0.72em;
+  vertical-align: sub;
+  line-height: 0;
+}
+
+.lupanulla-richtext mark {
+  background-color: #fef08a;
+  color: #0f172a;
+  padding: 0.08em 0.25em;
+  border-radius: 0.25rem;
+}
+
+.lupanulla-richtext a {
+  color: #0f3d75;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
+
+.lupanulla-richtext a:hover {
+  color: #16803c;
+}
+
+.lupanulla-richtext ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.65em 0;
+}
+
+.lupanulla-richtext ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.65em 0;
+}
+
+.lupanulla-richtext li {
+  margin: 0.25em 0;
+}
+
+.lupanulla-richtext blockquote {
+  border-left: 4px solid #16803c;
+  background-color: #fef9d9;
+  color: #334155;
+  padding: 0.65rem 1rem;
+  margin: 0.85em 0;
+  border-radius: 0 0.75rem 0.75rem 0;
+  font-style: italic;
+}
+
+.lupanulla-richtext hr {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.15em 0;
+}
+
+.lupanulla-richtext code {
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.35rem;
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.lupanulla-richtext pre {
+  background-color: #0f172a;
+  color: #f8fafc;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  margin: 0.85em 0;
+}
+
+.lupanulla-richtext pre code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.lupanulla-richtext table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9em 0;
+  display: block;
+  overflow-x: auto;
+  font-size: 0.875rem;
+}
+
+.lupanulla-richtext th,
+.lupanulla-richtext td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 90px;
+}
+
+.lupanulla-richtext th {
+  background-color: #edf4fc;
+  color: #0f3d75;
+  font-weight: 700;
+}
+
+/* Compact mode for summary cards (preserves bold/italic/color without breaking card height) */
+.lupanulla-richtext-compact {
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+
+.lupanulla-richtext-compact h1,
+.lupanulla-richtext-compact h2,
+.lupanulla-richtext-compact h3,
+.lupanulla-richtext-compact h4 {
+  font-size: 0.875rem;
+  margin: 0.2em 0;
+}
+
+.lupanulla-richtext-compact p {
+  margin: 0.2em 0;
+}
+
+/* Tiptap editor placeholder */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #94a3b8;
+  pointer-events: none;
+  height: 0;
+}
+
+/* Dark / High-Contrast overrides for rich text headings & blocks */
+.theme-night-mode .lupanulla-richtext h1,
+.theme-night-mode .lupanulla-richtext h2,
+.theme-night-mode .lupanulla-richtext h3,
+.theme-high-contrast .lupanulla-richtext h1,
+.theme-high-contrast .lupanulla-richtext h2,
+.theme-high-contrast .lupanulla-richtext h3 {
+  color: var(--color-text);
+}
+
+.theme-night-mode .lupanulla-richtext blockquote,
+.theme-high-contrast .lupanulla-richtext blockquote {
+  background-color: #1e293b;
+  color: var(--color-text);
+  border-left-color: var(--color-secondary);
+}
+
+.theme-night-mode .lupanulla-richtext th,
+.theme-high-contrast .lupanulla-richtext th {
+  background-color: #1e293b;
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.theme-night-mode .lupanulla-richtext td,
+.theme-high-contrast .lupanulla-richtext td {
+  border-color: var(--color-border);
+}
+
+.theme-night-mode .lupanulla-richtext a,
+.theme-high-contrast .lupanulla-richtext a {
+  color: var(--color-primary);
+}
+
 

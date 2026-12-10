@@ -12,6 +12,7 @@ import {
   signInAnonymously
 } from 'firebase/auth';
 import {
+  getFirestore,
   initializeFirestore,
   doc,
   getDoc,
@@ -19,6 +20,7 @@ import {
   collection,
   query,
   where,
+  limit,
   getDocs,
   updateDoc,
   addDoc,
@@ -28,63 +30,50 @@ import {
   arrayRemove,
   orderBy,
   onSnapshot,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   memoryLocalCache,
   getDocFromServer,
-  serverTimestamp
+  serverTimestamp,
+  Firestore
 } from 'firebase/firestore';
-import { UserProfile, DocumentMetadata, Comment, UserRole, SubscriptionTier, DocumentStatus, Announcement, Product, Video, Order, AppNotification, Feedback, Certificate, ExamResult, AuditLog, SystemConfig, EducationalResource, HighlightAnnotation, PDFPageNote, VocabularyItem, UserBookmark, WebsiteNews, PaymentTransaction, QuickBuyOrder, NectaProgress, StudyEvent } from './types';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject
+} from 'firebase/storage';
+import { UserProfile, DocumentMetadata, Comment, UserRole, SubscriptionTier, DocumentStatus, Announcement, Product, Video, Order, AppNotification, Feedback, Certificate, ExamResult, AuditLog, SystemConfig, EducationalResource, HighlightAnnotation, PDFPageNote, VocabularyItem, UserBookmark, WebsiteNews, PaymentTransaction, QuickBuyOrder, NectaProgress, StudyEvent, SiteContentEntry, SiteContentSectionType } from './types';
+import { sanitizeRichHtml, extractPlainText } from './utils/richText';
 import firebaseConfig from '../firebase-applet-config.json';
+import {
+  getResilientFirestoreSettings,
+  isOfflineConnectivityError,
+  resolveFirestoreDatabaseId,
+} from './utils/firestoreInitConfig';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+export const storage = getStorage(app);
 
-// Use initializeFirestore with a highly resilient fallback chain to handle sandboxed iframe restrictions and proxy limitations
-const firestoreDbId = (firebaseConfig as any).firestoreDatabaseId;
-const dbId = firestoreDbId && firestoreDbId !== '(default)' ? firestoreDbId : undefined;
+// Initialize Firestore using standard WebChannel streaming with automatic long-polling fallback
+// and in-memory cache so sandboxed iframes never deadlock on IndexedDB multi-tab leases
+// or stall on forced legacy XHR long-polling.
+const dbId = resolveFirestoreDatabaseId((firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId);
 
-let dbInstance: any;
-
+let dbInstance: Firestore;
 try {
-  // Try 1: Resilient long polling connection with persistent cache (best compatibility in sandboxed iframes & proxies)
-  dbInstance = initializeFirestore(app, {
-    experimentalForceLongPolling: true,
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager()
-    })
-  }, dbId);
-} catch (err1) {
-  console.warn("Long-polling persistent cache init failed, trying memory cache with long-polling:", err1);
-  try {
-    // Try 2: Resilient long-polling connection with memory cache (resolves blocked IndexedDB inside iframes)
-    dbInstance = initializeFirestore(app, {
-      experimentalForceLongPolling: true,
-      localCache: memoryLocalCache()
-    }, dbId);
-  } catch (err2) {
-    console.warn("Long-polling memory cache init failed, trying standard connection with persistent cache:", err2);
-    try {
-      // Try 3: Standard connection (WebSockets) with persistent cache
-      dbInstance = initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
-        })
-      }, dbId);
-    } catch (err3) {
-      console.warn("Standard persistent cache failed, trying standard with memory cache:", err3);
-      try {
-        // Try 4: Standard connection with memory cache
-        dbInstance = initializeFirestore(app, {
-          localCache: memoryLocalCache()
-        }, dbId);
-      } catch (err4) {
-        console.error("All Firestore initializations failed, falling back to default:", err4);
-        dbInstance = initializeFirestore(app, {}, dbId);
-      }
-    }
-  }
+  dbInstance = initializeFirestore(
+    app,
+    {
+      ...getResilientFirestoreSettings(),
+      localCache: memoryLocalCache(),
+    },
+    dbId
+  );
+} catch {
+  // Fallback if Firestore was already initialized on this app instance (e.g. hot reload)
+  dbInstance = dbId ? getFirestore(app, dbId) : getFirestore(app);
 }
 
 export const db = dbInstance;
@@ -93,12 +82,9 @@ export const db = dbInstance;
 async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    console.log("Firestore connection test completed successfully.");
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn("Firestore offline mode active: Please check your Firebase configuration if you expect live sync.");
-    } else {
-      console.warn("Firestore offline warning / validation check info:", error);
+    if (isOfflineConnectivityError(error)) {
+      console.error('Please check your Firebase configuration.');
     }
   }
 }
@@ -123,10 +109,15 @@ interface FirestoreErrorInfo {
     email?: string | null;
     emailVerified?: boolean | null;
     isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
   }
 }
 
-function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
@@ -134,11 +125,16 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
       email: auth.currentUser?.email,
       emailVerified: auth.currentUser?.emailVerified,
       isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo: auth.currentUser?.providerData?.map(provider => ({
+        providerId: provider.providerId,
+        email: provider.email,
+      })) || []
     },
     operationType,
     path
   };
-  console.error('Firestore Error Details:', JSON.stringify(errInfo));
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
 // ----------------------------------------------------
@@ -269,7 +265,11 @@ export const submitFeedback = async (feedback: Omit<Feedback, 'id' | 'createdAt'
  * Helper to ensure a profile exists in Firestore for the authenticated user
  */
 export const ensureUserProfile = async (user: User, displayName: string, additionalFields?: Partial<UserProfile>): Promise<UserProfile> => {
-  const isSuperAdmin = user.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' || user.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com';
+  const emailLower = user.email?.toLowerCase() || '';
+  const isSuperAdmin =
+    user.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+    emailLower === 'lupanulla.co.tz@gmail.com' ||
+    emailLower === 'tumainifundtrustfoundation@gmail.com';
   
   // Google sign in or anonymous guest sign in should be pre-verified. 
   // Custom email/password signups should specify emailVerified: false in additionalFields.
@@ -551,56 +551,6 @@ export const fetchDocuments = async (filters?: {
     // Sorting is handled in-memory in the components for better reliability.
     
     const snap = await getDocs(q);
-    
-    // Auto-seed initial documents if collection is empty
-    if (snap.empty && !filters?.uploadedBy) {
-      console.log('Seeding initial documents to Firestore...');
-      const INITIAL_DOCS: Omit<DocumentMetadata, 'id'>[] = [
-        {
-          title: "You Can't Beat God Givin'",
-          description: "Miracle Testimonies from Ordinary People Serving an Extraordinary God. Jifunze kanuni ya kiungu ya baraka kupitia utoaji wa moyo.",
-          category: "Maendeleo Binafsi",
-          subject: "Maendeleo Binafsi",
-          tags: ["Motivation", "Giving", "R.W. Schambach"],
-          fileId: "seed-schambach-book",
-          driveUrl: "https://example.com/books/you-cant-beat-god-givin.pdf",
-          uploadedBy: "system",
-          uploadedByName: "Lupanulla Admin",
-          createdAt: Date.now(),
-          views: 1200,
-          status: "approved",
-          downloadsCount: 450,
-          rating: 5,
-          type: "books"
-        },
-        {
-          title: "NECTA Form 4 Basic Math - 2025",
-          description: "Mtihani wa Taifa wa Kidato cha Nne (CSEE) - Hisabati ya Kawaida. Maswali na Majibu yaliyohakikiwa.",
-          category: "Mathematics",
-          subject: "Mathematics",
-          tags: ["NECTA", "CSEE", "Past Papers"],
-          fileId: "seed-necta-math",
-          driveUrl: "https://necta.go.tz",
-          uploadedBy: "system",
-          uploadedByName: "Lupanulla Admin",
-          createdAt: Date.now() - 86400000,
-          views: 3500,
-          status: "approved",
-          downloadsCount: 890,
-          rating: 4.8,
-          type: "past_papers"
-        }
-      ];
-
-      for (const docData of INITIAL_DOCS) {
-        await saveDocumentMetadata(docData as any);
-      }
-
-      // Re-run query after seeding
-      const reSnap = await getDocs(q);
-      return reSnap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
-    }
-
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
   } catch (err: any) {
     if (err.code === 'permission-denied') {
@@ -684,12 +634,14 @@ export const addComment = async (documentId: string, userId: string, userName: s
 export const fetchAnnouncements = async (): Promise<Announcement[]> => {
   const path = 'matangazo';
   try {
-    const colRef = collection(db, path);
-    const snap = await getDocs(colRef);
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as Announcement));
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
-    return [];
   }
 };
 
@@ -742,12 +694,14 @@ export const deleteAnnouncement = async (id: string): Promise<void> => {
 export const fetchProducts = async (): Promise<Product[]> => {
   const path = 'products';
   try {
-    const colRef = collection(db, path);
-    const snap = await getDocs(colRef);
+    const q = query(collection(db, path), limit(100));
+    const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as Product));
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
-    return [];
   }
 };
 
@@ -796,12 +750,14 @@ export const deleteProduct = async (id: string): Promise<void> => {
 export const fetchVideos = async (): Promise<Video[]> => {
   const path = 'videos';
   try {
-    const colRef = collection(db, path);
-    const snap = await getDocs(colRef);
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as Video));
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
-    return [];
   }
 };
 
@@ -904,7 +860,7 @@ export const subscribeNotifications = (
   try {
     const colRef = collection(db, 'notifications');
     // Query notifications for this user or for 'all' (system wide)
-    const q = query(colRef, where('userId', 'in', [userId, 'all']));
+    const q = query(colRef, where('userId', 'in', [userId, 'all']), limit(50));
     
     return onSnapshot(q, (snapshot) => {
       const list = snapshot.docs.map(doc => ({
@@ -1032,89 +988,10 @@ export const fetchExamResultByCode = async (candidateCode: string): Promise<Exam
     const snap = await getDocs(q);
     
     if (!snap.empty) {
-      const doc = snap.docs[0];
-      return { id: doc.id, ...doc.data() } as ExamResult;
+      const matched = snap.docs[0];
+      return { id: matched.id, ...matched.data() } as ExamResult;
     }
-    
-    // Check if the entire exam_results collection is empty
-    const allResultsSnap = await getDocs(colRef);
-    if (allResultsSnap.empty) {
-      console.log('Seeding default exam results to Firestore...');
-      const DEFAULT_SEEDED_RESULTS: Omit<ExamResult, 'id'>[] = [
-        {
-          studentName: "Yohana Marco Bahati",
-          candidateCode: "S0101/0001/2026",
-          examType: "NECTA Mock Examination",
-          level: "Form IV",
-          year: 2026,
-          division: "Division I",
-          gpa: 1.14,
-          subjects: [
-            { subject: "Basic Mathematics", grade: "A", score: 88 },
-            { subject: "Physics", grade: "A", score: 85 },
-            { subject: "Chemistry", grade: "B", score: 76 },
-            { subject: "Biology", grade: "A", score: 81 },
-            { subject: "English Language", grade: "B", score: 78 },
-            { subject: "Civics", grade: "A", score: 82 },
-            { subject: "History", grade: "B", score: 74 }
-          ],
-          publishedAt: Date.now() - 3600000 * 24 * 10,
-          status: "published"
-        },
-        {
-          studentName: "Anna John Simba",
-          candidateCode: "S0101/0002/2026",
-          examType: "NECTA Mock Examination",
-          level: "Form IV",
-          year: 2026,
-          division: "Division II",
-          gpa: 2.43,
-          subjects: [
-            { subject: "Basic Mathematics", grade: "C", score: 58 },
-            { subject: "Physics", grade: "B", score: 68 },
-            { subject: "Chemistry", grade: "C", score: 55 },
-            { subject: "Biology", grade: "B", score: 65 },
-            { subject: "English Language", grade: "B", score: 70 },
-            { subject: "Civics", grade: "C", score: 52 },
-            { subject: "History", grade: "D", score: 48 }
-          ],
-          publishedAt: Date.now() - 3600000 * 24 * 10,
-          status: "published"
-        },
-        {
-          studentName: "Juma Shaban Mwinyi",
-          candidateCode: "S1245/0050/2026",
-          examType: "NECTA Terminal Examination",
-          level: "Form IV",
-          year: 2026,
-          division: "Division III",
-          gpa: 3.57,
-          subjects: [
-            { subject: "Basic Mathematics", grade: "D", score: 44 },
-            { subject: "Physics", grade: "D", score: 41 },
-            { subject: "Chemistry", grade: "C", score: 52 },
-            { subject: "Biology", grade: "D", score: 43 },
-            { subject: "English Language", grade: "C", score: 50 },
-            { subject: "Civics", grade: "D", score: 40 },
-            { subject: "History", grade: "F", score: 32 }
-          ],
-          publishedAt: Date.now() - 3600000 * 24 * 10,
-          status: "published"
-        }
-      ];
-      
-      for (const res of DEFAULT_SEEDED_RESULTS) {
-        await addDoc(colRef, res);
-      }
-      
-      // Re-run search query after seeding
-      const retrySnap = await getDocs(q);
-      if (!retrySnap.empty) {
-        const doc = retrySnap.docs[0];
-        return { id: doc.id, ...doc.data() } as ExamResult;
-      }
-    }
-    
+
     return null;
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -1308,6 +1185,8 @@ export const fetchEducationalResources = async (): Promise<EducationalResource[]
         id: d.id,
         title: data.title || '',
         description: data.description || '',
+        ...(typeof data.descriptionHtml === 'string' ? { descriptionHtml: data.descriptionHtml } : {}),
+        ...(data.descriptionJson && typeof data.descriptionJson === 'object' ? { descriptionJson: data.descriptionJson } : {}),
         url: data.url || '',
         category: data.category || '',
         isVerified: data.isVerified ?? false,
@@ -2192,5 +2071,294 @@ export const fetchUserCompletedExams = async (userId: string): Promise<string[]>
   } catch (err: any) {
     console.warn('fetchUserCompletedExams warning:', err);
     return [];
+  }
+};
+
+/**
+ * Global Rich Text Site Content CMS (site_content collection)
+ * Stores sanitized HTML, Tiptap JSON, and plain-text fallback for articles, pages,
+ * FAQs, course/college guides, teacher resources, and rich announcements.
+ */
+const SITE_CONTENT_CACHE_KEY = 'lupanulla_site_content_cache_v1';
+
+function readSiteContentCache(): SiteContentEntry[] {
+  try {
+    if (typeof window === 'undefined') return [];
+    const raw = window.localStorage.getItem(SITE_CONTENT_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSiteContentCache(entries: SiteContentEntry[]): void {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(SITE_CONTENT_CACHE_KEY, JSON.stringify(entries.slice(0, 120)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export const fetchSiteContent = async (options?: {
+  sectionType?: SiteContentSectionType;
+  slug?: string;
+  includeDrafts?: boolean;
+}): Promise<SiteContentEntry[]> => {
+  const path = 'site_content';
+  try {
+    const colRef = collection(db, path);
+    const constraints = [];
+    if (!options?.includeDrafts) {
+      constraints.push(where('status', '==', 'published'));
+    }
+    if (options?.sectionType) {
+      constraints.push(where('sectionType', '==', options.sectionType));
+    }
+    if (options?.slug) {
+      constraints.push(where('slug', '==', options.slug));
+    }
+    constraints.push(limit(100));
+
+    const q = query(colRef, ...constraints);
+    const snap = await getDocs(q);
+    const items = snap.docs
+      .map(d => ({ id: d.id, ...d.data() } as SiteContentEntry))
+      .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+    if (!options?.sectionType && !options?.slug && !options?.includeDrafts) {
+      writeSiteContentCache(items);
+    }
+    return items;
+  } catch (error: any) {
+    if (isOfflineConnectivityError(error)) {
+      const cached = readSiteContentCache();
+      return cached.filter(item => {
+        if (!options?.includeDrafts && item.status !== 'published') return false;
+        if (options?.sectionType && item.sectionType !== options.sectionType) return false;
+        if (options?.slug && item.slug !== options.slug) return false;
+        return true;
+      });
+    }
+    console.warn('fetchSiteContent error:', error?.message || error);
+    return [];
+  }
+};
+
+export const saveSiteContent = async (
+  entry: Omit<SiteContentEntry, 'id' | 'createdAt' | 'updatedAt'> & { id?: string; createdAt?: number }
+): Promise<SiteContentEntry> => {
+  const path = 'site_content';
+  const now = Date.now();
+  const safeId = (entry.id && /^[a-zA-Z0-9_-]{1,128}$/.test(entry.id))
+    ? entry.id
+    : `sc_${now}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const cleanHtml = sanitizeRichHtml(entry.contentHtml || '').slice(0, 100000);
+  const cleanPlain = (entry.plainText || extractPlainText(cleanHtml)).trim().slice(0, 50000);
+  const cleanSlug = (entry.slug || entry.title || safeId)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 140) || safeId;
+
+  const payload: SiteContentEntry = {
+    id: safeId,
+    slug: cleanSlug,
+    sectionType: entry.sectionType,
+    title: entry.title.trim().slice(0, 240),
+    ...(entry.subtitle ? { subtitle: entry.subtitle.trim().slice(0, 400) } : {}),
+    ...(entry.category ? { category: entry.category.trim().slice(0, 120) } : {}),
+    contentHtml: cleanHtml,
+    ...(entry.contentJson && typeof entry.contentJson === 'object' ? { contentJson: entry.contentJson } : {}),
+    plainText: cleanPlain,
+    status: entry.status === 'draft' ? 'draft' : 'published',
+    createdAt: typeof entry.createdAt === 'number' ? entry.createdAt : now,
+    updatedAt: now,
+    updatedBy: entry.updatedBy.slice(0, 128),
+    ...(entry.updatedByName ? { updatedByName: entry.updatedByName.trim().slice(0, 160) } : {}),
+  };
+
+  try {
+    const docRef = doc(db, path, safeId);
+    await setDoc(docRef, payload, { merge: true });
+    // Refresh cache if published
+    const existing = readSiteContentCache().filter(i => i.id !== safeId);
+    if (payload.status === 'published') {
+      writeSiteContentCache([payload, ...existing]);
+    } else {
+      writeSiteContentCache(existing);
+    }
+    return payload;
+  } catch (error: any) {
+    handleFirestoreError(error, OperationType.WRITE, `${path}/${safeId}`);
+  }
+};
+
+export const deleteSiteContent = async (contentId: string): Promise<void> => {
+  const path = `site_content/${contentId}`;
+  try {
+    await deleteDoc(doc(db, 'site_content', contentId));
+    const existing = readSiteContentCache().filter(i => i.id !== contentId);
+    writeSiteContentCache(existing);
+  } catch (error: any) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+};
+
+// ==========================================
+// FIREBASE STORAGE — REAL PDF UPLOAD & CLEANUP
+// ==========================================
+
+export interface StorageUploadResult {
+  downloadUrl: string;
+  storagePath: string;
+  sizeBytes: number;
+}
+
+/**
+ * Uploads a validated PDF File to Firebase Storage with real progress tracking.
+ */
+export const uploadPdfToStorage = (
+  file: File,
+  destinationPath: string,
+  onProgress?: (percent: number) => void
+): Promise<StorageUploadResult> => {
+  return new Promise((resolve, reject) => {
+    try {
+      const fileRef = storageRef(storage, destinationPath);
+      const task = uploadBytesResumable(fileRef, file, {
+        contentType: 'application/pdf',
+        customMetadata: {
+          originalFilename: file.name.slice(0, 120),
+          uploadedBy: auth.currentUser?.uid || 'anonymous',
+        },
+      });
+
+      task.on(
+        'state_changed',
+        (snapshot) => {
+          if (snapshot.totalBytes > 0 && onProgress) {
+            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+            onProgress(pct);
+          }
+        },
+        (error) => {
+          let message = error.message || 'PDF upload failed.';
+          if (error.code === 'storage/unauthorized') {
+            message =
+              'Firebase Storage denied upload permission. Ensure Firebase Storage is enabled and storage.rules allows authorized PDF uploads.';
+          } else if (error.code === 'storage/bucket-not-found' || error.code === 'storage/project-not-found') {
+            message =
+              'Firebase Storage bucket is not activated yet in Firebase Console. Enable Storage in your Firebase project or use a verified Google Drive PDF link.';
+          } else if (error.code === 'storage/canceled') {
+            message = 'PDF upload was cancelled.';
+          }
+          reject(new Error(message));
+        },
+        async () => {
+          try {
+            const downloadUrl = await getDownloadURL(task.snapshot.ref);
+            resolve({
+              downloadUrl,
+              storagePath: destinationPath,
+              sizeBytes: file.size,
+            });
+          } catch (urlErr: any) {
+            reject(new Error(urlErr?.message || 'Uploaded file succeeded but failed to generate download URL.'));
+          }
+        }
+      );
+    } catch (err: any) {
+      reject(new Error(err?.message || 'Unable to start Firebase Storage upload.'));
+    }
+  });
+};
+
+/**
+ * Best-effort deletion of a PDF file from Firebase Storage when an admin removes a resource.
+ */
+export const deleteFileFromStorage = async (storagePath?: string): Promise<void> => {
+  if (!storagePath || !storagePath.startsWith('resources/')) return;
+  try {
+    const fileRef = storageRef(storage, storagePath);
+    await deleteObject(fileRef);
+  } catch (err: any) {
+    if (err?.code !== 'storage/object-not-found') {
+      console.warn('Could not delete file from Firebase Storage:', err?.message || err);
+    }
+  }
+};
+
+// ==========================================
+// ADMIN-ONLY DATABASE BACKUP & SAFE CLEANUP
+// ==========================================
+
+export const BACKUPABLE_CONTENT_COLLECTIONS = [
+  'documents',
+  'exam_results',
+  'matangazo',
+  'website_news',
+  'site_content',
+  'educational_resources',
+  'products',
+  'videos',
+  'certificates',
+] as const;
+
+export type BackupableCollectionName = (typeof BACKUPABLE_CONTENT_COLLECTIONS)[number];
+
+export interface CollectionSnapshot {
+  collection: BackupableCollectionName;
+  records: Array<{ id: string; data: Record<string, any> }>;
+  error?: string;
+}
+
+/**
+ * Exports all non-user educational content collections from Firestore for safe admin backup
+ * prior to any manual cleanup. Never exposes or modifies user accounts or auth credentials.
+ */
+export const exportContentCollectionsSnapshot = async (): Promise<CollectionSnapshot[]> => {
+  const results: CollectionSnapshot[] = [];
+  for (const colName of BACKUPABLE_CONTENT_COLLECTIONS) {
+    try {
+      const snap = await getDocs(query(collection(db, colName), limit(500)));
+      results.push({
+        collection: colName,
+        records: snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, any> })),
+      });
+    } catch (err: any) {
+      results.push({
+        collection: colName,
+        records: [],
+        error: err?.message || 'Unable to read collection',
+      });
+    }
+  }
+  return results;
+};
+
+/**
+ * Deletes a single confirmed record from an allowlisted content collection.
+ * Strictly blocks deleting users, system_configs, or audit_logs.
+ */
+export const deleteConfirmedContentRecord = async (
+  colName: BackupableCollectionName,
+  docId: string,
+  storagePath?: string
+): Promise<void> => {
+  if (!BACKUPABLE_CONTENT_COLLECTIONS.includes(colName)) {
+    throw new Error(`Deletion of collection "${colName}" is blocked for safety.`);
+  }
+  const path = `${colName}/${docId}`;
+  try {
+    await deleteDoc(doc(db, colName, docId));
+    if (storagePath) {
+      await deleteFileFromStorage(storagePath);
+    }
+  } catch (error: any) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 };

@@ -1,4 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import AdminRichContentTab from './AdminRichContentTab';
+import AdminCleanupBackupTab from './AdminCleanupBackupTab';
+import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+import { validatePdfFileFull, buildResourceStoragePath } from '../utils/pdfUpload';
+
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
+
 import { 
   ShieldAlert, 
   CheckCircle, 
@@ -109,7 +116,10 @@ import {
   fetchPaymentTransactions,
   updatePaymentTransactionStatus,
   fetchQuickBuyOrders,
-  updateQuickBuyOrderStatus
+  updateQuickBuyOrderStatus,
+  uploadPdfToStorage,
+  deleteFileFromStorage,
+  signInWithGoogle
 } from '../firebase';
 
 const CustomChartTooltip = ({ active, payload, label }: any) => {
@@ -201,9 +211,9 @@ export default function AdminView({
   const [adsensePubId, setAdsensePubId] = useState<string>(() => localStorage.getItem('lup_adsense_pub_id') || 'ca-pub-9798571631883634');
   const [adsenseActive, setAdsenseActive] = useState<boolean>(() => localStorage.getItem('lup_adsense_active') !== 'false');
   const [adsenseFormat, setAdsenseFormat] = useState<string>('auto');
-  const [adsenseEarnings, setAdsenseEarnings] = useState<number>(() => parseFloat(localStorage.getItem('lup_adsense_earnings') || '124.50'));
-  const [adsenseImpressions, setAdsenseImpressions] = useState<number>(() => parseInt(localStorage.getItem('lup_adsense_impressions') || '25480'));
-  const [adsenseClicks, setAdsenseClicks] = useState<number>(() => parseInt(localStorage.getItem('lup_adsense_clicks') || '596'));
+  const [adsenseEarnings, setAdsenseEarnings] = useState<number>(() => parseFloat(localStorage.getItem('lup_adsense_earnings') || '0'));
+  const [adsenseImpressions, setAdsenseImpressions] = useState<number>(() => parseInt(localStorage.getItem('lup_adsense_impressions') || '0'));
+  const [adsenseClicks, setAdsenseClicks] = useState<number>(() => parseInt(localStorage.getItem('lup_adsense_clicks') || '0'));
 
   const [freshRole, setFreshRole] = useState<string | null>(null);
   const [loadingFreshRole, setLoadingFreshRole] = useState<boolean>(true);
@@ -223,6 +233,8 @@ export default function AdminView({
   // Document Form fields
   const [docTitle, setDocTitle] = useState<string>('');
   const [docDescription, setDocDescription] = useState<string>('');
+  const [docDescriptionHtml, setDocDescriptionHtml] = useState<string>('');
+  const [docDescriptionJson, setDocDescriptionJson] = useState<Record<string, any> | null>(null);
   const [docCategory, setDocCategory] = useState<string>('Notes');
   const [docTagsInput, setDocTagsInput] = useState<string>('');
   const [docDriveUrl, setDocDriveUrl] = useState<string>('');
@@ -243,6 +255,8 @@ export default function AdminView({
   const [examYear, setExamYear] = useState<number>(2023);
   const [examTitle, setExamTitle] = useState<string>('');
   const [examDescription, setExamDescription] = useState<string>('');
+  const [examDescriptionHtml, setExamDescriptionHtml] = useState<string>('');
+  const [examDescriptionJson, setExamDescriptionJson] = useState<Record<string, any> | null>(null);
   const [examDriveUrl, setExamDriveUrl] = useState<string>('');
   const [examTagsInput, setExamTagsInput] = useState<string>('');
   const [examFile, setExamFile] = useState<File | null>(null);
@@ -274,6 +288,8 @@ export default function AdminView({
   const [newsTitle, setNewsTitle] = useState<string>('');
   const [newsSource, setNewsSource] = useState<string>('');
   const [newsContent, setNewsContent] = useState<string>('');
+  const [newsContentHtml, setNewsContentHtml] = useState<string>('');
+  const [newsContentJson, setNewsContentJson] = useState<Record<string, any> | null>(null);
   const [newsUrl, setNewsUrl] = useState<string>('');
   const [newsRelevance, setNewsRelevance] = useState<string>('');
 
@@ -302,6 +318,8 @@ export default function AdminView({
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productName, setProductName] = useState<string>('');
   const [productDescription, setProductDescription] = useState<string>('');
+  const [productDescriptionHtml, setProductDescriptionHtml] = useState<string>('');
+  const [productDescriptionJson, setProductDescriptionJson] = useState<Record<string, any> | null>(null);
   const [productPrice, setProductPrice] = useState<number>(5000);
   const [productStockQuantity, setProductStockQuantity] = useState<number>(100);
   const [productCategory, setProductCategory] = useState<string>('Notes');
@@ -391,7 +409,14 @@ export default function AdminView({
       try {
         setLoadingFreshRole(true);
         const freshProfile = await fetchUserProfile(userProfile.uid);
-        const isSuperAdminEmail = auth.currentUser?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || userProfile?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
+        const authEmailLower = auth.currentUser?.email?.toLowerCase() || '';
+        const profileEmailLower = userProfile?.email?.toLowerCase() || '';
+        const isSuperAdminEmail =
+          authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          authEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+          profileEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          profileEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+          auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
         if (isSuperAdminEmail) {
           setFreshRole('super_admin');
         } else if (freshProfile) {
@@ -401,7 +426,14 @@ export default function AdminView({
         }
       } catch (err) {
         console.error('Failed to verify user role directly from Firestore:', err);
-        const isSuperAdminEmail = auth.currentUser?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || userProfile?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
+        const authEmailLower = auth.currentUser?.email?.toLowerCase() || '';
+        const profileEmailLower = userProfile?.email?.toLowerCase() || '';
+        const isSuperAdminEmail =
+          authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          authEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+          profileEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          profileEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+          auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
         if (isSuperAdminEmail) {
           setFreshRole('super_admin');
         } else {
@@ -815,16 +847,20 @@ export default function AdminView({
 
   const handleManualNewsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newsTitle || !newsSource || !newsContent) {
+    const cleanNewsPlain = (newsContent || extractPlainText(newsContentHtml)).trim();
+    if (!newsTitle || !newsSource || (!cleanNewsPlain && !newsContentHtml.trim())) {
       alert('Tafadhali jaza taarifa zote muhimu (Kichwa, Chanzo, na Maelezo).');
       return;
     }
 
     try {
+      const safeHtml = sanitizeRichHtml(newsContentHtml || '');
       const payload = {
         title: newsTitle,
         source: newsSource,
-        content: newsContent,
+        content: cleanNewsPlain || extractPlainText(safeHtml),
+        ...(safeHtml ? { contentHtml: safeHtml } : {}),
+        ...(newsContentJson ? { contentJson: newsContentJson } : {}),
         url: newsUrl,
         relevanceExplanation: newsRelevance,
         status: (editingNews ? editingNews.status : 'pending') as 'pending' | 'approved' | 'rejected'
@@ -851,6 +887,8 @@ export default function AdminView({
       setNewsTitle('');
       setNewsSource('');
       setNewsContent('');
+      setNewsContentHtml('');
+      setNewsContentJson(null);
       setNewsUrl('');
       setNewsRelevance('');
       setEditingNews(null);
@@ -1030,6 +1068,8 @@ export default function AdminView({
     setEditingProduct(null);
     setProductName('');
     setProductDescription('');
+    setProductDescriptionHtml('');
+    setProductDescriptionJson(null);
     setProductPrice(5000);
     setProductStockQuantity(100);
     setProductCategory('Notes');
@@ -1041,6 +1081,8 @@ export default function AdminView({
     setEditingProduct(product);
     setProductName(product.name);
     setProductDescription(product.description || '');
+    setProductDescriptionHtml(product.descriptionHtml || product.description || '');
+    setProductDescriptionJson(product.descriptionJson || null);
     setProductPrice(product.price);
     setProductStockQuantity(product.stockQuantity);
     setProductCategory(product.category || 'Notes');
@@ -1061,9 +1103,13 @@ export default function AdminView({
 
     setIsProductSaving(true);
     try {
+      const safeProdHtml = sanitizeRichHtml(productDescriptionHtml || '');
+      const cleanProdPlain = (productDescription || extractPlainText(safeProdHtml)).trim();
       const payload = {
         name: productName.trim(),
-        description: productDescription.trim(),
+        description: cleanProdPlain,
+        ...(safeProdHtml ? { descriptionHtml: safeProdHtml } : {}),
+        ...(productDescriptionJson ? { descriptionJson: productDescriptionJson } : {}),
         price: Number(productPrice),
         stockQuantity: Number(productStockQuantity),
         category: productCategory,
@@ -1126,6 +1172,8 @@ export default function AdminView({
     setNewsTitle(newsItem.title);
     setNewsSource(newsItem.source);
     setNewsContent(newsItem.content);
+    setNewsContentHtml(newsItem.contentHtml || newsItem.content || '');
+    setNewsContentJson(newsItem.contentJson || null);
     setNewsUrl(newsItem.url || '');
     setNewsRelevance(newsItem.relevanceExplanation || '');
     setIsNewsFormOpen(true);
@@ -1136,6 +1184,8 @@ export default function AdminView({
     setNewsTitle('');
     setNewsSource('');
     setNewsContent('');
+    setNewsContentHtml('');
+    setNewsContentJson(null);
     setNewsUrl('');
     setNewsRelevance('');
     setIsNewsFormOpen(true);
@@ -1483,8 +1533,12 @@ export default function AdminView({
     let token = getAccessToken();
 
     try {
-      // Step 1: Delete file from owner's Google Drive if we have permission token
-      if (token && fileId) {
+      const targetDoc = allDocs.find(d => d.id === docId) || pendingDocs.find(d => d.id === docId);
+
+      // Step 1: Delete file from Firebase Storage if stored there, or Google Drive if token is present
+      if (targetDoc?.storagePath) {
+        await deleteFileFromStorage(targetDoc.storagePath);
+      } else if (token && fileId) {
         await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` }
@@ -1494,8 +1548,8 @@ export default function AdminView({
       // Step 2: Delete from Firestore catalog
       await deleteDocumentMetadata(docId);
       setAllDocs(allDocs.filter(d => d.id !== docId));
+      setPendingDocs(pendingDocs.filter(d => d.id !== docId));
       await logAdminAction('delete_document', docId, title, `Deleted document from system library catalog.`);
-      alert('Nyaraka imefutwa kwenye mfumo.');
     } catch (err) {
       console.error('Failed to delete catalog item:', err);
     } finally {
@@ -1508,6 +1562,8 @@ export default function AdminView({
     setEditingDoc(null);
     setDocTitle('');
     setDocDescription('');
+    setDocDescriptionHtml('');
+    setDocDescriptionJson(null);
     setDocCategory(libConfig.categories[0] || 'Notes');
     setDocTagsInput('');
     setDocDriveUrl('');
@@ -1526,6 +1582,8 @@ export default function AdminView({
     setEditingDoc(docItem);
     setDocTitle(docItem.title || '');
     setDocDescription(docItem.description || '');
+    setDocDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
+    setDocDescriptionJson(docItem.descriptionJson || null);
     setDocCategory(docItem.category || 'Notes');
     setDocTagsInput(docItem.tags?.join(', ') || '');
     setDocDriveUrl(docItem.driveUrl || '');
@@ -1555,10 +1613,14 @@ export default function AdminView({
     try {
       const tags = docTagsInput.split(',').map(t => t.trim()).filter(Boolean);
       const parsedYear = Number(docYear) || 2026;
+      const safeDocHtml = sanitizeRichHtml(docDescriptionHtml || '').slice(0, 50000);
+      const cleanDocPlain = (docDescription || extractPlainText(safeDocHtml)).trim().slice(0, 1000);
       
       const payload: Partial<DocumentMetadata> = {
         title: docTitle,
-        description: docDescription,
+        description: cleanDocPlain,
+        ...(safeDocHtml ? { descriptionHtml: safeDocHtml } : {}),
+        ...(docDescriptionJson ? { descriptionJson: docDescriptionJson } : {}),
         category: docCategory,
         tags: tags,
         driveUrl: docDriveUrl,
@@ -1588,7 +1650,9 @@ export default function AdminView({
         // Create new document metadata
         const newId = await saveDocumentMetadata({
           title: docTitle,
-          description: docDescription,
+          description: cleanDocPlain,
+          ...(safeDocHtml ? { descriptionHtml: safeDocHtml } : {}),
+          ...(docDescriptionJson ? { descriptionJson: docDescriptionJson } : {}),
           category: docCategory,
           tags: tags,
           driveUrl: docDriveUrl,
@@ -2229,7 +2293,43 @@ export default function AdminView({
     localStorage.setItem('lup_sec_logs', JSON.stringify(freshLogs));
   };
 
-  const isSuperAdminEmail = auth.currentUser?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || userProfile?.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' || auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
+  const authEmailLower = auth.currentUser?.email?.toLowerCase() || '';
+  const profileEmailLower = userProfile?.email?.toLowerCase() || '';
+  const isSuperAdminEmail =
+    authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+    authEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+    profileEmailLower === 'lupanulla.co.tz@gmail.com' ||
+    profileEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+    auth.currentUser?.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2';
+
+  const handleAdminGoogleLogin = async () => {
+    setAdminAuthError(null);
+    setAdminAuthLoading(true);
+    try {
+      const res = await signInWithGoogle();
+      if (res?.user) {
+        const emailLower = res.user.email?.toLowerCase() || '';
+        const allowed =
+          res.user.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+          emailLower === 'lupanulla.co.tz@gmail.com' ||
+          emailLower === 'tumainifundtrustfoundation@gmail.com';
+        if (allowed) {
+          setFreshRole('super_admin');
+        } else {
+          const prof = await fetchUserProfile(res.user.uid);
+          if (prof?.role === 'admin' || prof?.role === 'super_admin') {
+            setFreshRole(prof.role);
+          } else {
+            setAdminAuthError('Akaunti hii ya Google haina haki za msimamizi (Admin).');
+          }
+        }
+      }
+    } catch (err: any) {
+      setAdminAuthError(err?.message || 'Imeshindwa kuingia na Google. Tafadhali jaribu tena.');
+    } finally {
+      setAdminAuthLoading(false);
+    }
+  };
 
   if (!isSuperAdminEmail && userProfile?.role !== 'admin' && userProfile?.role !== 'super_admin' && freshRole !== 'admin' && freshRole !== 'super_admin') {
     return (
@@ -2245,7 +2345,7 @@ export default function AdminView({
               <ShieldAlert size={32} />
             </div>
             <h2 className="font-sans font-black text-2xl uppercase tracking-wider text-rose-500">Msimamizi Pekee</h2>
-            <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">ScribdShare Admin Portal</p>
+            <p className="text-xs text-slate-400 font-semibold uppercase tracking-widest">Lupanulla Elimu Admin Portal</p>
           </div>
 
           <p className="text-xs text-slate-300 text-center leading-relaxed font-semibold">
@@ -2310,9 +2410,28 @@ export default function AdminView({
               <button
                 type="submit"
                 disabled={adminAuthLoading}
-                className="w-full bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-black text-xs py-3.5 rounded-xl transition-all uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01]"
+                className="w-full bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-white font-black text-xs py-3.5 rounded-xl transition-all uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 hover:scale-[1.01] cursor-pointer"
               >
                 {adminAuthLoading ? 'Inathibitisha...' : 'Kuingia kama Msimamizi'}
+              </button>
+
+              <div className="relative py-1">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-slate-800" />
+                </div>
+                <div className="relative flex justify-center text-[10px] uppercase">
+                  <span className="bg-slate-900 px-2 text-slate-400 font-bold">au</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAdminGoogleLogin}
+                disabled={adminAuthLoading}
+                className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-900 font-bold text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Globe size={15} className="text-[#0F3D75]" />
+                <span>Ingia na Google (Admin)</span>
               </button>
             </form>
           )}
@@ -2488,6 +2607,28 @@ export default function AdminView({
         >
           <FileCheck size={16} />
           Nyaraka Zote
+        </button>
+        <button
+          onClick={() => setActiveTab('rich_content')}
+          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'rich_content'
+              ? 'border-[#0F3D75] text-[#0F3D75] font-extrabold bg-blue-50/50 rounded-t-lg'
+              : 'border-transparent text-gray-500 hover:text-gray-900'
+          }`}
+        >
+          <Pencil size={16} className="text-[#16803C]" />
+          Rich Content &amp; Pages CMS
+        </button>
+        <button
+          onClick={() => setActiveTab('db_cleanup')}
+          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'db_cleanup'
+              ? 'border-[#0F3D75] text-[#0F3D75] font-extrabold bg-blue-50/50 rounded-t-lg'
+              : 'border-transparent text-gray-500 hover:text-gray-900'
+          }`}
+        >
+          <Database size={16} className="text-[#0F3D75]" />
+          DB Backup &amp; Cleanup
         </button>
         <button
           onClick={() => setActiveTab('exam_manager')}
@@ -2690,6 +2831,23 @@ export default function AdminView({
         /* Content rendering depending on current tab */
         <div className="space-y-6">
           
+          {/* TAB 0: GLOBAL RICH CONTENT & PAGES CMS */}
+          {activeTab === 'rich_content' && userProfile && (
+            <AdminRichContentTab
+              userProfile={userProfile}
+              onLogAction={logAdminAction}
+            />
+          )}
+
+          {/* TAB 0B: PRODUCTION DB BACKUP & SAFE CLEANUP */}
+          {activeTab === 'db_cleanup' && userProfile && (
+            <AdminCleanupBackupTab
+              userProfile={userProfile}
+              onLogAction={logAdminAction}
+              onRefreshDashboard={loadAdminData}
+            />
+          )}
+
           {/* TAB 1: FILE APPROVALS */}
           {activeTab === 'approvals' && (
             <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
@@ -2918,14 +3076,23 @@ export default function AdminView({
                         </div>
 
                         <div className="md:col-span-2 space-y-1">
-                          <label className="text-xs font-bold text-gray-600">Maelezo Mafupi (Description)</label>
-                          <textarea
-                            rows={3}
-                            placeholder="Maelezo kuhusu notisi, mtihani au kitabu hiki..."
-                            value={docDescription}
-                            onChange={(e) => setDocDescription(e.target.value)}
-                            className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
-                          />
+                          <Suspense fallback={<div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">Loading rich text editor...</div>}>
+                            <RichTextEditor
+                              id="admin-doc-description-editor"
+                              label="Maelezo Mafupi (Description)"
+                              value={docDescriptionHtml || docDescription}
+                              initialJson={docDescriptionJson}
+                              onChange={(payload) => {
+                                setDocDescriptionHtml(payload.html);
+                                setDocDescriptionJson(payload.json);
+                                setDocDescription(payload.plainText);
+                              }}
+                              compact
+                              minHeight="150px"
+                              showPreviewToggle
+                              placeholder="Maelezo kuhusu notisi, mtihani au kitabu hiki..."
+                            />
+                          </Suspense>
                         </div>
 
                         <div className="space-y-1">
@@ -3295,33 +3462,32 @@ export default function AdminView({
               try {
                 let finalFileId = `necta-file-${Date.now()}`;
                 let finalDriveUrl = examDriveUrl.trim();
-                let sizeBytes = examFile ? examFile.size : 1250000; // Default estimate ~1.2MB
+                let uploadedStoragePath: string | undefined = undefined;
+                let uploadedDownloadUrl: string | undefined = undefined;
+                let sizeBytes = examFile ? examFile.size : 0;
 
-                // If a local file is provided, simulate upload progress
+                // If a local PDF file is provided, validate and upload genuinely to Firebase Storage
                 if (examFile) {
+                  const pdfCheck = await validatePdfFileFull(examFile);
+                  if (!pdfCheck.valid) {
+                    throw new Error(pdfCheck.error || 'Faili lililochaguliwa si PDF halali.');
+                  }
+
                   setExamIsUploading(true);
                   setExamFileProgress(0);
-                  
-                  // Run progress animation
-                  await new Promise<void>((resolve) => {
-                    let progress = 0;
-                    const interval = setInterval(() => {
-                      progress += Math.floor(Math.random() * 15) + 10;
-                      if (progress >= 100) {
-                        setExamFileProgress(100);
-                        clearInterval(interval);
-                        setTimeout(() => {
-                          setExamIsUploading(false);
-                          resolve();
-                        }, 400);
-                      } else {
-                        setExamFileProgress(progress);
-                      }
-                    }, 150);
+                  const categorySlugForStorage =
+                    examLevel === 'std7' ? 'primary' : examLevel === 'f6' ? 'advanced' : 'secondary';
+                  const destPath = buildResourceStoragePath(categorySlugForStorage, examFile.name);
+                  const uploadResult = await uploadPdfToStorage(examFile, destPath, (pct) => {
+                    setExamFileProgress(pct);
                   });
+                  setExamIsUploading(false);
 
-                  finalFileId = `uploaded-${Date.now()}-${examFile.name.replace(/[^a-zA-Z0-9]/g, '-')}`;
-                  finalDriveUrl = `https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true`;
+                  finalFileId = uploadResult.storagePath;
+                  uploadedStoragePath = uploadResult.storagePath;
+                  uploadedDownloadUrl = uploadResult.downloadUrl;
+                  finalDriveUrl = uploadResult.downloadUrl;
+                  sizeBytes = uploadResult.sizeBytes;
                 }
 
                 // Compile indexing tags to match MitihaniView exact lookup logic
@@ -3345,27 +3511,54 @@ export default function AdminView({
                 const customTags = examTagsInput.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
                 const finalTags = Array.from(new Set([...autoTags, ...customTags]));
 
+                const safeExamHtml = sanitizeRichHtml(examDescriptionHtml || '').slice(0, 50000);
+                const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
                 const examPayload: any = {
                   title: finalTitle,
-                  description: examDescription.trim() || `Mtihani rasmi wa kitaifa wa NECTA wa somo la ${activeSubjectName} kwa ${activeLevelName} mwaka ${examYear}. Nyenzo hii ipo kwa ajili ya kukusaidia kujipima na kujiandaa na mitihani.`,
+                  description: cleanExamPlain || `Mtihani rasmi wa kitaifa wa NECTA wa somo la ${activeSubjectName} kwa ${activeLevelName} mwaka ${examYear}.`,
+                  ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
+                  ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
                   category: 'NECTA',
-                  type: 'NECTA', // Matches d.type?.toUpperCase() === 'NECTA' in MitihaniView.tsx
+                  categorySlug: examLevel === 'std7' ? 'primary' : examLevel === 'f6' ? 'advanced' : 'secondary',
+                  type: 'NECTA',
+                  resourceType: 'NECTA Past Papers',
+                  fileFormat: 'PDF',
                   tags: finalTags,
                   driveUrl: finalDriveUrl,
+                  ...(uploadedDownloadUrl ? { downloadUrl: uploadedDownloadUrl } : {}),
+                  ...(uploadedStoragePath ? { storagePath: uploadedStoragePath } : {}),
                   fileId: finalFileId,
                   uploadedBy: userProfile?.uid || 'admin',
                   uploadedByName: userProfile?.name || 'Msimamizi Lupanulla',
+                  publisher: 'NECTA Tanzania',
                   year: Number(examYear),
                   status: 'approved',
-                  sizeKB: Math.round(sizeBytes / 1024),
+                  sizeBytes,
+                  sizeKB: sizeBytes > 0 ? Math.max(1, Math.round(sizeBytes / 1024)) : 0,
                   downloadsCount: 0,
-                  views: 120,
-                  rating: 5,
-                  // New metadata mapping
-                  educationLevel: examLevel === 'std7' ? 'Primary' : 'Secondary',
-                  classLevel: examLevel === 'std7' ? 'Standard 7' : 
-                              examLevel === 'f2' ? 'Form 2' :
-                              examLevel === 'f4' ? 'Form 4' : 'Form 6',
+                  views: 0,
+                  educationLevel:
+                    examLevel === 'std7'
+                      ? 'Primary Education'
+                      : examLevel === 'f6'
+                      ? 'Advanced Level (A-Level)'
+                      : 'Secondary Education (O-Level)',
+                  classLevel:
+                    examLevel === 'std7'
+                      ? 'Standard 7'
+                      : examLevel === 'f2'
+                      ? 'Form 2'
+                      : examLevel === 'f4'
+                      ? 'Form 4'
+                      : 'Form 6',
+                  classOrForm:
+                    examLevel === 'std7'
+                      ? 'Standard 7'
+                      : examLevel === 'f2'
+                      ? 'Form 2'
+                      : examLevel === 'f4'
+                      ? 'Form 4'
+                      : 'Form 6',
                   subject: activeSubjectName,
                 };
 
@@ -3385,6 +3578,8 @@ export default function AdminView({
                 // Reset form fields
                 setExamTitle('');
                 setExamDescription('');
+                setExamDescriptionHtml('');
+                setExamDescriptionJson(null);
                 setExamDriveUrl('');
                 setExamTagsInput('');
                 setExamFile(null);
@@ -3408,6 +3603,8 @@ export default function AdminView({
               setExamEditingId(docItem.id);
               setExamTitle(docItem.title || '');
               setExamDescription(docItem.description || '');
+              setExamDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
+              setExamDescriptionJson(docItem.descriptionJson || null);
               setExamDriveUrl(docItem.driveUrl || '');
               setExamYear(docItem.year || 2023);
               
@@ -3447,6 +3644,8 @@ export default function AdminView({
               setExamEditingId(null);
               setExamTitle('');
               setExamDescription('');
+              setExamDescriptionHtml('');
+              setExamDescriptionJson(null);
               setExamDriveUrl('');
               setExamTagsInput('');
               setExamFile(null);
@@ -3589,16 +3788,25 @@ export default function AdminView({
                         />
                       </div>
 
-                      {/* Description textarea */}
+                      {/* Description rich text editor */}
                       <div className="space-y-1.5 font-sans">
-                        <label className="text-xs text-gray-500 font-extrabold uppercase tracking-wide block">5. Maelezo (Description - Optional)</label>
-                        <textarea
-                          placeholder="Andika maelezo ya ziada ya past paper hii (mfano: maswali, majibu, au marking scheme ipo pia)..."
-                          value={examDescription}
-                          onChange={(e) => setExamDescription(e.target.value)}
-                          rows={3}
-                          className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-xs text-gray-800 placeholder-gray-400 transition-colors resize-none"
-                        />
+                        <Suspense fallback={<div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">Loading rich text editor...</div>}>
+                          <RichTextEditor
+                            id="admin-exam-description-editor"
+                            label="5. Maelezo &amp; Maelekezo (Description &amp; Instructions - Optional)"
+                            value={examDescriptionHtml || examDescription}
+                            initialJson={examDescriptionJson}
+                            onChange={(payload) => {
+                              setExamDescriptionHtml(payload.html);
+                              setExamDescriptionJson(payload.json);
+                              setExamDescription(payload.plainText);
+                            }}
+                            compact
+                            minHeight="140px"
+                            showPreviewToggle
+                            placeholder="Andika maelezo ya ziada ya past paper hii (mfano: maswali, majibu, au marking scheme ipo pia)..."
+                          />
+                        </Suspense>
                       </div>
 
                       {/* File source or drive URL */}
@@ -5888,7 +6096,7 @@ export default function AdminView({
                                 type="text"
                                 value={systemConfig?.mpesaConsumerKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, mpesaConsumerKey: e.target.value } : null)}
-                                placeholder="mpesa_consumer_key_mock_123"
+                                placeholder="Enter M-Pesa consumer key"
                                 className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-[11px]"
                               />
                             </div>
@@ -6192,7 +6400,7 @@ export default function AdminView({
                               type="text"
                               value={systemConfig?.clarityId || ''}
                               onChange={(e) => setSystemConfig(prev => prev ? { ...prev, clarityId: e.target.value } : null)}
-                              placeholder="clarity_id_mock"
+                              placeholder="Enter Clarity project ID"
                               className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
                             />
                           </div>
@@ -7312,15 +7520,23 @@ export default function AdminView({
                       </div>
 
                       <div className="space-y-1 text-left">
-                        <label className="text-xs font-bold text-gray-600">Maelezo Kamili ya Habari *</label>
-                        <textarea
-                          rows={4}
-                          required
-                          placeholder="Andika muhtasari au maelezo kamili ya habari hii..."
-                          value={newsContent}
-                          onChange={(e) => setNewsContent(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none text-gray-800 font-semibold bg-white"
-                        />
+                        <Suspense fallback={<div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">Loading rich text editor...</div>}>
+                          <RichTextEditor
+                            id="admin-news-content-editor"
+                            label="Maelezo Kamili ya Habari *"
+                            value={newsContentHtml || newsContent}
+                            initialJson={newsContentJson}
+                            onChange={(payload) => {
+                              setNewsContentHtml(payload.html);
+                              setNewsContentJson(payload.json);
+                              setNewsContent(payload.plainText);
+                            }}
+                            compact
+                            minHeight="200px"
+                            showPreviewToggle
+                            placeholder="Andika muhtasari au maelezo kamili ya habari hii..."
+                          />
+                        </Suspense>
                       </div>
 
                       <div className="space-y-1 text-left">
@@ -7871,14 +8087,23 @@ export default function AdminView({
                       </div>
 
                       <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Maelezo ya Bidhaa</label>
-                        <textarea 
-                          rows={3}
-                          value={productDescription}
-                          onChange={(e) => setProductDescription(e.target.value)}
-                          placeholder="Mfano: Notisi hizi zimeandaliwa kwa kuzingatia muhtasari mpya wa somo la Fizikia kwa shule za sekondari Tanzania..." 
-                          className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
-                        />
+                        <Suspense fallback={<div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">Loading rich text editor...</div>}>
+                          <RichTextEditor
+                            id="admin-product-description-editor"
+                            label="Maelezo ya Bidhaa"
+                            value={productDescriptionHtml || productDescription}
+                            initialJson={productDescriptionJson}
+                            onChange={(payload) => {
+                              setProductDescriptionHtml(payload.html);
+                              setProductDescriptionJson(payload.json);
+                              setProductDescription(payload.plainText);
+                            }}
+                            compact
+                            minHeight="150px"
+                            showPreviewToggle
+                            placeholder="Mfano: Notisi hizi zimeandaliwa kwa kuzingatia muhtasari mpya wa somo la Fizikia kwa shule za sekondari Tanzania..."
+                          />
+                        </Suspense>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">

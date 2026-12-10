@@ -1,14 +1,12 @@
 /**
  * Lupanulla Elimu Hub - Service Worker Configuration
  * --------------------------------------------------
- * Caches static assets, Google fonts, CDN scripts, and academic resources
- * so that students can continue studying when they have poor or offline connections.
+ * Caches built static assets, Google fonts, CDN scripts, and offline API responses
+ * while strictly bypassing live Firebase/Google endpoints, config files, and Vite dev modules.
  */
 
-const CACHE_NAME = 'lupanulla-academic-cache-v1';
+const CACHE_NAME = 'lupanulla-academic-cache-v3';
 const PRECACHE_ASSETS = [
-  '/',
-  '/index.html',
   '/logo.jpg',
   '/robots.txt',
   '/sitemap.xml'
@@ -20,11 +18,68 @@ const GOOGLE_FONTS_STYLING = 'https://fonts.googleapis.com';
 const CDN_JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const CDN_PHOSPHOR = 'https://unpkg.com/@phosphor-icons/web';
 
-// Install event - Precaches core app shell
+function shouldBypassCache(request, url) {
+  if (request.method !== 'GET') return true;
+
+  // Never intercept Firebase or Google API endpoints (except Google Fonts CSS/fonts)
+  if (
+    url.hostname.includes('firestore.googleapis.com') ||
+    url.hostname.includes('identitytoolkit.googleapis.com') ||
+    url.hostname.includes('securetoken.googleapis.com') ||
+    url.hostname.includes('firebaseinstallations.googleapis.com') ||
+    url.hostname.includes('firebaseio.com') ||
+    (url.hostname.includes('googleapis.com') && url.origin !== GOOGLE_FONTS_STYLING)
+  ) {
+    return true;
+  }
+
+  // Never cache dynamic Firebase config, Vite dev modules, or HMR requests
+  if (url.origin === self.location.origin) {
+    const p = url.pathname;
+    if (
+      p.includes('firebase-applet-config.json') ||
+      p.startsWith('/src/') ||
+      p.startsWith('/@vite') ||
+      p.startsWith('/@react-refresh') ||
+      p.startsWith('/@fs/') ||
+      p.startsWith('/@id/') ||
+      p.startsWith('/node_modules/') ||
+      p.includes('/ws') ||
+      url.search.includes('hmr') ||
+      /\.(ts|tsx|jsx)$/.test(p)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isCacheableStaticAsset(request, url) {
+  if (
+    url.origin === GOOGLE_FONTS_ORIGIN ||
+    url.origin === GOOGLE_FONTS_STYLING ||
+    request.url.startsWith(CDN_JSPDF) ||
+    request.url.startsWith(CDN_PHOSPHOR)
+  ) {
+    return true;
+  }
+
+  if (url.origin === self.location.origin) {
+    const p = url.pathname;
+    return (
+      p.startsWith('/assets/') ||
+      /\.(png|jpg|jpeg|webp|svg|ico|woff2?|ttf|eot|css|webmanifest)$/.test(p)
+    );
+  }
+
+  return false;
+}
+
+// Install event - Precaches core static assets and activates immediately
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker] Precaching core assets');
       return cache.addAll(PRECACHE_ASSETS).catch((err) => {
         console.warn('[Service Worker] Error during precaching assets:', err);
       });
@@ -32,14 +87,13 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate event - Clears old caches and takes control immediately
+// Activate event - Clears all stale caches (including v1/v2) and takes control immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
           if (cache !== CACHE_NAME) {
-            console.log('[Service Worker] Deleting old cache:', cache);
             return caches.delete(cache);
           }
         })
@@ -48,25 +102,30 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - Caching strategies (Network-First for navigation, Stale-While-Revalidate for assets)
+// Fetch event - Network-First for navigation & API, Stale-While-Revalidate for built static assets only
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // 1. Navigation requests (HTML Pages / Routes) -> Network-First, fallback to cached index.html
+  // 1. Bypass non-GET, Firebase/Google APIs, config JSON, and Vite dev modules
+  if (shouldBypassCache(request, url)) {
+    return;
+  }
+
+  // 2. Navigation requests (HTML Pages / Routes) -> Network-First, fallback to cached index.html
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          // Put clone of the page in cache
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
+          if (response && response.status === 200) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
           return response;
         })
         .catch(() => {
-          // Offline fallback: try to return the exact page if cached, otherwise serve /index.html
           return caches.match(request).then((cachedResponse) => {
             if (cachedResponse) return cachedResponse;
             return caches.match('/index.html');
@@ -76,49 +135,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Ignore non-GET requests, Firebase WebSockets/Auth, and Hot Module Replacement (HMR) requests
-  if (
-    request.method !== 'GET' ||
-    url.hostname.includes('firestore.googleapis.com') ||
-    url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.pathname.includes('/ws') ||
-    url.search.includes('hmr')
-  ) {
-    return;
-  }
-
-  // 3. Static Assets & CDN libraries -> Stale-While-Revalidate
-  const isStaticAsset = 
-    url.origin === self.location.origin || 
-    url.origin === GOOGLE_FONTS_ORIGIN || 
-    url.origin === GOOGLE_FONTS_STYLING ||
-    request.url.startsWith(CDN_JSPDF) ||
-    request.url.startsWith(CDN_PHOSPHOR);
-
-  if (isStaticAsset) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        const fetchPromise = fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseClone);
-            });
-          }
-          return networkResponse;
-        }).catch((err) => {
-          console.warn('[Service Worker] Failed to fetch background asset update:', err);
-        });
-
-        // Return cached response if available, otherwise wait for network
-        return cachedResponse || fetchPromise;
-      })
-    );
-    return;
-  }
-
-  // 4. API Endpoints (e.g. workspace courses, past papers lists) -> Network-First, save to cache
-  if (url.pathname.startsWith('/api/')) {
+  // 3. API Endpoints -> Network-First with offline cache fallback (checked BEFORE static assets)
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -131,13 +149,11 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // Offline: try to return cached version of API response if it exists
           return caches.match(request).then((cachedResponse) => {
             if (cachedResponse) return cachedResponse;
-            // Return custom offline JSON response
             return new Response(
-              JSON.stringify({ 
-                error: 'Uko nje ya mtandao (Offline)', 
+              JSON.stringify({
+                error: 'Uko nje ya mtandao (Offline)',
                 message: 'Mada na rasilimali ulizozipakua hapo awali bado zinaweza kufikiwa offline.',
                 offline: true
               }),
@@ -146,6 +162,29 @@ self.addEventListener('fetch', (event) => {
           });
         })
     );
+    return;
+  }
+
+  // 4. Built Static Assets & Fonts/CDN -> Stale-While-Revalidate
+  if (isCacheableStaticAsset(request, url)) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        const fetchPromise = fetch(request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return networkResponse;
+        }).catch((err) => {
+          console.warn('[Service Worker] Failed to fetch background asset update:', err);
+          return cachedResponse;
+        });
+
+        return cachedResponse || fetchPromise;
+      })
+    );
   }
 });
 
@@ -153,12 +192,10 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SYNC_FAVORITES') {
     const favorites = event.data.favorites || [];
-    console.log('[Service Worker] Proactive sync requested for favorite topics:', favorites);
 
     const syncPromises = favorites.map((topicTitle) => {
-      // Proactively fetch and cache the API response for this specific favorite study material
       const targetUrl = `/api/study-materials?topic=${encodeURIComponent(topicTitle)}`;
-      
+
       return fetch(targetUrl)
         .then((response) => {
           if (response.status === 200) {
@@ -175,9 +212,6 @@ self.addEventListener('message', (event) => {
 
     event.waitUntil(
       Promise.all(syncPromises).then(() => {
-        console.log('[Service Worker] Proactive caching of study materials completed successfully!');
-        
-        // Notify all open client windows that syncing is complete
         return self.clients.matchAll().then((clients) => {
           clients.forEach((client) => {
             client.postMessage({
@@ -191,4 +225,3 @@ self.addEventListener('message', (event) => {
     );
   }
 });
-

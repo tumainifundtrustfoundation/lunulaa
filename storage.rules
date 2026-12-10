@@ -1,0 +1,40 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid == 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email.lower() == 'lupanulla.co.tz@gmail.com' ||
+          request.auth.token.email.lower() == 'tumainifundtrustfoundation@gmail.com'
+        ))
+      );
+    }
+
+    // Educational PDF Resources
+    match /resources/{categorySlug}/{fileName} {
+      // Public visitors can read and download published educational PDFs
+      allow read: if true;
+
+      // Signed-in educators and administrators can upload genuine PDFs up to 25 MB
+      allow create, update: if isSignedIn()
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf'
+        && fileName.matches('^[0-9]+_[a-z0-9\\-]+\\.pdf$');
+
+      // Only administrators can permanently delete uploaded PDF files
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for all other storage paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

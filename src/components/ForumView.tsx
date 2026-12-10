@@ -60,76 +60,8 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
   // New Reply State
   const [replyText, setReplyText] = useState('');
 
-  // Seed Data
-  const [posts, setPosts] = useState<ForumPost[]>([
-    {
-      id: '1',
-      title: 'Jinsi ya kusoma Practical ya Chemistry (Titration) kwa Kidato cha Nne',
-      content: 'Habari wakuu, nina changamoto katika kufanya volumetric analysis practical. Kila nikijaribu kuhesabu titrations naona napata alama tofauti na mwalimu wangu. Nini siri ya kupata "concordant readings" sahihi kwenye mitihani ya NECTA?',
-      author: 'Amani Mtanzania',
-      role: 'student',
-      category: 'masomo',
-      tags: ['Chemistry', 'CSEE', 'Practical'],
-      createdAt: Date.now() - 3600000 * 2, // 2 hours ago
-      votes: 18,
-      views: 124,
-      replies: [
-        {
-          id: 'r1',
-          author: 'Mwalimu Juma',
-          role: 'teacher',
-          content: 'Siri kuu ya titration ni usafi wa vifaa vyako na uangalifu wakati wa kudondosha Acid (kutoka kwenye burette) kwenda kwenye Base (pipetted into conical flask). Hakikisha unatikisa conical flask (swirling) kila sekunde, na ukiona rangi inaanza kubadilika kuwa "faint pink" basi punguza kasi na uweke tone moja moja. Concordant readings lazima zitofautiane kwa ±0.1 cm³ pekee.',
-          createdAt: Date.now() - 3600000 * 1,
-          votes: 12,
-          isBestAnswer: true
-        },
-        {
-          id: 'r2',
-          author: 'Neema Mwakalindile',
-          role: 'student',
-          content: 'Nashukuru sana Mwalimu Juma, ushauri wako umenisaidia na mimi nilikuwa napata shida hii!',
-          createdAt: Date.now() - 1800000,
-          votes: 3
-        }
-      ]
-    },
-    {
-      id: '2',
-      title: 'Maombi ya Mikopo ya Elimu ya Juu HESLB 2026 yamefunguliwa?',
-      content: 'Wadau naombeni muongozo. Kuna taarifa kuwa mfumo wa maombi ya mkopo HESLB kwa wanafunzi wa mwaka wa kwanza umeanza kufanya kazi leo. Je, ni nyaraka gani muhimu zinatakiwa ili nisiandikiwe "invalid attachments"?',
-      author: 'George Mrema',
-      role: 'student',
-      category: 'vyuo',
-      tags: ['HESLB', 'Chuo', 'Mikopo'],
-      createdAt: Date.now() - 3600000 * 12,
-      votes: 34,
-      views: 412,
-      replies: [
-        {
-          id: 'r3',
-          author: 'Msimamizi Lupanulla',
-          role: 'admin',
-          content: 'Ndiyo George, dirisha limefunguliwa rasmi leo! Nyaraka kuu tano (5) zinazohitajiwa na lazima ziwe certified na mamlaka husika ni:\n1. Birth Certificate (kutoka RITA au ZCSRA)\n2. Cheti cha Kidato cha Nne (CSEE Certificate)\n3. Cheti cha Kidato cha Sita (ACSEE) au Diploma\n4. National ID / NIDA Number\n5. Death certificates za wazazi (kama ni yatima). Hakikisha unapakia faili zenye ubora, zisisomeke kwa kufifia (blurry).',
-          createdAt: Date.now() - 3600000 * 10,
-          votes: 24,
-          isBestAnswer: true
-        }
-      ]
-    },
-    {
-      id: '3',
-      title: 'Njia bora ya kukariri Formula za Fizikia (Form I - IV)',
-      content: 'Kuna mtu mwenye mbinu mbadala au "mnemonic" za kusaidia kukariri formula nyingi za Fizikia kuanzia Kinematics hadi Ohm`s Law? Wakati mwingine nakumbuka formula lakini nachanganya alama au "SI units".',
-      author: 'Sofia Salim',
-      role: 'student',
-      category: 'ushauri',
-      tags: ['Physics', 'Tips', 'Formula'],
-      createdAt: Date.now() - 3600000 * 24,
-      votes: 14,
-      views: 98,
-      replies: []
-    }
-  ]);
+  const [reportNotice, setReportNotice] = useState<string | null>(null);
+  const [posts, setPosts] = useState<ForumPost[]>([]);
 
   const dict = {
     sw: {
@@ -245,8 +177,8 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
       category: newCategory,
       tags: tagsArray.length > 0 ? tagsArray : ['General'],
       createdAt: Date.now(),
-      votes: 1,
-      views: 5,
+      votes: 0,
+      views: 1,
       replies: []
     };
 
@@ -299,11 +231,17 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
   };
 
   const handleReportPost = () => {
-    alert(dict.reported);
+    setReportNotice(dict.reported);
+    setTimeout(() => setReportNotice(null), 3500);
   };
 
   return (
     <div className="space-y-6">
+      {reportNotice && (
+        <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-2xl text-xs font-bold">
+          {reportNotice}
+        </div>
+      )}
       
       {/* Forum Banner */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 text-white relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">

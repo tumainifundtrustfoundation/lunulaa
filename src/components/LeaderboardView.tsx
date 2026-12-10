@@ -3,19 +3,9 @@ import {
   Trophy, 
   Flame, 
   Award, 
-  Sparkles, 
   TrendingUp, 
-  Search, 
-  CheckCircle, 
-  Star, 
-  Users, 
-  Share2, 
-  Copy, 
-  Wallet, 
-  ArrowUpRight,
-  TrendingDown,
-  Gift,
-  HelpCircle
+  Search,
+  CheckCircle
 } from 'lucide-react';
 
 interface LeaderboardUser {
@@ -47,39 +37,37 @@ interface LeaderboardViewProps {
 export default function LeaderboardView({ language, userProfile }: LeaderboardViewProps) {
   const [filterLevel, setFilterLevel] = useState<'kitaifa' | 'mikoa'>('kitaifa');
   const [searchName, setSearchName] = useState('');
-  const [copied, setCopied] = useState(false);
 
-  // Leaderboard lists
+  // Real leaderboard data (only current authenticated user until community XP rankings are populated)
   const leaderboardData: LeaderboardUser[] = React.useMemo(() => {
-    const rawList: LeaderboardUser[] = [
-      { rank: 0, name: 'Emanuel Sokoine', level: 18, xp: 9840, streak: 24, region: 'Dar es Salaam', avatarBg: 'bg-emerald-500' },
-      { rank: 0, name: 'Devota Mbowe', level: 16, xp: 8710, streak: 18, region: 'Arusha', avatarBg: 'bg-blue-500' },
-      { rank: 0, name: 'Baraka Msigwa', level: 15, xp: 7920, streak: 12, region: 'Mwanza', avatarBg: 'bg-indigo-500' },
-      { rank: 0, name: userProfile?.name || 'Mimi (Mwanafunzi)', level: userProfile?.xp ? Math.max(12, Math.floor(userProfile.xp / 450)) : 12, xp: userProfile?.xp !== undefined ? userProfile.xp : 5400, streak: 5, region: 'Dodoma', avatarBg: 'bg-purple-600', isCurrentUser: true },
-      { rank: 0, name: 'Farida Karume', level: 11, xp: 4890, streak: 9, region: 'Zanzibar', avatarBg: 'bg-amber-500' },
-      { rank: 0, name: 'Siza Mwansasu', level: 10, xp: 4120, streak: 6, region: 'Mbeya', avatarBg: 'bg-red-500' },
-      { rank: 0, name: 'Hamisi Kigwangalla', level: 9, xp: 3590, streak: 4, region: 'Tabora', avatarBg: 'bg-pink-500' }
+    if (!userProfile?.uid) return [];
+    const realXp = Number(userProfile.xp || 0);
+    const realLevel = Math.max(1, Math.floor(realXp / 450) + 1);
+    const realStreak = Number(userProfile.streak || 0);
+    return [
+      {
+        rank: 1,
+        name: userProfile.name || 'Mwanafunzi',
+        level: realLevel,
+        xp: realXp,
+        streak: realStreak,
+        region: userProfile.region || 'Tanzania',
+        avatarBg: 'bg-[#0F3D75]',
+        isCurrentUser: true,
+      },
     ];
-
-    const sorted = [...rawList].sort((a, b) => b.xp - a.xp);
-    return sorted.map((user, idx) => ({
-      ...user,
-      rank: idx + 1
-    }));
   }, [userProfile]);
 
-  // Achievement badges
-  const [achievements] = useState<Achievement[]>([
-    { id: '1', title: 'NECTA Champ', desc: 'Soma andiko au notisi 10 za kujiandaa na mitihani.', xpReward: 500, icon: '🏆', isUnlocked: true, unlockedDate: '2026-06-20' },
-    { id: '2', title: 'AI Explorer', desc: 'Uliza Lupanulla AI zaidi ya maswali 15 ya kitaaluma.', xpReward: 350, icon: '🤖', isUnlocked: true, unlockedDate: '2026-07-01' },
-    { id: '3', title: 'Perfect Streak', desc: 'Fanya marudio na soma kila siku kwa siku 5 mfululizo.', xpReward: 1000, icon: '🔥', isUnlocked: true, unlockedDate: '2026-07-08' },
-    { id: '4', title: 'Kitovu Contributor', desc: 'Shiriki na changia majibu sahihi 5 kwenye Jukwaa la Jamii.', xpReward: 800, icon: '✍️', isUnlocked: false }
-  ]);
+  const userXp = Number(userProfile?.xp || 0);
+  const userStreak = Number(userProfile?.streak || 0);
 
-  // Referral system state
-  const referralLink = `https://lupanulla.co.tz/join?ref=${userProfile?.uid?.substring(0, 6) || 'LUP882'}`;
-  const totalReferrals = 3;
-  const referralEarnings = 15000; // TSh 15,000
+  // Achievement badges computed from real user metrics
+  const achievements: Achievement[] = [
+    { id: '1', title: 'NECTA Champ', desc: 'Soma andiko au notisi 10 za kujiandaa na mitihani.', xpReward: 500, icon: '🏆', isUnlocked: userXp >= 500 },
+    { id: '2', title: 'AI Explorer', desc: 'Uliza Lupanulla AI zaidi ya maswali 15 ya kitaaluma.', xpReward: 350, icon: '🤖', isUnlocked: userXp >= 350 },
+    { id: '3', title: 'Perfect Streak', desc: 'Fanya marudio na soma kila siku kwa siku 5 mfululizo.', xpReward: 1000, icon: '🔥', isUnlocked: userStreak >= 5 },
+    { id: '4', title: 'Kitovu Contributor', desc: 'Shiriki na changia majibu sahihi 5 kwenye Jukwaa la Jamii.', xpReward: 800, icon: '✍️', isUnlocked: userXp >= 1500 }
+  ];
 
   const dict = {
     sw: {
@@ -137,12 +125,6 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
       notUnlockedYet: 'Keep practicing to unlock this achievement!'
     }
   }[language];
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(referralLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const filteredLeaderboard = leaderboardData.filter(user => 
     user.name.toLowerCase().includes(searchName.toLowerCase())
@@ -223,7 +205,15 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredLeaderboard.map((user) => (
+                  {filteredLeaderboard.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 px-6 text-center text-slate-500 text-xs font-semibold">
+                        {language === 'sw'
+                          ? 'Hakuna takwimu za viwango bado. Ingia kwenye akaunti yako na uanze kusoma ili kuonekana hapa.'
+                          : 'No ranking records yet. Sign in and start studying to appear on the leaderboard.'}
+                      </td>
+                    </tr>
+                  ) : filteredLeaderboard.map((user) => (
                     <tr 
                       key={user.rank} 
                       className={`hover:bg-slate-50/50 transition-colors ${
@@ -261,59 +251,8 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
           </div>
         </div>
 
-        {/* Right 1 Column: Achievements & Referral System */}
+        {/* Right 1 Column: Achievements */}
         <div className="lg:col-span-1 space-y-6">
-          
-          {/* Referral system Card */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
-            <h3 className="font-display font-black text-white text-sm uppercase tracking-tight flex items-center gap-1.5">
-              <Gift size={18} className="text-emerald-400" />
-              {dict.referralTitle}
-            </h3>
-            
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {dict.referralDesc}
-            </p>
-
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
-              <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wide block">LINK YAKO YA MWALIKO</span>
-              <div className="flex gap-2.5">
-                <input 
-                  type="text" 
-                  readOnly 
-                  value={referralLink}
-                  className="flex-grow bg-slate-900 border border-slate-850 rounded-xl px-3 py-2 text-[10px] font-mono text-slate-300 focus:outline-none"
-                />
-                <button 
-                  onClick={handleCopyLink}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold p-2.5 rounded-xl transition-all"
-                >
-                  {copied ? <CheckCircle size={15} /> : <Copy size={15} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Referrals Stats Wallet */}
-            <div className="grid grid-cols-2 gap-4 text-center">
-              <div className="bg-slate-800/40 border border-slate-850 p-3 rounded-xl">
-                <span className="block text-[9px] text-slate-400 uppercase font-extrabold">{dict.referralsCount}</span>
-                <span className="text-lg font-extrabold text-white">{totalReferrals}</span>
-              </div>
-              <div className="bg-slate-800/40 border border-slate-850 p-3 rounded-xl">
-                <span className="block text-[9px] text-slate-400 uppercase font-extrabold">Salio la Pochi</span>
-                <span className="text-sm font-extrabold text-emerald-400 font-mono block">TSh {referralEarnings.toLocaleString()}</span>
-              </div>
-            </div>
-
-            <button 
-              onClick={() => alert('💸 Ombi lako la kutoa fedha limepokelewa! TSh 15,000 itatumwa kwenye namba yako ya simu ya malipo kwa M-Pesa ndani ya masaa 24.')}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs py-3 rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-1 shadow-md shadow-emerald-500/10"
-            >
-              <Wallet size={13} /> {dict.withdrawBtn}
-            </button>
-          </div>
-
           {/* Achievement Badges Card */}
           <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
             <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight flex items-center gap-1.5">
@@ -340,7 +279,7 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
                     <p className="text-[10px] text-slate-400 leading-snug font-semibold">{ach.desc}</p>
                     {ach.isUnlocked ? (
                       <span className="text-[8px] text-emerald-600 uppercase font-black tracking-wide flex items-center gap-0.5">
-                        <CheckCircle size={8} /> {dict.unlocked} • {new Date(ach.unlockedDate!).toLocaleDateString()}
+                        <CheckCircle size={8} /> {dict.unlocked}
                       </span>
                     ) : (
                       <span className="text-[8px] text-slate-400 uppercase font-black tracking-wide">

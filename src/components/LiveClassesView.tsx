@@ -47,86 +47,16 @@ interface LiveClassesViewProps {
 }
 
 export default function LiveClassesView({ language, userProfile }: LiveClassesViewProps) {
-  const [classes, setClasses] = useState<LiveClass[]>([
-    {
-      id: '1',
-      topic: 'Solving Complex Trigonometric Functions & Identites',
-      subject: 'Mathematics',
-      teacher: 'Mwalimu Frank Mlay',
-      platform: 'Zoom',
-      url: 'https://zoom.us/j/test-meeting-id',
-      date: new Date().toISOString().split('T')[0], // Today
-      time: '16:00',
-      durationMinutes: 60,
-      grade: 'Kidato cha Sita (Form 6)',
-      status: 'live',
-      enrolledStudentsCount: 142
-    },
-    {
-      id: '2',
-      topic: 'Organic Chemistry: Mechanism of Electrophilic Substitution',
-      subject: 'Chemistry',
-      teacher: 'Dr. Neema Lema',
-      platform: 'Google Meet',
-      url: 'https://meet.google.com/abc-defg-hij',
-      date: new Date(Date.now() + 86400000).toISOString().split('T')[0], // Tomorrow
-      time: '10:00',
-      durationMinutes: 90,
-      grade: 'Kidato cha Tano (Form 5)',
-      status: 'upcoming',
-      enrolledStudentsCount: 89
-    },
-    {
-      id: '3',
-      topic: 'Mbinu za Kujibu Maswali ya Insha kwenye Mtihani wa Kiswahili NECTA',
-      subject: 'Kiswahili',
-      teacher: 'Mwl. Christopher Kidanka',
-      platform: 'Lupa+',
-      url: '#',
-      date: new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0],
-      time: '14:30',
-      durationMinutes: 45,
-      grade: 'Kidato cha Nne (Form 4)',
-      status: 'upcoming',
-      enrolledStudentsCount: 231
-    }
-  ]);
-
-  const [recordings] = useState<Recording[]>([
-    {
-      id: 'r1',
-      title: 'Kuelewa Newton`s Laws of Motion kwa Mifano ya Kila Siku',
-      subject: 'Physics',
-      teacher: 'Mwl. Frank Mlay',
-      duration: '42:15',
-      views: 1450,
-      coverImage: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?q=80&w=2070&auto=format&fit=crop'
-    },
-    {
-      id: 'r2',
-      title: 'Introduction to Cell Biology & Cytology Structure',
-      subject: 'Biology',
-      teacher: 'Sister Martha',
-      duration: '58:40',
-      views: 980,
-      coverImage: 'https://images.unsplash.com/photo-1576086213369-97a306d36557?q=80&w=2080&auto=format&fit=crop'
-    },
-    {
-      id: 'r3',
-      title: 'Commercial Geography: Dynamic Agriculture in East Africa',
-      subject: 'Geography',
-      teacher: 'Mwl. Richard John',
-      duration: '35:20',
-      views: 670,
-      coverImage: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop'
-    }
-  ]);
+  const [classes, setClasses] = useState<LiveClass[]>([]);
+  const [recordings] = useState<Recording[]>([]);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const [showAddClassModal, setShowAddClassModal] = useState(false);
   const [scheduledTopic, setScheduledTopic] = useState('');
   const [scheduledSubject, setScheduledSubject] = useState('Mathematics');
   const [scheduledTeacher, setScheduledTeacher] = useState('');
   const [scheduledPlatform, setScheduledPlatform] = useState<'Zoom' | 'Google Meet' | 'Lupa+'>('Zoom');
+  const [scheduledUrl, setScheduledUrl] = useState('');
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('');
   const [scheduledDuration, setScheduledDuration] = useState(60);
@@ -199,21 +129,21 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
   const handleScheduleClass = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!scheduledTopic.trim() || !scheduledTeacher.trim() || !scheduledDate || !scheduledTime) return;
+    if (!scheduledTopic.trim() || !scheduledTeacher.trim() || !scheduledDate || !scheduledTime || !scheduledUrl.trim()) return;
 
     const newSession: LiveClass = {
-      id: String(classes.length + 1),
+      id: `live-${Date.now()}`,
       topic: scheduledTopic.trim(),
       subject: scheduledSubject,
       teacher: scheduledTeacher.trim(),
       platform: scheduledPlatform,
-      url: scheduledPlatform === 'Zoom' ? 'https://zoom.us/j/dummy-id' : 'https://meet.google.com/dummy-id',
+      url: scheduledUrl.trim(),
       date: scheduledDate,
       time: scheduledTime,
       durationMinutes: Number(scheduledDuration),
       grade: scheduledGrade,
       status: 'upcoming',
-      enrolledStudentsCount: 1
+      enrolledStudentsCount: 0
     };
 
     setClasses([newSession, ...classes]);
@@ -222,6 +152,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
     // Reset Form
     setScheduledTopic('');
     setScheduledTeacher('');
+    setScheduledUrl('');
     setScheduledDate('');
     setScheduledTime('');
     setScheduledDuration(60);
@@ -231,7 +162,8 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
     setClasses(prev => prev.map(c => {
       if (c.id === classId) {
         if (!c.isCheckedIn) {
-          alert(dict.checkInSuccess);
+          setStatusNotice(dict.checkInSuccess);
+          setTimeout(() => setStatusNotice(null), 3500);
           return { ...c, isCheckedIn: true, enrolledStudentsCount: c.enrolledStudentsCount + 1 };
         }
       }
@@ -241,6 +173,11 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
   return (
     <div className="space-y-6">
+      {statusNotice && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs font-bold">
+          {statusNotice}
+        </div>
+      )}
       
       {/* Top Banner */}
       <div className="bg-gradient-to-r from-red-600 via-red-800 to-indigo-950 border border-red-500/10 rounded-3xl p-6 text-white relative overflow-hidden flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -370,44 +307,55 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
           {dict.recordingsTitle}
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {recordings.map((r) => (
-            <div 
-              key={r.id} 
-              className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer"
-            >
-              <div className="relative h-44 bg-slate-950 overflow-hidden flex items-center justify-center">
-                <img 
-                  src={r.coverImage} 
-                  alt={r.title} 
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-80" 
-                />
-                <div className="absolute inset-0 bg-black/20"></div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-11 h-11 bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
-                    <Play size={18} className="fill-current ml-0.5" />
+        {recordings.length === 0 ? (
+          <div className="text-center py-12 bg-white border border-slate-200 rounded-3xl p-6">
+            <FileVideo size={32} className="text-slate-400 mx-auto mb-2" />
+            <p className="text-slate-500 text-sm font-semibold">
+              {language === 'sw'
+                ? 'Hakuna vipindi vilivyorekodiwa bado. Tafadhali rudi tena hivi karibuni.'
+                : 'No recorded live classes have been uploaded yet. Please check back soon.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {recordings.map((r) => (
+              <div 
+                key={r.id} 
+                className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer"
+              >
+                <div className="relative h-44 bg-slate-950 overflow-hidden flex items-center justify-center">
+                  <img 
+                    src={r.coverImage} 
+                    alt={r.title} 
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-80" 
+                  />
+                  <div className="absolute inset-0 bg-black/20"></div>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-11 h-11 bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
+                      <Play size={18} className="fill-current ml-0.5" />
+                    </div>
+                  </div>
+                  <span className="absolute bottom-2 right-2 bg-slate-950/80 text-white text-[10px] font-extrabold px-2 py-0.5 rounded">
+                    {r.duration}
+                  </span>
+                </div>
+                
+                <div className="p-4 space-y-1.5">
+                  <span className="bg-cyan-50 text-cyan-800 text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                    {r.subject}
+                  </span>
+                  <h4 className="font-display font-bold text-slate-950 text-sm leading-snug group-hover:text-cyan-600 transition-colors line-clamp-2">
+                    {r.title}
+                  </h4>
+                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold pt-1.5">
+                    <span>{r.teacher}</span>
+                    <span>{r.views.toLocaleString()} {dict.views}</span>
                   </div>
                 </div>
-                <span className="absolute bottom-2 right-2 bg-slate-950/80 text-white text-[10px] font-extrabold px-2 py-0.5 rounded">
-                  {r.duration}
-                </span>
               </div>
-              
-              <div className="p-4 space-y-1.5">
-                <span className="bg-cyan-50 text-cyan-800 text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
-                  {r.subject}
-                </span>
-                <h4 className="font-display font-bold text-slate-950 text-sm leading-snug group-hover:text-cyan-600 transition-colors line-clamp-2">
-                  {r.title}
-                </h4>
-                <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold pt-1.5">
-                  <span>{r.teacher}</span>
-                  <span>{r.views.toLocaleString()} {dict.views}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Add New Class Modal Form */}
@@ -535,6 +483,20 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                     <option value="Advanced Level">Advanced Levels</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">
+                  {language === 'sw' ? 'Kiungo cha Darasa (Meeting URL)' : 'Live Meeting URL'}
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={scheduledUrl}
+                  onChange={(e) => setScheduledUrl(e.target.value)}
+                  placeholder="https://meet.google.com/... or https://zoom.us/j/..."
+                  className="w-full border border-slate-200 rounded-xl px-4 py-2.5 font-medium focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                />
               </div>
 
               <div className="flex gap-3 pt-2">

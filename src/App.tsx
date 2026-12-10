@@ -60,7 +60,7 @@ import DukaView from './components/DukaView';
 import FisiMajiView from './components/FisiMajiView';
 import VideosView from './components/VideosView';
 import CalculatorView from './components/CalculatorView';
-import KamusiView from './components/KamusiView';
+const KamusiView = lazy(() => import('./components/KamusiView'));
 import MikoaView from './components/MikoaView';
 import AjiraView from './components/AjiraView';
 import MatangazoView from './components/MatangazoView';
@@ -78,9 +78,16 @@ import CertificatesView from './components/CertificatesView';
 import LeaderboardView from './components/LeaderboardView';
 import ResourcesView from './components/ResourcesView';
 import NectaProgressView from './components/NectaProgressView';
+import CategoryPageView from './components/CategoryPageView';
+import ResourceLibraryView from './components/ResourceLibraryView';
+import ResultsSelectionsView from './components/ResultsSelectionsView';
+import StudyTimetableView from './components/StudyTimetableView';
+import AboutUsView from './components/AboutUsView';
+import LoginPageView from './components/LoginPageView';
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
+import { EDUCATION_CATEGORIES, EducationCategorySlug } from './data/educationPortalData';
 
 // Shimmer Loading Skeleton Fallback for Smooth Cumulative Layout Shift (CLS) Mitigation
 const ViewLoadingSkeleton = () => (
@@ -130,7 +137,7 @@ export default function App() {
 
   const [theme, setTheme] = useState<AppTheme>((localStorage.getItem('lupanulla-theme') as AppTheme) || 'theme-tanzania-forest');
   const [language, setLanguage] = useState<'sw' | 'en'>((localStorage.getItem('lupanulla-lang') as 'sw' | 'en') || 'sw');
-  const [showWhatsAppFloating, setShowWhatsAppFloating] = useState<boolean>(true);
+  const [showWhatsAppFloating, setShowWhatsAppFloating] = useState<boolean>(false);
 
   // Synchronize language with localStorage
   useEffect(() => {
@@ -173,6 +180,7 @@ export default function App() {
   const [activeDocumentId, setActiveDocumentId] = useState<string | null>(null);
   const [activeAdminTab, setActiveAdminTab] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [libraryResourceType, setLibraryResourceType] = useState<string>('All');
 
   // Login Modal State
   const [showSignInModal, setShowSignInModal] = useState<boolean>(false);
@@ -180,18 +188,8 @@ export default function App() {
   const [authTab, setAuthTab] = useState<'login' | 'signup' | 'verify' | 'forgot_password' | 'email_link'>('login');
   const [activePolicyDoc, setActivePolicyDoc] = useState<'privacy' | 'terms' | null>(null);
   
-  // Cookie Consent State
+  // Cookie Consent State (kept non-intrusive; policies linked directly in footer)
   const [showCookieConsent, setShowCookieConsent] = useState<boolean>(false);
-
-  useEffect(() => {
-    const hasConsented = localStorage.getItem('lupanulla-cookie-consent');
-    if (!hasConsented) {
-      const timer = setTimeout(() => {
-        setShowCookieConsent(true);
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
-  }, []);
 
   const handleAcceptCookies = () => {
     localStorage.setItem('lupanulla-cookie-consent', 'accepted');
@@ -224,6 +222,7 @@ export default function App() {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [fullName, setFullName] = useState<string>('');
+  const [phone, setPhone] = useState<string>('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [unauthorizedDomainInfo, setUnauthorizedDomainInfo] = useState<{ hostname: string; projectId: string } | null>(null);
   const [domainCopied, setDomainCopied] = useState<boolean>(false);
@@ -281,6 +280,16 @@ export default function App() {
         setActivePolicyDoc('terms');
         return;
       }
+      if (hash === '#login') {
+        setAuthTab('login');
+        setShowSignInModal(true);
+        return;
+      }
+      if (hash === '#signup') {
+        setAuthTab('signup');
+        setShowSignInModal(true);
+        return;
+      }
 
       if (hash.startsWith('#reader')) {
         const params = new URLSearchParams(hash.replace('#reader?', ''));
@@ -300,12 +309,18 @@ export default function App() {
       } else {
         const cleanView = hash.replace('#', '');
         const validViews = [
-          'portal', 'dashboard', 'masomo', 'mitihani', 'duka', 
-          'fisimaji', 'videos', 'calculator', 'kamusi', 'mikoa', 
+          'portal', 'dashboard', 'masomo', 'mitihani', 'duka',
+          'fisimaji', 'videos', 'calculator', 'kamusi', 'mikoa',
           'ajira', 'matangazo', 'upload', 'premium', 'workspace',
-          'forum', 'live', 'certificates', 'leaderboard', 'resources', 'library', 'admin', 'combinations'
+          'forum', 'live', 'certificates', 'leaderboard', 'resources',
+          'library', 'legacy-library', 'admin', 'combinations',
+          'mwalimu-hub', 'necta-progress', 'results', 'selections',
+          'timetable', 'about'
         ];
-        if (validViews.includes(cleanView)) {
+        const isCategoryRoute = EDUCATION_CATEGORIES.some(
+          (cat) => `category-${cat.slug}` === cleanView
+        );
+        if (validViews.includes(cleanView) || isCategoryRoute) {
           setActiveView(cleanView);
           setActiveDocumentId(null);
         } else {
@@ -332,6 +347,7 @@ export default function App() {
     } else {
       window.location.hash = `#${view}`;
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Complete Sign-In with Email Link
@@ -584,9 +600,14 @@ export default function App() {
       let profile = await fetchUserProfile(uid);
       if (profile && auth.currentUser) {
         // Double check super admin status to ensure auto-elevation
-        const isSuperAdmin = auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' || 
-                             auth.currentUser.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com' ||
-                             profile.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com';
+        const authEmailLower = auth.currentUser.email?.toLowerCase() || '';
+        const profileEmailLower = profile.email?.toLowerCase() || '';
+        const isSuperAdmin =
+          auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+          authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          authEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
+          profileEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          profileEmailLower === 'tumainifundtrustfoundation@gmail.com';
         if (isSuperAdmin && profile.role !== 'super_admin') {
           profile.role = 'super_admin';
           // Ensure it's updated in Firestore as well
@@ -605,8 +626,11 @@ export default function App() {
       console.error('Error loading user profile:', err);
       // Fallback to local profile based on auth state if Firestore is offline or fails
       if (auth.currentUser) {
-        const isSuperAdmin = auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' || 
-                             auth.currentUser.email?.toLowerCase() === 'lupanulla.co.tz@gmail.com';
+        const authEmailLower = auth.currentUser.email?.toLowerCase() || '';
+        const isSuperAdmin =
+          auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+          authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+          authEmailLower === 'tumainifundtrustfoundation@gmail.com';
         const fallbackProfile: UserProfile = {
           uid: uid,
           name: fallbackName || auth.currentUser.displayName || auth.currentUser.email?.split('@')[0] || 'Mwanafunzi Lupanulla',
@@ -752,6 +776,7 @@ export default function App() {
         setEmail('');
         setPassword('');
         setFullName('');
+        setPhone('');
       } else {
         if (!fullName.trim()) {
           setAuthError('Tafadhali jaza jina lako kamili kuanza.');
@@ -761,8 +786,11 @@ export default function App() {
         const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(userCredential.user, { displayName: fullName.trim() });
         
-        // Mark as pre-verified to avoid any OTP hurdles
-        await ensureUserProfile(userCredential.user, fullName.trim(), { emailVerified: true });
+        // Mark as pre-verified to avoid any OTP hurdles and store optional student phone number
+        await ensureUserProfile(userCredential.user, fullName.trim(), {
+          emailVerified: true,
+          ...(phone.trim() ? { phone: phone.trim() } : {}),
+        });
         
         // Keep them logged in and refresh the profile
         await refreshProfile(userCredential.user.uid, fullName.trim());
@@ -770,6 +798,7 @@ export default function App() {
         setEmail('');
         setPassword('');
         setFullName('');
+        setPhone('');
       }
     } catch (err: any) {
       console.error('Email Authentication Error:', err);
@@ -845,7 +874,7 @@ export default function App() {
   };
 
   return (
-    <div id="lupanulla-app" className={`min-h-screen flex flex-col font-sans selection:bg-cyan-100 selection:text-cyan-950 ${theme}`}>
+    <div id="lupanulla-app" className={`min-h-screen flex flex-col overflow-x-clip font-sans bg-[#FEF9D9] text-[#0F172A] selection:bg-[#FDE68A] selection:text-[#0F3D75] ${theme}`}>
       
       {/* Email Link Verifying Overlay */}
       {emailLinkVerifying && (
@@ -966,8 +995,45 @@ export default function App() {
             {activeView === 'portal' && (
               <PortalView 
                 onNavigate={navigateTo} 
-                userProfile={userProfile} 
+                userProfile={userProfile}
+                onSearchSubmit={(query, resourceType) => {
+                  setSearchQuery(query);
+                  setLibraryResourceType(resourceType || 'All');
+                  navigateTo('library');
+                }}
               />
+            )}
+
+            {activeView.startsWith('category-') && (
+              <CategoryPageView
+                categorySlug={activeView.replace('category-', '') as EducationCategorySlug}
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'results' && (
+              <ResultsSelectionsView
+                initialTab="results"
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'selections' && (
+              <ResultsSelectionsView
+                initialTab="selections"
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'timetable' && (
+              <StudyTimetableView
+                userProfile={userProfile}
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'about' && (
+              <AboutUsView onNavigate={navigateTo} />
             )}
 
             {activeView === 'dashboard' && (
@@ -1003,6 +1069,16 @@ export default function App() {
             )}
 
             {activeView === 'library' && (
+              <ResourceLibraryView 
+                onNavigate={navigateTo} 
+                userProfile={userProfile}
+                initialQuery={searchQuery}
+                initialResourceType={libraryResourceType}
+                onQueryChange={setSearchQuery}
+              />
+            )}
+
+            {activeView === 'legacy-library' && (
               <LibraryView 
                 onNavigate={navigateTo} 
                 userProfile={userProfile} 
@@ -1032,7 +1108,15 @@ export default function App() {
             )}
 
             {activeView === 'kamusi' && (
-              <KamusiView />
+              <Suspense
+                fallback={
+                  <div className="max-w-5xl mx-auto p-8 rounded-3xl bg-white border border-[#EFE2A6] text-center text-sm font-bold text-[#0F3D75]">
+                    Inapakia Kamusi ya Masomo (10,000+ Maneno)...
+                  </div>
+                }
+              >
+                <KamusiView />
+              </Suspense>
             )}
 
             {activeView === 'mikoa' && (
@@ -1134,792 +1218,248 @@ export default function App() {
 
       </main>
 
-      {/* Unified Platform Footer */}
-      <footer className="bg-slate-950 text-slate-400 border-t border-slate-900 py-12 text-xs font-semibold">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
-          
-          <div className="space-y-3.5">
-            <div className="flex items-center gap-2.5 text-white">
+      {/* Institutional Education Portal Footer */}
+      <footer className="bg-[#0F294A] text-amber-50/85 border-t-4 border-[#FDEFA4] pt-14 pb-8 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+          {/* Column 1: About & Social Media */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-white">
               <Logo size="sm" />
-              <span className="font-display font-extrabold text-base tracking-wider uppercase">Lupanulla Elimu Hub</span>
+              <div>
+                <span className="font-display font-extrabold text-base tracking-tight block leading-none text-[#FEF9C3]">
+                  Lupanulla Elimu Hub
+                </span>
+                <span className="text-[11px] font-medium text-amber-200/80 block mt-1">
+                  Tanzania Education Resource Centre
+                </span>
+              </div>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed max-w-xs font-semibold">
-              Notisi, mitihani, video, vitabu, miongozo ya walimu, na msaidizi mahiri wa akili ya bandia (Lupanulla AI) - vyote kwa ajili ya mafanikio yako kitaaluma Tanzania.
+            <p className="text-xs text-slate-200/85 leading-relaxed">
+              Your complete Tanzanian education resource centre for curriculum-aligned study notes, NECTA &amp; regional mock past papers, verified examination results, TAMISEMI &amp; TCU selections, teachers&rsquo; planning tools, and student revision utilities.
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <a
+                href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-[11px] font-semibold transition-colors"
+              >
+                WhatsApp
+              </a>
+              <a
+                href="https://www.youtube.com/@lupanullaelimuhub"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
+              >
+                YouTube
+              </a>
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
+              >
+                Facebook
+              </a>
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
+              >
+                Instagram
+              </a>
+            </div>
           </div>
 
+          {/* Column 2: Quick Links */}
           <div>
-            <h4 className="font-display font-extrabold text-[10px] text-white uppercase tracking-widest mb-4">Masomo &amp; Karatasi</h4>
-            <ul className="space-y-2.5 text-[11px]">
-              <li><button onClick={() => navigateTo('masomo')} className="hover:text-cyan-400 transition-colors">Soma Notisi (Syllabus)</button></li>
-              <li><button onClick={() => navigateTo('mitihani')} className="hover:text-cyan-400 transition-colors">Past Papers &amp; Exams</button></li>
-              <li><button onClick={() => navigateTo('upload')} className="hover:text-cyan-400 transition-colors">Pakia Karatasi Mpya (Upload)</button></li>
+            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
+              Quick Links
+            </h4>
+            <ul className="space-y-2.5 text-xs">
+              <li><button type="button" onClick={() => navigateTo('portal')} className="hover:text-white transition-colors cursor-pointer">Home</button></li>
+              <li><button type="button" onClick={() => navigateTo('masomo')} className="hover:text-white transition-colors cursor-pointer">Study Notes</button></li>
+              <li><button type="button" onClick={() => navigateTo('mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</button></li>
+              <li><button type="button" onClick={() => navigateTo('results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</button></li>
+              <li><button type="button" onClick={() => navigateTo('selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</button></li>
+              <li><button type="button" onClick={() => navigateTo('library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</button></li>
+              <li><button type="button" onClick={() => navigateTo('mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</button></li>
+              <li><button type="button" onClick={() => navigateTo('matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</button></li>
+              <li><button type="button" onClick={() => navigateTo('about')} className="hover:text-white transition-colors cursor-pointer">About Us</button></li>
             </ul>
           </div>
 
+          {/* Column 3: Educational Categories */}
           <div>
-            <h4 className="font-display font-extrabold text-[10px] text-white uppercase tracking-widest mb-4">Msaada &amp; Ziada</h4>
-            <ul className="space-y-2.5 text-[11px]">
-              <li><button onClick={() => navigateTo('calculator')} className="hover:text-cyan-400 transition-colors">GPA Points Calculator</button></li>
-              <li><button onClick={() => navigateTo('kamusi')} className="hover:text-cyan-400 transition-colors">Kamusi ya Elimu</button></li>
-              <li><button onClick={() => navigateTo('mikoa')} className="hover:text-cyan-400 transition-colors">Viwango vya Shule Kitaifa</button></li>
+            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
+              Education Categories
+            </h4>
+            <ul className="space-y-2.5 text-xs">
+              {EDUCATION_CATEGORIES.map((cat) => (
+                <li key={cat.slug}>
+                  <button
+                    type="button"
+                    onClick={() => navigateTo(`category-${cat.slug}`)}
+                    className="hover:text-white transition-colors cursor-pointer text-left"
+                  >
+                    {cat.title}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="space-y-3.5">
-            <h4 className="font-display font-extrabold text-[10px] text-white uppercase tracking-widest mb-4">Mawasiliano &amp; Maoni</h4>
-            <p className="text-[11px] leading-relaxed font-semibold text-slate-300">
-              Kama una maoni, maswali au unahitaji usaidizi, wasiliana na timu yetu:
-            </p>
+          {/* Column 4: Contact & Support */}
+          <div className="space-y-4">
+            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider">
+              Contact Information
+            </h4>
+            <div className="space-y-2 text-xs text-slate-200/85">
+              <p>Dar es Salaam, United Republic of Tanzania</p>
+              <p>
+                Email:{' '}
+                <a
+                  href="mailto:tumainifundtrustfoundation@gmail.com"
+                  className="text-white hover:underline break-all"
+                >
+                  tumainifundtrustfoundation@gmail.com
+                </a>
+              </p>
+              <p>Support Hours: Mon &ndash; Sat, 08:00 &ndash; 18:00 EAT</p>
+            </div>
 
             <div className="flex flex-col gap-2 pt-1">
               <a
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-[11px] py-2.5 px-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-white" />
-                <span>Jiunge na WhatsApp Channel</span>
-                <ExternalLink className="w-3 h-3 text-emerald-200" />
+                <span>Join WhatsApp Updates Channel</span>
+                <ExternalLink className="w-3.5 h-3.5 text-emerald-200" />
               </a>
 
               <button
                 type="button"
                 onClick={() => setIsFeedbackOpen(true)}
-                className="w-full bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-extrabold text-[11px] py-2 px-3.5 rounded-xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
+                className="w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 text-slate-950" />
-                <span>Form ya Maoni &amp; Msaada</span>
+                <MessageSquare className="w-4 h-4 text-blue-200" />
+                <span>Send Feedback or Request Material</span>
               </button>
-
-              <a
-                href="mailto:tumainifundtrustfoundation@gmail.com?subject=Mawasiliano%20na%20Maoni%20-%20Lupanulla%20Elimu%20Hub&body=Habari%20Timu%20ya%20Lupanulla%2C%0A%0ANina%20maoni%2Fmaswali%20yafuatayo%3A%0A%0A"
-                className="w-full bg-slate-900 hover:bg-slate-850 border border-slate-800 text-slate-200 hover:text-white font-bold text-[11px] py-2 px-3.5 rounded-xl flex items-center justify-center gap-2 transition-all"
-              >
-                <Mail className="w-4 h-4 text-emerald-400" />
-                <span>Tuma Barua Pepe (Email)</span>
-              </a>
-            </div>
-
-            <div className="flex items-center gap-2 bg-slate-900/80 border border-slate-850 rounded-xl p-2.5 w-fit mt-1">
-              <ShieldCheck size={16} className="text-cyan-400" />
-              <span className="text-[10px]">Google Drive &amp; Firebase Secured</span>
             </div>
           </div>
-
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-slate-900 pt-6 mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[10px]">
-          <div className="flex items-center gap-2.5">
-            <p>© 2026 Lupanulla Foundation. Haki zote zimehifadhiwa.</p>
-            <span className="bg-slate-900 border border-slate-850 text-cyan-400 rounded-full px-2.5 py-0.5 text-[9px] font-mono tracking-wider font-extrabold flex items-center gap-1 shadow-inner">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Toleo v{metadata.version || '2.5.0'}
-            </span>
-          </div>
-          <div className="flex gap-4 font-bold">
-            <a 
-              href="#privacy-policy" 
-              onClick={() => {
-                setActivePolicyDoc('privacy');
-              }} 
-              className="hover:underline cursor-pointer text-slate-400 hover:text-cyan-400 transition-colors"
+        {/* Bottom Copyright & Policies */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/75">
+          <p>&copy; {new Date().getFullYear()} Lupanulla Elimu Hub (Lupanulla Foundation). All rights reserved.</p>
+          <div className="flex flex-wrap items-center gap-6 font-medium">
+            <a
+              href="#privacy-policy"
+              onClick={() => setActivePolicyDoc('privacy')}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              {language === 'sw' ? 'Sera ya Faragha' : 'Privacy Policy'}
+              {language === 'sw' ? 'Privacy Policy (Sera ya Faragha)' : 'Privacy Policy'}
             </a>
-            <a 
-              href="#terms-of-service" 
-              onClick={() => {
-                setActivePolicyDoc('terms');
-              }} 
-              className="hover:underline cursor-pointer text-slate-400 hover:text-cyan-400 transition-colors"
+            <a
+              href="#terms-of-service"
+              onClick={() => setActivePolicyDoc('terms')}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              {language === 'sw' ? 'Vigezo na Masharti' : 'Terms & Conditions'}
+              {language === 'sw' ? 'Terms & Conditions (Vigezo na Masharti)' : 'Terms & Conditions'}
             </a>
+            <button
+              type="button"
+              onClick={() => navigateTo('about')}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
+            >
+              About Us
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('admin')}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
+            >
+              Admin Portal
+            </button>
           </div>
         </div>
       </footer>
 
-      {/* SIGN IN MODAL */}
+      {/* FULL-SCREEN LOGIN / SIGNUP PAGE */}
       {showSignInModal && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm"
-            onClick={() => {
-              if (!authLoading) {
-                if (authTab === 'verify') {
-                  sessionStorage.setItem('lupanulla-otp-skipped', 'true');
-                  setOtpSkipped(true);
-                }
-                setShowSignInModal(false);
+        <LoginPageView
+          onClose={() => {
+            if (!authLoading) {
+              if (authTab === 'verify') {
+                sessionStorage.setItem('lupanulla-otp-skipped', 'true');
+                setOtpSkipped(true);
               }
-            }}
-          ></div>
-          
-          <div className="relative bg-white border border-slate-100 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-6 animate-fade-in z-[160] text-slate-800">
-            <button
-              onClick={() => {
-                if (authTab === 'verify') {
-                  sessionStorage.setItem('lupanulla-otp-skipped', 'true');
-                  setOtpSkipped(true);
-                }
-                setShowSignInModal(false);
-              }}
-              disabled={authLoading}
-              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all"
-            >
-              <X size={20} />
-            </button>
-
-            <div className="text-center space-y-1.5">
-              <Logo size="lg" className="mx-auto" />
-              <h2 className="font-display font-extrabold text-2xl text-slate-900 leading-none mt-2 uppercase">Lupanulla Hub</h2>
-              <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Kitovu cha Elimu ya Kidijitali Tanzania</p>
-            </div>
-
-            {typeof window !== 'undefined' && window.self !== window.top && (
-              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2 text-amber-900 text-xs animate-fade-in">
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="text-amber-500 flex-shrink-0 mt-0.5" size={16} />
-                  <div className="space-y-1">
-                    <p className="font-extrabold uppercase text-[10px] tracking-wider text-amber-950">Taarifa Muhimu ya Preview (Iframe)</p>
-                    <p className="text-[11px] leading-relaxed font-semibold">
-                      Ukiwa ndani ya preview ya AI Studio, kivinjari chako kinaweza kuzuia "Email/Password Login & Signup" kwa sababu ya usalama wa kuki/storage ya iframe.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5 pt-1.5 border-t border-amber-200/50">
-                  <p className="text-[10px] font-bold text-amber-950 uppercase">Njia Mbadala za Kufanikiwa:</p>
-                  <ol className="list-decimal list-inside text-[10px] font-semibold space-y-1 text-amber-900/85 pl-1">
-                    <li>Tumia kitufe cha <strong className="text-cyan-800">"Endelea na Google"</strong> ikiwa umeidhinisha domain yako kwenye Firebase settings.</li>
-                    <li>Fungua programu kwenye kichupo kipya cha kivinjari (kwa kubofya Share au kufungua nje ya iframe) ili kujiandikisha kwa urahisi kabisa bila kuzuiliwa na kivinjari!</li>
-                  </ol>
-                </div>
-              </div>
-            )}
-
-            {emailConfirmRequired ? (
-              <div className="space-y-4 animate-fade-in text-slate-800">
-                <div className="text-center space-y-1.5">
-                  <div className="mx-auto w-10 h-10 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mb-1">
-                    <Sparkles size={20} className="animate-pulse" />
-                  </div>
-                  <h3 className="font-sans font-black text-slate-800 text-sm uppercase tracking-wider">Thibitisha Barua Pepe Yako</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-semibold">
-                    Ulifungua kiungo hiki kwenye kivinjari au kifaa tofauti. Tafadhali thibitisha barua pepe uliyotumia kuomba kiungo hiki ili kuendelea.
-                  </p>
-                </div>
-
-                {emailLinkError && (
-                  <div className="bg-red-50 border border-red-100 rounded-2xl p-3 flex gap-2 text-xs text-red-700 font-semibold">
-                    <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-                    <p>{emailLinkError}</p>
-                  </div>
-                )}
-
-                <form 
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (emailConfirmValue.trim()) {
-                      completeEmailLinkSignIn(emailConfirmValue.trim());
-                    }
-                  }} 
-                  className="space-y-4"
-                >
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Mail size={12} className="text-slate-400" />
-                      Barua pepe yako (Email)
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@example.com"
-                      value={emailConfirmValue}
-                      onChange={(e) => setEmailConfirmValue(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={emailLinkVerifying}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
-                  >
-                    {emailLinkVerifying ? 'Inakamilisha...' : 'Thibitisha na Kuingia'}
-                  </button>
-                </form>
-              </div>
-            ) : authTab === 'forgot_password' ? (
-              <div className="space-y-4 animate-fade-in">
-                <div className="text-center space-y-1.5">
-                  <h3 className="font-sans font-black text-slate-800 text-sm uppercase tracking-wider">Kurejesha Nenosiri</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-semibold">
-                    Weka barua pepe yako hapa chini, na tutakutumia ujumbe wenye kiungo (link) cha kuweka nenosiri jipya kwa urahisi kabisa.
-                  </p>
-                </div>
-
-                {authError && (
-                  <div className="bg-red-50 border border-red-100 rounded-2xl p-3 flex gap-2 text-xs text-red-700 font-semibold">
-                    <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-                    <p>{authError}</p>
-                  </div>
-                )}
-
-                {otpSuccessMessage && (
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex gap-2 text-xs text-emerald-800 font-semibold animate-bounce">
-                    <CheckCircle size={16} className="flex-shrink-0 mt-0.5 text-emerald-600" />
-                    <p>{otpSuccessMessage}</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleForgotPassword} className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Mail size={12} className="text-slate-400" />
-                      Barua pepe yako (Email)
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full bg-slate-950 hover:bg-slate-800 disabled:bg-slate-300 text-white font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
-                  >
-                    {authLoading ? 'Inatuma...' : 'Tuma Ujumbe wa Kurejesha'}
-                  </button>
-                </form>
-
-                <div className="text-center pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthError(null);
-                      setOtpSuccessMessage(null);
-                      setAuthTab('login');
-                    }}
-                    className="text-xs font-black text-cyan-600 hover:text-cyan-700 hover:underline cursor-pointer"
-                  >
-                    &larr; Rudi kwenye Kuingia (Login)
-                  </button>
-                </div>
-              </div>
-            ) : authTab === 'email_link' ? (
-              <div className="space-y-4 animate-fade-in text-slate-800">
-                <div className="text-center space-y-1.5">
-                  <div className="mx-auto w-10 h-10 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mb-1">
-                    <Sparkles size={20} className="text-indigo-500 animate-pulse" />
-                  </div>
-                  <h3 className="font-sans font-black text-indigo-800 text-sm uppercase tracking-wider">Kuingia Bila Nenosiri</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed font-semibold animate-pulse">
-                    Sio lazima ukumbuke nenosiri lako! Weka barua pepe yako hapa chini na tutakutumia kiungo (link) salama cha kukuunganisha au kukusajili moja kwa moja.
-                  </p>
-                </div>
-
-                {authError && (
-                  <div className="bg-red-50 border border-red-100 rounded-2xl p-3 flex gap-2 text-xs text-red-700 font-semibold animate-fade-in">
-                    <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-                    <p>{authError}</p>
-                  </div>
-                )}
-
-                {linkSentMessage && (
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex gap-2 text-xs text-emerald-800 font-bold animate-fade-in shadow-sm">
-                    <CheckCircle size={18} className="flex-shrink-0 mt-0.5 text-emerald-600 animate-bounce" />
-                    <p className="leading-relaxed font-semibold text-xs text-emerald-950">{linkSentMessage}</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleSendEmailLink} className="space-y-4">
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <UserIcon size={12} className="text-slate-400" />
-                      Jina Kamili (Kwa Usajili Mpya - si lazima)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Jane Doe"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Mail size={12} className="text-slate-400" />
-                      Barua pepe yako (Email)
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
-                  >
-                    {authLoading ? 'Inatuma Link...' : 'Tuma Link ya Kuingia/Kusajili'}
-                  </button>
-                </form>
-
-                <div className="text-center pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthError(null);
-                      setLinkSentMessage(null);
-                      setAuthTab('login');
-                    }}
-                    className="text-xs font-black text-cyan-600 hover:text-cyan-700 hover:underline cursor-pointer"
-                  >
-                    &larr; Rudi kwenye Kuingia (Login)
-                  </button>
-                </div>
-              </div>
-            ) : authTab !== 'verify' ? (
-              <>
-                <div className="flex border-b border-slate-100 gap-1 pb-px">
-                  <button
-                    onClick={() => {
-                      setAuthError(null);
-                      setOtpSuccessMessage(null);
-                      setAuthTab('login');
-                    }}
-                    className={`flex-1 pb-2.5 text-xs font-extrabold uppercase border-b-2 text-center transition-all ${
-                      authTab === 'login' ? 'border-cyan-500 text-cyan-600' : 'border-transparent text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    Ingia (Login)
-                  </button>
-                  <button
-                    onClick={() => {
-                      setAuthError(null);
-                      setOtpSuccessMessage(null);
-                      setAuthTab('signup');
-                    }}
-                    className={`flex-1 pb-2.5 text-xs font-extrabold uppercase border-b-2 text-center transition-all ${
-                      authTab === 'signup' ? 'border-cyan-500 text-cyan-600' : 'border-transparent text-slate-400 hover:text-slate-600'
-                    }`}
-                  >
-                    Sajili (Sign Up)
-                  </button>
-                </div>
-
-                {authError && (
-                  <div className="bg-red-50 border border-red-100 rounded-2xl p-4 space-y-3 text-xs text-red-700 font-semibold animate-fade-in text-left">
-                    <div className="flex gap-2.5">
-                      <AlertCircle size={18} className="flex-shrink-0 mt-0.5 text-red-600" />
-                      <p className="leading-relaxed">{authError}</p>
-                    </div>
-                    
-                    <div className="pt-2.5 border-t border-red-200/50 flex flex-col gap-2">
-                      <p className="text-[10px] font-black uppercase text-red-900 tracking-wider">Kukagua Hitilafu (Troubleshoot):</p>
-                      <button
-                        type="button"
-                        onClick={handleRunDiagnostics}
-                        disabled={diagnosticsRunning}
-                        className="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-350 text-white font-extrabold text-[11px] py-2 px-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5"
-                      >
-                        {diagnosticsRunning ? (
-                          <>
-                            <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                            Inachunguza huduma ya Firebase...
-                          </>
-                        ) : (
-                          'Bofya Hapa Kukagua Mipangilio ya Firebase (Diagnose Key)'
-                        )}
-                      </button>
-
-                      {diagnosticsResult && (
-                        <div className="bg-slate-900 text-slate-100 p-3.5 rounded-xl space-y-2.5 border border-slate-800 text-left font-sans mt-1">
-                          <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-                            <span className="text-[10px] font-black uppercase text-cyan-400 tracking-wider">Ripoti ya Mfumo (Diagnostic Report)</span>
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase ${diagnosticsResult.success ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                              {diagnosticsResult.success ? 'SALAMA (OK)' : 'HITILAFU (FAIL)'}
-                            </span>
-                          </div>
-                          <div className="text-[11px] space-y-2 font-medium leading-relaxed">
-                            <p><strong className="text-slate-400">Sababu (Reason):</strong> {diagnosticsResult.rawMessage}</p>
-                            <div className="bg-slate-850 p-3 rounded-lg border border-slate-800/85 text-amber-300/95 space-y-1 text-[11px] font-semibold">
-                              <p className="font-extrabold uppercase text-[9.5px] text-amber-400 tracking-wide">Ufumbuzi (Swahili Solution):</p>
-                              <p className="leading-relaxed">{diagnosticsResult.adviceSwahili}</p>
-                            </div>
-                            <div className="bg-slate-850 p-3 rounded-lg border border-slate-800/85 text-blue-300/95 space-y-1 text-[11px] font-semibold">
-                              <p className="font-extrabold uppercase text-[9.5px] text-blue-400 tracking-wide">English Solution:</p>
-                              <p className="leading-relaxed">{diagnosticsResult.adviceEnglish}</p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {otpSuccessMessage && (
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 flex gap-2.5 text-xs text-emerald-800 font-bold animate-fade-in shadow-sm">
-                    <CheckCircle size={18} className="flex-shrink-0 mt-0.5 text-emerald-600" />
-                    <div className="space-y-0.5 text-left">
-                      <p className="uppercase text-[10px] text-emerald-700 tracking-wider font-black">Hongera! Usajili Umefanikiwa</p>
-                      <p className="leading-relaxed text-emerald-950 font-semibold text-xs">{otpSuccessMessage}</p>
-                    </div>
-                  </div>
-                )}
-
-                {unauthorizedDomainInfo && (
-                  <div className="bg-amber-50/95 border border-amber-200 rounded-2xl p-4.5 space-y-3.5 text-xs text-amber-900 animate-fade-in shadow-sm">
-                    <div className="flex items-start gap-2.5">
-                      <AlertCircle className="text-amber-500 flex-shrink-0 mt-0.5" size={18} />
-                      <div className="space-y-1">
-                        <h4 className="font-extrabold uppercase tracking-tight text-amber-950 text-[11px] sm:text-xs">
-                          {language === 'sw' ? 'Uthibitisho wa Domain unahitajika' : 'Domain Authorization Required'}
-                        </h4>
-                        <p className="text-[11px] leading-relaxed text-amber-900/90 font-semibold">
-                          {language === 'sw' 
-                            ? 'Google Sign-In imeshindwa kwa sababu domain ya sasa haijaidhinishwa kwenye Firebase Console yako.'
-                            : 'Google Sign-In failed because the current domain is not yet authorized in your Firebase Console.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="bg-amber-100/40 rounded-xl p-3 border border-amber-200/50 space-y-2">
-                      <p className="text-[10px] font-black uppercase text-amber-950">
-                        {language === 'sw' ? 'Hatua za Kusuluhisha:' : 'Resolution Steps:'}
-                      </p>
-                      <ol className="list-decimal list-inside text-[11px] font-semibold space-y-1 text-amber-900/85">
-                        <li>
-                          {language === 'sw' ? 'Nakili jina la domain hapa chini.' : 'Copy the domain name below.'}
-                        </li>
-                        <li>
-                          <a 
-                            href={`https://console.firebase.google.com/project/${unauthorizedDomainInfo.projectId}/authentication/settings`}
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="text-cyan-700 hover:text-cyan-800 underline font-extrabold"
-                          >
-                            {language === 'sw' ? 'Fungua Firebase Console (Bonyeza Hapa)' : 'Open Firebase Console (Click Here)'}
-                          </a>
-                        </li>
-                        <li>
-                          {language === 'sw' 
-                            ? "Nenda 'Settings' -> 'Authorized Domains', bonyeza 'Add Domain' kisha uweke domain hii." 
-                            : "Go to 'Settings' -> 'Authorized Domains', click 'Add Domain' and paste this domain."}
-                        </li>
-                        <li>
-                          {language === 'sw' ? 'Pakua upya ukurasa huu na uingie tena!' : 'Refresh this page and sign in again!'}
-                        </li>
-                      </ol>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row items-center gap-2">
-                      <div className="bg-white border border-amber-200 px-3 py-2.5 rounded-xl text-center font-mono font-bold text-[10px] sm:text-[11px] select-all flex-grow w-full truncate text-slate-700">
-                        {unauthorizedDomainInfo.hostname}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(unauthorizedDomainInfo.hostname);
-                          setDomainCopied(true);
-                          setTimeout(() => setDomainCopied(false), 2000);
-                        }}
-                        className="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-black text-[10px] uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all shadow-sm w-full sm:w-auto text-center shrink-0"
-                      >
-                        {domainCopied ? (language === 'sw' ? 'Imenakiliwa!' : 'Copied!') : (language === 'sw' ? 'Nakili' : 'Copy')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-3">
-                  <button
-                    onClick={handleGoogleSignIn}
-                    disabled={authLoading}
-                    className="w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl py-3 text-xs font-bold text-slate-700 shadow-sm transition-all hover:scale-[1.01]"
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.15-.31-.27-.64-.35-.97z" />
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                    </svg>
-                    <span>Endelea na Google</span>
-                  </button>
-
-                  <div className="flex items-center">
-                    <div className="flex-grow border-t border-slate-100"></div>
-                    <span className="px-3 text-[10px] text-slate-400 uppercase tracking-widest font-extrabold">au barua pepe</span>
-                    <div className="flex-grow border-t border-slate-100"></div>
-                  </div>
-                </div>
-
-                <form onSubmit={handleEmailAuthSubmit} className="space-y-4">
-                  {authTab === 'signup' && (
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                        <UserIcon size={12} className="text-slate-400" />
-                        Jina Kamili
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Jane Doe"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Mail size={12} className="text-slate-400" />
-                      Barua pepe (Email)
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                      <Lock size={12} className="text-slate-400" />
-                      Nenosiri (Password)
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-150 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-cyan-500 placeholder-slate-400 font-semibold text-slate-800"
-                    />
-                  </div>
-
-                  {authTab === 'login' && (
-                    <div className="flex justify-end pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthError(null);
-                          setOtpSuccessMessage(null);
-                          setAuthTab('forgot_password');
-                        }}
-                        className="text-[11px] font-extrabold text-cyan-600 hover:text-cyan-700 hover:underline cursor-pointer transition-all"
-                      >
-                        Umesahau Nenosiri?
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full mt-4 bg-slate-950 hover:bg-slate-800 disabled:bg-slate-300 text-white font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.01]"
-                  >
-                    <LogIn size={14} />
-                    {authLoading ? 'Inaprosesi...' : authTab === 'login' ? 'Ingia Sasa' : 'Kamilisha Usajili'}
-                  </button>
-
-                  {authTab === 'signup' && (
-                    <p className="text-[10px] text-center text-slate-400 mt-3 leading-relaxed">
-                      {language === 'sw' ? (
-                        <>
-                          Kwa kujisajili, unakubaliana na{' '}
-                          <a 
-                            href="#terms-of-service" 
-                            onClick={() => {
-                              setActivePolicyDoc('terms');
-                            }}
-                            className="text-cyan-600 hover:underline font-extrabold transition-all"
-                          >
-                            Vigezo na Masharti
-                          </a>{' '}
-                          yetu na{' '}
-                          <a 
-                            href="#privacy-policy" 
-                            onClick={() => {
-                              setActivePolicyDoc('privacy');
-                            }}
-                            className="text-cyan-600 hover:underline font-extrabold transition-all"
-                          >
-                            Sera yetu ya Faragha
-                          </a>.
-                        </>
-                      ) : (
-                        <>
-                          By signing up, you agree to our{' '}
-                          <a 
-                            href="#terms-of-service" 
-                            onClick={() => {
-                              setActivePolicyDoc('terms');
-                            }}
-                            className="text-cyan-600 hover:underline font-extrabold transition-all"
-                          >
-                            Terms & Conditions
-                          </a>{' '}
-                          and our{' '}
-                          <a 
-                            href="#privacy-policy" 
-                            onClick={() => {
-                              setActivePolicyDoc('privacy');
-                            }}
-                            className="text-cyan-600 hover:underline font-extrabold transition-all"
-                          >
-                            Privacy Policy
-                          </a>.
-                        </>
-                      )}
-                    </p>
-                  )}
-                </form>
-
-                <div className="text-center pt-3 border-t border-slate-100 flex flex-col items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthError(null);
-                      setOtpSuccessMessage(null);
-                      setLinkSentMessage(null);
-                      setAuthTab('email_link');
-                    }}
-                    className="text-xs font-black text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer transition-all flex items-center justify-center gap-1.5 w-full py-1"
-                  >
-                    <Sparkles size={13} className="text-indigo-500 animate-pulse" />
-                    Ingia / Sajili Bila Nenosiri (Email Link)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActivePolicyDoc('terms');
-                    }}
-                    className="text-[11px] font-bold text-slate-400 hover:text-slate-600 hover:underline cursor-pointer transition-all flex items-center justify-center gap-1"
-                  >
-                    <ShieldCheck size={12} className="text-emerald-600" />
-                    Sheria za Kuingia na Usalama wa Akaunti
-                  </button>
-                </div>
-              </>
-            ) : (
-              /* OTP VERIFICATION VIEW */
-              <div className="space-y-6 animate-fade-in">
-                <div className="text-center bg-slate-50 border border-slate-100 rounded-2xl p-4 space-y-1">
-                  <p className="text-[10px] text-slate-500 font-extrabold uppercase tracking-wider">Msimbo Umetumwa Kwenye</p>
-                  <p className="text-xs font-bold text-slate-800 truncate">{unverifiedEmail}</p>
-                </div>
-
-                <div className="text-center space-y-1.5">
-                  <h3 className="font-display font-extrabold text-sm text-slate-800 uppercase tracking-wider">Ingiza Nambari ya Siri</h3>
-                  <p className="text-[11px] text-slate-500 leading-relaxed">
-                    Tafadhali ingiza nambari sita za siri (OTP) zilizotumwa kwenye barua pepe yako ili kuamilisha akaunti yako kikamilifu.
-                  </p>
-                </div>
-
-                {authError && (
-                  <div className="bg-rose-50 border border-rose-100 rounded-2xl p-3 flex gap-2 text-xs text-rose-700 font-semibold">
-                    <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-                    <p>{authError}</p>
-                  </div>
-                )}
-
-                {otpSuccessMessage && (
-                  <div className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 flex gap-2 text-xs text-emerald-800 font-semibold">
-                    <CheckCircle size={16} className="flex-shrink-0 mt-0.5 text-emerald-600" />
-                    <p>{otpSuccessMessage}</p>
-                  </div>
-                )}
-
-                {/* If SMTP is active or not configured, show simulated helper */}
-                {simulatedOtp && (
-                  <div className="bg-cyan-50/50 border border-cyan-150/80 rounded-2xl p-3 text-center space-y-0.5">
-                    <p className="text-[9px] text-cyan-600 font-black uppercase tracking-wider">Msimbo (Simulation / Console)</p>
-                    <p className="text-lg font-mono font-black text-cyan-800 tracking-[6px]">{simulatedOtp}</p>
-                    <p className="text-[8px] text-slate-400 font-semibold">Kama barua pepe bado haijafika, unaweza kutumia nambari hii kuendelea.</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleVerifyOtp} className="space-y-4">
-                  <div className="space-y-2">
-                    <input
-                      type="text"
-                      maxLength={6}
-                      required
-                      placeholder="000000"
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
-                      className="w-full bg-slate-50 border-2 border-slate-200 focus:border-cyan-500 rounded-2xl py-3 text-center font-mono text-2xl font-black tracking-[12px] focus:outline-none transition-all placeholder:tracking-normal placeholder:font-sans placeholder:text-slate-300"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full bg-gradient-to-r from-cyan-600 to-cyan-700 hover:from-cyan-500 hover:to-cyan-600 disabled:from-slate-300 disabled:to-slate-300 text-white font-black text-xs py-3.5 rounded-xl transition-all shadow-md uppercase tracking-wider flex items-center justify-center gap-2 hover:scale-[1.01]"
-                  >
-                    {authLoading ? 'Inathibitisha...' : 'Thibitisha Nambari ya Siri'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleAutoVerify}
-                    disabled={authLoading}
-                    className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:from-slate-300 disabled:to-slate-300 text-white font-black text-xs py-3.5 rounded-xl transition-all shadow-md uppercase tracking-wider flex items-center justify-center gap-2 hover:scale-[1.01] mt-2"
-                  >
-                    <CheckCircle2 size={14} />
-                    {authLoading ? 'Inaprosesi...' : 'Ruka & Thibitisha Moja kwa Moja (Auto-Verify)'}
-                  </button>
-                </form>
-
-                <div className="flex flex-col gap-2 pt-2 text-center border-t border-slate-100">
-                  <button
-                    onClick={handleResendOtp}
-                    disabled={otpResending}
-                    className="text-[11px] font-extrabold text-cyan-600 hover:text-cyan-700 hover:underline transition-colors disabled:text-slate-400"
-                  >
-                    {otpResending ? 'Inatuma upya...' : 'Tuma upya Nambari ya Siri'}
-                  </button>
-
-                  <button
-                    onClick={async () => {
-                      setAuthError(null);
-                      setOtpSuccessMessage(null);
-                      setOtpInput('');
-                      try {
-                        await auth.signOut();
-                      } catch (e) {
-                        console.error(e);
-                      }
-                      setAuthTab('login');
-                    }}
-                    className="text-[11px] font-extrabold text-slate-400 hover:text-slate-600 transition-colors"
-                  >
-                    &larr; Anza upya (Log Out)
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+              setShowSignInModal(false);
+              if (window.location.hash === '#login' || window.location.hash === '#signup') {
+                window.history.replaceState(null, '', window.location.pathname + '#portal');
+              }
+            }
+          }}
+          language={language}
+          authTab={authTab}
+          setAuthTab={setAuthTab}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          fullName={fullName}
+          setFullName={setFullName}
+          phone={phone}
+          setPhone={setPhone}
+          authError={authError}
+          setAuthError={setAuthError}
+          authLoading={authLoading}
+          otpSuccessMessage={otpSuccessMessage}
+          setOtpSuccessMessage={setOtpSuccessMessage}
+          linkSentMessage={linkSentMessage}
+          setLinkSentMessage={setLinkSentMessage}
+          emailConfirmRequired={emailConfirmRequired}
+          emailConfirmValue={emailConfirmValue}
+          setEmailConfirmValue={setEmailConfirmValue}
+          emailLinkVerifying={emailLinkVerifying}
+          emailLinkError={emailLinkError}
+          completeEmailLinkSignIn={completeEmailLinkSignIn}
+          unauthorizedDomainInfo={unauthorizedDomainInfo}
+          domainCopied={domainCopied}
+          setDomainCopied={setDomainCopied}
+          diagnosticsRunning={diagnosticsRunning}
+          diagnosticsResult={diagnosticsResult}
+          handleRunDiagnostics={handleRunDiagnostics}
+          handleGoogleSignIn={handleGoogleSignIn}
+          handleEmailAuthSubmit={handleEmailAuthSubmit}
+          handleForgotPassword={handleForgotPassword}
+          handleSendEmailLink={handleSendEmailLink}
+          unverifiedEmail={unverifiedEmail}
+          simulatedOtp={simulatedOtp}
+          otpInput={otpInput}
+          setOtpInput={setOtpInput}
+          otpResending={otpResending}
+          handleVerifyOtp={handleVerifyOtp}
+          handleAutoVerify={handleAutoVerify}
+          handleResendOtp={handleResendOtp}
+          handleOtpResetSignOut={async () => {
+            setAuthError(null);
+            setOtpSuccessMessage(null);
+            setOtpInput('');
+            try {
+              await auth.signOut();
+            } catch (e) {
+              console.error(e);
+            }
+            setAuthTab('login');
+          }}
+          onOpenPolicy={(doc) => setActivePolicyDoc(doc)}
+        />
       )}
 
       {/* ── POLICY AND TERMS MODAL (Sera ya Faragha na Vigezo) ── */}

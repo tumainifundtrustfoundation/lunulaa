@@ -57,11 +57,53 @@
         },
         "description": {
           "type": "string",
-          "description": "Brief description of the document contents."
+          "maxLength": 1000,
+          "description": "Brief plain-text description of the document contents."
+        },
+        "descriptionHtml": {
+          "type": "string",
+          "maxLength": 50000,
+          "description": "Sanitized rich text HTML description of the document."
+        },
+        "descriptionJson": {
+          "type": "object",
+          "description": "Structured Tiptap ProseMirror JSON for the document description."
         },
         "category": {
           "type": "string",
           "description": "Category folder structure (e.g. Science, Mathematics, History)."
+        },
+        "categorySlug": {
+          "type": "string",
+          "description": "Standardized education level slug (nursery, primary, secondary, advanced, colleges, universities, technical, professional)."
+        },
+        "educationLevel": {
+          "type": "string",
+          "description": "Education level label (e.g. Secondary Education (O-Level))."
+        },
+        "classOrForm": {
+          "type": "string",
+          "description": "Class or Form label (e.g. Standard 7, Form 4, Form 6, Year 1)."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Academic subject name."
+        },
+        "region": {
+          "type": "string",
+          "description": "Tanzania region or National (NECTA)."
+        },
+        "examinationType": {
+          "type": "string",
+          "description": "Examination type (e.g. CSEE, ACSEE, PSLE, FTNA, Regional Mock)."
+        },
+        "resourceType": {
+          "type": "string",
+          "description": "Resource type (Study Notes, NECTA Past Papers, Marking Schemes, Textbooks, Lesson Plans, etc.)."
+        },
+        "fileFormat": {
+          "type": "string",
+          "description": "File format (PDF)."
         },
         "tags": {
           "type": "array",
@@ -69,11 +111,31 @@
         },
         "fileId": {
           "type": "string",
-          "description": "The Google Drive File ID."
+          "description": "The Firebase Storage path or Google Drive File ID."
+        },
+        "storagePath": {
+          "type": "string",
+          "description": "Firebase Storage object path under resources/."
+        },
+        "downloadUrl": {
+          "type": "string",
+          "description": "Direct verified PDF download URL from Firebase Storage."
         },
         "driveUrl": {
           "type": "string",
-          "description": "The shareable view URL for the Google Drive viewer."
+          "description": "View/download URL for the PDF resource."
+        },
+        "publisher": {
+          "type": "string",
+          "description": "Publisher, school, or official source."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Exact file size in bytes."
+        },
+        "sizeKB": {
+          "type": "integer",
+          "description": "File size in kilobytes."
         },
         "uploadedBy": {
           "type": "string",
@@ -87,9 +149,17 @@
           "type": "integer",
           "description": "Timestamp when the document entry was created."
         },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Timestamp when the document entry was last updated."
+        },
         "views": {
           "type": "integer",
           "description": "Number of views the document has received."
+        },
+        "downloadsCount": {
+          "type": "integer",
+          "description": "Number of verified downloads the document has received."
         },
         "status": {
           "type": "string",
@@ -199,7 +269,9 @@
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
-        "description": { "type": "string" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "descriptionHtml": { "type": "string", "maxLength": 50000 },
+        "descriptionJson": { "type": "object" },
         "url": { "type": "string" },
         "category": { "type": "string" },
         "isVerified": { "type": "boolean" },
@@ -341,6 +413,31 @@
         "createdAt": { "type": "integer" }
       },
       "required": ["id", "userId", "documentId", "documentTitle", "text", "color", "createdAt"]
+    },
+    "SiteContent": {
+      "title": "Site Rich Content",
+      "description": "Admin-managed rich text articles, page descriptions, FAQs, course guides, teacher resources, and announcements.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 140 },
+        "sectionType": {
+          "type": "string",
+          "enum": ["article", "page", "faq", "course_guide", "teacher_resource", "announcement"]
+        },
+        "title": { "type": "string", "maxLength": 240 },
+        "subtitle": { "type": "string", "maxLength": 400 },
+        "category": { "type": "string", "maxLength": 120 },
+        "contentHtml": { "type": "string", "maxLength": 100000 },
+        "contentJson": { "type": "object" },
+        "plainText": { "type": "string", "maxLength": 50000 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["id", "slug", "sectionType", "title", "contentHtml", "plainText", "status", "createdAt", "updatedAt", "updatedBy"]
     }
   },
   "firestore": {
@@ -453,6 +550,12 @@
         "$ref": "#/entities/HighlightAnnotation"
       },
       "description": "Highlighted text snippets and personal notes associated with document IDs."
+    },
+    "/site_content/{contentId}": {
+      "schema": {
+        "$ref": "#/entities/SiteContent"
+      },
+      "description": "Admin-managed global rich text articles, page descriptions, FAQs, course guides, teacher materials, and announcements."
     }
   }
 }

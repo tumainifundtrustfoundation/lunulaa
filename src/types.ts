@@ -94,13 +94,27 @@ export interface DocumentMetadata {
   id: string;
   title: string;
   description: string;
+  descriptionHtml?: string;
+  descriptionJson?: Record<string, any>;
   category: string;
+  categorySlug?: string;
+  educationLevel?: string;
+  classOrForm?: string;
+  classLevel?: string;
+  region?: string;
+  examinationType?: string;
+  resourceType?: string;
+  fileFormat?: string;
+  storagePath?: string;
+  downloadUrl?: string;
+  publisher?: string;
   tags: string[];
   fileId: string;
   driveUrl: string;
   uploadedBy: string;
   uploadedByName: string;
   createdAt: number;
+  updatedAt?: number;
   views: number;
   status: DocumentStatus;
   rating?: number;
@@ -135,6 +149,8 @@ export interface Announcement {
   id: string;
   title: string;
   desc: string;
+  descHtml?: string;
+  descJson?: Record<string, any>;
   link?: string;
   imageUrl?: string;
   createdAt: number;
@@ -144,6 +160,8 @@ export interface Product {
   id: string;
   name: string;
   description?: string;
+  descriptionHtml?: string;
+  descriptionJson?: Record<string, any>;
   price: number;
   stockQuantity: number;
   category: string;
@@ -303,6 +321,8 @@ export interface EducationalResource {
   id: string;
   title: string;
   description: string;
+  descriptionHtml?: string;
+  descriptionJson?: Record<string, any>;
   url: string;
   category: string;
   isVerified: boolean;
@@ -383,11 +403,38 @@ export interface WebsiteNews {
   title: string;
   source: string;
   content: string;
+  contentHtml?: string;
+  contentJson?: Record<string, any>;
   url?: string;
   status: 'pending' | 'approved' | 'rejected';
   createdAt: number;
   relevanceExplanation?: string;
   imageUrl?: string;
+}
+
+export type SiteContentSectionType =
+  | 'article'
+  | 'page'
+  | 'faq'
+  | 'course_guide'
+  | 'teacher_resource'
+  | 'announcement';
+
+export interface SiteContentEntry {
+  id: string;
+  slug: string;
+  sectionType: SiteContentSectionType;
+  title: string;
+  subtitle?: string;
+  category?: string;
+  contentHtml: string;
+  contentJson?: Record<string, any>;
+  plainText: string;
+  status: 'draft' | 'published';
+  createdAt: number;
+  updatedAt: number;
+  updatedBy: string;
+  updatedByName?: string;
 }
 
 export interface PaymentTransaction {

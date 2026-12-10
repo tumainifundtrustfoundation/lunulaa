@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { 
   Search, 
   Plus, 
@@ -21,7 +21,7 @@ import {
   AlertCircle,
   HelpCircle
 } from 'lucide-react';
-import { UserProfile, EducationalResource } from '../types';
+import { UserProfile, EducationalResource, SiteContentEntry } from '../types';
 import { 
   fetchEducationalResources, 
   addEducationalResource, 
@@ -29,8 +29,13 @@ import {
   deleteEducationalResource, 
   trackResourceClick, 
   toggleRecommendResource,
-  createAuditLog
+  createAuditLog,
+  fetchSiteContent
 } from '../firebase';
+import RichTextRenderer from './RichTextRenderer';
+import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+
+const RichTextEditor = lazy(() => import('./RichTextEditor'));
 
 interface ResourcesViewProps {
   language: 'sw' | 'en';
@@ -50,70 +55,6 @@ const CATEGORIES_LIST = [
 
 // Seed resources in case database is initially empty
 const SEED_RESOURCES: Omit<EducationalResource, 'id'>[] = [
-  {
-    title: 'Matokeo ya ACSEE (Kidato cha Sita) 2026',
-    description: 'Matokeo rasmi ya mtihani wa utimilifu wa elimu ya sekondari ya juu (ACSEE) kwa mwaka 2026 yaliyotolewa na Baraza la Mitihani la Tanzania (NECTA).',
-    url: 'https://matokeo.necta.go.tz/results/2026/acsee/index.htm',
-    category: 'examinations',
-    isVerified: true,
-    clicksCount: 950,
-    recommendationsCount: 380,
-    recommendedByUsers: [],
-    createdAt: Date.now(),
-    createdBy: 'system',
-    createdByName: 'Lupanulla Admin',
-    institution: 'Baraza la Mitihani la Tanzania (NECTA)',
-    region: 'Tanzania',
-    tags: ['ACSEE', 'Form 6', 'Kidato cha Sita', 'Results', 'Matokeo', '2026']
-  },
-  {
-    title: 'Matokeo ya DPEE (Stashahada ya Ualimu Msingi) 2026',
-    description: 'Matokeo rasmi ya mtihani wa stashahada ya ualimu elimu ya msingi (Diploma in Primary Education Examination - DPEE) kwa mwaka 2026.',
-    url: 'https://matokeo.necta.go.tz/results/2026/dpee/index.htm',
-    category: 'examinations',
-    isVerified: true,
-    clicksCount: 450,
-    recommendationsCount: 190,
-    recommendedByUsers: [],
-    createdAt: Date.now() - 1000,
-    createdBy: 'system',
-    createdByName: 'Lupanulla Admin',
-    institution: 'Baraza la Mitihani la Tanzania (NECTA)',
-    region: 'Tanzania',
-    tags: ['DPEE', 'Ualimu', 'Diploma', 'Primary Education', 'Results', 'Matokeo', '2026']
-  },
-  {
-    title: 'Matokeo ya DPPEE (Stashahada ya Ualimu Awali) 2026',
-    description: 'Matokeo rasmi ya mtihani wa stashahada ya ualimu elimu ya awali (Diploma in Pre-Primary Education Examination - DPPEE) kwa mwaka 2026.',
-    url: 'https://matokeo.necta.go.tz/results/2026/dppee/index.html',
-    category: 'examinations',
-    isVerified: true,
-    clicksCount: 380,
-    recommendationsCount: 140,
-    recommendedByUsers: [],
-    createdAt: Date.now() - 2000,
-    createdBy: 'system',
-    createdByName: 'Lupanulla Admin',
-    institution: 'Baraza la Mitihani la Tanzania (NECTA)',
-    region: 'Tanzania',
-    tags: ['DPPEE', 'Ualimu', 'Diploma', 'Pre-Primary', 'Results', 'Matokeo', '2026']
-  },
-  {
-    title: 'Tangazo la NECTA la Matokeo ya Kidato cha Sita na Ualimu 2026',
-    description: 'Taarifa rasmi kwa vyombo vya habari kutoka kwa Katibu Mtendaji wa NECTA kuhusu kutangazwa kwa matokeo ya ACSEE, DPEE, na DPPEE 2026.',
-    url: 'https://necta.go.tz/news/read/71',
-    category: 'examinations',
-    isVerified: true,
-    clicksCount: 620,
-    recommendationsCount: 220,
-    recommendedByUsers: [],
-    createdAt: Date.now() - 3000,
-    createdBy: 'system',
-    createdByName: 'Lupanulla Admin',
-    institution: 'Baraza la Mitihani la Tanzania (NECTA)',
-    region: 'Tanzania',
-    tags: ['NECTA News', 'Tangazo', 'Press Release', 'ACSEE', 'DPEE', 'DPPEE', '2026']
-  },
   {
     title: 'Matokeo ya CSEE (Kidato cha Nne) - NECTA Portal',
     description: 'Kiungo rasmi na cha kudumu cha Baraza la Mitihani la Tanzania (NECTA) kwa ajili ya kuangalia matokeo yote ya Kidato cha Nne (CSEE).',
@@ -1027,6 +968,9 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState<string>('');
   const [description, setDescription] = useState<string>('');
+  const [descriptionHtml, setDescriptionHtml] = useState<string>('');
+  const [descriptionJson, setDescriptionJson] = useState<Record<string, any> | null>(null);
+  const [courseGuides, setCourseGuides] = useState<SiteContentEntry[]>([]);
   const [url, setUrl] = useState<string>('');
   const [category, setCategory] = useState<string>('government');
   const [institution, setInstitution] = useState<string>('');
@@ -1038,32 +982,36 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
-  // Load Resources from Firestore or use seed fallback
+  // Load Resources from Firestore merged with verified official directory portals (with zero fabricated counts)
   const loadResources = async () => {
     setIsLoading(true);
     setError(null);
+    const normalizeOfficialDir = (list: Omit<EducationalResource, 'id'>[], prefix: string): EducationalResource[] =>
+      list
+        .filter(r => !r.url.toLowerCase().includes('tetea.org'))
+        .map((r, idx) => ({
+          ...r,
+          id: `${prefix}-${idx}`,
+          clicksCount: 0,
+          recommendationsCount: 0,
+        }));
+
     try {
       const data = await fetchEducationalResources();
-      // Filter out any Tetea resources from Firestore data just in case
       const cleanData = data.filter(r => !r.url.toLowerCase().includes('tetea.org'));
-      const cleanSeeds = SEED_RESOURCES.filter(r => !r.url.toLowerCase().includes('tetea.org'));
+      const cleanSeeds = normalizeOfficialDir(SEED_RESOURCES, 'official-dir');
 
       if (cleanData.length === 0) {
-        // If database is completely empty and currentUser is an admin, offer/automatically load seed resources
-        setResources(cleanSeeds.map((r, idx) => ({ ...r, id: `seed-${idx}` }) as EducationalResource));
+        setResources(cleanSeeds);
       } else {
-        // Merge in any static cleanSeeds whose URLs are not present in 'cleanData'
         const existingUrls = new Set(cleanData.map(d => d.url.toLowerCase().trim()));
-        const missingSeeds = cleanSeeds.filter(r => !existingUrls.has(r.url.toLowerCase().trim()))
-          .map((r, idx) => ({ ...r, id: `seed-missing-${idx}` }) as EducationalResource);
+        const missingSeeds = cleanSeeds.filter(r => !existingUrls.has(r.url.toLowerCase().trim()));
         setResources([...cleanData, ...missingSeeds]);
       }
     } catch (err: any) {
       console.error('Failed to load educational resources:', err);
       setError(language === 'sw' ? 'Imeshindwa kupakia vyanzo vya elimu.' : 'Failed to load educational resources.');
-      // Local fallback
-      const cleanSeeds = SEED_RESOURCES.filter(r => !r.url.toLowerCase().includes('tetea.org'));
-      setResources(cleanSeeds.map((r, idx) => ({ ...r, id: `seed-${idx}` }) as EducationalResource));
+      setResources(normalizeOfficialDir(SEED_RESOURCES, 'official-dir'));
     } finally {
       setIsLoading(false);
     }
@@ -1071,6 +1019,11 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
   useEffect(() => {
     loadResources();
+    let active = true;
+    fetchSiteContent({ sectionType: 'course_guide' }).then((guides) => {
+      if (active) setCourseGuides(guides);
+    });
+    return () => { active = false; };
   }, [language]);
 
   // Handle seed action if requested (for admins)
@@ -1191,6 +1144,8 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     setEditingId(null);
     setTitle('');
     setDescription('');
+    setDescriptionHtml('');
+    setDescriptionJson(null);
     setUrl('');
     setCategory('government');
     setInstitution('');
@@ -1206,6 +1161,8 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     setEditingId(null);
     setTitle('');
     setDescription('');
+    setDescriptionHtml('');
+    setDescriptionJson(null);
     setUrl('');
     setCategory('open_education');
     setInstitution('');
@@ -1221,6 +1178,8 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     setEditingId(res.id);
     setTitle(res.title);
     setDescription(res.description);
+    setDescriptionHtml(res.descriptionHtml || res.description || '');
+    setDescriptionJson(res.descriptionJson || null);
     setUrl(res.url);
     setCategory(res.category);
     setInstitution(res.institution || '');
@@ -1236,8 +1195,11 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     e.preventDefault();
     setFormError(null);
 
+    const safeDescHtml = sanitizeRichHtml(descriptionHtml || '').slice(0, 50000);
+    const cleanDescPlain = (description || extractPlainText(safeDescHtml)).trim().slice(0, 1000);
+
     // 1. Basic validation
-    if (!title.trim() || !description.trim() || !url.trim()) {
+    if (!title.trim() || (!cleanDescPlain && !safeDescHtml) || !url.trim()) {
       setFormError(language === 'sw' ? 'Tafadhali jaza jina, maelezo, na tovuti (URL).' : 'Please fill in title, description, and website URL.');
       return;
     }
@@ -1264,7 +1226,9 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
     const resourceData = {
       title: title.trim(),
-      description: description.trim(),
+      description: cleanDescPlain,
+      ...(safeDescHtml ? { descriptionHtml: safeDescHtml } : {}),
+      ...(descriptionJson ? { descriptionJson: descriptionJson } : {}),
       url: validatedUrl,
       category,
       isVerified,
@@ -2040,9 +2004,14 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                           </p>
                         )}
 
-                        <p className="text-[11px] text-slate-500 leading-relaxed font-medium line-clamp-3">
-                          {res.description}
-                        </p>
+                        <RichTextRenderer
+                          html={res.descriptionHtml}
+                          json={res.descriptionJson}
+                          fallbackText={res.description}
+                          compact
+                          clampLines={3}
+                          className="text-[11px] text-slate-600"
+                        />
                       </div>
 
                       {/* Tags */}
@@ -2127,6 +2096,43 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
       </div>
 
+      {/* Published Course & College Guides from Rich Content CMS */}
+      {courseGuides.length > 0 && (
+        <section className="bg-white rounded-3xl border border-blue-200 p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#16803C]">
+                {language === 'sw' ? 'Miongozo ya Vyuo & Kozi' : 'Course & College Guides'}
+              </span>
+              <h3 className="text-lg sm:text-xl font-black text-[#0F3D75] mt-0.5">
+                {language === 'sw' ? 'Maelezo ya Kina ya Programu na Vyuo' : 'Detailed College & Program Descriptions'}
+              </h3>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {courseGuides.map((guide) => (
+              <article key={guide.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0F3D75] border border-blue-200">
+                    {guide.category || 'Course Guide'}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    {new Date(guide.updatedAt || guide.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <h4 className="text-base font-black text-slate-900">{guide.title}</h4>
+                {guide.subtitle && <p className="text-xs text-slate-600 font-medium">{guide.subtitle}</p>}
+                <RichTextRenderer
+                  html={guide.contentHtml}
+                  json={guide.contentJson}
+                  fallbackText={guide.plainText}
+                />
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 5. ADMIN ADD/EDIT DIALOG MODAL */}
       {isFormOpen && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
@@ -2137,7 +2143,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
             }}
           ></div>
           
-          <div className="relative bg-white border border-slate-100 w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 z-[160] text-slate-800 max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-white border border-slate-100 w-full max-w-2xl rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5 z-[160] text-slate-800 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setIsFormOpen(false)}
               disabled={isSubmitting}
@@ -2205,17 +2211,23 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="block font-bold text-slate-600 uppercase tracking-wide">
-                  {language === 'sw' ? 'Maelezo Kuhusu Chanzo hiki *' : 'Description *'}
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={language === 'sw' ? 'Toa maelezo mafupi kuhusu faida, huduma, na jinsi mwanafunzi anavyoweza kutumia chanzo hiki...' : 'Brief overview of the resource, what it offers, and how students can benefit...'}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:border-cyan-500 resize-none"
-                />
+                <Suspense fallback={<div className="p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-500">Loading rich text editor...</div>}>
+                  <RichTextEditor
+                    id="resource-description-editor"
+                    label={language === 'sw' ? 'Maelezo Kuhusu Chanzo / Kozi hii *' : 'Course / Resource Description *'}
+                    value={descriptionHtml || description}
+                    initialJson={descriptionJson}
+                    onChange={(payload) => {
+                      setDescriptionHtml(payload.html);
+                      setDescriptionJson(payload.json);
+                      setDescription(payload.plainText);
+                    }}
+                    compact
+                    minHeight="135px"
+                    showPreviewToggle
+                    placeholder={language === 'sw' ? 'Toa maelezo mafupi kuhusu faida, huduma, na jinsi mwanafunzi anavyoweza kutumia chanzo hiki...' : 'Brief overview of the resource, what it offers, and how students can benefit...'}
+                  />
+                </Suspense>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

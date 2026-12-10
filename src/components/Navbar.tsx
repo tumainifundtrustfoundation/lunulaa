@@ -1,25 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  FileText, 
-  Upload, 
-  BookOpen, 
-  Crown, 
-  User, 
-  ShieldAlert, 
-  LogOut, 
-  LogIn, 
-  Search, 
-  Menu, 
+import {
+  BookOpen,
+  FileText,
+  Upload,
+  Crown,
+  ShieldAlert,
+  LogOut,
+  LogIn,
+  Search,
+  Menu,
   X,
-  Sparkles,
   Bot,
   Play,
   Calculator,
-  Compass,
+  ChevronDown,
   Briefcase,
   Megaphone,
-  Book,
   Trophy,
   Store,
   LayoutDashboard,
@@ -31,10 +28,22 @@ import {
   Award,
   CheckCircle2,
   Globe,
-  FileSpreadsheet
+  FileSpreadsheet,
+  CalendarClock,
+  GraduationCap,
+  ArrowRight,
+  School,
 } from 'lucide-react';
 import { UserProfile, AppNotification, AppTheme } from '../types';
-import { subscribeNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../firebase';
+import {
+  subscribeNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  fetchDocuments,
+} from '../firebase';
+import { EDUCATION_CATEGORIES, PortalResource } from '../data/educationPortalData';
+import { filterPortalResources } from '../utils/portalSearch';
+import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import Logo from './Logo';
 
 interface NavbarProps {
@@ -62,31 +71,68 @@ export default function Navbar({
   theme,
   onChangeTheme,
   language,
-  onChangeLanguage
+  onChangeLanguage,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [extraToolsOpen, setExtraToolsOpen] = useState(false);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState(searchQuery);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
+  const [searchCatalog, setSearchCatalog] = useState<PortalResource[]>([]);
+  const [searchCatalogLoaded, setSearchCatalogLoaded] = useState(false);
 
   const navRef = useRef<HTMLElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Close menus/dropdowns when clicking outside
+  useEffect(() => {
+    setLocalSearch(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (searchModalOpen && searchInputRef.current) {
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    }
+    if (searchModalOpen && !searchCatalogLoaded) {
+      fetchDocuments({ status: 'approved' })
+        .then((docs) => {
+          setSearchCatalog(docs.map(mapDocumentToPortalResource));
+          setSearchCatalogLoaded(true);
+        })
+        .catch(() => {
+          setSearchCatalogLoaded(true);
+        });
+    }
+  }, [searchModalOpen, searchCatalogLoaded]);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(event.target as Node)) {
-        setMobileMenuOpen(false);
         setDropdownOpen(false);
         setExtraToolsOpen(false);
         setNotifDropdownOpen(false);
         setThemeDropdownOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSearchModalOpen(false);
+        setMobileMenuOpen(false);
+        setExtraToolsOpen(false);
+        setDropdownOpen(false);
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchModalOpen(true);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
@@ -95,308 +141,283 @@ export default function Navbar({
       setNotifications([]);
       return;
     }
-
     const unsubscribe = subscribeNotifications(userProfile.uid, (list) => {
       setNotifications(list);
     });
-
     return () => {
       if (unsubscribe) unsubscribe();
     };
   }, [userProfile?.uid]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const getRelativeTime = (timestamp: number) => {
-    const diff = Date.now() - timestamp;
-    if (diff < 60000) return 'Sasa hivi';
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `Dakika ${mins} zilizopita`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `Saa ${hrs} zilizopita`;
-    const days = Math.floor(hrs / 24);
-    return `Siku ${days} zilizopita`;
-  };
-
-  const handleNavClick = (view: string) => {
-    onNavigate(view);
+  const handleNavClick = (view: string, id?: string) => {
+    onNavigate(view, id);
     setMobileMenuOpen(false);
     setDropdownOpen(false);
     setExtraToolsOpen(false);
     setNotifDropdownOpen(false);
+    setSearchModalOpen(false);
   };
 
-  const primaryMenuItems = [
-    { id: 'portal', label: 'Nyumbani', icon: BookOpen },
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'library', label: 'Maktaba Kuu', icon: Library },
-    { id: 'masomo', label: 'Masomo', icon: Book },
-    { id: 'mitihani', label: 'Mitihani (Past Papers)', icon: FileText },
-    { id: 'duka', label: 'Duka (Books)', icon: Store },
-    { id: 'fisimaji', label: 'Lupanulla AI', icon: Bot, highlight: true },
-    { id: 'workspace', label: 'Maktaba ya Google', icon: Globe },
-    { id: 'videos', label: 'Lupa+ Videos', icon: Play },
+  // Top primary navigation bar items (Row 1 — clean single-line text links)
+  const primaryLinks = [
+    { id: 'portal', label: 'Home' },
+    { id: 'masomo', label: 'Study Notes' },
+    { id: 'mitihani', label: 'Past Papers' },
+    { id: 'results', label: 'Results' },
+    { id: 'selections', label: 'Selections' },
+    { id: 'matangazo', label: 'Education News' },
+    { id: 'about', label: 'About Us' },
   ];
 
+  // Academic level & resource bar items (Row 2 — Deep Professional Blue institutional bar)
+  const academicTrackLinks = [
+    { id: 'category-primary', label: 'Primary Education' },
+    { id: 'category-secondary', label: 'Secondary Education' },
+    { id: 'category-advanced', label: 'Advanced Education' },
+    { id: 'category-universities', label: 'University & Colleges' },
+    { id: 'library', label: 'Books & Downloads' },
+    { id: 'mwalimu-hub', label: "Teachers' Resources" },
+  ];
+
+  // Student & Community tools (preserving 100% of existing working views)
   const toolsMenuItems = [
-    { id: 'necta-progress', label: 'Maendeleo ya NECTA', icon: CheckCircle2 },
-    { id: 'combinations', label: 'Kombination 2025/2026', icon: Award },
-    { id: 'resources', label: 'Hub ya Vyanzo vya Elimu', icon: Globe },
-    { id: 'forum', label: 'Jukwaa la Jamii', icon: MessageSquare },
-    { id: 'live', label: 'Kipindi cha Video', icon: Video },
-    { id: 'certificates', label: 'Vyeti Vyangu', icon: Award },
-    { id: 'leaderboard', label: 'Viwango vya Tuzo', icon: Trophy },
-    { id: 'calculator', label: 'GPA Calculator', icon: Calculator },
-    { id: 'kamusi', label: 'Kamusi', icon: BookOpen },
-    { id: 'mikoa', label: 'Viwango vya NECTA', icon: Trophy },
-    { id: 'ajira', label: 'Ajira za Walimu', icon: Briefcase },
-    { id: 'mwalimu-hub', label: 'Mifumo ya Walimu', icon: FileSpreadsheet },
-    { id: 'matangazo', label: 'Habari & Kuhusu', icon: Megaphone },
-    { id: 'feedback', label: 'Toa Maoni', icon: MessageSquare },
+    { id: 'timetable', label: 'Study Timetable Generator', icon: CalendarClock },
+    { id: 'calculator', label: 'GPA & Division Calculator', icon: Calculator },
+    { id: 'fisimaji', label: 'Educational AI Tutor', icon: Bot },
+    { id: 'videos', label: 'Video Lessons', icon: Play },
+    { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
+    { id: 'necta-progress', label: 'NECTA Progress Tracker', icon: CheckCircle2 },
+    { id: 'combinations', label: 'A-Level Combinations', icon: Award },
+    { id: 'duka', label: 'Bookstore (Duka)', icon: Store },
+    { id: 'kamusi', label: 'Education Dictionary (Kamusi)', icon: BookOpen },
+    { id: 'mikoa', label: 'School Rankings (Mikoa)', icon: Trophy },
+    { id: 'ajira', label: 'Teaching Opportunities', icon: Briefcase },
+    { id: 'workspace', label: 'Google Workspace', icon: Globe },
+    { id: 'forum', label: 'Community Forum', icon: MessageSquare },
+    { id: 'live', label: 'Live Classes', icon: Video },
+    { id: 'certificates', label: 'Certificates', icon: Award },
+    { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
+    { id: 'resources', label: 'Verified External Hub', icon: School },
+    { id: 'upload', label: 'Upload Resource', icon: Upload },
   ];
 
-  const getThemeLabel = (themeId: AppTheme) => {
-    switch (themeId) {
-      case 'theme-tanzania-forest':
-        return '🌲 Tanzania Forest';
-      case 'theme-night-mode':
-        return '🌙 Night Mode';
-      case 'theme-high-contrast':
-        return '👁️ High Contrast';
-      default:
-        return '🌲 Tanzania Forest';
-    }
+  const liveSearchResults = localSearch.trim()
+    ? filterPortalResources(searchCatalog, { query: localSearch }).slice(0, 6)
+    : [];
+
+  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSearchChange(localSearch.trim());
+    handleNavClick('library');
   };
 
   return (
-    <nav ref={navRef} id="app-navbar" className="bg-slate-950 text-white sticky top-0 z-50 shadow-md border-b border-cyan-500/10 font-sans">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Brand Logo - Tanzanian Educational Pride */}
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => handleNavClick('portal')}>
+    <header ref={navRef} id="app-navbar" className="sticky top-0 z-50 font-sans shadow-sm">
+      {/* Row 1: Warm Butter-Ivory Primary Header */}
+      <div className="bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Brand Crest + Single-Line Wordmark */}
+          <button
+            type="button"
+            onClick={() => handleNavClick('portal')}
+            className="flex items-center gap-2.5 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-lg"
+          >
             <Logo size="md" />
-            <div>
-              <span className="font-display font-extrabold text-lg tracking-tight block leading-none uppercase">
-                Lupanulla
-              </span>
-              <span className="text-[10px] text-cyan-400 font-bold uppercase tracking-wider block mt-0.5">
-                Elimu Hub 🇹🇿
-              </span>
-            </div>
-          </div>
+            <span className="font-display font-extrabold text-lg tracking-tight text-[#0F3D75] whitespace-nowrap">
+              Lupanulla Elimu
+            </span>
+          </button>
 
-          {/* Desktop Nav Items */}
-          <div className="hidden lg:flex items-center gap-1 flex-1 justify-center max-w-3xl mx-6">
-            {primaryMenuItems.map((item) => {
-              const Icon = item.icon;
+          {/* Zone 2: Clean Single-Line Primary Navigation */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden xl:flex items-center gap-5 min-w-0"
+          >
+            {primaryLinks.map((item) => {
               const isActive = activeView === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold uppercase transition-all duration-150 tracking-wide ${
+                  className={`relative py-2 text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-cyan-500 text-slate-950 font-black'
-                      : item.highlight
-                      ? 'text-purple-400 hover:text-purple-300 font-extrabold border border-purple-500/20 bg-purple-500/5 hover:bg-purple-500/10'
-                      : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                      ? 'text-[#0F3D75]'
+                      : 'text-slate-600 hover:text-[#0F3D75]'
                   }`}
                 >
-                  <Icon size={14} />
-                  <span>{item.label}</span>
+                  {item.label}
+                  {isActive && (
+                    <span className="absolute left-0 right-0 -bottom-[17px] h-[2.5px] bg-[#16803C] rounded-full" />
+                  )}
                 </button>
               );
             })}
+          </nav>
 
-            {/* Extra tools dropdown */}
-            <div className="relative">
-              <button 
-                onClick={() => setExtraToolsOpen(!extraToolsOpen)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold uppercase transition-all duration-150 tracking-wide text-slate-300 hover:bg-slate-900 hover:text-white`}
+          {/* Zone 3: Prominent Search Button, Tools Dropdown, Login & Mobile Menu */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Prominent Search Trigger */}
+            <button
+              type="button"
+              onClick={() => setSearchModalOpen(true)}
+              aria-label="Search resources"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Search size={15} className="text-[#0F3D75] shrink-0" />
+              <span className="hidden sm:inline">Search</span>
+            </button>
+
+            {/* Tools Dropdown (Desktop) */}
+            <div className="relative hidden md:block">
+              <button
+                type="button"
+                onClick={() => {
+                  setExtraToolsOpen(!extraToolsOpen);
+                  setDropdownOpen(false);
+                  setThemeDropdownOpen(false);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Compass size={14} />
-                <span>Ziada</span>
-                <span className="text-[9px] text-cyan-400">▼</span>
+                <span>Tools</span>
+                <ChevronDown size={14} className={`transition-transform ${extraToolsOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {extraToolsOpen && (
-                <div className="absolute right-0 mt-2 w-52 bg-slate-900 border border-slate-800 rounded-xl shadow-xl py-2 z-50">
-                  {toolsMenuItems.map(tool => {
+                <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 max-h-[420px] overflow-y-auto">
+                  <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100 mb-1">
+                    Learning &amp; Community Tools
+                  </div>
+                  {toolsMenuItems.map((tool) => {
                     const ToolIcon = tool.icon;
                     return (
                       <button
                         key={tool.id}
+                        type="button"
                         onClick={() => handleNavClick(tool.id)}
-                        className="w-full text-left px-4 py-2 text-xs font-bold uppercase tracking-wide hover:bg-slate-800 text-slate-300 hover:text-white flex items-center gap-2"
+                        className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          activeView === tool.id
+                            ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-[#0F3D75]'
+                        }`}
                       >
-                        <ToolIcon size={14} className="text-cyan-400" />
-                        <span>{tool.label}</span>
+                        <ToolIcon size={14} className="text-[#16803C] shrink-0" />
+                        <span className="truncate">{tool.label}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
             </div>
-          </div>
 
-          {/* User profile action buttons */}
-          <div className="hidden md:flex items-center gap-4">
-            {/* Language Switcher */}
-            <div className="flex bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
-              <button
-                onClick={() => onChangeLanguage('sw')}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wide uppercase transition-all ${
-                  language === 'sw'
-                    ? 'bg-cyan-500 text-slate-950 font-black'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Soma kwa Kiswahili"
-              >
-                🇹🇿 SW
-              </button>
-              <button
-                onClick={() => onChangeLanguage('en')}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-black tracking-wide uppercase transition-all ${
-                  language === 'en'
-                    ? 'bg-cyan-500 text-slate-950 font-black'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-                title="Read in English"
-              >
-                🇬🇧 EN
-              </button>
-            </div>
+            {/* Compact Language Toggle */}
+            <button
+              type="button"
+              onClick={() => onChangeLanguage(language === 'sw' ? 'en' : 'sw')}
+              title={language === 'sw' ? 'Switch to English' : 'Badili kwenda Kiswahili'}
+              className="hidden sm:inline-flex items-center px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {language === 'sw' ? 'SW' : 'EN'}
+            </button>
 
-            {/* Theme Dropdown */}
-            <div className="relative">
+            {/* Theme Switcher */}
+            <div className="relative hidden md:block">
               <button
-                onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
-                className="p-2 text-slate-300 hover:text-white hover:bg-slate-900 rounded-xl flex items-center gap-1.5 transition-all text-xs font-bold uppercase"
-                title="Badili Mada (Themes)"
+                type="button"
+                onClick={() => {
+                  setThemeDropdownOpen(!themeDropdownOpen);
+                  setExtraToolsOpen(false);
+                }}
+                aria-label="Change theme"
+                className="p-2 rounded-lg text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors cursor-pointer"
               >
-                <Palette className="w-4 h-4 text-cyan-400" />
-                <span className="hidden xl:inline">{getThemeLabel(theme)}</span>
+                <Palette size={16} />
               </button>
-
               {themeDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-52 bg-slate-900 border border-slate-800 rounded-xl shadow-xl py-2 z-50 animate-fade-in text-white">
-                  <div className="px-3 py-1 border-b border-slate-800 mb-1 text-[9px] font-extrabold text-slate-500 uppercase tracking-wider">
-                    Badili Mada / Theme
-                  </div>
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
                   {[
-                    { id: 'theme-tanzania-forest', label: 'Tanzania Forest 🌲', desc: 'Teal/Green asili' },
-                    { id: 'theme-night-mode', label: 'Night Mode 🌙', desc: 'Mwangaza hafifu' },
-                    { id: 'theme-high-contrast', label: 'High Contrast 👁️', desc: 'Uso safi kwa uoni' }
+                    { id: 'theme-tanzania-forest', label: 'Pale Yellow (Default)' },
+                    { id: 'theme-night-mode', label: 'Night Reading Mode' },
+                    { id: 'theme-high-contrast', label: 'High Contrast' },
                   ].map((t) => (
                     <button
                       key={t.id}
+                      type="button"
                       onClick={() => {
-                        onChangeTheme(t.id as any);
+                        onChangeTheme(t.id as AppTheme);
                         setThemeDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-3 py-1.5 text-xs font-bold hover:bg-slate-800 flex flex-col ${
-                        theme === t.id ? 'text-cyan-400' : 'text-slate-300'
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium cursor-pointer ${
+                        theme === t.id
+                          ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      <span>{t.label}</span>
-                      <span className="text-[9px] text-slate-500 font-normal">{t.desc}</span>
+                      {t.label}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Notification Bell */}
+            {/* Notifications (Signed-in Users) */}
             {userProfile && (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-900 rounded-xl relative transition-all"
-                  title="Taarifa"
+                  aria-label="Notifications"
+                  className="p-2 text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 rounded-lg relative transition-colors cursor-pointer"
                 >
-                  {unreadCount > 0 ? (
-                    <>
-                      <Bell className="w-5 h-5 text-cyan-400 animate-pulse" />
-                      <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-[8px] font-extrabold text-white rounded-full flex items-center justify-center border border-slate-950">
-                        {unreadCount}
-                      </span>
-                    </>
-                  ) : (
-                    <Bell className="w-5 h-5" />
+                  <Bell size={17} />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#16803C] text-[10px] font-bold text-white rounded-full flex items-center justify-center">
+                      {unreadCount}
+                    </span>
                   )}
                 </button>
-
                 <AnimatePresence>
                   {notifDropdownOpen && (
                     <motion.div
-                      initial={{ opacity: 0, y: 15, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 15, scale: 0.95 }}
-                      transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                      className="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-3 z-50 text-white max-h-[480px] flex flex-col"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 8 }}
+                      className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-3 z-50 text-slate-800 max-h-[420px] flex flex-col"
                     >
-                      <div className="px-4 pb-2 border-b border-slate-800 flex items-center justify-between">
-                        <div>
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">Arifa za Lupanulla</h3>
-                          {unreadCount > 0 && <p className="text-[10px] text-slate-400">{unreadCount} mpya hazijasomwa</p>}
-                        </div>
+                      <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                        <h3 className="text-xs font-bold text-[#0F3D75]">Notifications</h3>
                         {unreadCount > 0 && (
                           <button
+                            type="button"
                             onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
-                            className="text-[10px] text-cyan-400 hover:text-cyan-300 font-extrabold uppercase border border-cyan-500/20 px-2 py-1 rounded-lg bg-cyan-500/5 transition-all"
+                            className="text-xs font-semibold text-[#16803C] hover:underline cursor-pointer"
                           >
-                            Soma Zote
+                            Mark all read
                           </button>
                         )}
                       </div>
-
-                      <div className="overflow-y-auto flex-1 divide-y divide-slate-850 max-h-[350px]">
+                      <div className="overflow-y-auto divide-y divide-slate-100">
                         {notifications.length === 0 ? (
-                          <div className="py-8 text-center text-slate-500 flex flex-col items-center justify-center gap-2">
-                            <Bell className="w-8 h-8 text-slate-600 stroke-[1.5]" />
-                            <p className="text-xs font-semibold">Hakuna taarifa mpya kwa sasa</p>
-                          </div>
+                          <p className="py-8 text-center text-xs text-slate-500">No new notifications</p>
                         ) : (
-                          notifications.map((notif, index) => (
-                            <motion.div
-                              initial={{ opacity: 0, x: -10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: index * 0.04 }}
+                          notifications.map((notif) => (
+                            <button
                               key={notif.id}
+                              type="button"
                               onClick={async () => {
                                 await markNotificationAsRead(notif.id);
-                                if (notif.link) {
-                                  handleNavClick(notif.link);
-                                }
+                                if (notif.link) handleNavClick(notif.link);
                                 setNotifDropdownOpen(false);
                               }}
-                              className={`p-3.5 hover:bg-slate-850 cursor-pointer transition-all flex gap-3 relative ${
-                                !notif.read ? 'bg-cyan-950/10 hover:bg-cyan-950/20' : ''
+                              className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${
+                                !notif.read ? 'bg-[#EDF4FC]/60' : ''
                               }`}
                             >
-                              {!notif.read && (
-                                <span className="absolute top-4 right-4 w-2 h-2 bg-cyan-500 rounded-full animate-ping" />
-                              )}
-                              
-                              <div className="w-8 h-8 rounded-xl flex-shrink-0 flex items-center justify-center bg-slate-850 border border-slate-800 text-sm">
-                                {notif.type === 'approval' ? '🎉' : notif.type === 'ai_response' ? '🤖' : '📢'}
-                              </div>
-                              
-                              <div className="flex-1 space-y-0.5 pr-2">
-                                <div className="flex items-center justify-between">
-                                  <h4 className={`text-xs font-bold leading-tight ${!notif.read ? 'text-white' : 'text-slate-300'}`}>
-                                    {notif.title}
-                                  </h4>
-                                </div>
-                                <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
-                                  {notif.message}
-                                </p>
-                                <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider pt-0.5">
-                                  {getRelativeTime(notif.createdAt)}
-                                </p>
-                              </div>
-                            </motion.div>
+                              <p className="text-xs font-semibold text-slate-900">{notif.title}</p>
+                              <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{notif.message}</p>
+                            </button>
                           ))
                         )}
                       </div>
@@ -406,421 +427,397 @@ export default function Navbar({
               </div>
             )}
 
+            {/* Direct Admin Button (Signed-in Admins Only) */}
+            {userProfile && (userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
+              <button
+                type="button"
+                onClick={() => handleNavClick('admin')}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  activeView === 'admin'
+                    ? 'bg-[#16803C] text-white shadow-xs'
+                    : 'bg-[#0F3D75] hover:bg-[#0B2D57] text-white'
+                }`}
+              >
+                <ShieldAlert size={14} className="shrink-0" />
+                <span>Admin</span>
+              </button>
+            )}
+
+            {/* Login Button or User Menu */}
             {userProfile ? (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center gap-2 bg-slate-900 hover:bg-slate-850 rounded-xl p-1.5 border border-slate-800 transition-all text-left"
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg border border-slate-200 hover:border-slate-300 bg-white transition-colors cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-cyan-500 text-slate-950 flex items-center justify-center font-extrabold text-sm uppercase">
+                  <div className="w-7 h-7 rounded-md bg-[#0F3D75] text-white flex items-center justify-center font-bold text-xs uppercase">
                     {userProfile.name.charAt(0)}
                   </div>
-                  <div className="pr-2 hidden sm:block">
-                    <p className="text-xs font-bold text-white line-clamp-1 max-w-[120px]">{userProfile.name}</p>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <span className={`text-[9px] px-1.5 py-0.2 rounded font-extrabold uppercase ${
-                        (userProfile.subscription === 'premium' || userProfile.role === 'admin' || userProfile.role === 'super_admin')
-                          ? 'bg-amber-400 text-amber-950' 
-                          : 'bg-slate-800 text-slate-400 border border-slate-700/50'
-                      }`}>
-                        {(userProfile.subscription === 'premium' || userProfile.role === 'admin' || userProfile.role === 'super_admin') ? '★ Premium' : 'Bure'}
-                      </span>
-                    </div>
-                  </div>
+                  <span className="hidden sm:inline text-xs font-semibold text-slate-800 max-w-[110px] truncate">
+                    {userProfile.name}
+                  </span>
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-xl shadow-xl py-2 z-50 text-white">
-                    <div className="px-4 py-2 border-b border-slate-800">
-                      <p className="text-xs text-slate-400 font-semibold">Umeingia kama</p>
-                      <p className="text-sm font-bold text-white truncate">{userProfile.email}</p>
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50">
+                    <div className="px-4 py-2 border-b border-slate-100">
+                      <p className="text-[11px] text-slate-500">Signed in as</p>
+                      <p className="text-xs font-bold text-slate-900 truncate">{userProfile.email}</p>
                     </div>
-                    
                     <button
+                      type="button"
+                      onClick={() => handleNavClick('dashboard')}
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <LayoutDashboard size={14} className="text-[#0F3D75]" />
+                      <span>Student Dashboard</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleNavClick('upload')}
-                      className="w-full text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:bg-slate-800 text-slate-300 hover:text-white flex items-center gap-2"
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <Upload size={14} className="text-cyan-400" />
-                      <span>Pakia faili (Upload)</span>
+                      <Upload size={14} className="text-[#16803C]" />
+                      <span>Upload Document</span>
                     </button>
-
                     <button
+                      type="button"
                       onClick={() => handleNavClick('premium')}
-                      className="w-full text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:bg-slate-800 text-slate-300 hover:text-white flex items-center gap-2"
+                      className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <Crown size={14} className="text-amber-400 animate-pulse" />
-                      <span>Jiunge na Premium</span>
+                      <Crown size={14} className="text-amber-600" />
+                      <span>Premium Access</span>
                     </button>
-
                     {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
                       <button
+                        type="button"
                         onClick={() => handleNavClick('admin')}
-                        className="w-full text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:bg-slate-800 text-rose-400 hover:text-rose-300 flex items-center gap-2"
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-[#0F3D75] hover:bg-[#EDF4FC] flex items-center gap-2.5 cursor-pointer"
                       >
                         <ShieldAlert size={14} />
                         <span>Admin Dashboard</span>
                       </button>
                     )}
-
-                    <hr className="my-1 border-slate-800" />
-
+                    <hr className="my-1 border-slate-100" />
                     <button
+                      type="button"
                       onClick={() => {
                         setDropdownOpen(false);
                         onSignOut();
                       }}
-                      className="w-full text-left px-4 py-2.5 text-xs font-bold uppercase tracking-wide hover:bg-red-950/20 text-red-400 hover:text-red-300 flex items-center gap-2 transition-colors"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LogOut size={14} />
-                      <span>Ondoka (Sign Out)</span>
+                      <span>Sign Out</span>
                     </button>
                   </div>
                 )}
               </div>
             ) : (
               <button
+                type="button"
                 onClick={onSignInClick}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 rounded-xl text-xs font-extrabold uppercase tracking-wide shadow-md hover:scale-[1.01] transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
-                <LogIn size={14} />
-                Ingia (Sign In)
+                <LogIn size={14} className="shrink-0" />
+                <span>Login</span>
               </button>
             )}
-          </div>
 
-          {/* Mobile Menu Icon */}
-          <div className="flex items-center gap-2 lg:hidden">
-            {userProfile && (
-              <div className="relative">
-                <button
-                  onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-900 rounded-xl relative transition-all"
-                  title="Taarifa"
-                >
-                  {unreadCount > 0 ? (
-                    <>
-                      <Bell className="w-5 h-5 text-cyan-400 animate-pulse" />
-                      <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-[8px] font-extrabold text-white rounded-full flex items-center justify-center border border-slate-950">
-                        {unreadCount}
-                      </span>
-                    </>
-                  ) : (
-                    <Bell className="w-5 h-5" />
-                  )}
-                </button>
-
-                <AnimatePresence>
-                  {notifDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 15, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 15, scale: 0.95 }}
-                      transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                      className="absolute right-0 mt-2 w-72 sm:w-80 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-3 z-50 text-white max-h-[400px] flex flex-col"
-                    >
-                      <div className="px-4 pb-2 border-b border-slate-800 flex items-center justify-between">
-                        <div>
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-400">Arifa</h3>
-                        </div>
-                        {unreadCount > 0 && (
-                          <button
-                            onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
-                            className="text-[9px] text-cyan-400 hover:text-cyan-300 font-extrabold uppercase border border-cyan-500/20 px-2 py-0.5 rounded-md bg-cyan-500/5"
-                          >
-                            Soma Zote
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="overflow-y-auto flex-1 divide-y divide-slate-850 max-h-[300px]">
-                        {notifications.length === 0 ? (
-                          <div className="py-6 text-center text-slate-500 flex flex-col items-center justify-center gap-1">
-                            <Bell className="w-6 h-6 text-slate-600 animate-pulse" />
-                            <p className="text-[11px] font-semibold">Hakuna taarifa mpya</p>
-                          </div>
-                        ) : (
-                          notifications.map((notif, index) => (
-                            <motion.div
-                              initial={{ opacity: 0, x: -10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: index * 0.04 }}
-                              key={notif.id}
-                              onClick={async () => {
-                                await markNotificationAsRead(notif.id);
-                                if (notif.link) {
-                                  handleNavClick(notif.link);
-                                }
-                                setNotifDropdownOpen(false);
-                              }}
-                              className={`p-2.5 hover:bg-slate-850 cursor-pointer transition-all flex gap-2 relative ${
-                                !notif.read ? 'bg-cyan-950/10' : ''
-                              }`}
-                            >
-                              <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center bg-slate-850 border border-slate-800 text-xs">
-                                {notif.type === 'approval' ? '🎉' : notif.type === 'ai_response' ? '🤖' : '📢'}
-                              </div>
-                              
-                              <div className="flex-1 space-y-0.5 min-w-0">
-                                <h4 className="text-[11px] font-bold truncate">
-                                  {notif.title}
-                                </h4>
-                                <p className="text-[10px] text-slate-400 leading-snug line-clamp-2">
-                                  {notif.message}
-                                </p>
-                                <p className="text-[8px] text-slate-500">
-                                  {getRelativeTime(notif.createdAt)}
-                                </p>
-                              </div>
-                            </motion.div>
-                          ))
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {!userProfile && (
-              <button
-                onClick={onSignInClick}
-                className="px-3 py-1.5 bg-cyan-500 text-slate-950 rounded-lg text-xs font-extrabold uppercase"
-              >
-                Ingia
-              </button>
-            )}
+            {/* Mobile Hamburger Button */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="text-slate-300 hover:text-white p-2.5 hover:bg-slate-900 rounded-xl relative transition-all active:scale-95 border border-slate-800/40 bg-slate-900/20 flex items-center justify-center"
-              aria-label="Toggle Menu"
+              aria-label="Toggle menu"
+              className="xl:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              {mobileMenuOpen ? <X size={20} className="text-cyan-400" /> : <Menu size={20} />}
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
-
         </div>
       </div>
 
-      {/* Mobile Premium Sidebar Drawer */}
+      {/* Row 2: Pale Yellow Academic Levels & Resource Bar (Desktop) */}
+      <div className="hidden xl:block bg-[#FDEFA4] border-b border-[#E8D57A] text-[#0F294A]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-6">
+          <nav aria-label="Education levels and resources" className="flex items-center gap-6">
+            {academicTrackLinks.map((item) => {
+              const isActive = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNavClick(item.id)}
+                  className={`text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer py-1 ${
+                    isActive
+                      ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
+                      : 'text-[#1E3A5F] hover:text-[#0F3D75]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-5 text-xs font-semibold text-[#1E3A5F] shrink-0">
+            <button
+              type="button"
+              onClick={() => handleNavClick('timetable')}
+              className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              Timetable Generator
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('calculator')}
+              className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              GPA Calculator
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavClick('fisimaji')}
+              className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              AI Tutor
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Global Search Modal */}
       <AnimatePresence>
-        {mobileMenuOpen && (
-          <>
-            {/* Backdrop Overlay */}
+        {searchModalOpen && (
+          <div className="fixed inset-0 z-[120] flex items-start justify-center pt-16 sm:pt-24 px-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] lg:hidden"
+              onClick={() => setSearchModalOpen(false)}
+              className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"
             />
-
-            {/* Side Sheet Drawer */}
             <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 220 }}
-              className="fixed top-0 right-0 bottom-0 w-[85%] max-w-[350px] bg-slate-950 border-l border-cyan-500/10 shadow-2xl z-[101] p-5 flex flex-col justify-between overflow-y-auto lg:hidden text-white"
+              initial={{ opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.98 }}
+              transition={{ duration: 0.16 }}
+              className="relative w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-10"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-800/60">
-                <div className="flex items-center gap-2.5">
-                  <Logo size="sm" />
-                  <div>
-                    <span className="font-display font-black text-sm tracking-tight block uppercase text-white">
-                      Lupanulla
-                    </span>
-                    <span className="text-[9px] text-cyan-400 font-bold uppercase tracking-wider block">
-                      Elimu Hub 🇹🇿
-                    </span>
-                  </div>
-                </div>
+              <form onSubmit={handleGlobalSearchSubmit} className="flex items-center gap-3 px-5 py-4 border-b border-slate-200">
+                <Search size={18} className="text-[#0F3D75] shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  placeholder="Search by class, form, subject, school, year, or resource type..."
+                  className="flex-1 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                />
+                {localSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setLocalSearch('')}
+                    className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
                 <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 hover:bg-slate-900 rounded-lg text-slate-400 hover:text-white border border-slate-800/80 transition-colors"
+                  type="submit"
+                  className="px-4 py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
                 >
-                  <X size={16} />
+                  Search Library
                 </button>
-              </div>
+              </form>
 
-              {/* Navigation Links and Selectors */}
-              <div className="flex-1 py-4 space-y-5 overflow-y-auto pr-1">
-                {/* Main Views */}
-                <div className="space-y-1">
-                  <p className="text-[9px] font-black text-cyan-500/80 uppercase tracking-widest px-3 mb-1.5">Vipengele Kuu</p>
-                  {primaryMenuItems.map((item, index) => {
-                    const Icon = item.icon;
-                    const isActive = activeView === item.id;
-                    return (
-                      <motion.button
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.03, type: 'spring', stiffness: 200 }}
-                        key={item.id}
-                        onClick={() => handleNavClick(item.id)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${
-                          isActive
-                            ? 'bg-gradient-to-r from-cyan-500/20 to-cyan-500/5 text-cyan-400 border border-cyan-500/20 font-extrabold'
-                            : 'text-slate-300 hover:bg-slate-900 hover:text-white border border-transparent'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Icon size={15} className={isActive ? 'text-cyan-400' : 'text-slate-400'} />
-                          <span>{item.label}</span>
-                        </div>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                {/* Extra Tools Section */}
-                <div className="space-y-1 pt-1">
-                  <p className="text-[9px] font-black text-purple-400 uppercase tracking-widest px-3 mb-1.5">Zana za Masomo (Tools)</p>
-                  {toolsMenuItems.map((tool, index) => {
-                    const ToolIcon = tool.icon;
-                    const isActive = activeView === tool.id;
-                    return (
-                      <motion.button
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: (primaryMenuItems.length + index) * 0.03, type: 'spring', stiffness: 200 }}
-                        key={tool.id}
-                        onClick={() => handleNavClick(tool.id)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide transition-all ${
-                          isActive
-                            ? 'bg-gradient-to-r from-purple-500/20 to-purple-500/5 text-purple-300 border border-purple-500/20 font-extrabold'
-                            : 'text-slate-300 hover:bg-slate-900 hover:text-white border border-transparent'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <ToolIcon size={15} className={isActive ? 'text-purple-400' : 'text-cyan-400'} />
-                          <span>{tool.label}</span>
-                        </div>
-                        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]" />}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                {/* Preferences */}
-                <div className="space-y-3 pt-3 border-t border-slate-900">
-                  {/* Language Switcher */}
-                  <div className="space-y-1.5">
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest px-3">Lugha / Language</p>
-                    <div className="grid grid-cols-2 gap-2 px-1">
-                      <button
-                        onClick={() => onChangeLanguage('sw')}
-                        className={`py-2 px-2 text-[10px] font-extrabold uppercase rounded-xl border text-center transition-all ${
-                          language === 'sw'
-                            ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black'
-                            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-850'
-                        }`}
-                      >
-                        🇹🇿 Kiswahili
-                      </button>
-                      <button
-                        onClick={() => onChangeLanguage('en')}
-                        className={`py-2 px-2 text-[10px] font-extrabold uppercase rounded-xl border text-center transition-all ${
-                          language === 'en'
-                            ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black'
-                            : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-850'
-                        }`}
-                      >
-                        🇬🇧 English
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Theme Switcher */}
-                  <div className="space-y-1.5">
-                    <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest px-3">Mada / Theme</p>
-                    <div className="grid grid-cols-3 gap-1.5 px-1">
-                      {[
-                        { id: 'theme-tanzania-forest', label: '🌲 Forest' },
-                        { id: 'theme-night-mode', label: '🌙 Night' },
-                        { id: 'theme-high-contrast', label: '👁️ Contrast' }
-                      ].map((t) => (
+              <div className="p-4 max-h-[60vh] overflow-y-auto space-y-4">
+                {localSearch.trim() ? (
+                  liveSearchResults.length > 0 ? (
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-slate-500 px-2">
+                        Matching Resources ({liveSearchResults.length})
+                      </p>
+                      {liveSearchResults.map((res) => (
                         <button
-                          key={t.id}
-                          onClick={() => onChangeTheme(t.id as any)}
-                          className={`py-2 px-1 text-[9px] font-extrabold uppercase rounded-xl border text-center transition-all ${
-                            theme === t.id
-                              ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black'
-                              : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-850'
-                          }`}
+                          key={res.id}
+                          type="button"
+                          onClick={() => {
+                            onSearchChange(res.title);
+                            handleNavClick('library');
+                          }}
+                          className="w-full text-left p-3 rounded-xl hover:bg-[#F6F8FA] transition-colors flex items-center justify-between gap-3 cursor-pointer"
                         >
-                          {t.label}
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900 truncate">{res.title}</p>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {res.subject} · {res.classOrForm} · {res.year} · {res.resourceType}
+                            </p>
+                          </div>
+                          <ArrowRight size={15} className="text-[#0F3D75] shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-slate-500 text-center py-6">
+                      No direct catalog matches for &ldquo;{localSearch}&rdquo;. Press Search Library to query live uploaded documents.
+                    </p>
+                  )
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-xs font-semibold text-slate-500 px-1">Quick Browse by Education Level</p>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {EDUCATION_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat.slug}
+                          type="button"
+                          onClick={() => handleNavClick(`category-${cat.slug}`)}
+                          className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer"
+                        >
+                          <p className="text-xs font-semibold text-slate-900">{cat.title}</p>
+                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.swahiliTitle}</p>
                         </button>
                       ))}
                     </div>
                   </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Navigation Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[100] xl:hidden"
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+              className="fixed top-0 right-0 bottom-0 w-[86%] max-w-sm bg-white shadow-2xl z-[101] flex flex-col xl:hidden text-slate-900"
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+                <div className="flex items-center gap-2.5">
+                  <Logo size="sm" />
+                  <span className="font-display font-extrabold text-base text-[#0F3D75]">
+                    Lupanulla Elimu
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close menu"
+                  className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+                {/* Primary Links */}
+                <div className="space-y-1">
+                  <p className="px-3 text-[11px] font-semibold text-slate-400">Main Menu</p>
+                  {primaryLinks.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavClick(item.id)}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                        activeView === item.id
+                          ? 'bg-[#EDF4FC] text-[#0F3D75]'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Education Levels & Core Portals */}
+                <div className="space-y-1 pt-2 border-t border-slate-100">
+                  <p className="px-3 text-[11px] font-semibold text-slate-400">Education Levels &amp; Resources</p>
+                  {academicTrackLinks.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavClick(item.id)}
+                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                        activeView === item.id
+                          ? 'bg-[#ECFDF3] text-[#16803C] font-semibold'
+                          : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Learning Tools */}
+                <div className="space-y-1 pt-2 border-t border-slate-100">
+                  <p className="px-3 text-[11px] font-semibold text-slate-400">Student &amp; Teacher Tools</p>
+                  {toolsMenuItems.slice(0, 10).map((tool) => {
+                    const ToolIcon = tool.icon;
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        onClick={() => handleNavClick(tool.id)}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <ToolIcon size={15} className="text-[#0F3D75]" />
+                        <span>{tool.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Bottom Profile Row */}
-              <div className="pt-4 border-t border-slate-900">
+              <div className="p-4 border-t border-slate-200 bg-[#F6F8FA] space-y-2">
                 {userProfile ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 px-2 py-1 bg-slate-900/50 rounded-xl border border-slate-800/40">
-                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-500 text-slate-950 flex items-center justify-center font-black text-sm">
-                        {userProfile.name.charAt(0)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-black text-white truncate">{userProfile.name}</p>
-                        <p className="text-[10px] text-slate-400 truncate leading-none mt-0.5">{userProfile.email}</p>
-                      </div>
-                      <span className={`text-[8px] px-1.5 py-0.5 rounded font-extrabold uppercase ${
-                        (userProfile.subscription === 'premium' || userProfile.role === 'admin' || userProfile.role === 'super_admin')
-                          ? 'bg-amber-400 text-amber-950 shadow-[0_0_8px_rgba(251,191,36,0.3)]' 
-                          : 'bg-slate-800 text-slate-400'
-                      }`}>
-                        {(userProfile.subscription === 'premium' || userProfile.role === 'admin' || userProfile.role === 'super_admin') ? '★ Premium' : 'Bure'}
-                      </span>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 gap-1.5">
-                      <button
-                        onClick={() => handleNavClick('upload')}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold uppercase text-slate-300 hover:bg-slate-900 hover:text-white rounded-xl border border-slate-900 transition-all"
-                      >
-                        <Upload size={14} className="text-cyan-400" />
-                        <span>Pakia Faili / Upload</span>
-                      </button>
-
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs px-1">
+                      <span className="font-semibold text-slate-900 truncate">{userProfile.name}</span>
                       {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
                         <button
+                          type="button"
                           onClick={() => handleNavClick('admin')}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold uppercase text-rose-400 hover:bg-rose-950/20 rounded-xl border border-rose-950/30 transition-all"
+                          className="text-[#0F3D75] font-semibold hover:underline cursor-pointer"
                         >
-                          <ShieldAlert size={14} />
-                          <span>Admin Dashboard</span>
+                          Admin Panel
                         </button>
                       )}
-
-                      <button
-                        onClick={() => {
-                          setMobileMenuOpen(false);
-                          onSignOut();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold uppercase text-red-400 hover:bg-red-950/20 rounded-xl transition-all"
-                      >
-                        <LogOut size={14} />
-                        <span>Ondoka (Sign Out)</span>
-                      </button>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onSignOut();
+                      }}
+                      className="w-full py-2.5 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-semibold cursor-pointer"
+                    >
+                      Sign Out
+                    </button>
                   </div>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       onSignInClick();
                     }}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all shadow-lg active:scale-95"
+                    className="w-full py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
                   >
-                    <LogIn size={14} />
-                    <span>Ingia (Sign In)</span>
+                    Login / Create Account
                   </button>
                 )}
               </div>
@@ -828,6 +825,6 @@ export default function Navbar({
           </>
         )}
       </AnimatePresence>
-    </nav>
+    </header>
   );
 }

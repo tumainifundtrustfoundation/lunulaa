@@ -23,9 +23,10 @@ import {
   MessageCircle,
   Bookmark
 } from 'lucide-react';
-import { fetchAnnouncements, fetchWebsiteNews, toggleBookmark, fetchUserBookmarks } from '../firebase';
-import { Announcement, WebsiteNews, UserBookmark } from '../types';
+import { fetchAnnouncements, fetchWebsiteNews, fetchSiteContent, toggleBookmark, fetchUserBookmarks } from '../firebase';
+import { Announcement, WebsiteNews, UserBookmark, SiteContentEntry } from '../types';
 import AdSenseWidget from './AdSenseWidget';
+import RichTextRenderer from './RichTextRenderer';
 
 /**
  * MhuniWalking Component
@@ -83,34 +84,16 @@ export function GoogleAdSenseUnit({ slot, adFormat = 'auto', className = '' }: {
 export default function MatangazoView({ userProfile }: { userProfile: any }) {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [news, setNews] = useState<WebsiteNews[]>([]);
+  const [cmsArticles, setCmsArticles] = useState<SiteContentEntry[]>([]);
+  const [cmsFaqs, setCmsFaqs] = useState<SiteContentEntry[]>([]);
   const [activeTab, setActiveTab] = useState<'news' | 'announcements'>('news');
   const [loading, setLoading] = useState(true);
   const [copiedLink, setCopiedLink] = useState(false);
   const [affAmbassadorName, setAffAmbassadorName] = useState('');
   const [ambassadorJoined, setAmbassadorJoined] = useState(false);
-  const [stats, setStats] = useState({ clicks: 42, signups: 7, earnings: 35000 });
+  const [stats] = useState({ clicks: 0, signups: 0, earnings: 0 });
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
-
-  const defaultAnnouncements: Announcement[] = [
-    {
-      id: 'ann-1',
-      title: 'HESLB Yafungua Rasmi Maombi ya Mikopo ya Elimu ya Juu 2026/2027',
-      desc: 'Bodi ya Mikopo ya Wanafunzi wa Elimu ya Juu (HESLB) imetangaza rasmi kufunguliwa kwa mfumo wa maombi ya mikopo kwa ajili ya wanafunzi wanaotarajia kujiunga na vyuo vikuu na vyuo vya kati nchini Tanzania. Tafadhali pakia cheti chako cha kuzaliwa tayari.',
-      createdAt: Date.now()
-    },
-    {
-      id: 'ann-2',
-      title: 'Kalenda ya Mitihani ya NECTA kwa Shule za Sekondari na Msingi Yasasishwa',
-      desc: 'Baraza la Mitihani la Tanzania (NECTA) limetoa ratiba rasmi ya kufanya mitihani ya kumaliza elimu ya sekondari Kidato cha Nne (CSEE) na Kidato cha Pili (FTNA) kwa mwaka 2026. Angalia kitengo cha mitihani kujiandaa.',
-      createdAt: Date.now() - 3600000 * 12
-    },
-    {
-      id: 'ann-3',
-      title: 'Mafunzo Maalum ya AI (Lupanulla) Kupitia WhatsApp Sasa Yapo Wazi',
-      desc: 'Lupanulla imezindua group maalum la WhatsApp ambapo wanafunzi wanapata usaidizi wa haraka kutoka kwa msaidizi wetu mahiri wa kijasusi kutatua maswali magumu ya Sayansi na Hesabu.',
-      createdAt: Date.now() - 3600000 * 48
-    }
-  ];
+  const [shareToast, setShareToast] = useState<string | null>(null);
 
   useEffect(() => {
     loadAnnouncements();
@@ -168,7 +151,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
     try {
       setLoading(true);
       const fetched = await fetchAnnouncements();
-      setAnnouncements(fetched.length > 0 ? fetched : defaultAnnouncements);
+      let combinedAnns: Announcement[] = [...(fetched || [])];
       
       try {
         const fetchedNews = await fetchWebsiteNews();
@@ -178,17 +161,41 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
         setNews(approvedNews);
       } catch (err) {
         console.warn('Failed to load website news for public view:', err);
+        setNews([]);
       }
+
+      try {
+        const siteEntries = await fetchSiteContent();
+        setCmsArticles(siteEntries.filter(e => e.sectionType === 'article'));
+        setCmsFaqs(siteEntries.filter(e => e.sectionType === 'faq'));
+        const cmsAnns: Announcement[] = siteEntries
+          .filter(e => e.sectionType === 'announcement')
+          .map(e => ({
+            id: `cms-${e.id}`,
+            title: e.title,
+            desc: e.plainText,
+            descHtml: e.contentHtml,
+            descJson: e.contentJson,
+            createdAt: e.updatedAt || e.createdAt,
+          }));
+        if (cmsAnns.length > 0) {
+          combinedAnns = [...cmsAnns, ...combinedAnns];
+        }
+      } catch (err) {
+        console.warn('Failed to load CMS rich content:', err);
+      }
+
+      setAnnouncements(combinedAnns);
     } catch (e) {
       console.error(e);
-      setAnnouncements(defaultAnnouncements);
+      setAnnouncements([]);
     } finally {
       setLoading(false);
     }
   };
 
   const handleCopyLink = () => {
-    const affiliateUrl = `https://lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName || 'STUDENT'}`;
+    const affiliateUrl = `https://www.lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName || 'STUDENT'}`;
     navigator.clipboard.writeText(affiliateUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -198,38 +205,47 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
     e.preventDefault();
     if (!affAmbassadorName.trim()) return;
     setAmbassadorJoined(true);
-    // Simulate initial stats setup
-    setStats({
-      clicks: Math.floor(Math.random() * 20),
-      signups: 0,
-      earnings: 0
-    });
   };
+
+  const handleShareHeadline = (title: string) => {
+    navigator.clipboard?.writeText(`${title}\n\nSoma zaidi: https://www.lupanulla.co.tz/#matangazo`).catch(() => {});
+    setShareToast('Kichwa cha habari kimenakiliwa!');
+    setTimeout(() => setShareToast(null), 2500);
+  };
+
+  const latestHeadline = announcements[0]?.title || news[0]?.title || null;
 
   return (
     <div id="matangazo-view" className="space-y-8 animate-fade-in text-slate-800 dark:text-slate-200 max-w-5xl mx-auto px-1">
-      
-      {/* 1. Breaking News Ticker Banner */}
-      <div className="bg-cyan-950 text-cyan-300 border border-cyan-800/50 rounded-2xl py-2 px-4 overflow-hidden flex items-center shadow-sm text-xs gap-3">
-        <span className="font-black uppercase tracking-wider bg-cyan-600 text-slate-950 px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0">
-          <Megaphone size={12} className="animate-bounce" /> TANGAZO JIPYA:
-        </span>
-        <div className="relative flex-grow overflow-hidden h-5">
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: [20, 0, 0, -20], opacity: [0, 1, 1, 0] }}
-            transition={{
-              duration: 6,
-              repeat: Infinity,
-              times: [0, 0.1, 0.9, 1],
-              ease: "easeInOut"
-            }}
-            className="font-semibold truncate uppercase tracking-tight text-[11px]"
-          >
-            HESLB Imefungua maombi ya Mikopo! Hakikisha unapakia vyeti vilivyothibitishwa sasa.
-          </motion.div>
+      {shareToast && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2">
+          <CheckCircle size={14} /> {shareToast}
         </div>
-      </div>
+      )}
+      
+      {/* 1. Breaking News Ticker Banner (only shown when real announcements or news exist) */}
+      {latestHeadline && (
+        <div className="bg-cyan-950 text-cyan-300 border border-cyan-800/50 rounded-2xl py-2 px-4 overflow-hidden flex items-center shadow-sm text-xs gap-3">
+          <span className="font-black uppercase tracking-wider bg-cyan-600 text-slate-950 px-2 py-0.5 rounded-lg flex items-center gap-1 shrink-0">
+            <Megaphone size={12} className="animate-bounce" /> TANGAZO JIPYA:
+          </span>
+          <div className="relative flex-grow overflow-hidden h-5">
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: [20, 0, 0, -20], opacity: [0, 1, 1, 0] }}
+              transition={{
+                duration: 6,
+                repeat: Infinity,
+                times: [0, 0.1, 0.9, 1],
+                ease: "easeInOut"
+              }}
+              className="font-semibold truncate uppercase tracking-tight text-[11px]"
+            >
+              {latestHeadline}
+            </motion.div>
+          </div>
+        </div>
+      )}
 
       {/* 2. Primary Announcements Banner */}
       <section className="bg-gradient-to-r from-cyan-700 via-cyan-900 to-indigo-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl relative overflow-hidden border border-cyan-500/10 text-center sm:text-left">
@@ -334,9 +350,13 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                       {item.title}
                     </h4>
                     
-                    <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mt-2 font-semibold">
-                      {item.content}
-                    </p>
+                    <div className="mt-2.5">
+                      <RichTextRenderer
+                        html={item.contentHtml}
+                        json={item.contentJson}
+                        fallbackText={item.content}
+                      />
+                    </div>
 
                     {item.relevanceExplanation && (
                       <div className="mt-3.5 bg-amber-500/5 border border-amber-500/10 rounded-2xl p-3.5 text-[11px] sm:text-xs text-amber-900 dark:text-amber-300 font-semibold leading-relaxed">
@@ -371,10 +391,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                         </button>
 
                         <button 
-                          onClick={() => {
-                            navigator.clipboard.writeText(`${item.title}\n\nSoma zaidi kwenye tovuti ya Lupanulla Elimu Hub.`);
-                            alert('Kichwa cha habari kimenakiliwa! Waambie marafiki zako.');
-                          }}
+                          onClick={() => handleShareHeadline(item.title)}
                           className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
                         >
                           <Share2 size={12} />
@@ -385,6 +402,48 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   </motion.div>
                 ))
               )}
+
+              {/* Admin-Published Rich Education Articles from CMS */}
+              {cmsArticles.map((art) => (
+                <motion.article
+                  key={art.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 15 },
+                    visible: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 100 } }
+                  }}
+                  className="bg-white dark:bg-slate-950 border-2 border-blue-100 dark:border-slate-900 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all relative overflow-hidden text-left"
+                >
+                  <div className="absolute top-0 left-0 w-1.5 h-full bg-[#16803C]"></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                      <Clock size={12} className="text-[#16803C]" />
+                      <span>{new Date(art.updatedAt || art.createdAt).toLocaleDateString('sw-TZ')}</span>
+                      {art.updatedByName && (
+                        <>
+                          <span>•</span>
+                          <span>Mwandishi: <strong className="text-[#0F3D75]">{art.updatedByName}</strong></span>
+                        </>
+                      )}
+                    </div>
+                    <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#16803C] border border-emerald-200">
+                      {art.category || 'Makala ya Elimu'}
+                    </span>
+                  </div>
+                  <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-xl leading-snug">
+                    {art.title}
+                  </h4>
+                  {art.subtitle && (
+                    <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1">{art.subtitle}</p>
+                  )}
+                  <div className="mt-3">
+                    <RichTextRenderer
+                      html={art.contentHtml}
+                      json={art.contentJson}
+                      fallbackText={art.plainText}
+                    />
+                  </div>
+                </motion.article>
+              ))}
             </motion.div>
           ) : (
             <motion.div 
@@ -399,7 +458,11 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               }}
               className="space-y-6"
             >
-              {announcements.map((ann, i) => (
+              {announcements.length === 0 ? (
+                <div className="bg-slate-50 dark:bg-slate-900/40 rounded-3xl p-10 text-center text-xs text-slate-400 font-medium border-2 border-dashed border-slate-200 dark:border-slate-800">
+                  Hakuna matangazo yaliyochapishwa kwa sasa. Tafadhali rudi tena hivi karibuni.
+                </div>
+              ) : announcements.map((ann) => (
                 <motion.div
                   key={ann.id}
                   variants={{
@@ -426,9 +489,13 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-lg leading-snug group-hover:text-cyan-600 transition-colors">
                     {ann.title}
                   </h4>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed mt-2 font-semibold">
-                    {ann.desc}
-                  </p>
+                  <div className="mt-2.5">
+                    <RichTextRenderer
+                      html={ann.descHtml}
+                      json={ann.descJson}
+                      fallbackText={ann.desc}
+                    />
+                  </div>
 
                   <div className="flex justify-end mt-4 border-t border-slate-100 dark:border-slate-900 pt-3 gap-4">
                     <button 
@@ -442,11 +509,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                     </button>
 
                     <button 
-                      onClick={() => {
-                        // Copy news text or share
-                        navigator.clipboard.writeText(`${ann.title}\n\nSoma zaidi Lupanulla Elimu Hub.`);
-                        alert('Kichwa cha habari kimenakiliwa! Waambie marafiki zako.');
-                      }}
+                      onClick={() => handleShareHeadline(ann.title)}
                       className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
                     >
                       <Share2 size={12} />
@@ -532,7 +595,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                     <input 
                       type="text" 
                       readOnly 
-                      value={`https://lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName}`}
+                      value={`https://www.lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName}`}
                       className="flex-grow bg-slate-900 text-[11px] font-mono font-bold text-slate-300 rounded-lg px-3 focus:outline-none select-all truncate border border-slate-800"
                     />
                     <button 
@@ -557,23 +620,9 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   </AnimatePresence>
                 </div>
 
-                {/* Dynamic simulation buttons */}
-                <div className="flex justify-between items-center text-[10px] text-slate-500 border-t border-slate-900 pt-3">
+                <div className="flex justify-between items-center text-[10px] text-slate-400 border-t border-slate-900 pt-3">
                   <span>Balozi: <strong className="text-indigo-400">@{affAmbassadorName}</strong></span>
-                  <div className="flex gap-2">
-                    <button 
-                      onClick={() => setStats(prev => ({ ...prev, clicks: prev.clicks + 1 }))}
-                      className="text-slate-400 hover:text-white bg-slate-900 border border-slate-800 px-2 py-1 rounded"
-                    >
-                      + Simula Mbonyezo (Click)
-                    </button>
-                    <button 
-                      onClick={() => setStats(prev => ({ clicks: prev.clicks + 1, signups: prev.signups + 1, earnings: prev.earnings + 5000 }))}
-                      className="text-slate-400 hover:text-white bg-slate-900 border border-slate-800 px-2 py-1 rounded"
-                    >
-                      + Simula Premium Sale (+5000)
-                    </button>
-                  </div>
+                  <span>Takwimu halisi husasishwa unapopata usajili mpya.</span>
                 </div>
 
               </div>
@@ -663,6 +712,19 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                 <p className="text-slate-900 dark:text-slate-200 font-bold">2. Ninaweza kujiunga nikiwa mwanafunzi?</p>
                 <p>Ndiyo, balozi zetu wengi ni wanafunzi wanaojipatia pesa ya ziada ya kununua bando na vifaa vya shule.</p>
               </div>
+              {cmsFaqs.map((faq, idx) => (
+                <div key={faq.id} className="space-y-1 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+                  <p className="text-slate-900 dark:text-slate-200 font-bold">
+                    {idx + 3}. {faq.title}
+                  </p>
+                  <RichTextRenderer
+                    html={faq.contentHtml}
+                    json={faq.contentJson}
+                    fallbackText={faq.plainText}
+                    compact
+                  />
+                </div>
+              ))}
             </div>
           </div>
 

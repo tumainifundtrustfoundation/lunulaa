@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { fetchDocuments, saveHighlight, fetchHighlights, updateHighlightNote, deleteHighlight, toggleBookmark, fetchUserBookmarks, submitFeedback, updateDocument, savePDFPageNote, fetchPDFPageNotes, deletePDFPageNote, saveVocabularyItem, fetchVocabularyItems, deleteVocabularyItem } from '../firebase';
 import { DocumentMetadata, HighlightAnnotation, UserBookmark, PDFPageNote, VocabularyItem } from '../types';
+import RichTextRenderer from './RichTextRenderer';
 import FlashcardsModal from './FlashcardsModal';
 import PDFPreviewer from './PDFPreviewer';
 import { jsPDF } from 'jspdf';
@@ -562,243 +563,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
     );
   };
 
-  // Default seeds just in case the active ID matches one of our local seeds
-  const localSeedDocs: DocumentMetadata[] = [
-    {
-      id: 'necta-phy-f4-2023',
-      title: 'NECTA Physics Form IV (CSEE) 2023 Past Paper',
-      description: 'Official national examination paper for Physics paper 1, complete with questions on mechanics, thermal physics, waves, electromagnetism and modern physics.',
-      category: 'Science & Technology',
-      tags: ['Physics', 'CSEE', 'NECTA', '2023', 'Form IV'],
-      fileId: 'sample-drive-id-1',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 5,
-      views: 1241,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2023,
-      type: 'NECTA',
-      sizeKB: 245
-    },
-    {
-      id: 'necta-math-f4-2022',
-      title: 'NECTA Basic Mathematics Form IV 2022 Past Paper',
-      description: 'Official national mathematics paper 1 for form four secondary school candidates. Covers sets, quadratic equations, geometry, and trigonometry.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'CSEE', 'NECTA', '2022', 'Form IV'],
-      fileId: 'sample-drive-id-2',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 10,
-      views: 951,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2022,
-      type: 'NECTA',
-      sizeKB: 180
-    },
-    {
-      id: 'mock-hist-f4-2024',
-      title: 'Dar es Salaam Mock History Form IV 2024 Past Paper',
-      description: 'Region mock assessment history examination paper 1. Contains great structure aligning with new syllabus updates.',
-      category: 'History & Humanities',
-      tags: ['History', 'Mock', 'Dar es Salaam', '2024', 'Form IV'],
-      fileId: 'sample-drive-id-3',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'author-1',
-      uploadedByName: 'Mwl. Kamau',
-      createdAt: Date.now() - 3600000 * 24 * 2,
-      views: 311,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2024,
-      type: 'Mock',
-      sizeKB: 140
-    },
-    {
-      id: 'mock-bio-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Biology 1',
-      description: 'Official regional mock examination paper for Biology 1. Features high-quality questions on physiology, classification, genetics, ecology, and evolution aligned with the latest NECTA syllabus.',
-      category: 'Science & Technology',
-      tags: ['Biology', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-4',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1, // 1 day ago
-      views: 1845,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 295
-    },
-    {
-      id: 'mock-geo-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Geography',
-      description: 'Official regional mock examination paper for Geography. Contains Section A (Multiple choice & matching), Section B (Map extract of Liwale 280/4 & statistical data representation), and Section C (consequences of manufacturing, poverty vs environmental degradation, and tourism).',
-      category: 'Geography & Environment',
-      tags: ['Geography', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-5',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.1,
-      views: 1420,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 320
-    },
-    {
-      id: 'mock-chem-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chemistry 1',
-      description: 'Official regional mock examination paper for Chemistry 1. Includes detailed questions on laboratory safety, organic compounds, electrochemistry, and chemical reactions.',
-      category: 'Science & Technology',
-      tags: ['Chemistry', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-6',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.2,
-      views: 1680,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 285
-    },
-    {
-      id: 'mock-math-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Basic Mathematics',
-      description: 'Official regional mock examination paper for Basic Mathematics. Covers algebra, set theory, vectors, coordinate geometry, trigonometry, and statistics.',
-      category: 'Mathematics',
-      tags: ['Mathematics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-7',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.3,
-      views: 2150,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 340
-    },
-    {
-      id: 'mock-pe-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Physical Education',
-      description: 'Official regional mock examination paper for Physical Education. Examines gymnastics, swimming stroke order, relay zones, and sports injuries.',
-      category: 'Physical Education & Sports',
-      tags: ['Physical Education', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-8',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.4,
-      views: 920,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 210
-    },
-    {
-      id: 'mock-phy-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Physics 1',
-      description: 'Official regional mock examination paper for Physics 1. Features high-fidelity questions on mechanics, thermal physics, sound, magnetism, electronics, and waves.',
-      category: 'Science & Technology',
-      tags: ['Physics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-9',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.5,
-      views: 1950,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 310
-    },
-    {
-      id: 'mock-chem2-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chemistry 2 (Actual Practical)',
-      description: 'Official regional mock practical examination paper for Chemistry 2. Consists of Question 1 (Volumetric analysis of Sodium Hydroxide contaminating a drinking water source) and Question 2 (Chemical kinetics of Sodium Thiosulphate and Hydrochloric acid reaction at different temperatures).',
-      category: 'Science & Technology',
-      tags: ['Chemistry', 'Practical', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-10',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.55,
-      views: 1250,
-      status: 'approved',
-      paperNo: 'Paper 2',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 290
-    },
-    {
-      id: 'mock-chinese-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Chinese Language',
-      description: 'Official regional mock examination paper for Chinese Language. Covers Pinyin, character translation, comprehension reading, matching patterns, and short composition writing topics.',
-      category: 'Languages & Linguistics',
-      tags: ['Chinese', 'Mock', 'Morogoro', '2026', 'Form IV', 'Language'],
-      fileId: 'sample-drive-id-11',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.6,
-      views: 840,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 320
-    },
-    {
-      id: 'mock-civics-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Civics',
-      description: 'Official regional mock examination paper for Civics. Evaluates human rights, courtship systems, cultural practices, local government roles, globalization effects, and reproductive education.',
-      category: 'History & Humanities',
-      tags: ['Civics', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-12',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.65,
-      views: 1100,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 195
-    },
-    {
-      id: 'mock-commerce-f4-2026',
-      title: 'Morogoro Region Regional Form Four Mock Examination 2026 - Commerce',
-      description: 'Official regional mock examination paper for Commerce. Includes calculations on stock turnover, cost of goods sold, gross profit markup, business risk management, partnership categories, and taxation systems.',
-      category: 'Business & Economics',
-      tags: ['Commerce', 'Mock', 'Morogoro', '2026', 'Form IV'],
-      fileId: 'sample-drive-id-13',
-      driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-      uploadedBy: 'admin',
-      uploadedByName: 'Lupanulla Admin',
-      createdAt: Date.now() - 3600000 * 24 * 1.7,
-      views: 950,
-      status: 'approved',
-      paperNo: 'Paper 1',
-      year: 2026,
-      type: 'Mock',
-      sizeKB: 230
-    }
-  ];
+  // All documents are loaded exclusively from Firestore.
 
   useEffect(() => {
     loadDocument();
@@ -837,137 +602,35 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
       setLoading(true);
       setError(null);
 
-      // Check if it's a dynamic NECTA past paper ID
-      if (documentId && documentId.startsWith('necta-')) {
-        // Format: necta-[level]-[subject]-[year]
-        const parts = documentId.split('-');
-        const levelCode = parts[1] || 'f4';
-        const subjectCode = parts[2] || 'physics';
-        const yearVal = parseInt(parts[3] || '2023', 10);
-        
-        // Map codes to localized names
-        const levelNames: Record<string, string> = {
-          'std4': 'Darasa la IV (Standard 4)',
-          'std7': 'Darasa la VII (Standard 7 - PSLE)',
-          'f2': 'Kidato cha Pili (Form II - FTSEE)',
-          'f4': 'Kidato cha Nne (Form IV - CSEE)',
-          'f6': 'Kidato cha Sita (Form VI - ACSEE)'
-        };
-        
-        const subjectNames: Record<string, string> = {
-          'physics': 'Physics (Fizikia)',
-          'chemistry': 'Chemistry (Kemia)',
-          'biology': 'Biology (Biolojia)',
-          'basic-math': 'Basic Mathematics (Hisabati)',
-          'adv-math': 'Advanced Mathematics',
-          'history': 'History (Historia)',
-          'geography': 'Geography (Jiografia)',
-          'civics': 'Civics (Uraia)',
-          'kiswahili': 'Kiswahili',
-          'english': 'English Language (Kiingereza)',
-          'commerce': 'Commerce (Biashara)',
-          'bookkeeping': 'Book-keeping (Uhasibu)',
-          'science': 'Science and Technology (Sayansi na Teknolojia)',
-          'social-studies': 'Social Studies (Maarifa ya Jamii)',
-          'civic-moral': 'Civic and Moral Education (Uraia na Maadili)',
-          'mathematics': 'Mathematics (Hisabati)'
-        };
-        
-        const levelCategory: Record<string, string> = {
-          'std4': 'Primary School',
-          'std7': 'Primary School',
-          'f2': 'O-Level Secondary',
-          'f4': 'O-Level Secondary',
-          'f6': 'A-Level Secondary'
-        };
-        
-        const subjectName = subjectNames[subjectCode] || subjectCode.charAt(0).toUpperCase() + subjectCode.slice(1);
-        const levelName = levelNames[levelCode] || levelCode.toUpperCase();
-        const categoryName = levelCategory[levelCode] || 'Past Papers';
-        
-        const savedCustomDrive = localStorage.getItem('lupa_drive_' + documentId);
-        const driveUrl = savedCustomDrive ? formatGoogleDriveUrls(savedCustomDrive).embedUrl : '';
-        
-        const dynamicDoc: DocumentMetadata = {
-          id: documentId,
-          title: `NECTA ${subjectName} - ${levelName} (${yearVal})`,
-          description: `Karatasi rasmi ya mtihani wa taifa wa NECTA kwa somo la ${subjectName}, ngazi ya ${levelName} kwa mwaka wa ${yearVal}. Jibu maswali haya ili kujiandaa na mitihani yako ya mwisho.`,
-          category: categoryName,
-          tags: ['NECTA', subjectName, levelName, String(yearVal), 'Past Paper'],
-          fileId: `necta-${levelCode}-${subjectCode}-${yearVal}`,
-          driveUrl: driveUrl,
-          uploadedBy: 'system',
-          uploadedByName: 'NECTA Past Papers Library',
-          createdAt: Date.now() - 3600000 * 24 * 30,
-          views: Math.floor(Math.random() * 5000) + 1200,
-          status: 'approved',
-          paperNo: 'Paper 1',
-          year: yearVal,
-          type: 'NECTA',
-          sizeKB: Math.floor(Math.random() * 200) + 150
-        };
-        
-        setDoc(dynamicDoc);
-        setLoading(false);
+      if (!documentId) {
+        setDoc(null);
+        setError('Document not found. Please return to the Resource Library to choose a published document.');
         return;
       }
 
-      let fetched: DocumentMetadata[] = [];
-      try {
-        fetched = await fetchDocuments();
-      } catch (err) {
-        console.warn('fetchDocuments error in ReaderView, using local fallback:', err);
-      }
+      const fetched = await fetchDocuments();
+      const found = fetched.find((d) => d.id === documentId);
 
-      const seed = localSeedDocs.find(d => d.id === documentId);
-      const found = fetched.find(d => d.id === documentId) || seed;
-      
       if (found) {
-        const canAccess = !found.isForSale || (userProfile && (found.uploadedBy === userProfile.uid || userProfile.role === 'admin' || userProfile.role === 'super_admin'));
+        const canAccess =
+          !found.isForSale ||
+          (userProfile &&
+            (found.uploadedBy === userProfile.uid ||
+              userProfile.role === 'admin' ||
+              userProfile.role === 'super_admin'));
         if (!canAccess) {
           setError('Nyaraka hii inauzwa. Tafadhali inunue kwanza ili uweze kuisoma.');
         } else {
           setDoc(found);
         }
       } else {
-        // Construct dynamic fallback DocumentMetadata so opening any library document never fails
-        const cleanTitle = (documentId || 'Nyaraka ya Maktaba')
-          .replace(/[-_]/g, ' ')
-          .replace(/\b\w/g, c => c.toUpperCase());
-
-        const dynamicFallback: DocumentMetadata = {
-          id: documentId || `doc-${Date.now()}`,
-          title: cleanTitle.includes('Nectar') ? cleanTitle.replace('Nectar', 'NECTA') : cleanTitle,
-          description: 'Nyaraka ya masomo na maelezo ya kina ya kujisomea iliyotolewa na Lupanulla Elimu Hub kwa ajili ya usaidizi wa wanafunzi.',
-          category: 'Maktaba Kuu',
-          tags: ['Maktaba', 'Elimu', 'Nyaraka'],
-          fileId: documentId || 'doc-1',
-          driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-          uploadedBy: 'system',
-          uploadedByName: 'Lupanulla Elimu Hub',
-          createdAt: Date.now(),
-          views: 350,
-          status: 'approved'
-        };
-        setDoc(dynamicFallback);
+        setDoc(null);
+        setError('This document could not be found in the published library. It may have been moved or not uploaded yet.');
       }
     } catch (e) {
-      console.error('loadDocument catch error:', e);
-      const safeDoc: DocumentMetadata = {
-        id: documentId || 'doc-1',
-        title: 'Nyaraka ya Maktaba Kuu',
-        description: 'Nyaraka za masomo na miongozo ya kujisomea kutoka Lupanulla Elimu Hub.',
-        category: 'Maktaba Kuu',
-        tags: ['Maktaba', 'Nyaraka'],
-        fileId: documentId || 'doc-1',
-        driveUrl: 'https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf&embedded=true',
-        uploadedBy: 'system',
-        uploadedByName: 'Lupanulla Elimu Hub',
-        createdAt: Date.now(),
-        views: 100,
-        status: 'approved'
-      };
-      setDoc(safeDoc);
+      console.error('loadDocument error:', e);
+      setDoc(null);
+      setError('Unable to load this document right now. Please try again shortly.');
     } finally {
       setLoading(false);
     }
@@ -1051,10 +714,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   };
 
   const handleDownload = () => {
-    const url = doc?.driveUrl || 'https://www.orimi.com/pdf-test.pdf';
+    const url = doc?.downloadUrl || doc?.driveUrl;
+    if (!url || url.includes('orimi.com')) {
+      setError('This document does not have an attached PDF file ready for download.');
+      return;
+    }
     window.dispatchEvent(new CustomEvent('start-pdf-download', {
       detail: { 
-        title: doc?.title || 'Faili la Lupanulla', 
+        title: doc?.title || 'Lupanulla Document', 
         url: url 
       }
     }));
@@ -1697,7 +1364,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               {doc.type || 'NECTA'} &bull; {doc.year || 2024}
             </span>
             <h2 className="font-display font-extrabold text-slate-950 text-base sm:text-lg leading-tight uppercase">{doc.title}</h2>
-            <p className="text-slate-500 text-xs leading-relaxed font-semibold">{doc.description}</p>
+            <RichTextRenderer
+              html={doc.descriptionHtml}
+              json={doc.descriptionJson}
+              fallbackText={doc.description}
+              compact
+            />
             
             <div className="border-t border-slate-100 pt-4 space-y-2.5 text-xs font-semibold text-slate-500">
               <div className="flex justify-between"><span>Mada:</span> <span className="font-bold text-slate-950">{doc.category}</span></div>
@@ -1788,9 +1460,15 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           </div>
         </div>
 
-        {doc.description && (
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs italic text-slate-600 mt-4">
-            <strong>Maelezo ya Nyaraka:</strong> {doc.description}
+        {(doc.description || doc.descriptionHtml) && (
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 mt-4 space-y-1">
+            <strong className="block">Maelezo ya Nyaraka:</strong>
+            <RichTextRenderer
+              html={doc.descriptionHtml}
+              json={doc.descriptionJson}
+              fallbackText={doc.description}
+              compact
+            />
           </div>
         )}
 

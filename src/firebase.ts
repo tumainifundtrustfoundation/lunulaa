@@ -267,6 +267,7 @@ export const ensureUserProfile = async (user: User, displayName: string, additio
   const emailLower = user.email?.toLowerCase() || '';
   const isSuperAdmin =
     user.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+    user.uid === '2kxE0xjceygcSpgWjkaWNYlcqWE3' ||
     emailLower === 'lupanulla.co.tz@gmail.com' ||
     emailLower === 'tumainifundtrustfoundation@gmail.com';
   

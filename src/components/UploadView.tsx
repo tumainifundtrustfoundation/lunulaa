@@ -126,7 +126,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
   const [publishStatus, setPublishStatus] = useState<'approved' | 'hidden' | 'pending'>(isAdmin ? 'approved' : 'pending');
 
   // Upload source mode
-  const [uploadMethod, setUploadMethod] = useState<'pdf_storage' | 'drive_url' | 'google_picker'>('pdf_storage');
+  const [uploadMethod, setUploadMethod] = useState<'pdf_storage' | 'drive_url' | 'google_picker'>('drive_url');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [showLocalPreview, setShowLocalPreview] = useState(false);
@@ -712,10 +712,10 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
               >
                 <div className="flex items-center gap-2 text-[#0F3D75] font-semibold text-sm">
                   <Link2 size={16} />
-                  <span>Verified PDF / Drive Link</span>
+                  <span>Google Drive / Blob PDF Link</span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Attach a public Google Drive PDF link or official institutional PDF URL.
+                  Attach a public Google Drive PDF link, Vercel Blob URL, or direct HTTPS PDF link.
                 </p>
               </button>
 
@@ -806,17 +806,17 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
             {uploadMethod === 'drive_url' && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-700">
-                  Public Google Drive or Institutional PDF URL *
+                  Google Drive, Vercel Blob, or Direct PDF URL *
                 </label>
                 <input
                   type="url"
                   value={driveUrlInput}
                   onChange={(e) => setDriveUrlInput(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/.../view or https://.../document.pdf"
+                  placeholder="https://drive.google.com/file/d/.../view or https://...blob.vercel-storage.com/...pdf"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
                 />
                 <p className="text-xs text-slate-500">
-                  Make sure Google Drive sharing is set to &ldquo;Anyone with the link — Viewer&rdquo; so students can preview and download the PDF.
+                  Supports public Vercel Blob URLs, institutional PDF URLs, and Google Drive links (&ldquo;Anyone with the link — Viewer&rdquo;).
                 </p>
               </div>
             )}

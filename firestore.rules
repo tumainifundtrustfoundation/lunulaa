@@ -19,6 +19,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdminUid() {
+      return isSignedIn() && (
+        request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+        request.auth.uid == "2kxE0xjceygcSpgWjkaWNYlcqWE3"
+      );
+    }
+
     function isVerifiedAdminEmail() {
       return isSignedIn()
         && ('email_verified' in request.auth.token)
@@ -33,7 +40,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+        isAdminUid() ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && (
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin"
@@ -44,7 +51,7 @@ service cloud.firestore {
 
     function isSuperAdmin() {
       return isSignedIn() && (
-        request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
+        isAdminUid() ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin") ||
         isVerifiedAdminEmail()
@@ -136,10 +143,7 @@ service cloud.firestore {
         && (
           request.resource.data.role == "student" 
           || (
-            (
-              request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
-              isVerifiedAdminEmail()
-            )
+            (isAdminUid() || isVerifiedAdminEmail())
             && request.resource.data.role == "super_admin"
             && request.resource.data.subscription == "premium"
           )
@@ -153,10 +157,7 @@ service cloud.firestore {
           && (
             (request.resource.data.role == resource.data.role && request.resource.data.subscription == resource.data.subscription)
             || (
-              (
-                request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
-                isVerifiedAdminEmail()
-              )
+              (isAdminUid() || isVerifiedAdminEmail())
               && request.resource.data.role == "super_admin"
               && request.resource.data.subscription == "premium"
             )

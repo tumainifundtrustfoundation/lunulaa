@@ -19,6 +19,18 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email_verified == true
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
+          request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
+        );
+    }
+
     function isAdmin() {
       return isSignedIn() && (
         request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
@@ -26,10 +38,7 @@ service cloud.firestore {
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin" ||
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin"
         )) ||
-        (request.auth.token.email_verified == true && (
-          request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
-          request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
-        ))
+        isVerifiedAdminEmail()
       );
     }
 
@@ -38,10 +47,7 @@ service cloud.firestore {
         request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "super_admin") ||
-        (request.auth.token.email_verified == true && (
-          request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
-          request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
-        ))
+        isVerifiedAdminEmail()
       );
     }
 
@@ -132,10 +138,7 @@ service cloud.firestore {
           || (
             (
               request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
-              (request.auth.token.email_verified == true && (
-                request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
-                request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
-              ))
+              isVerifiedAdminEmail()
             )
             && request.resource.data.role == "super_admin"
             && request.resource.data.subscription == "premium"
@@ -152,10 +155,7 @@ service cloud.firestore {
             || (
               (
                 request.auth.uid == "a9wJ0DcKpkN9I9iyO2yQzcI7VlT2" ||
-                (request.auth.token.email_verified == true && (
-                  request.auth.token.email.lower() == "lupanulla.co.tz@gmail.com" ||
-                  request.auth.token.email.lower() == "tumainifundtrustfoundation@gmail.com"
-                ))
+                isVerifiedAdminEmail()
               )
               && request.resource.data.role == "super_admin"
               && request.resource.data.subscription == "premium"

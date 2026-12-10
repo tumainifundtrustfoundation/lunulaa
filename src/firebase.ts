@@ -502,8 +502,19 @@ export const saveDocumentMetadata = async (
   } catch (err: any) {
     console.error('saveDocumentMetadata failed:', err);
     if (err?.code === 'permission-denied') {
+      const currentUser = auth.currentUser;
+      if (!currentUser || currentUser.isAnonymous) {
+        throw new Error(
+          'Ruhusa imekataliwa: Umeingia kama Mgeni (Guest) au hujaingia kwenye akaunti. Tafadhali ingia kwa akaunti yako ya Google au Barua Pepe ili kupakia nyaraka.'
+        );
+      }
+      if (fullDoc.status !== 'pending' && !currentUser.emailVerified) {
+        throw new Error(
+          `Ruhusa imekataliwa na Firestore: Akaunti yako (${currentUser.email || currentUser.uid}) haijathibitishwa kwenye Firebase Auth (emailVerified=false). Ingia kupitia Google Sign-In au thibitisha barua pepe yako, na hakikisha umechapisha Firestore Rules kwenye Firestore Database → Rules.`
+        );
+      }
       throw new Error(
-        'Ruhusa imekataliwa na Firestore (permission-denied). Hakikisha umeingia na akaunti yenye ruhusa au maelezo hayajazidi urefu uliowekwa.'
+        `Ruhusa imekataliwa na Firestore (permission-denied) kwa ${currentUser.email || currentUser.uid} (status: ${fullDoc.status}). Hakikisha umeweka na kubonyeza Publish kwenye Firestore Database → Rules.`
       );
     }
     throw err;

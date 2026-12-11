@@ -1857,9 +1857,9 @@ async function serveDynamicSitemap(req: express.Request, res: express.Response) 
     const xml = await generateDynamicSitemapXml(baseUrl, readFirebaseAppletConfig());
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    res.setHeader('CDN-Cache-Control', 'no-store');
-    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.setHeader('CDN-Cache-Control', 'max-age=0, must-revalidate');
+    res.setHeader('Vercel-CDN-Cache-Control', 'max-age=0, must-revalidate');
     return res.send(xml);
   } catch (err) {
     console.error('Dynamic sitemap error:', err);

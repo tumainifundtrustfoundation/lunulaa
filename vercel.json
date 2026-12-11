@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/sitemap.ts": {
+    "api/sitemap.js": {
       "includeFiles": "firebase-applet-config.json"
     }
   },

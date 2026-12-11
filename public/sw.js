@@ -5,7 +5,7 @@
  * while strictly bypassing live Firebase/Google endpoints, config files, and Vite dev modules.
  */
 
-const CACHE_NAME = 'lupanulla-academic-cache-v4';
+const CACHE_NAME = 'lupanulla-academic-cache-v5';
 const PRECACHE_ASSETS = [
   '/logo.jpg',
   '/images/lupanulla-brand-logo.jpg',
@@ -13,9 +13,7 @@ const PRECACHE_ASSETS = [
   '/favicon-32.png',
   '/favicon.ico',
   '/apple-touch-icon.png',
-  '/assets/aistudio/image_b7ebf228.png',
-  '/robots.txt',
-  '/sitemap.xml'
+  '/assets/aistudio/image_b7ebf228.png'
 ];
 
 // External assets to precache or cache dynamically
@@ -43,6 +41,10 @@ function shouldBypassCache(request, url) {
   if (url.origin === self.location.origin) {
     const p = url.pathname;
     if (
+      p === '/sitemap.xml' ||
+      p === '/robots.txt' ||
+      p === '/api/sitemap' ||
+      p === '/api/sitemap/refresh' ||
       p.includes('firebase-applet-config.json') ||
       p.startsWith('/src/') ||
       p.startsWith('/@vite') ||

@@ -6,6 +6,7 @@ import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import { google } from 'googleapis';
 import dotenv from 'dotenv';
 import nodemailer from 'nodemailer';
+import { generateDynamicSitemapXml } from './src/utils/sitemapXml';
 
 // Load environment variables
 dotenv.config();
@@ -1842,231 +1843,36 @@ app.post('/api/pdf/extract-excerpt', async (req, res) => {
 // ============================================================================
 // DYNAMIC AUTO-UPDATING SITEMAP.XML
 // ============================================================================
-interface SitemapEntry {
-  loc: string;
-  lastmod: string;
-  changefreq: 'daily' | 'weekly' | 'monthly';
-  priority: string;
-}
-
-let sitemapCache: { xml: string; expiresAt: number } | null = null;
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function toIsoDate(timestampOrStr: any, fallback: string): string {
-  if (typeof timestampOrStr === 'number' && Number.isFinite(timestampOrStr) && timestampOrStr > 0) {
-    return new Date(timestampOrStr).toISOString().slice(0, 10);
-  }
-  if (typeof timestampOrStr === 'string' && timestampOrStr.trim()) {
-    const parsed = Date.parse(timestampOrStr);
-    if (!Number.isNaN(parsed)) {
-      return new Date(parsed).toISOString().slice(0, 10);
-    }
-  }
-  return fallback;
-}
-
-function parseFirestoreField(val: any): any {
-  if (!val || typeof val !== 'object') return undefined;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return Number(val.doubleValue);
-  if ('booleanValue' in val) return Boolean(val.booleanValue);
-  if ('timestampValue' in val) return val.timestampValue;
-  return undefined;
-}
-
-async function queryFirestorePublicCollection(
-  collectionId: string,
-  filterField?: string,
-  filterValue?: string,
-  maxDocs = 500
-): Promise<{ id: string; fields: Record<string, any> }[]> {
-  const fbConfig = readFirebaseAppletConfig();
-  const projectId = fbConfig.projectId;
-  const databaseId = fbConfig.firestoreDatabaseId || '(default)';
-  const apiKey = fbConfig.apiKey || process.env.FIREBASE_API_KEY || '';
-  if (!projectId) return [];
-
-  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents:runQuery${
-    apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''
-  }`;
-
-  const structuredQuery: Record<string, any> = {
-    from: [{ collectionId }],
-    limit: maxDocs,
-  };
-  if (filterField && filterValue !== undefined) {
-    structuredQuery.where = {
-      fieldFilter: {
-        field: { fieldPath: filterField },
-        op: 'EQUAL',
-        value: { stringValue: filterValue },
-      },
-    };
-  }
-
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+async function serveDynamicSitemap(req: express.Request, res: express.Response) {
   try {
-    const resp = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ structuredQuery }),
-      signal: controller.signal,
-    });
-    if (!resp.ok) return [];
-    const rows = (await resp.json()) as any[];
-    if (!Array.isArray(rows)) return [];
-    return rows
-      .filter((r) => r && r.document && r.document.name)
-      .map((r) => {
-        const parts = String(r.document.name).split('/');
-        const id = parts[parts.length - 1];
-        const rawFields = r.document.fields || {};
-        const parsed: Record<string, any> = {};
-        for (const k of Object.keys(rawFields)) {
-          parsed[k] = parseFirestoreField(rawFields[k]);
-        }
-        return { id, fields: parsed };
-      });
-  } catch (err) {
-    console.warn(`Sitemap Firestore query warning (${collectionId}):`, err);
-    return [];
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-async function generateDynamicSitemapXml(baseUrl: string): Promise<string> {
-  const today = new Date().toISOString().slice(0, 10);
-  const cleanBase = baseUrl.replace(/\/+$/, '');
-
-  const [docs, news, siteContent] = await Promise.all([
-    queryFirestorePublicCollection('documents', 'status', 'approved', 500),
-    queryFirestorePublicCollection('website_news', 'status', 'approved', 200),
-    queryFirestorePublicCollection('site_content', 'status', 'published', 200),
-  ]);
-
-  const latestDocDate = docs.reduce(
-    (latest, d) => {
-      const candidate = toIsoDate(d.fields.updatedAt || d.fields.createdAt, latest);
-      return candidate > latest ? candidate : latest;
-    },
-    today
-  );
-  const latestNewsDate = news.reduce(
-    (latest, n) => {
-      const candidate = toIsoDate(n.fields.createdAt, latest);
-      return candidate > latest ? candidate : latest;
-    },
-    today
-  );
-  const latestContentDate = siteContent.reduce(
-    (latest, c) => {
-      const candidate = toIsoDate(c.fields.updatedAt || c.fields.createdAt, latest);
-      return candidate > latest ? candidate : latest;
-    },
-    today
-  );
-
-  const staticRoutes: SitemapEntry[] = [
-    { loc: `${cleanBase}/`, lastmod: latestDocDate > latestContentDate ? latestDocDate : latestContentDate, changefreq: 'daily', priority: '1.0' },
-    { loc: `${cleanBase}/?view=mitihani`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
-    { loc: `${cleanBase}/?view=library`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
-    { loc: `${cleanBase}/?view=resources`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=masomo`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=mwalimu-hub`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=matangazo`, lastmod: latestNewsDate, changefreq: 'daily', priority: '0.85' },
-    { loc: `${cleanBase}/?view=results`, lastmod: today, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=selections`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=kamusi`, lastmod: today, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=videos`, lastmod: today, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=combinations`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=mikoa`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=calculator`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=timetable`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=fisimaji`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=ajira`, lastmod: today, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=about`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${cleanBase}/?view=category-nursery`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-primary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.85' },
-    { loc: `${cleanBase}/?view=category-secondary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=category-advanced`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=category-colleges`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-universities`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-technical`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=category-professional`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
-  ];
-
-  const docEntries: SitemapEntry[] = docs
-    .filter((d) => !d.fields.isHidden)
-    .map((d) => ({
-      loc: `${cleanBase}/?view=reader&id=${encodeURIComponent(d.id)}`,
-      lastmod: toIsoDate(d.fields.updatedAt || d.fields.createdAt, today),
-      changefreq: 'weekly' as const,
-      priority: '0.8',
-    }));
-
-  const seenLocs = new Set<string>();
-  const allEntries = [...staticRoutes, ...docEntries].filter((entry) => {
-    if (seenLocs.has(entry.loc)) return false;
-    seenLocs.add(entry.loc);
-    return true;
-  });
-
-  const urlBlocks = allEntries
-    .map(
-      (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${escapeXml(u.lastmod)}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
-  </url>`
-    )
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlBlocks}\n</urlset>\n`;
-}
-
-app.post('/api/sitemap/refresh', (_req, res) => {
-  sitemapCache = null;
-  res.json({ ok: true, refreshedAt: new Date().toISOString() });
-});
-
-app.get('/sitemap.xml', async (req, res) => {
-  try {
-    const now = Date.now();
-    if (sitemapCache && sitemapCache.expiresAt > now) {
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=60');
-      return res.send(sitemapCache.xml);
-    }
-
-    const host = (req.get('host') || '').toLowerCase();
+    const rawHost =
+      (req.headers['x-forwarded-host'] as string) ||
+      req.get('host') ||
+      '';
+    const host = rawHost.split(',')[0].trim().toLowerCase();
     const baseUrl =
       process.env.CANONICAL_SITE_URL ||
       (host.includes('lupanulla.co.tz') ? `https://${host}` : 'https://www.lupanulla.co.tz');
 
-    const xml = await generateDynamicSitemapXml(baseUrl);
-    sitemapCache = { xml, expiresAt: now + 60 * 1000 };
+    const xml = await generateDynamicSitemapXml(baseUrl, readFirebaseAppletConfig());
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
     return res.send(xml);
   } catch (err) {
     console.error('Dynamic sitemap error:', err);
     return res.status(500).type('text/plain').send('Unable to generate sitemap.xml');
   }
+}
+
+app.post('/api/sitemap/refresh', (_req, res) => {
+  res.json({ ok: true, refreshedAt: new Date().toISOString() });
 });
+
+app.get('/api/sitemap', serveDynamicSitemap);
+app.get('/sitemap.xml', serveDynamicSitemap);
 
 // Setup Vite or static serving based on environment
 async function startServer() {

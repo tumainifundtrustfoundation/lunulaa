@@ -56,6 +56,7 @@ export interface PortalResource {
   fileSize: string;
   downloads: number;
   summary: string;
+  documentExcerpt?: string;
   summaryHtml?: string;
   summaryJson?: Record<string, any>;
   previewSections: { heading: string; points: string[] }[];

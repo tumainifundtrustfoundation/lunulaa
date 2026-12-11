@@ -94,6 +94,7 @@ export interface DocumentMetadata {
   id: string;
   title: string;
   description: string;
+  documentExcerpt?: string;
   descriptionHtml?: string;
   descriptionJson?: Record<string, any>;
   category: string;

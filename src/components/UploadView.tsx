@@ -39,6 +39,7 @@ import {
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { openGooglePicker } from '../utils/googlePicker';
+import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import UploadGuideWidget from './UploadGuideWidget';
 
 import RichTextEditor from './LazyRichTextEditor';
@@ -134,6 +135,11 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
   const [driveUrlInput, setDriveUrlInput] = useState('');
   const [pickerFile, setPickerFile] = useState<{ id: string; name: string; embedUrl: string; downloadUrl: string; sizeBytes?: number } | null>(null);
 
+  // Verbatim PDF Excerpt state
+  const [documentExcerpt, setDocumentExcerpt] = useState('');
+  const [extractingExcerpt, setExtractingExcerpt] = useState(false);
+  const [excerptStatusNote, setExcerptStatusNote] = useState<string | null>(null);
+
   // Legal / copyright confirmation
   const [copyrightAccepted, setCopyrightAccepted] = useState(false);
   const [allowDuplicate, setAllowDuplicate] = useState(false);
@@ -170,6 +176,64 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
       if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     };
   }, [localPreviewUrl]);
+
+  const applyExtractedExcerpt = (excerptText: string, pageCount: number, hasSelectableText: boolean) => {
+    if (hasSelectableText && excerptText) {
+      setDocumentExcerpt(excerptText);
+      setExcerptStatusNote(
+        `Maandishi halisi (${excerptText.length} herufi) yamenukuliwa moja kwa moja kutoka ukurasa wa 1${pageCount > 1 ? `–${Math.min(pageCount, 3)}` : ''} bila kubadilishwa.`
+      );
+      setDescriptionHtml((prevHtml) => {
+        if (extractPlainText(prevHtml).trim()) return prevHtml;
+        const escaped = excerptText
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/\n/g, '<br/>');
+        return `<p>${escaped}</p>`;
+      });
+    } else {
+      setDocumentExcerpt('');
+      setExcerptStatusNote('PDF hii ni scan/picha au haikupatikana maandishi yanayochagulika moja kwa moja.');
+    }
+  };
+
+  useEffect(() => {
+    const targetUrl =
+      uploadMethod === 'drive_url'
+        ? driveUrlInput.trim()
+        : uploadMethod === 'google_picker' && pickerFile?.downloadUrl
+        ? pickerFile.downloadUrl
+        : '';
+
+    if (!targetUrl || !/^https?:\/\/.+/i.test(targetUrl)) {
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setExtractingExcerpt(true);
+      try {
+        const res = await fetchRemotePdfExcerpt(targetUrl, 480);
+        if (!cancelled) {
+          if (res.hasSelectableText && res.excerpt) {
+            applyExtractedExcerpt(res.excerpt, res.pageCount, true);
+          } else {
+            setExcerptStatusNote(
+              'Kiungo kimewekwa. Kama PDF iko wazi kwa umma na ina maandishi, yatanukuliwa kiotomatiki.'
+            );
+          }
+        }
+      } finally {
+        if (!cancelled) setExtractingExcerpt(false);
+      }
+    }, 650);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [uploadMethod, driveUrlInput, pickerFile?.downloadUrl]);
 
   const syncExamTypeForResource = (nextResourceType: ResourceType, nextCategorySlug: EducationCategorySlug) => {
     if (nextResourceType === 'NECTA Past Papers') {
@@ -213,12 +277,16 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
 
     if (!file) {
       setSelectedFile(null);
+      setDocumentExcerpt('');
+      setExcerptStatusNote(null);
       return;
     }
 
     const check = await validatePdfFileFull(file);
     if (!check.valid) {
       setSelectedFile(null);
+      setDocumentExcerpt('');
+      setExcerptStatusNote(null);
       setValidationError(check.error || 'Invalid PDF file.');
       return;
     }
@@ -234,6 +302,15 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         .replace(/\s+/g, ' ')
         .trim();
       setTitle(cleaned);
+    }
+
+    setExtractingExcerpt(true);
+    setExcerptStatusNote(null);
+    try {
+      const res = await extractPdfVerbatimExcerptFromFile(file, 480);
+      applyExtractedExcerpt(res.excerpt, res.pageCount, res.hasSelectableText);
+    } finally {
+      setExtractingExcerpt(false);
     }
   };
 
@@ -367,9 +444,23 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         setUploadProgress(75);
       }
 
+      let resolvedExcerpt = documentExcerpt.trim();
+      if (!resolvedExcerpt && uploadMethod === 'pdf_storage' && selectedFile) {
+        const res = await extractPdfVerbatimExcerptFromFile(selectedFile, 480);
+        if (res.hasSelectableText && res.excerpt) {
+          resolvedExcerpt = res.excerpt;
+        }
+      } else if (!resolvedExcerpt && (finalDownloadUrl || finalDriveUrl)) {
+        const res = await fetchRemotePdfExcerpt(finalDownloadUrl || finalDriveUrl, 480);
+        if (res.hasSelectableText && res.excerpt) {
+          resolvedExcerpt = res.excerpt;
+        }
+      }
+
       const safeHtml = sanitizeRichHtml(descriptionHtml || '').slice(0, 50000);
       const plainDesc = (
         extractPlainText(safeHtml) ||
+        resolvedExcerpt ||
         `${resourceType} for ${resolvedSubject} (${classOrForm}, ${year}).`
       )
         .trim()
@@ -436,6 +527,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
       const docPayload: any = {
         title: cleanTitle,
         description: plainDesc,
+        ...(resolvedExcerpt ? { documentExcerpt: resolvedExcerpt.slice(0, 1000) } : {}),
         ...(safeHtml ? { descriptionHtml: safeHtml } : {}),
         ...(descriptionJson ? { descriptionJson } : {}),
         category: resolvedSubject.slice(0, 100),
@@ -515,6 +607,9 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
     setShowLocalPreview(false);
     setDriveUrlInput('');
     setPickerFile(null);
+    setDocumentExcerpt('');
+    setExcerptStatusNote(null);
+    setExtractingExcerpt(false);
     setCopyrightAccepted(false);
     setAllowDuplicate(false);
     setDuplicateWarning(null);
@@ -1048,6 +1143,32 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                 </div>
               )}
             </div>
+
+            {/* Verbatim Document Excerpt Preview */}
+            {(extractingExcerpt || documentExcerpt || excerptStatusNote) && (
+              <div className="rounded-xl border border-[#0F3D75]/20 bg-[#EDF4FC]/50 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#0F3D75] flex items-center gap-1.5">
+                    <FileText size={14} />
+                    Maandishi Halisi Kutoka Kwenye Document (Auto-Extracted)
+                  </span>
+                  {extractingExcerpt && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F3D75]">
+                      <Loader2 size={12} className="animate-spin" />
+                      Inasoma PDF...
+                    </span>
+                  )}
+                </div>
+                {documentExcerpt ? (
+                  <blockquote className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-white border border-slate-200 rounded-lg p-3 font-reading">
+                    {documentExcerpt}
+                  </blockquote>
+                ) : null}
+                {excerptStatusNote && (
+                  <p className="text-[11px] text-slate-600">{excerptStatusNote}</p>
+                )}
+              </div>
+            )}
 
             {/* Rich Text Description */}
             <div className="space-y-1.5">

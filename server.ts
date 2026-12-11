@@ -16,7 +16,7 @@ const PORT = 3000;
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string } {
+function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string; apiKey?: string } {
   try {
     const raw = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
     return JSON.parse(raw);
@@ -1647,6 +1647,424 @@ app.post('/api/chat', async (req, res) => {
       error: 'Failed to process AI request',
       message: friendlyMessage 
     });
+  }
+});
+
+// ============================================================================
+// PDF VERBATIM EXCERPT EXTRACTION ENDPOINT
+// ============================================================================
+function isSafePublicHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveRemotePdfUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  const driveIdMatch =
+    trimmed.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+    trimmed.match(/drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]+)/i) ||
+    trimmed.match(/drive\.google\.com\/uc\?[^#]*id=([a-zA-Z0-9_-]+)/i);
+  if (driveIdMatch?.[1]) {
+    return `https://drive.google.com/uc?export=download&id=${driveIdMatch[1]}`;
+  }
+  return trimmed;
+}
+
+function normalizeVerbatimPdfText(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function extractPdfExcerptFromBytesNode(
+  bytes: Uint8Array,
+  maxChars = 480
+): Promise<{ excerpt: string; pageCount: number; hasSelectableText: boolean }> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  let loadingTask: any = null;
+  let pdfDoc: any = null;
+  try {
+    loadingTask = pdfjs.getDocument({
+      data: bytes,
+      verbosity: 0,
+      disableFontFace: true,
+    });
+    pdfDoc = await loadingTask.promise;
+    const pageCount = Number(pdfDoc?.numPages || 0);
+    const pagesToRead = Math.min(pageCount, 3);
+    const pageTexts: string[] = [];
+    let collectedLength = 0;
+
+    for (let pageNum = 1; pageNum <= pagesToRead; pageNum++) {
+      const page = await pdfDoc.getPage(pageNum);
+      const content = await page.getTextContent();
+      const lines: string[] = [];
+      let currentLine = '';
+      let lastY: number | null = null;
+
+      for (const item of content.items as any[]) {
+        if (!item || typeof item.str !== 'string') continue;
+        const piece = item.str;
+        const currentY = Array.isArray(item.transform) ? Number(item.transform[5]) : null;
+
+        if (lastY !== null && currentY !== null && Math.abs(currentY - lastY) > 4) {
+          if (currentLine.trim()) lines.push(currentLine.trim());
+          currentLine = piece;
+        } else {
+          if (currentLine && piece && !currentLine.endsWith(' ') && !piece.startsWith(' ')) {
+            currentLine += ' ';
+          }
+          currentLine += piece;
+        }
+
+        if (item.hasEOL) {
+          if (currentLine.trim()) lines.push(currentLine.trim());
+          currentLine = '';
+          lastY = null;
+        } else if (currentY !== null) {
+          lastY = currentY;
+        }
+      }
+
+      if (currentLine.trim()) lines.push(currentLine.trim());
+
+      const pageText = normalizeVerbatimPdfText(lines.join('\n'));
+      if (pageText) {
+        pageTexts.push(pageText);
+        collectedLength += pageText.length;
+      }
+      if (collectedLength >= maxChars + 80) break;
+    }
+
+    const combined = normalizeVerbatimPdfText(pageTexts.join('\n'));
+    let excerpt = combined;
+    if (combined.length > maxChars) {
+      const sliced = combined.slice(0, maxChars);
+      const lastSpace = Math.max(sliced.lastIndexOf(' '), sliced.lastIndexOf('\n'));
+      excerpt = lastSpace > Math.floor(maxChars * 0.6) ? sliced.slice(0, lastSpace).trim() : sliced.trim();
+    }
+
+    return {
+      excerpt,
+      pageCount,
+      hasSelectableText: excerpt.length > 0,
+    };
+  } finally {
+    try {
+      if (pdfDoc && typeof pdfDoc.destroy === 'function') {
+        await pdfDoc.destroy();
+      } else if (loadingTask && typeof loadingTask.destroy === 'function') {
+        await loadingTask.destroy();
+      }
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+}
+
+app.post('/api/pdf/extract-excerpt', async (req, res) => {
+  try {
+    const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    const maxChars = Math.min(900, Math.max(120, Number(req.body?.maxChars) || 480));
+    if (!rawUrl || !isSafePublicHttpUrl(rawUrl)) {
+      return res.status(400).json({ error: 'Invalid PDF URL', excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const targetUrl = resolveRemotePdfUrl(rawUrl);
+    if (!isSafePublicHttpUrl(targetUrl)) {
+      return res.status(400).json({ error: 'Blocked PDF URL', excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let response: Response;
+    try {
+      response = await fetch(targetUrl, {
+        signal: controller.signal,
+        redirect: 'follow',
+        headers: { 'User-Agent': 'Lupanulla-PDF-Reader/1.0' },
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+
+    if (!response.ok) {
+      return res.json({ excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const contentLength = Number(response.headers.get('content-length') || 0);
+    if (contentLength > 18 * 1024 * 1024) {
+      return res.json({ excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    if (arrayBuffer.byteLength > 18 * 1024 * 1024 || arrayBuffer.byteLength < 8) {
+      return res.json({ excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const bytes = new Uint8Array(arrayBuffer);
+    const header = String.fromCharCode(...bytes.slice(0, 5));
+    if (header !== '%PDF-') {
+      return res.json({ excerpt: '', pageCount: 0, hasSelectableText: false });
+    }
+
+    const result = await extractPdfExcerptFromBytesNode(bytes, maxChars);
+    return res.json(result);
+  } catch (err: any) {
+    console.warn('PDF excerpt endpoint error:', err?.message || err);
+    return res.json({ excerpt: '', pageCount: 0, hasSelectableText: false });
+  }
+});
+
+// ============================================================================
+// DYNAMIC AUTO-UPDATING SITEMAP.XML
+// ============================================================================
+interface SitemapEntry {
+  loc: string;
+  lastmod: string;
+  changefreq: 'daily' | 'weekly' | 'monthly';
+  priority: string;
+}
+
+let sitemapCache: { xml: string; expiresAt: number } | null = null;
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function toIsoDate(timestampOrStr: any, fallback: string): string {
+  if (typeof timestampOrStr === 'number' && Number.isFinite(timestampOrStr) && timestampOrStr > 0) {
+    return new Date(timestampOrStr).toISOString().slice(0, 10);
+  }
+  if (typeof timestampOrStr === 'string' && timestampOrStr.trim()) {
+    const parsed = Date.parse(timestampOrStr);
+    if (!Number.isNaN(parsed)) {
+      return new Date(parsed).toISOString().slice(0, 10);
+    }
+  }
+  return fallback;
+}
+
+function parseFirestoreField(val: any): any {
+  if (!val || typeof val !== 'object') return undefined;
+  if ('stringValue' in val) return val.stringValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('timestampValue' in val) return val.timestampValue;
+  return undefined;
+}
+
+async function queryFirestorePublicCollection(
+  collectionId: string,
+  filterField?: string,
+  filterValue?: string,
+  maxDocs = 500
+): Promise<{ id: string; fields: Record<string, any> }[]> {
+  const fbConfig = readFirebaseAppletConfig();
+  const projectId = fbConfig.projectId;
+  const databaseId = fbConfig.firestoreDatabaseId || '(default)';
+  const apiKey = fbConfig.apiKey || process.env.FIREBASE_API_KEY || '';
+  if (!projectId) return [];
+
+  const endpoint = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${databaseId}/documents:runQuery${
+    apiKey ? `?key=${encodeURIComponent(apiKey)}` : ''
+  }`;
+
+  const structuredQuery: Record<string, any> = {
+    from: [{ collectionId }],
+    limit: maxDocs,
+  };
+  if (filterField && filterValue !== undefined) {
+    structuredQuery.where = {
+      fieldFilter: {
+        field: { fieldPath: filterField },
+        op: 'EQUAL',
+        value: { stringValue: filterValue },
+      },
+    };
+  }
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ structuredQuery }),
+      signal: controller.signal,
+    });
+    if (!resp.ok) return [];
+    const rows = (await resp.json()) as any[];
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((r) => r && r.document && r.document.name)
+      .map((r) => {
+        const parts = String(r.document.name).split('/');
+        const id = parts[parts.length - 1];
+        const rawFields = r.document.fields || {};
+        const parsed: Record<string, any> = {};
+        for (const k of Object.keys(rawFields)) {
+          parsed[k] = parseFirestoreField(rawFields[k]);
+        }
+        return { id, fields: parsed };
+      });
+  } catch (err) {
+    console.warn(`Sitemap Firestore query warning (${collectionId}):`, err);
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function generateDynamicSitemapXml(baseUrl: string): Promise<string> {
+  const today = new Date().toISOString().slice(0, 10);
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+
+  const [docs, news, siteContent] = await Promise.all([
+    queryFirestorePublicCollection('documents', 'status', 'approved', 500),
+    queryFirestorePublicCollection('website_news', 'status', 'approved', 200),
+    queryFirestorePublicCollection('site_content', 'status', 'published', 200),
+  ]);
+
+  const latestDocDate = docs.reduce(
+    (latest, d) => {
+      const candidate = toIsoDate(d.fields.updatedAt || d.fields.createdAt, latest);
+      return candidate > latest ? candidate : latest;
+    },
+    today
+  );
+  const latestNewsDate = news.reduce(
+    (latest, n) => {
+      const candidate = toIsoDate(n.fields.createdAt, latest);
+      return candidate > latest ? candidate : latest;
+    },
+    today
+  );
+  const latestContentDate = siteContent.reduce(
+    (latest, c) => {
+      const candidate = toIsoDate(c.fields.updatedAt || c.fields.createdAt, latest);
+      return candidate > latest ? candidate : latest;
+    },
+    today
+  );
+
+  const staticRoutes: SitemapEntry[] = [
+    { loc: `${cleanBase}/`, lastmod: latestDocDate > latestContentDate ? latestDocDate : latestContentDate, changefreq: 'daily', priority: '1.0' },
+    { loc: `${cleanBase}/?view=mitihani`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
+    { loc: `${cleanBase}/?view=library`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
+    { loc: `${cleanBase}/?view=resources`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
+    { loc: `${cleanBase}/?view=masomo`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${cleanBase}/?view=mwalimu-hub`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${cleanBase}/?view=matangazo`, lastmod: latestNewsDate, changefreq: 'daily', priority: '0.85' },
+    { loc: `${cleanBase}/?view=results`, lastmod: today, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${cleanBase}/?view=selections`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/?view=kamusi`, lastmod: today, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${cleanBase}/?view=videos`, lastmod: today, changefreq: 'weekly', priority: '0.75' },
+    { loc: `${cleanBase}/?view=combinations`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
+    { loc: `${cleanBase}/?view=mikoa`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
+    { loc: `${cleanBase}/?view=calculator`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${cleanBase}/?view=timetable`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${cleanBase}/?view=fisimaji`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${cleanBase}/?view=ajira`, lastmod: today, changefreq: 'weekly', priority: '0.75' },
+    { loc: `${cleanBase}/?view=about`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
+    { loc: `${cleanBase}/?view=category-nursery`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/?view=category-primary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.85' },
+    { loc: `${cleanBase}/?view=category-secondary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
+    { loc: `${cleanBase}/?view=category-advanced`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
+    { loc: `${cleanBase}/?view=category-colleges`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/?view=category-universities`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${cleanBase}/?view=category-technical`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
+    { loc: `${cleanBase}/?view=category-professional`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
+  ];
+
+  const docEntries: SitemapEntry[] = docs
+    .filter((d) => !d.fields.isHidden)
+    .map((d) => ({
+      loc: `${cleanBase}/?view=reader&id=${encodeURIComponent(d.id)}`,
+      lastmod: toIsoDate(d.fields.updatedAt || d.fields.createdAt, today),
+      changefreq: 'weekly' as const,
+      priority: '0.8',
+    }));
+
+  const seenLocs = new Set<string>();
+  const allEntries = [...staticRoutes, ...docEntries].filter((entry) => {
+    if (seenLocs.has(entry.loc)) return false;
+    seenLocs.add(entry.loc);
+    return true;
+  });
+
+  const urlBlocks = allEntries
+    .map(
+      (u) => `  <url>
+    <loc>${escapeXml(u.loc)}</loc>
+    <lastmod>${escapeXml(u.lastmod)}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlBlocks}\n</urlset>\n`;
+}
+
+app.post('/api/sitemap/refresh', (_req, res) => {
+  sitemapCache = null;
+  res.json({ ok: true, refreshedAt: new Date().toISOString() });
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const now = Date.now();
+    if (sitemapCache && sitemapCache.expiresAt > now) {
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      return res.send(sitemapCache.xml);
+    }
+
+    const host = (req.get('host') || '').toLowerCase();
+    const baseUrl =
+      process.env.CANONICAL_SITE_URL ||
+      (host.includes('lupanulla.co.tz') ? `https://${host}` : 'https://www.lupanulla.co.tz');
+
+    const xml = await generateDynamicSitemapXml(baseUrl);
+    sitemapCache = { xml, expiresAt: now + 60 * 1000 };
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.send(xml);
+  } catch (err) {
+    console.error('Dynamic sitemap error:', err);
+    return res.status(500).type('text/plain').send('Unable to generate sitemap.xml');
   }
 });
 

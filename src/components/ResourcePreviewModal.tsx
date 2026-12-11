@@ -231,6 +231,16 @@ export default function ResourcePreviewModal({
           {(showSummary || !previewUrl) && (
             <div className="space-y-3 pt-2 border-t border-slate-100">
               <h3 className="font-serif text-sm font-bold text-slate-900">Muhtasari wa Nyaraka</h3>
+              {activeResource.documentExcerpt && (
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D75] block">
+                    Maandishi Halisi Kutoka Kwenye Document
+                  </span>
+                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line font-reading">
+                    {activeResource.documentExcerpt}
+                  </p>
+                </div>
+              )}
               <RichTextRenderer
                 html={activeResource.summaryHtml}
                 json={activeResource.summaryJson}

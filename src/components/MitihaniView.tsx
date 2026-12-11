@@ -44,6 +44,7 @@ import {
 import { autoDetectLinkMetadata, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
+import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
@@ -97,6 +98,8 @@ export default function MitihaniView({
   const [quickViewDoc, setQuickViewDoc] = useState<DocumentMetadata | null>(null);
   const [quickViewTab, setQuickViewTab] = useState<'summary' | 'pdf'>('pdf');
   const [quickViewGoogleViewer, setQuickViewGoogleViewer] = useState(false);
+  const [liveQuickViewExcerpt, setLiveQuickViewExcerpt] = useState<string>('');
+  const [loadingQuickViewExcerpt, setLoadingQuickViewExcerpt] = useState(false);
 
   // Purchase states for Paid Documents
   const [purchasingDoc, setPurchasingDoc] = useState<DocumentMetadata | null>(null);
@@ -128,12 +131,46 @@ export default function MitihaniView({
   const [examIsForSale, setExamIsForSale] = useState(false);
   const [examPrice, setExamPrice] = useState(0);
   const [examFile, setExamFile] = useState<File | null>(null);
+  const [examExcerpt, setExamExcerpt] = useState('');
+  const [examExcerptLoading, setExamExcerptLoading] = useState(false);
   const [examFileProgress, setExamFileProgress] = useState(0);
   const [examIsUploading, setExamIsUploading] = useState(false);
   const [examModalError, setExamModalError] = useState<string | null>(null);
   const [examActionToast, setExamActionToast] = useState<string | null>(null);
   const [isAdminActionLoading, setIsAdminActionLoading] = useState(false);
   const [examAutoDetecting, setExamAutoDetecting] = useState(false);
+
+  useEffect(() => {
+    setLiveQuickViewExcerpt('');
+    if (!quickViewDoc) {
+      setLoadingQuickViewExcerpt(false);
+      return;
+    }
+    if (quickViewDoc.documentExcerpt) {
+      setLiveQuickViewExcerpt(quickViewDoc.documentExcerpt);
+      setLoadingQuickViewExcerpt(false);
+      return;
+    }
+    const rawUrl = quickViewDoc.downloadUrl || quickViewDoc.driveUrl;
+    if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+      setLoadingQuickViewExcerpt(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingQuickViewExcerpt(true);
+    fetchRemotePdfExcerpt(rawUrl, 480)
+      .then((res) => {
+        if (!cancelled && res.hasSelectableText && res.excerpt) {
+          setLiveQuickViewExcerpt(res.excerpt);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingQuickViewExcerpt(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [quickViewDoc?.id]);
 
   const handleAutoDetectExam = async (inputStr?: string) => {
     const target = inputStr || examDriveUrl || examTitle;
@@ -181,11 +218,13 @@ export default function MitihaniView({
     setExamModalError(null);
     if (!file) {
       setExamFile(null);
+      setExamExcerpt('');
       return;
     }
     const check = await validatePdfFileFull(file);
     if (!check.valid) {
       setExamFile(null);
+      setExamExcerpt('');
       setExamModalError(check.error || 'Faili lililochaguliwa si PDF halali (isiyozidi 25MB).');
       return;
     }
@@ -193,12 +232,29 @@ export default function MitihaniView({
     if (!examTitle.trim()) {
       setExamTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
     }
+    setExamExcerptLoading(true);
+    try {
+      const res = await extractPdfVerbatimExcerptFromFile(file, 480);
+      if (res.hasSelectableText && res.excerpt) {
+        setExamExcerpt(res.excerpt);
+        if (!examDescription.trim() && !extractPlainText(examDescriptionHtml).trim()) {
+          setExamDescription(res.excerpt);
+          setExamDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+        }
+      } else {
+        setExamExcerpt('');
+      }
+    } finally {
+      setExamExcerptLoading(false);
+    }
   };
 
   const handleOpenAddModal = () => {
     setEditingExam(null);
     setExamTitle('');
     setExamDescription('');
+    setExamExcerpt('');
+    setExamExcerptLoading(false);
     setExamDescriptionHtml('');
     setExamDescriptionJson(null);
     setExamSubject('Physics');
@@ -223,6 +279,8 @@ export default function MitihaniView({
     setEditingExam(doc);
     setExamTitle(doc.title || '');
     setExamDescription(doc.description || '');
+    setExamExcerpt(doc.documentExcerpt || '');
+    setExamExcerptLoading(false);
     setExamDescriptionHtml(doc.descriptionHtml || doc.description || '');
     setExamDescriptionJson(doc.descriptionJson || null);
     setExamSubject((doc as any).subject || 'Physics');
@@ -327,11 +385,21 @@ export default function MitihaniView({
 
       const tags = Array.from(new Set([...userTags, ...autoTags]));
 
+      let resolvedExamExcerpt = examExcerpt.trim();
+      if (!resolvedExamExcerpt && examFile) {
+        const res = await extractPdfVerbatimExcerptFromFile(examFile, 480);
+        if (res.hasSelectableText && res.excerpt) resolvedExamExcerpt = res.excerpt;
+      } else if (!resolvedExamExcerpt && (finalDownloadUrl || finalDriveUrl)) {
+        const res = await fetchRemotePdfExcerpt(finalDownloadUrl || finalDriveUrl, 480);
+        if (res.hasSelectableText && res.excerpt) resolvedExamExcerpt = res.excerpt;
+      }
+
       const safeExamHtml = sanitizeRichHtml(examDescriptionHtml || '').slice(0, 50000);
-      const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
+      const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml) || resolvedExamExcerpt).trim().slice(0, 1000);
       const payload: any = {
         title: cleanTitle,
         description: cleanExamPlain || `${normalizedResourceType} - ${examSubject} (${examClassLevel}, ${examYear}).`,
+        ...(resolvedExamExcerpt ? { documentExcerpt: resolvedExamExcerpt.slice(0, 1000) } : {}),
         ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
         ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
         category: examCategory.slice(0, 100),
@@ -953,7 +1021,7 @@ export default function MitihaniView({
     };
   };
 
-  const renderBookCover = (doc: DocumentMetadata) => {
+  const renderBookCover = (doc: DocumentMetadata, variant: 'card' | 'modal' = 'card') => {
     const subject = getDocSubject(doc);
     const theme = getSubjectTheme(subject);
     const IconComponent = theme.icon || BookOpen;
@@ -966,66 +1034,64 @@ export default function MitihaniView({
       theme.image ||
       null;
 
+    const sizeClass =
+      variant === 'modal'
+        ? 'w-[126px] h-[176px] sm:w-[144px] sm:h-[200px]'
+        : 'w-[98px] h-[138px] sm:w-[108px] sm:h-[148px]';
+
     return (
-      <div className={`relative w-[95px] h-[135px] sm:w-[105px] sm:h-[145px] rounded-2xl overflow-hidden shadow-lg flex-shrink-0 bg-gradient-to-br ${theme.gradient} flex flex-col justify-between p-3 text-white select-none group-hover:scale-[1.03] transition-transform duration-300 border border-white/10`}>
-        {/* Subject Background Image with Fallback handling */}
+      <div className={`relative ${sizeClass} rounded-2xl overflow-hidden shadow-lg flex-shrink-0 bg-gradient-to-br ${theme.gradient} flex flex-col justify-between p-2.5 text-white select-none group-hover:scale-[1.03] transition-transform duration-300 border border-white/15`}>
+        {/* Subject Background Image rendered vividly and clearly */}
         {imageUrl ? (
           <img 
             src={imageUrl} 
-            alt={subject} 
-            className="absolute inset-0 w-full h-full object-cover opacity-35 mix-blend-overlay group-hover:scale-110 transition-transform duration-500 pointer-events-none" 
+            alt={doc.title || subject} 
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-100 group-hover:scale-105 transition-transform duration-500 pointer-events-none" 
             referrerPolicy="no-referrer"
             onError={(e) => {
-              // Hide image if broken/unavailable so default Lucide icon fallback is cleanly displayed
               e.currentTarget.style.display = 'none';
             }}
           />
         ) : null}
 
-        {/* Shine overlay */}
-        <div className="absolute inset-0 bg-gradient-to-tr from-black/40 via-white/5 to-white/20 pointer-events-none" />
+        {/* Subtle top and bottom edge scrims so center photo remains bright and clear */}
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-transparent to-slate-950/85 pointer-events-none" />
         
-        {/* Book spine simulation on the left */}
-        <div className="absolute top-0 bottom-0 left-0 w-2 bg-black/35 rounded-l-2xl blur-[0.5px] z-10" />
-        <div className="absolute top-0 bottom-0 left-[1px] w-[0.5px] bg-white/20 rounded-l-2xl z-10" />
-
-        {/* Diagonal stripes or background pattern */}
-        <div className={`absolute inset-0 opacity-15 pointer-events-none ${theme.pattern}`} />
+        {/* Subtle book spine edge */}
+        <div className="absolute top-0 bottom-0 left-0 w-1.5 bg-black/30 rounded-l-2xl z-10 pointer-events-none" />
 
         {/* Header/Badge on cover */}
-        <div className="relative z-10 flex justify-between items-start">
-          <span className="text-[7.5px] font-black uppercase tracking-wider bg-black/40 backdrop-blur-xs px-1.5 py-0.5 rounded border border-white/20 shadow-xs">
+        <div className="relative z-10 flex justify-between items-start gap-1">
+          <span className="text-[7.5px] font-black uppercase tracking-wider bg-slate-950/75 backdrop-blur-xs px-1.5 py-0.5 rounded border border-white/25 shadow-xs">
             {typeLabel}
           </span>
           {completedExamIds.includes(doc.id) ? (
-            <span className="text-[8px] font-extrabold text-emerald-300 bg-emerald-950/80 px-1 py-0.5 rounded border border-emerald-400/40 backdrop-blur-xs flex items-center gap-0.5" title="Mtihani huu umekamilika">
+            <span className="text-[8px] font-extrabold text-emerald-300 bg-emerald-950/85 px-1.5 py-0.5 rounded border border-emerald-400/50 backdrop-blur-xs flex items-center gap-0.5" title="Mtihani huu umekamilika">
               <CheckCircle2 size={9} className="text-emerald-400" />
               ✓
             </span>
           ) : (
-            <span className="text-[8px] font-mono font-black text-white/90 bg-black/30 px-1 rounded backdrop-blur-xs">
+            <span className="text-[8px] font-mono font-black text-white bg-slate-950/75 px-1.5 py-0.5 rounded border border-white/15 backdrop-blur-xs">
               {year}
             </span>
           )}
         </div>
 
-        {/* Central subject graphic with Lucide-react Icon Fallback */}
-        <div className="relative z-10 flex flex-col items-center justify-center my-auto py-1 text-center">
-          <div className="w-8 h-8 rounded-xl bg-black/40 backdrop-blur-md flex items-center justify-center shadow-lg border border-white/20 mb-1 group-hover:rotate-6 transition-transform">
+        {/* Bottom Subject Pill tucked cleanly so center photo stays unobstructed */}
+        <div className="relative z-10 mt-auto flex flex-col items-center text-center gap-1 pt-1">
+          <div className="inline-flex items-center gap-1 bg-slate-950/80 backdrop-blur-sm px-2 py-1 rounded-lg border border-white/20 max-w-full">
             {IconComponent ? (
-              <IconComponent size={14} className={theme.accentColor || 'text-cyan-200'} />
+              <IconComponent size={11} className={`${theme.accentColor || 'text-cyan-200'} shrink-0`} />
             ) : (
-              <BookOpen size={14} className="text-cyan-200" />
+              <BookOpen size={11} className="text-cyan-200 shrink-0" />
             )}
+            <span className="text-[8px] font-black uppercase tracking-wide leading-tight truncate text-white">
+              {subject.replace(/\s*\(.*\)/, '')}
+            </span>
           </div>
-          <span className="text-[8.5px] font-black uppercase tracking-wider leading-tight max-w-[85px] line-clamp-2 text-white drop-shadow-md">
-            {subject.replace(/\s*\(.*\)/, '')}
+          <span className="text-[6px] font-black uppercase tracking-widest text-white/85 drop-shadow">
+            ELIMU HUB
           </span>
-        </div>
-
-        {/* Footer info/Lupanulla seal */}
-        <div className="relative z-10 border-t border-white/20 pt-1.5 text-[6px] font-black uppercase tracking-widest text-white/80 text-center drop-shadow-xs">
-          ELIMU HUB
         </div>
       </div>
     );
@@ -1450,8 +1516,8 @@ export default function MitihaniView({
                                 <h3 className="font-bold text-slate-950 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-cyan-600 transition-colors">
                                   {doc.title}
                                 </h3>
-                                <p className="text-slate-500 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
-                                  {doc.description}
+                                <p className="text-slate-600 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
+                                  {doc.documentExcerpt || doc.description}
                                 </p>
                                 <div className="text-[9.5px] text-slate-400 font-bold flex items-center gap-1 pt-1.5">
                                   <User size={9} className="text-slate-400 shrink-0" />
@@ -1571,8 +1637,8 @@ export default function MitihaniView({
                           <h3 className="font-bold text-slate-950 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-cyan-600 transition-colors">
                             {doc.title}
                           </h3>
-                          <p className="text-slate-500 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
-                            {doc.description}
+                          <p className="text-slate-600 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
+                            {doc.documentExcerpt || doc.description}
                           </p>
                           <div className="text-[9.5px] text-slate-400 font-bold flex items-center gap-1 pt-1.5">
                             <User size={9} className="text-slate-400 shrink-0" />
@@ -1965,11 +2031,43 @@ export default function MitihaniView({
                       <span>Utambuzi wa Kiungo (Auto-Detect Link)</span>
                     </button>
                   </div>
+                  {(examExcerptLoading || examExcerpt) && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1.5 text-left">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                        <span>Maandishi Halisi Kutoka Kwenye Document</span>
+                        {examExcerptLoading && <span className="text-emerald-600">Inasoma PDF...</span>}
+                      </div>
+                      {examExcerpt && (
+                        <p className="text-xs text-slate-700 bg-white border border-emerald-100 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
+                          {examExcerpt}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <input 
                     type="url" 
                     required={!examFile}
                     value={examDriveUrl}
                     onChange={(e) => setExamDriveUrl(e.target.value)}
+                    onBlur={async () => {
+                      const url = examDriveUrl.trim();
+                      if (!examFile && url && !examExcerpt && /^https?:\/\/.+/i.test(url)) {
+                        setExamExcerptLoading(true);
+                        try {
+                          const res = await fetchRemotePdfExcerpt(url, 480);
+                          if (res.hasSelectableText && res.excerpt) {
+                            setExamExcerpt(res.excerpt);
+                            if (!examDescription.trim() && !extractPlainText(examDescriptionHtml).trim()) {
+                              setExamDescription(res.excerpt);
+                              setExamDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+                            }
+                          }
+                        } finally {
+                          setExamExcerptLoading(false);
+                        }
+                      }
+                    }}
                     placeholder="https://drive.google.com/file/d/... au https://.../mtihani.pdf"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-800"
                   />
@@ -2086,14 +2184,14 @@ export default function MitihaniView({
             {/* LEFT SIDE: Preview & Tabs */}
             <div className="w-full md:w-1/2 bg-slate-950 flex flex-col h-[52%] md:h-full border-b md:border-b-0 md:border-r border-slate-800 relative">
               {/* Tab Selector */}
-              <div className="flex bg-slate-900 p-1.5 border-b border-slate-800 justify-center items-center gap-2 flex-shrink-0">
+              <div className="flex bg-slate-900/95 p-2 border-b border-slate-800 justify-center items-center gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setQuickViewTab('pdf')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     quickViewTab === 'pdf' 
                       ? 'bg-cyan-500 text-slate-950 shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <FileText size={13} />
@@ -2102,110 +2200,97 @@ export default function MitihaniView({
                 <button
                   type="button"
                   onClick={() => setQuickViewTab('summary')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     quickViewTab === 'summary' 
                       ? 'bg-cyan-500 text-slate-950 shadow-sm' 
-                      : 'text-slate-400 hover:text-slate-200'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
                   }`}
                 >
                   <BookOpen size={13} />
-                  Muhtasari wa Maswali
+                  Muhtasari wa Document
                 </button>
               </div>
 
               {/* Tab Contents */}
-              <div className={`flex-1 ${quickViewTab === 'pdf' ? 'p-2 sm:p-3 overflow-hidden' : 'p-4 overflow-y-auto'} flex flex-col justify-start`}>
+              <div className={`flex-1 ${quickViewTab === 'pdf' ? 'p-2 sm:p-3 overflow-hidden' : 'p-4 sm:p-5 overflow-y-auto'} flex flex-col justify-start`}>
                 {quickViewTab === 'summary' ? (
-                  <div className="space-y-4 max-w-md mx-auto w-full text-slate-200 py-4">
-                    {/* Visual Cover Mini-Preview */}
-                    <div className="flex justify-center items-center gap-6 mb-4">
-                      {renderBookCover(quickViewDoc)}
-                      <div className="space-y-2 text-left">
-                        <span className="bg-cyan-500/10 text-cyan-400 text-[10px] font-black px-2 py-0.5 rounded-md border border-cyan-400/20 uppercase tracking-widest">
-                          Muhtasari wa AI
+                  <div className="space-y-4 max-w-md mx-auto w-full text-slate-200 py-2">
+                    {/* Visual Cover Preview with crisp image + metadata */}
+                    <div className="flex items-center gap-4 sm:gap-5 bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800">
+                      {renderBookCover(quickViewDoc, 'modal')}
+                      <div className="space-y-2 text-left min-w-0 flex-1">
+                        <span className="inline-block bg-cyan-500/15 text-cyan-300 text-[10px] font-black px-2 py-0.5 rounded-md border border-cyan-400/25 uppercase tracking-widest">
+                          {quickViewDoc.type || 'Nyaraka ya PDF'} · {quickViewDoc.year || 2026}
                         </span>
-                        <h4 className="font-display font-extrabold text-white text-xs sm:text-sm uppercase tracking-tight leading-tight">
+                        <h4 className="font-display font-extrabold text-white text-xs sm:text-sm uppercase tracking-tight leading-snug line-clamp-3">
                           {quickViewDoc.title}
                         </h4>
-                        <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                          <Clock size={12} className="text-cyan-400" />
-                          <span>Masaa 3 ya Mtihani</span>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                          <span className="inline-flex items-center gap-1">
+                            <BookOpen size={12} className="text-cyan-400" />
+                            {getDocSubject(quickViewDoc)}
+                          </span>
+                          <span className="text-slate-500">•</span>
+                          <span>{(quickViewDoc as any).classLevel || quickViewDoc.classOrForm || 'Tanzania'}</span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Dynamic Exam Structure Details */}
-                    {(() => {
-                      const subject = getDocSubject(quickViewDoc).toLowerCase();
-                      let isScience = ['physics', 'chemistry', 'biology', 'science', 'mathematics', 'basic-math', 'adv-math'].some(s => subject.includes(s));
-                      let sections = [
-                        { name: 'Sehemu A (Section A)', desc: 'Maswali 10 ya kuchagua (Multiple Choice) na kujaza nafasi zilizo wazi.', weight: 'Alama 15 (15 Marks)' },
-                        { name: 'Sehemu B (Section B)', desc: isScience ? 'Maswali 5 ya kokotoa na majaribio ya kimaabara yenye maelezo mafupi.' : 'Maswali ya insha, uchambuzi wa matukio na ramani za kijiografia.', weight: 'Alama 70 (70 Marks)' },
-                        { name: 'Sehemu C (Section C)', desc: isScience ? 'Swali la 1 la uchambuzi wa kina au practical scenario/titration.' : 'Maswali 2 ya insha ya kina kuchagua moja.', weight: 'Alama 15 (15 Marks)' },
-                      ];
-                      let prepTips = isScience 
-                        ? 'Zingatia kukariri formula muhimu, kuchora michoro safi yenye lebo, na kufuata hatua zote za kokotoa alama kamili.'
-                        : 'Hakikisha unaelewa vizuri mifano ya kijamii, tarehe za kihistoria, mada za insha na jinsi ya kueleza hoja zako kwa mtiririko mzuri.';
-                      
-                      let difficulty = 'Kati / Medium';
-                      let difficultyBg = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-                      if (subject.includes('math') || subject.includes('physics')) {
-                        difficulty = 'Ngumu / Hard';
-                        difficultyBg = 'bg-red-500/10 text-red-400 border-red-500/20';
-                      } else if (subject.includes('kiswahili') || subject.includes('english')) {
-                        difficulty = 'Rahisi / Easy';
-                        difficultyBg = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-                      }
-
-                      return (
-                        <div className="space-y-4">
-                          {/* Syllabus coverage and difficulty */}
-                          <div className="grid grid-cols-2 gap-3 text-center">
-                            <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
-                              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango cha Ugumu</span>
-                              <span className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${difficultyBg}`}>
-                                {difficulty}
-                              </span>
-                            </div>
-                            <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
-                              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mtaala wa NECTA</span>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-400/20 px-2 py-0.5 rounded-md">
-                                <ShieldCheck size={12} /> 100% Sahihi
-                              </span>
-                            </div>
-                          </div>
-
-                          {/* Exam sections breakdown */}
-                          <div className="space-y-2.5 text-left">
-                            <h5 className="text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Muundo wa Karatasi</h5>
-                            {sections.map((sec, idx) => (
-                              <div key={idx} className="bg-slate-900/50 p-3 rounded-2xl border border-slate-800/60 flex items-start gap-3">
-                                <span className="bg-cyan-500 text-slate-950 font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                                  {idx + 1}
-                                </span>
-                                <div className="space-y-0.5 min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <h6 className="font-bold text-xs text-white truncate">{sec.name}</h6>
-                                    <span className="text-[10px] font-black text-cyan-400 shrink-0">{sec.weight}</span>
-                                  </div>
-                                  <p className="text-[10.5px] text-slate-400 leading-normal font-medium">{sec.desc}</p>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          {/* Prep Advice */}
-                          <div className="p-3 bg-cyan-500/5 rounded-2xl border border-cyan-500/10 space-y-1 text-left">
-                            <h6 className="text-[10px] font-extrabold text-cyan-400 uppercase tracking-wider flex items-center gap-1">
-                              <Sparkles size={11} /> Mwongozo wa Kufaulu (Success Tip)
-                            </h6>
-                            <p className="text-[10.5px] text-slate-300 leading-relaxed font-medium">
-                              {prepTips}
+                    {/* Verbatim Excerpt directly from the PDF document */}
+                    <div className="p-4 bg-slate-900 rounded-2xl border border-slate-800 space-y-2 text-left">
+                      <div className="flex items-center justify-between gap-2">
+                        <h5 className="text-[10.5px] font-black text-cyan-400 uppercase tracking-widest flex items-center gap-1.5">
+                          <FileText size={12} />
+                          Maandishi Halisi Kutoka Kwenye Document
+                        </h5>
+                        {loadingQuickViewExcerpt && (
+                          <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+                            <Loader size={11} className="animate-spin" />
+                            Inasoma PDF...
+                          </span>
+                        )}
+                      </div>
+                      {(() => {
+                        const verbatimText = quickViewDoc.documentExcerpt || liveQuickViewExcerpt;
+                        if (verbatimText) {
+                          return (
+                            <p className="text-xs text-slate-100 leading-relaxed whitespace-pre-line bg-slate-950/80 p-3 rounded-xl border border-slate-800/80 font-reading">
+                              {verbatimText}
                             </p>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                          );
+                        }
+                        if (quickViewDoc.description) {
+                          return (
+                            <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                              {quickViewDoc.description}
+                            </p>
+                          );
+                        }
+                        return (
+                          <p className="text-xs text-slate-400 leading-relaxed">
+                            {loadingQuickViewExcerpt
+                              ? 'Inachota maandishi ya mwanzo kutoka kwenye PDF...'
+                              : 'Fungua tab ya "Faili Halisi la PDF" kusoma nakala kamili ya nyaraka hii.'}
+                          </p>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Verified metadata summary */}
+                    <div className="grid grid-cols-2 gap-3 text-center">
+                      <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-100 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-md">
+                          {quickViewDoc.educationLevel || 'Sekondari / Elimu'}
+                        </span>
+                      </div>
+                      <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
+                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mtaala Rasmi</span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-400/20 px-2 py-0.5 rounded-md">
+                          <ShieldCheck size={12} /> Umethibitishwa
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="w-full h-full flex flex-col">
@@ -2307,13 +2392,13 @@ export default function MitihaniView({
                   </button>
                 </div>
 
-                {/* Title */}
+                {/* Title & Verbatim Excerpt */}
                 <div className="space-y-2 text-left">
                   <h3 className="font-sans font-black text-slate-950 text-base sm:text-lg tracking-tight leading-tight">
                     {quickViewDoc.title}
                   </h3>
-                  <p className="text-slate-500 text-xs leading-relaxed font-semibold">
-                    {quickViewDoc.description || `Soma na upakue mtihani rasmi wa kitaifa wa NECTA wa mwaka ${quickViewDoc.year || 2024} kwa somo hili. Karatasi hii ipo kwenye mfumo wa Lupanulla Document Cloud na inakuwezesha kujipima uwezo wako.`}
+                  <p className="text-slate-600 text-xs leading-relaxed font-semibold whitespace-pre-line">
+                    {quickViewDoc.documentExcerpt || liveQuickViewExcerpt || quickViewDoc.description || `Soma na upakue nyaraka ya ${getDocSubject(quickViewDoc)} (${quickViewDoc.year || 2024}) kwenye Lupanulla Elimu Hub.`}
                   </p>
                 </div>
 

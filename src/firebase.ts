@@ -455,6 +455,11 @@ const sanitizeFirestoreValue = (value: any): any => {
   return cleaned;
 };
 
+const triggerSitemapRefresh = (): void => {
+  if (typeof window === 'undefined') return;
+  fetch('/api/sitemap/refresh', { method: 'POST' }).catch(() => {});
+};
+
 /**
  * Upload a document record to Firestore
  */
@@ -489,6 +494,14 @@ export const saveDocumentMetadata = async (
     downloadsCount: typeof docData.downloadsCount === 'number' ? docData.downloadsCount : 0,
   };
 
+  if (typeof raw.documentExcerpt === 'string') {
+    const trimmedExcerpt = raw.documentExcerpt.trim().slice(0, 1000);
+    if (trimmedExcerpt) {
+      raw.documentExcerpt = trimmedExcerpt;
+    } else {
+      delete raw.documentExcerpt;
+    }
+  }
   if (typeof raw.descriptionHtml === 'string') {
     raw.descriptionHtml = raw.descriptionHtml.slice(0, 50000);
   }
@@ -499,6 +512,7 @@ export const saveDocumentMetadata = async (
   const fullDoc = sanitizeFirestoreValue(raw) as DocumentMetadata;
   try {
     await setDoc(docRef, fullDoc);
+    triggerSitemapRefresh();
     return docRef.id;
   } catch (err: any) {
     console.error('saveDocumentMetadata failed:', err);
@@ -571,6 +585,14 @@ export const updateDocument = async (id: string, updates: Partial<DocumentMetada
   if (typeof raw.description === 'string') {
     raw.description = raw.description.trim().slice(0, 1000);
   }
+  if (typeof raw.documentExcerpt === 'string') {
+    const trimmedExcerpt = raw.documentExcerpt.trim().slice(0, 1000);
+    if (trimmedExcerpt) {
+      raw.documentExcerpt = trimmedExcerpt;
+    } else {
+      delete raw.documentExcerpt;
+    }
+  }
   if (typeof raw.category === 'string') {
     raw.category = raw.category.trim().slice(0, 100);
   }
@@ -585,6 +607,7 @@ export const updateDocument = async (id: string, updates: Partial<DocumentMetada
   try {
     const docRef = doc(db, 'documents', id);
     await updateDoc(docRef, cleanedUpdates);
+    triggerSitemapRefresh();
   } catch (err: any) {
     console.error(`updateDocument error for ${id}:`, err?.message || err);
     if (err?.code === 'permission-denied') {
@@ -603,6 +626,7 @@ export const deleteDocumentMetadata = async (id: string): Promise<void> => {
   try {
     const docRef = doc(db, 'documents', id);
     await deleteDoc(docRef);
+    triggerSitemapRefresh();
   } catch (err: any) {
     console.warn(`deleteDocumentMetadata error for ${id} (likely offline):`, err.message || err);
   }
@@ -1985,6 +2009,7 @@ export const saveWebsiteNews = async (newsData: Omit<WebsiteNews, 'id' | 'create
     }
     const payload = sanitizeFirestoreValue(raw);
     const docRef = await addDoc(colRef, payload);
+    triggerSitemapRefresh();
     return docRef.id;
   } catch (error: any) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -2009,6 +2034,7 @@ export const updateWebsiteNews = async (id: string, updates: Partial<WebsiteNews
     }
     const cleanUpdates = sanitizeFirestoreValue(raw);
     await updateDoc(docRef, cleanUpdates);
+    triggerSitemapRefresh();
   } catch (error: any) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -2019,6 +2045,7 @@ export const deleteWebsiteNews = async (id: string): Promise<void> => {
   try {
     const docRef = doc(db, 'website_news', id);
     await deleteDoc(docRef);
+    triggerSitemapRefresh();
   } catch (error: any) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -2322,6 +2349,7 @@ export const saveSiteContent = async (
     } else {
       writeSiteContentCache(existing);
     }
+    triggerSitemapRefresh();
     return payload;
   } catch (error: any) {
     handleFirestoreError(error, OperationType.WRITE, `${path}/${safeId}`);
@@ -2334,6 +2362,7 @@ export const deleteSiteContent = async (contentId: string): Promise<void> => {
     await deleteDoc(doc(db, 'site_content', contentId));
     const existing = readSiteContentCache().filter(i => i.id !== contentId);
     writeSiteContentCache(existing);
+    triggerSitemapRefresh();
   } catch (error: any) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }

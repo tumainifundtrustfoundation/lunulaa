@@ -4,6 +4,7 @@ import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
 import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
+import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
 import RichTextEditor from './LazyRichTextEditor';
@@ -249,6 +250,8 @@ export default function AdminView({
   const [docRegion, setDocRegion] = useState<string>('');
   const [docStatus, setDocStatus] = useState<'pending' | 'approved' | 'rejected' | 'hidden'>('approved');
   const [docFile, setDocFile] = useState<File | null>(null);
+  const [docExcerpt, setDocExcerpt] = useState<string>('');
+  const [docExcerptLoading, setDocExcerptLoading] = useState<boolean>(false);
   const [docFileProgress, setDocFileProgress] = useState<number>(0);
   const [docIsUploading, setDocIsUploading] = useState<boolean>(false);
   const [docFormFeedback, setDocFormFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -267,6 +270,8 @@ export default function AdminView({
   const [examDriveUrl, setExamDriveUrl] = useState<string>('');
   const [examTagsInput, setExamTagsInput] = useState<string>('');
   const [examFile, setExamFile] = useState<File | null>(null);
+  const [examExcerpt, setExamExcerpt] = useState<string>('');
+  const [examExcerptLoading, setExamExcerptLoading] = useState<boolean>(false);
   const [examFileProgress, setExamFileProgress] = useState<number>(0);
   const [examIsUploading, setExamIsUploading] = useState<boolean>(false);
   const [examEditingId, setExamEditingId] = useState<string | null>(null);
@@ -1589,6 +1594,8 @@ export default function AdminView({
     setDocRegion('');
     setDocStatus('approved');
     setDocFile(null);
+    setDocExcerpt('');
+    setDocExcerptLoading(false);
     setDocFileProgress(0);
     setDocIsUploading(false);
     setDocFormFeedback(null);
@@ -1599,6 +1606,8 @@ export default function AdminView({
     setEditingDoc(docItem);
     setDocTitle(docItem.title || '');
     setDocDescription(docItem.description || '');
+    setDocExcerpt(docItem.documentExcerpt || '');
+    setDocExcerptLoading(false);
     setDocDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
     setDocDescriptionJson(docItem.descriptionJson || null);
     setDocCategory(docItem.category || 'Notes');
@@ -1623,17 +1632,34 @@ export default function AdminView({
     setDocFormFeedback(null);
     if (!file) {
       setDocFile(null);
+      setDocExcerpt('');
       return;
     }
     const check = await validatePdfFileFull(file);
     if (!check.valid) {
       setDocFile(null);
+      setDocExcerpt('');
       setDocFormFeedback({ type: 'error', text: check.error || 'Faili lililochaguliwa si PDF halali.' });
       return;
     }
     setDocFile(file);
     if (!docTitle.trim()) {
       setDocTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
+    }
+    setDocExcerptLoading(true);
+    try {
+      const res = await extractPdfVerbatimExcerptFromFile(file, 480);
+      if (res.hasSelectableText && res.excerpt) {
+        setDocExcerpt(res.excerpt);
+        if (!docDescription.trim() && !extractPlainText(docDescriptionHtml).trim()) {
+          setDocDescription(res.excerpt);
+          setDocDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+        }
+      } else {
+        setDocExcerpt('');
+      }
+    } finally {
+      setDocExcerptLoading(false);
     }
   };
 
@@ -1705,9 +1731,18 @@ export default function AdminView({
       }
       const tags = Array.from(new Set([...rawTags, ...extraTags.filter(Boolean)]));
 
+      let resolvedDocExcerpt = docExcerpt.trim();
+      if (!resolvedDocExcerpt && docFile) {
+        const res = await extractPdfVerbatimExcerptFromFile(docFile, 480);
+        if (res.hasSelectableText && res.excerpt) resolvedDocExcerpt = res.excerpt;
+      } else if (!resolvedDocExcerpt && (finalDownloadUrl || finalDriveUrl)) {
+        const res = await fetchRemotePdfExcerpt(finalDownloadUrl || finalDriveUrl, 480);
+        if (res.hasSelectableText && res.excerpt) resolvedDocExcerpt = res.excerpt;
+      }
+
       const parsedYear = Number(docYear) || 2026;
       const safeDocHtml = sanitizeRichHtml(docDescriptionHtml || '').slice(0, 50000);
-      const cleanDocPlain = (docDescription || extractPlainText(safeDocHtml)).trim().slice(0, 1000);
+      const cleanDocPlain = (docDescription || extractPlainText(safeDocHtml) || resolvedDocExcerpt).trim().slice(0, 1000);
       const cleanTitle = docTitle.trim().slice(0, 200);
       const cleanCategory = (docCategory || 'Notes').trim().slice(0, 100);
       const normalizedType =
@@ -1722,6 +1757,7 @@ export default function AdminView({
       const payload: Partial<DocumentMetadata> = {
         title: cleanTitle,
         description: cleanDocPlain,
+        ...(resolvedDocExcerpt ? { documentExcerpt: resolvedDocExcerpt.slice(0, 1000) } : {}),
         ...(safeDocHtml ? { descriptionHtml: safeDocHtml } : {}),
         ...(docDescriptionJson ? { descriptionJson: docDescriptionJson } : {}),
         category: cleanCategory,
@@ -3347,6 +3383,19 @@ export default function AdminView({
                               </div>
                             </div>
                           )}
+                          {(docExcerptLoading || docExcerpt) && (
+                            <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
+                                <span>Maandishi Halisi Kutoka Kwenye Document</span>
+                                {docExcerptLoading && <span className="text-indigo-500">Inasoma PDF...</span>}
+                              </div>
+                              {docExcerpt && (
+                                <p className="text-xs text-slate-700 bg-white border border-indigo-100 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
+                                  {docExcerpt}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="md:col-span-2 space-y-1">
@@ -3359,6 +3408,24 @@ export default function AdminView({
                             placeholder="https://drive.google.com/... au kiungo mbadala cha faili"
                             value={docDriveUrl}
                             onChange={(e) => setDocDriveUrl(e.target.value)}
+                            onBlur={async () => {
+                              const url = docDriveUrl.trim();
+                              if (!docFile && url && !docExcerpt && /^https?:\/\/.+/i.test(url)) {
+                                setDocExcerptLoading(true);
+                                try {
+                                  const res = await fetchRemotePdfExcerpt(url, 480);
+                                  if (res.hasSelectableText && res.excerpt) {
+                                    setDocExcerpt(res.excerpt);
+                                    if (!docDescription.trim() && !extractPlainText(docDescriptionHtml).trim()) {
+                                      setDocDescription(res.excerpt);
+                                      setDocDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+                                    }
+                                  }
+                                } finally {
+                                  setDocExcerptLoading(false);
+                                }
+                              }
+                            }}
                             className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
                           />
                         </div>
@@ -3661,11 +3728,13 @@ export default function AdminView({
               setExamFormFeedback(null);
               if (!file) {
                 setExamFile(null);
+                setExamExcerpt('');
                 return;
               }
               const check = await validatePdfFileFull(file);
               if (!check.valid) {
                 setExamFile(null);
+                setExamExcerpt('');
                 setExamFormFeedback({
                   type: 'error',
                   text: check.error || 'Tafadhali chagua faili halali la PDF (isiyozidi 25MB).',
@@ -3675,6 +3744,21 @@ export default function AdminView({
               setExamFile(file);
               if (!examTitle.trim()) {
                 setExamTitle(file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim());
+              }
+              setExamExcerptLoading(true);
+              try {
+                const res = await extractPdfVerbatimExcerptFromFile(file, 480);
+                if (res.hasSelectableText && res.excerpt) {
+                  setExamExcerpt(res.excerpt);
+                  if (!examDescription.trim() && !extractPlainText(examDescriptionHtml).trim()) {
+                    setExamDescription(res.excerpt);
+                    setExamDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+                  }
+                } else {
+                  setExamExcerpt('');
+                }
+              } finally {
+                setExamExcerptLoading(false);
               }
             };
 
@@ -3769,11 +3853,21 @@ export default function AdminView({
                 const customTags = examTagsInput.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
                 const finalTags = Array.from(new Set([...autoTags, ...customTags]));
 
+                let resolvedExamExcerpt = examExcerpt.trim();
+                if (!resolvedExamExcerpt && examFile) {
+                  const res = await extractPdfVerbatimExcerptFromFile(examFile, 480);
+                  if (res.hasSelectableText && res.excerpt) resolvedExamExcerpt = res.excerpt;
+                } else if (!resolvedExamExcerpt && (uploadedDownloadUrl || finalDriveUrl)) {
+                  const res = await fetchRemotePdfExcerpt(uploadedDownloadUrl || finalDriveUrl, 480);
+                  if (res.hasSelectableText && res.excerpt) resolvedExamExcerpt = res.excerpt;
+                }
+
                 const safeExamHtml = sanitizeRichHtml(examDescriptionHtml || '').slice(0, 50000);
-                const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml)).trim().slice(0, 1000);
+                const cleanExamPlain = (examDescription || extractPlainText(safeExamHtml) || resolvedExamExcerpt).trim().slice(0, 1000);
                 const examPayload: any = {
                   title: finalTitle,
                   description: cleanExamPlain || `${selectedExamTypeConfig.resourceType} wa somo la ${activeSubjectName} kwa ${activeLevelName} mwaka ${examYear}.`,
+                  ...(resolvedExamExcerpt ? { documentExcerpt: resolvedExamExcerpt.slice(0, 1000) } : {}),
                   ...(safeExamHtml ? { descriptionHtml: safeExamHtml } : {}),
                   ...(examDescriptionJson ? { descriptionJson: examDescriptionJson } : {}),
                   category: selectedExamTypeConfig.category.slice(0, 100),
@@ -3846,6 +3940,7 @@ export default function AdminView({
                 setExamDriveUrl('');
                 setExamTagsInput('');
                 setExamFile(null);
+                setExamExcerpt('');
                 setExamFileProgress(0);
                 setExamEditingId(null);
 
@@ -3871,6 +3966,7 @@ export default function AdminView({
               setExamEditingId(docItem.id);
               setExamTitle(docItem.title || '');
               setExamDescription(docItem.description || '');
+              setExamExcerpt(docItem.documentExcerpt || '');
               setExamDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
               setExamDescriptionJson(docItem.descriptionJson || null);
               setExamDriveUrl(docItem.driveUrl || '');
@@ -3926,6 +4022,7 @@ export default function AdminView({
               setExamDriveUrl('');
               setExamTagsInput('');
               setExamFile(null);
+              setExamExcerpt('');
               setExamFileProgress(0);
               setExamFormFeedback(null);
             };
@@ -4189,6 +4286,20 @@ export default function AdminView({
                           )}
                         </div>
 
+                        {(examExcerptLoading || examExcerpt) && (
+                          <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-1.5">
+                            <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
+                              <span>Maandishi Halisi Kutoka Kwenye Document</span>
+                              {examExcerptLoading && <span className="text-indigo-500">Inasoma PDF...</span>}
+                            </div>
+                            {examExcerpt && (
+                              <p className="text-xs text-slate-700 bg-white border border-indigo-100 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
+                                {examExcerpt}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {/* Fallback Google Drive Link */}
                         <div className="space-y-1.5">
                           <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">— AU weka Google Drive Link au Direct URL —</label>
@@ -4197,6 +4308,24 @@ export default function AdminView({
                             placeholder="https://drive.google.com/file/d/xxxxxx/view"
                             value={examDriveUrl}
                             onChange={(e) => setExamDriveUrl(e.target.value)}
+                            onBlur={async () => {
+                              const url = examDriveUrl.trim();
+                              if (!examFile && url && !examExcerpt && /^https?:\/\/.+/i.test(url)) {
+                                setExamExcerptLoading(true);
+                                try {
+                                  const res = await fetchRemotePdfExcerpt(url, 480);
+                                  if (res.hasSelectableText && res.excerpt) {
+                                    setExamExcerpt(res.excerpt);
+                                    if (!examDescription.trim() && !extractPlainText(examDescriptionHtml).trim()) {
+                                      setExamDescription(res.excerpt);
+                                      setExamDescriptionHtml(`<p>${res.excerpt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>')}</p>`);
+                                    }
+                                  }
+                                } finally {
+                                  setExamExcerptLoading(false);
+                                }
+                              }
+                            }}
                             className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-xs text-gray-800 placeholder-gray-400 transition-colors"
                           />
                         </div>

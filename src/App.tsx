@@ -42,7 +42,8 @@ import {
   awardStudyPoints,
   signInWithGoogle, 
   logoutUser,
-  signInAsGuest 
+  signInAsGuest,
+  fetchDocumentById
 } from './firebase';
 
 import metadata from '../metadata.json';
@@ -257,13 +258,53 @@ export default function App() {
     };
   }, []);
 
-  // Sync URL hash routing on load & navigation
+  // Sync URL hash and query parameter routing on load & navigation
   useEffect(() => {
-    const handleHashRoute = () => {
+    const validViews = [
+      'portal', 'dashboard', 'masomo', 'mitihani', 'duka',
+      'fisimaji', 'videos', 'calculator', 'kamusi', 'mikoa',
+      'ajira', 'matangazo', 'upload', 'premium', 'workspace',
+      'forum', 'live', 'certificates', 'leaderboard', 'resources',
+      'library', 'legacy-library', 'admin', 'combinations',
+      'mwalimu-hub', 'necta-progress', 'results', 'selections',
+      'timetable', 'about'
+    ];
+
+    const resolveViewRoute = () => {
       const hash = window.location.hash;
+      const searchParams = new URLSearchParams(window.location.search);
+
       if (!hash) {
-        setActiveView('portal');
-        setActiveDocumentId(null);
+        const queryView = (searchParams.get('view') || '').trim();
+        const queryId = searchParams.get('id');
+        const queryTab = searchParams.get('tab');
+
+        if (!queryView) {
+          setActiveView('portal');
+          setActiveDocumentId(null);
+          return;
+        }
+        if (queryView === 'reader' && queryId) {
+          setActiveView('reader');
+          setActiveDocumentId(queryId);
+          return;
+        }
+        if (queryView === 'admin') {
+          setActiveView('admin');
+          setActiveAdminTab(queryTab);
+          setActiveDocumentId(null);
+          return;
+        }
+        const isQueryCategoryRoute = EDUCATION_CATEGORIES.some(
+          (cat) => `category-${cat.slug}` === queryView
+        );
+        if (validViews.includes(queryView) || isQueryCategoryRoute) {
+          setActiveView(queryView);
+          setActiveDocumentId(null);
+        } else {
+          setActiveView('portal');
+          setActiveDocumentId(null);
+        }
         return;
       }
 
@@ -303,15 +344,6 @@ export default function App() {
         setActiveDocumentId(null);
       } else {
         const cleanView = hash.replace('#', '');
-        const validViews = [
-          'portal', 'dashboard', 'masomo', 'mitihani', 'duka',
-          'fisimaji', 'videos', 'calculator', 'kamusi', 'mikoa',
-          'ajira', 'matangazo', 'upload', 'premium', 'workspace',
-          'forum', 'live', 'certificates', 'leaderboard', 'resources',
-          'library', 'legacy-library', 'admin', 'combinations',
-          'mwalimu-hub', 'necta-progress', 'results', 'selections',
-          'timetable', 'about'
-        ];
         const isCategoryRoute = EDUCATION_CATEGORIES.some(
           (cat) => `category-${cat.slug}` === cleanView
         );
@@ -324,10 +356,122 @@ export default function App() {
       }
     };
 
-    handleHashRoute();
-    window.addEventListener('hashchange', handleHashRoute);
-    return () => window.removeEventListener('hashchange', handleHashRoute);
+    resolveViewRoute();
+    window.addEventListener('hashchange', resolveViewRoute);
+    window.addEventListener('popstate', resolveViewRoute);
+    return () => {
+      window.removeEventListener('hashchange', resolveViewRoute);
+      window.removeEventListener('popstate', resolveViewRoute);
+    };
   }, []);
+
+  // Update page SEO title, meta description, OpenGraph, and canonical URL dynamically per route/document
+  useEffect(() => {
+    const ROUTE_SEO: Record<string, { title: string; description: string }> = {
+      portal: {
+        title: 'Lupanulla Elimu Hub | Kitovu cha Elimu Tanzania',
+        description: 'Notisi za shule Tanzania, mitihani ya NECTA, past papers, vitabu vya TIE, na rasilimali za walimu na wanafunzi.',
+      },
+      mitihani: {
+        title: 'Mitihani ya NECTA & Past Papers | Lupanulla Elimu Hub',
+        description: 'Pakua bure past papers za NECTA (PSLE, FTNA, CSEE, ACSEE), Mock na Pre-NECTA kwa masomo yote Tanzania.',
+      },
+      library: {
+        title: 'Maktaba ya PDF & Notisi za Masomo | Lupanulla Elimu Hub',
+        description: 'Maktaba ya kidijitali yenye notisi, vitabu na mitihani iliyothibitishwa kwa ngazi zote za elimu Tanzania.',
+      },
+      resources: {
+        title: 'Vyanzo na Nyenzo za Kujifunzia | Lupanulla Elimu Hub',
+        description: 'Vyanzo bora vya elimu, majarida na zana za kujisomea kwa wanafunzi wa sekondari, msingi na vyuo.',
+      },
+      masomo: {
+        title: 'Masomo & Muhtasari wa Mtaala | Lupanulla Elimu Hub',
+        description: 'Masomo yote ya O-Level na A-Level, maswali ya marudio na vidokezo vya kufaulu mitihani ya NECTA.',
+      },
+      'mwalimu-hub': {
+        title: 'Jukwaa la Walimu (Lesson Plans & Schemes) | Lupanulla Elimu Hub',
+        description: 'Pakua Lesson Plans, Schemes of Work na miongozo ya ufundishaji kwa walimu wa Tanzania.',
+      },
+      matangazo: {
+        title: 'Habari na Matangazo ya Elimu Tanzania | Lupanulla Elimu Hub',
+        description: 'Taarifa mpya za NECTA, TAMISEMI, TCU, HESLB na fursa za elimu Tanzania.',
+      },
+      results: {
+        title: 'Matokeo ya Mitihani ya NECTA | Lupanulla Elimu Hub',
+        description: 'Angalia na kuchambua matokeo ya PSLE, FTNA, CSEE na ACSEE Tanzania.',
+      },
+      selections: {
+        title: 'Machaguzi ya Kidato cha 1, 5 & Vyuo (TAMISEMI) | Lupanulla Elimu Hub',
+        description: 'Taarifa za selection za TAMISEMI, TCU na NACTVET kwa wanafunzi Tanzania.',
+      },
+      kamusi: {
+        title: 'Kamusi ya Masomo (Kiswahili & Kiingereza) | Lupanulla Elimu Hub',
+        description: 'Tafuta maana za maneno ya kitaaluma na istilahi za sayansi, sanaa na biashara.',
+      },
+      videos: {
+        title: 'Video za Mafunzo ya Masomo | Lupanulla Elimu Hub',
+        description: 'Tazama masomo kwa njia ya video kutoka kwa walimu mahiri Tanzania.',
+      },
+    };
+
+    const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.querySelector(`meta[${attr}="${key}"]`);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    const applySeo = (pageTitle: string, pageDesc: string, canonicalUrl: string) => {
+      document.title = pageTitle;
+      setMetaTag('name', 'description', pageDesc);
+      setMetaTag('property', 'og:title', pageTitle);
+      setMetaTag('property', 'og:description', pageDesc);
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('name', 'twitter:title', pageTitle);
+      setMetaTag('name', 'twitter:description', pageDesc);
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) {
+        canonical.setAttribute('href', canonicalUrl);
+      }
+    };
+
+    const base = 'https://www.lupanulla.co.tz';
+    if (activeView === 'reader' && activeDocumentId) {
+      let cancelled = false;
+      fetchDocumentById(activeDocumentId).then((doc) => {
+        if (cancelled || !doc) return;
+        const snippet = (doc.documentExcerpt || doc.description || '').replace(/\s+/g, ' ').trim().slice(0, 155);
+        applySeo(
+          `${doc.title} | Lupanulla Elimu Hub`,
+          snippet || `Soma na upakue ${doc.title} kwenye Lupanulla Elimu Hub.`,
+          `${base}/?view=reader&id=${encodeURIComponent(activeDocumentId)}`
+        );
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (activeView.startsWith('category-')) {
+      const slug = activeView.replace('category-', '');
+      const cat = EDUCATION_CATEGORIES.find((c) => c.slug === slug);
+      if (cat) {
+        applySeo(
+          `${cat.title} (${cat.swahiliTitle}) | Lupanulla Elimu Hub`,
+          cat.shortDesc || ROUTE_SEO.portal.description,
+          `${base}/?view=${encodeURIComponent(activeView)}`
+        );
+        return;
+      }
+    }
+
+    const matched = ROUTE_SEO[activeView] || ROUTE_SEO.portal;
+    const canonical = activeView === 'portal' ? `${base}/` : `${base}/?view=${encodeURIComponent(activeView)}`;
+    applySeo(matched.title, matched.description, canonical);
+  }, [activeView, activeDocumentId]);
 
   // Sync state navigation back to hash
   const navigateTo = (view: string, id?: string) => {

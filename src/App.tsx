@@ -90,6 +90,7 @@ const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsVi
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
+import BauvalAdWidget from './components/BauvalAdWidget';
 import { EDUCATION_CATEGORIES, EducationCategorySlug } from './data/educationPortalData';
 
 // Shimmer Loading Skeleton Fallback for Smooth Cumulative Layout Shift (CLS) Mitigation
@@ -1487,6 +1488,8 @@ export default function App() {
             )}
           </Suspense>
         )}
+
+        <BauvalAdWidget />
 
       </main>
 

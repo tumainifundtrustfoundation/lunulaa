@@ -268,6 +268,7 @@ export default function AdminView({
   const [examDescriptionHtml, setExamDescriptionHtml] = useState<string>('');
   const [examDescriptionJson, setExamDescriptionJson] = useState<Record<string, any> | null>(null);
   const [examDriveUrl, setExamDriveUrl] = useState<string>('');
+  const [examThumbnailUrl, setExamThumbnailUrl] = useState<string>('');
   const [examTagsInput, setExamTagsInput] = useState<string>('');
   const [examFile, setExamFile] = useState<File | null>(null);
   const [examExcerpt, setExamExcerpt] = useState<string>('');
@@ -3880,6 +3881,11 @@ export default function AdminView({
                   tags: finalTags,
                   driveUrl: finalDriveUrl,
                   ...(uploadedDownloadUrl ? { downloadUrl: uploadedDownloadUrl } : {}),
+                  ...(examThumbnailUrl.trim()
+                    ? { thumbnailUrl: resolveDirectImageUrl(examThumbnailUrl.trim()) }
+                    : examEditingId
+                    ? { thumbnailUrl: '' }
+                    : {}),
                   ...(uploadedStoragePath ? { storagePath: uploadedStoragePath } : {}),
                   fileId: finalFileId,
                   uploadedBy: userProfile?.uid || 'admin',
@@ -3938,6 +3944,7 @@ export default function AdminView({
                 setExamDescriptionHtml('');
                 setExamDescriptionJson(null);
                 setExamDriveUrl('');
+                setExamThumbnailUrl('');
                 setExamTagsInput('');
                 setExamFile(null);
                 setExamExcerpt('');
@@ -3969,7 +3976,8 @@ export default function AdminView({
               setExamExcerpt(docItem.documentExcerpt || '');
               setExamDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
               setExamDescriptionJson(docItem.descriptionJson || null);
-              setExamDriveUrl(docItem.driveUrl || '');
+              setExamDriveUrl(docItem.driveUrl || docItem.downloadUrl || '');
+              setExamThumbnailUrl(docItem.thumbnailUrl || docItem.imageUrl || docItem.coverImage || '');
               setExamYear(docItem.year || 2023);
 
               const rawType = ((docItem as any).examinationType || docItem.type || docItem.category || 'NECTA').toLowerCase();
@@ -4020,6 +4028,7 @@ export default function AdminView({
               setExamDescriptionHtml('');
               setExamDescriptionJson(null);
               setExamDriveUrl('');
+              setExamThumbnailUrl('');
               setExamTagsInput('');
               setExamFile(null);
               setExamExcerpt('');
@@ -4300,12 +4309,12 @@ export default function AdminView({
                           </div>
                         )}
 
-                        {/* Fallback Google Drive Link */}
+                        {/* Fallback Vercel Blob / Google Drive / Direct URL */}
                         <div className="space-y-1.5">
-                          <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">— AU weka Google Drive Link au Direct URL —</label>
+                          <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">— AU weka Link ya Vercel Blob, Google Drive au Direct PDF URL —</label>
                           <input
                             type="text"
-                            placeholder="https://drive.google.com/file/d/xxxxxx/view"
+                            placeholder="https://...public.blob.vercel-storage.com/mtihani.pdf au https://drive.google.com/file/d/..."
                             value={examDriveUrl}
                             onChange={(e) => setExamDriveUrl(e.target.value)}
                             onBlur={async () => {
@@ -4328,6 +4337,46 @@ export default function AdminView({
                             }}
                             className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-xs text-gray-800 placeholder-gray-400 transition-colors"
                           />
+                        </div>
+
+                        {/* Cover Image / Vercel Blob Image URL */}
+                        <div className="space-y-1.5 pt-1">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">Picha ya Kifuniko / Cover Image (Link ya Vercel Blob au URL — Hiari)</label>
+                            {examThumbnailUrl.trim() && (
+                              <button
+                                type="button"
+                                onClick={() => setExamThumbnailUrl('')}
+                                className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                              >
+                                Ondoa picha
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="url"
+                            placeholder="https://...public.blob.vercel-storage.com/cover.jpg"
+                            value={examThumbnailUrl}
+                            onChange={(e) => setExamThumbnailUrl(e.target.value)}
+                            className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-xs text-gray-800 placeholder-gray-400 transition-colors"
+                          />
+                          {examThumbnailUrl.trim() && (
+                            <div className="flex items-center gap-3 p-2.5 bg-gray-50 border border-gray-200 rounded-xl">
+                              <img
+                                src={resolveDirectImageUrl(examThumbnailUrl.trim())}
+                                alt="Hakiki ya picha ya kifuniko"
+                                className="w-11 h-14 object-cover rounded-lg border border-gray-200 bg-white shrink-0"
+                                referrerPolicy="no-referrer"
+                                onError={(e) => {
+                                  e.currentTarget.style.opacity = '0.25';
+                                }}
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-bold text-gray-700">Hakiki ya Picha ya Kifuniko</p>
+                                <p className="text-[10px] text-gray-500 truncate">{examThumbnailUrl.trim()}</p>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
 

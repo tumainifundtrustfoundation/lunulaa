@@ -220,15 +220,18 @@ export function analyzeTextForMetadata(rawText: string): Partial<DetectedMetadat
  * Main Auto-Detection function for Google Drive or YouTube links or raw filenames
  */
 export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<DetectedMetadata> {
-  const ytId = extractYouTubeId(inputUrlOrName);
-  const driveId = extractGoogleDriveId(inputUrlOrName);
+  const trimmed = (inputUrlOrName || '').trim();
+  const ytId = extractYouTubeId(trimmed);
+  const driveId = extractGoogleDriveId(trimmed);
+  const isBlobUrl = /blob\.vercel-storage\.com/i.test(trimmed);
+  const isHttpUrl = /^https?:\/\//i.test(trimmed);
 
-  let rawTitle = inputUrlOrName;
+  let rawTitle = trimmed;
   let thumbnailUrl: string | undefined;
   let authorName: string | undefined;
 
   if (ytId) {
-    const ytInfo = await fetchYouTubeVideoInfo(inputUrlOrName);
+    const ytInfo = await fetchYouTubeVideoInfo(trimmed);
     if (ytInfo?.title) {
       rawTitle = ytInfo.title;
     }
@@ -236,7 +239,7 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
     authorName = ytInfo?.author;
   } else if (driveId) {
     // If it's a Drive link, attempt to extract filename hints from URL query or path if present
-    const decoded = decodeURIComponent(inputUrlOrName);
+    const decoded = decodeURIComponent(trimmed);
     const filenameMatch = decoded.match(/[^/]+(?=\.(pdf|doc|docx|epub|pptx|txt))/i);
     if (filenameMatch) {
       rawTitle = filenameMatch[0];
@@ -244,9 +247,38 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
       // Use clean Drive title
       rawTitle = `Nyenzo ya Masomo (Google Drive ID: ${driveId.substring(0, 8)}...)`;
     }
+  } else if (isHttpUrl) {
+    try {
+      const parsed = new URL(trimmed);
+      const lastSegment = parsed.pathname.split('/').filter(Boolean).pop() || '';
+      let decodedName = decodeURIComponent(lastSegment);
+      const isImageFile = /\.(png|jpe?g|webp|gif|avif)$/i.test(decodedName);
+      if (isImageFile) {
+        thumbnailUrl = trimmed;
+      }
+      decodedName = decodedName.replace(/\.(pdf|doc|docx|epub|pptx|txt|png|jpe?g|webp|gif|avif)$/i, '');
+      // Strip Vercel Blob random suffix if present (e.g. my-exam-a1B2c3D4e5F6g7H8...)
+      if (isBlobUrl) {
+        decodedName = decodedName.replace(/-[A-Za-z0-9]{16,}$/, '');
+      }
+      if (decodedName.trim()) {
+        rawTitle = decodedName;
+      }
+    } catch {
+      // Fallback to raw trimmed string
+    }
   }
 
   const analyzed = analyzeTextForMetadata(rawTitle);
+
+  let description = `Nyenzo rasmi ya masomo iliyopakiwa kupitia Google Drive.`;
+  if (ytId) {
+    description = `Video ya masomo kutoka YouTube (${authorName || 'Lupanulla Class'}).`;
+  } else if (isBlobUrl) {
+    description = `Nyenzo rasmi ya masomo iliyopakiwa kupitia Vercel Blob.`;
+  } else if (isHttpUrl && !driveId) {
+    description = `Nyenzo rasmi ya masomo kutoka kiungo cha mtandaoni.`;
+  }
 
   return {
     title: analyzed.title || 'Nyenzo ya Masomo',
@@ -254,7 +286,7 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
     category: analyzed.category || 'Science & Technology',
     type: analyzed.type || 'Form 4',
     year: analyzed.year || new Date().getFullYear().toString(),
-    description: ytId ? `Video ya masomo kutoka YouTube (${authorName || 'Lupanulla Class'}).` : `Nyenzo rasmi ya masomo iliyopakiwa kupitia Google Drive.`,
+    description,
     youtubeId: ytId || undefined,
     driveId: driveId || undefined,
     thumbnailUrl,

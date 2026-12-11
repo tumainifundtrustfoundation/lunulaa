@@ -124,6 +124,7 @@ export default function MitihaniView({
   const [examLevel, setExamLevel] = useState('O-Level');
   const [examClassLevel, setExamClassLevel] = useState('Form 4');
   const [examDriveUrl, setExamDriveUrl] = useState('');
+  const [examThumbnailUrl, setExamThumbnailUrl] = useState('');
   const [examFileId, setExamFileId] = useState('');
   const [examCategory, setExamCategory] = useState('Past Papers');
   const [examTagsInput, setExamTagsInput] = useState('');
@@ -206,6 +207,9 @@ export default function MitihaniView({
       if (meta.documentType === 'Past Papers') {
         setExamCategory('Past Papers');
       }
+      if (meta.thumbnailUrl && !examThumbnailUrl.trim()) {
+        setExamThumbnailUrl(meta.thumbnailUrl);
+      }
       setExamTagsInput(`${meta.category}, ${meta.type}, Past Paper, ${meta.year}`);
     } catch (err) {
       console.warn('Exam auto detect failed:', err);
@@ -262,6 +266,7 @@ export default function MitihaniView({
     setExamLevel('O-Level');
     setExamClassLevel('Form 4');
     setExamDriveUrl('');
+    setExamThumbnailUrl('');
     setExamFileId('');
     setExamCategory('Past Papers');
     setExamTagsInput('NECTA, Past Paper, Form 4');
@@ -287,7 +292,8 @@ export default function MitihaniView({
     setExamYear(doc.year || new Date().getFullYear());
     setExamLevel((doc as any).educationLevel || 'O-Level');
     setExamClassLevel((doc as any).classLevel || 'Form 4');
-    setExamDriveUrl(doc.driveUrl || '');
+    setExamDriveUrl(doc.driveUrl || doc.downloadUrl || '');
+    setExamThumbnailUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage || '');
     setExamFileId(doc.fileId || '');
     setExamCategory(doc.category || 'Past Papers');
     setExamTagsInput(doc.tags?.join(', ') || '');
@@ -409,6 +415,11 @@ export default function MitihaniView({
         tags,
         driveUrl: finalDriveUrl,
         ...(finalDownloadUrl ? { downloadUrl: finalDownloadUrl } : {}),
+        ...(examThumbnailUrl.trim()
+          ? { thumbnailUrl: resolveDirectImageUrl(examThumbnailUrl.trim()) }
+          : editingExam
+          ? { thumbnailUrl: '' }
+          : {}),
         ...(uploadedStoragePath ? { storagePath: uploadedStoragePath } : {}),
         ...(sizeBytes > 0 ? { sizeBytes, sizeKB: Math.max(1, Math.round(sizeBytes / 1024)) } : {}),
         fileId: finalFileId,
@@ -1266,30 +1277,51 @@ export default function MitihaniView({
                         {paper.title}
                       </h3>
                       <p className="text-slate-500 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
-                        {paper.description}
+                        {paper.documentExcerpt || paper.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] text-slate-400 font-bold mt-1.5 gap-2">
-                    <span>{paper.views} views</span>
-                    <button
-                      onClick={(e) => handleToggleCompletedExam(paper, e)}
-                      title={completedExamIds.includes(paper.id) ? "Weka alama kama haujakamilisha" : "Weka alama kama mtihani umekamilika"}
-                      className={`px-2 py-0.5 rounded-lg text-[9px] font-extrabold flex items-center gap-1 border transition-all shrink-0 cursor-pointer ${
-                        completedExamIds.includes(paper.id) 
-                          ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 shadow-2xs' 
-                          : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-700'
-                      }`}
-                    >
-                      <div className={`w-3 h-3 rounded border flex items-center justify-center transition-colors ${
-                        completedExamIds.includes(paper.id) ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'
-                      }`}>
-                        {completedExamIds.includes(paper.id) && <CheckCircle size={8} className="stroke-[3]" />}
+                  <div className="space-y-1.5 mt-1.5">
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] text-slate-400 font-bold gap-2">
+                      <span>{paper.views} views</span>
+                      <button
+                        onClick={(e) => handleToggleCompletedExam(paper, e)}
+                        title={completedExamIds.includes(paper.id) ? "Weka alama kama haujakamilisha" : "Weka alama kama mtihani umekamilika"}
+                        className={`px-2 py-0.5 rounded-lg text-[9px] font-extrabold flex items-center gap-1 border transition-all shrink-0 cursor-pointer ${
+                          completedExamIds.includes(paper.id) 
+                            ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 shadow-2xs' 
+                            : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-700'
+                        }`}
+                      >
+                        <div className={`w-3 h-3 rounded border flex items-center justify-center transition-colors ${
+                          completedExamIds.includes(paper.id) ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white'
+                        }`}>
+                          {completedExamIds.includes(paper.id) && <CheckCircle size={8} className="stroke-[3]" />}
+                        </div>
+                        <span>{completedExamIds.includes(paper.id) ? 'Imekamilika ✓' : 'Kamilisha'}</span>
+                      </button>
+                      <span className="text-cyan-600 flex items-center gap-0.5 font-extrabold">Fungua &rarr;</span>
+                    </div>
+
+                    {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
+                      <div className="flex gap-2 justify-end pt-1.5 border-t border-slate-100" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(paper)}
+                          className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit size={10} /> Hariri / Link ya Blob
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDoc(paper.id, paper.title)}
+                          className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 size={10} /> Futa
+                        </button>
                       </div>
-                      <span>{completedExamIds.includes(paper.id) ? 'Imekamilika ✓' : 'Kamilisha'}</span>
-                    </button>
-                    <span className="text-cyan-600 flex items-center gap-0.5 font-extrabold">Fungua &rarr;</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2019,7 +2051,7 @@ export default function MitihaniView({
 
                   <div className="flex justify-between items-center pt-1">
                     <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      {examFile ? 'AU Google Drive / Link ya PDF (Si Lazima kama umepakia PDF)' : 'Google Drive, YouTube au Link ya PDF (URL) *'}
+                      {examFile ? 'AU Link ya Blob / Google Drive / PDF (Si Lazima)' : 'Link ya PDF — Vercel Blob, Google Drive au Direct URL *'}
                     </label>
                     <button
                       type="button"
@@ -2068,9 +2100,51 @@ export default function MitihaniView({
                         }
                       }
                     }}
-                    placeholder="https://drive.google.com/file/d/... au https://.../mtihani.pdf"
+                    placeholder="https://...public.blob.vercel-storage.com/mtihani.pdf au https://drive.google.com/file/d/..."
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500 text-slate-800"
                   />
+
+                  {/* Cover Image / Vercel Blob Image Link */}
+                  <div className="pt-2 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                        Picha ya Kifuniko / Cover Image — Link ya Vercel Blob au URL (Hiari)
+                      </label>
+                      {examThumbnailUrl.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => setExamThumbnailUrl('')}
+                          className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Ondoa picha
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      value={examThumbnailUrl}
+                      onChange={(e) => setExamThumbnailUrl(e.target.value)}
+                      placeholder="https://...public.blob.vercel-storage.com/cover-image.jpg"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-800"
+                    />
+                    {examThumbnailUrl.trim() && (
+                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <img
+                          src={resolveDirectImageUrl(examThumbnailUrl.trim())}
+                          alt="Hakiki ya picha ya kifuniko"
+                          className="w-12 h-16 object-cover rounded-lg border border-slate-200 bg-white shrink-0"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = '0.25';
+                          }}
+                        />
+                        <div className="min-w-0 text-left">
+                          <p className="text-[11px] font-bold text-slate-700">Hakiki ya Picha ya Kifuniko</p>
+                          <p className="text-[10px] text-slate-500 truncate">{examThumbnailUrl.trim()}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Category */}

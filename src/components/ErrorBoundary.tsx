@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ShieldAlert, RefreshCw, Home } from 'lucide-react';
+import { isDynamicImportError } from '../utils/lazyWithRetry';
 
 interface Props {
   children: ReactNode;
@@ -26,6 +27,20 @@ export class ErrorBoundary extends React.Component<Props, State> {
   public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("ErrorBoundary caught an uncaught exception:", error, errorInfo);
     this.setState({ errorInfo });
+
+    if (isDynamicImportError(error)) {
+      try {
+        const lastReload = Number(sessionStorage.getItem('lupa_chunk_reload_ts') || '0');
+        const now = Date.now();
+        if (!lastReload || now - lastReload > 10000) {
+          sessionStorage.setItem('lupa_chunk_reload_ts', String(now));
+          window.location.reload();
+          return;
+        }
+      } catch {
+        // Ignore storage errors and show fallback UI
+      }
+    }
     
     // In a real production setup, you would log this to an external service like Sentry or Firebase Crashlytics
     try {

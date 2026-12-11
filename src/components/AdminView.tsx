@@ -3,10 +3,10 @@ import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
-import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 import { 
   ShieldAlert, 
@@ -299,6 +299,7 @@ export default function AdminView({
   const [newsContentHtml, setNewsContentHtml] = useState<string>('');
   const [newsContentJson, setNewsContentJson] = useState<Record<string, any> | null>(null);
   const [newsUrl, setNewsUrl] = useState<string>('');
+  const [newsImageUrl, setNewsImageUrl] = useState<string>('');
   const [newsRelevance, setNewsRelevance] = useState<string>('');
 
   // Configuration adding helpers
@@ -870,6 +871,7 @@ export default function AdminView({
         ...(safeHtml ? { contentHtml: safeHtml } : {}),
         ...(newsContentJson ? { contentJson: newsContentJson } : {}),
         url: newsUrl,
+        ...(newsImageUrl.trim() ? { imageUrl: resolveDirectImageUrl(newsImageUrl.trim()) } : {}),
         relevanceExplanation: newsRelevance,
         status: (editingNews ? editingNews.status : 'pending') as 'pending' | 'approved' | 'rejected'
       };
@@ -898,6 +900,7 @@ export default function AdminView({
       setNewsContentHtml('');
       setNewsContentJson(null);
       setNewsUrl('');
+      setNewsImageUrl('');
       setNewsRelevance('');
       setEditingNews(null);
       setIsNewsFormOpen(false);
@@ -1121,7 +1124,7 @@ export default function AdminView({
         price: Number(productPrice),
         stockQuantity: Number(productStockQuantity),
         category: productCategory,
-        imageUrl: productImageUrl.trim() || 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=60'
+        imageUrl: resolveDirectImageUrl(productImageUrl.trim()) || 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=60'
       };
 
       if (editingProduct) {
@@ -1183,6 +1186,7 @@ export default function AdminView({
     setNewsContentHtml(newsItem.contentHtml || newsItem.content || '');
     setNewsContentJson(newsItem.contentJson || null);
     setNewsUrl(newsItem.url || '');
+    setNewsImageUrl(newsItem.imageUrl || '');
     setNewsRelevance(newsItem.relevanceExplanation || '');
     setIsNewsFormOpen(true);
   };
@@ -1195,6 +1199,7 @@ export default function AdminView({
     setNewsContentHtml('');
     setNewsContentJson(null);
     setNewsUrl('');
+    setNewsImageUrl('');
     setNewsRelevance('');
     setIsNewsFormOpen(true);
   };
@@ -1740,7 +1745,7 @@ export default function AdminView({
         subject: docSubject,
         documentType: cleanCategory,
         region: docRegion,
-        thumbnailUrl: docThumbnailUrl,
+        thumbnailUrl: resolveDirectImageUrl(docThumbnailUrl.trim()),
         type: normalizedType
       } as any;
 
@@ -3370,14 +3375,30 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-xs font-bold text-gray-600">Picha ya Kifuniko (Thumbnail URL)</label>
+                          <label className="text-xs font-bold text-gray-600">Picha ya Kifuniko (Thumbnail URL — Google Drive / Blob / Direct)</label>
                           <input
                             type="text"
-                            placeholder="https://images.unsplash.com/..."
+                            placeholder="https://drive.google.com/file/d/.../view au https://...blob.vercel-storage.com/..."
                             value={docThumbnailUrl}
                             onChange={(e) => setDocThumbnailUrl(e.target.value)}
                             className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
                           />
+                          {docThumbnailUrl.trim() && (
+                            <div className="mt-1.5 flex items-center gap-2.5 p-1.5 rounded-xl border border-gray-200 bg-gray-50">
+                              <img
+                                src={resolveDirectImageUrl(docThumbnailUrl)}
+                                alt="Hakiki picha"
+                                referrerPolicy="no-referrer"
+                                className="w-12 h-12 rounded-lg object-cover bg-white border border-gray-200 shrink-0"
+                                onError={(e) => {
+                                  e.currentTarget.style.opacity = '0.25';
+                                }}
+                              />
+                              <span className="text-[10px] text-gray-500 leading-snug">
+                                Kwa Google Drive hakikisha imeshirikiwa kama <strong>Anyone with the link</strong>.
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="space-y-1">
@@ -7818,6 +7839,33 @@ export default function AdminView({
                       </div>
 
                       <div className="space-y-1 text-left">
+                        <label className="text-xs font-bold text-gray-600">Picha ya Habari (Image URL - Optional — Drive / Blob / Direct)</label>
+                        <input
+                          type="url"
+                          placeholder="https://drive.google.com/file/d/.../view au https://...blob.vercel-storage.com/..."
+                          value={newsImageUrl}
+                          onChange={(e) => setNewsImageUrl(e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none text-gray-800 font-semibold bg-white"
+                        />
+                        {newsImageUrl.trim() && (
+                          <div className="mt-1.5 flex items-center gap-2.5 p-1.5 rounded-xl border border-gray-200 bg-gray-50">
+                            <img
+                              src={resolveDirectImageUrl(newsImageUrl)}
+                              alt="Hakiki picha"
+                              referrerPolicy="no-referrer"
+                              className="w-14 h-10 rounded-lg object-cover bg-white border border-gray-200 shrink-0"
+                              onError={(e) => {
+                                e.currentTarget.style.opacity = '0.25';
+                              }}
+                            />
+                            <span className="text-[10px] text-gray-500 leading-snug">
+                              Kwa Google Drive hakikisha ruhusa ni <strong>Anyone with the link</strong>.
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1 text-left">
                         <Suspense fallback={<div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">Loading rich text editor...</div>}>
                           <RichTextEditor
                             id="admin-news-content-editor"
@@ -8296,7 +8344,7 @@ export default function AdminView({
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
                               <img 
-                                src={product.imageUrl || 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=60'} 
+                                src={resolveDirectImageUrl(product.imageUrl) || 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=60'} 
                                 alt={product.name} 
                                 className="w-12 h-14 object-cover rounded-lg shadow-sm border border-slate-100 shrink-0" 
                                 referrerPolicy="no-referrer"
@@ -8447,14 +8495,30 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Picha ya Bidhaa (URL)</label>
+                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Picha ya Bidhaa (URL — Drive / Blob / Direct)</label>
                           <input 
                             type="text" 
                             value={productImageUrl}
                             onChange={(e) => setProductImageUrl(e.target.value)}
-                            placeholder="https://..." 
+                            placeholder="https://drive.google.com/file/d/.../view au https://..." 
                             className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
                           />
+                          {productImageUrl.trim() && (
+                            <div className="mt-1.5 flex items-center gap-2 p-1.5 rounded-xl border border-gray-200 bg-slate-50">
+                              <img
+                                src={resolveDirectImageUrl(productImageUrl)}
+                                alt="Hakiki picha"
+                                referrerPolicy="no-referrer"
+                                className="w-10 h-10 rounded-lg object-cover bg-white border border-gray-200 shrink-0"
+                                onError={(e) => {
+                                  e.currentTarget.style.opacity = '0.25';
+                                }}
+                              />
+                              <span className="text-[10px] text-gray-500 leading-tight">
+                                Drive: weka <strong>Anyone with the link</strong>.
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
 

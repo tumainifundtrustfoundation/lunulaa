@@ -135,6 +135,9 @@ export interface DocumentMetadata {
   copyrightAccepted?: boolean;
   reportCount?: number;
   isHidden?: boolean;
+  thumbnailUrl?: string;
+  imageUrl?: string;
+  coverImage?: string;
 }
 
 export interface Comment {

@@ -29,6 +29,7 @@ import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { PAYMENT_PHONE, getPaymentWhatsAppUrl } from '../utils/paymentConfig';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 
 /**
  * MhuniWalking Component
@@ -366,6 +367,22 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                     <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-lg leading-snug group-hover:text-cyan-600 transition-colors">
                       {item.title}
                     </h4>
+
+                    {item.imageUrl && resolveDirectImageUrl(item.imageUrl) && (
+                      <div className="mt-3 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 max-h-72">
+                        <img
+                          src={resolveDirectImageUrl(item.imageUrl)}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-full h-full max-h-72 object-cover"
+                          onError={(e) => {
+                            const wrapper = e.currentTarget.parentElement;
+                            if (wrapper) wrapper.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    )}
                     
                     <div className="mt-2.5">
                       <RichTextRenderer
@@ -524,6 +541,23 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   <h4 className="font-display font-extrabold text-slate-950 dark:text-white text-base sm:text-lg leading-snug group-hover:text-cyan-600 transition-colors">
                     {ann.title}
                   </h4>
+
+                  {ann.imageUrl && resolveDirectImageUrl(ann.imageUrl) && (
+                    <div className="mt-3 rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 max-h-72">
+                      <img
+                        src={resolveDirectImageUrl(ann.imageUrl)}
+                        alt={ann.title}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className="w-full h-full max-h-72 object-cover"
+                        onError={(e) => {
+                          const wrapper = e.currentTarget.parentElement;
+                          if (wrapper) wrapper.style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
+
                   <div className="mt-2.5">
                     <RichTextRenderer
                       html={ann.descHtml}

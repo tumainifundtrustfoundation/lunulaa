@@ -35,7 +35,7 @@ import {
 import RichTextRenderer from './RichTextRenderer';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 interface ResourcesViewProps {
   language: 'sw' | 'en';

@@ -36,6 +36,9 @@ import { Product, Order, QuickBuyOrder } from '../types';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { PAYMENT_PHONE_FORMATTED, PAYMENT_ACCOUNT_NAME, getPaymentWhatsAppUrl } from '../utils/paymentConfig';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
+
+const DEFAULT_BOOK_IMAGE = 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=400&auto=format&fit=crop&q=60';
 
 interface DukaViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -121,7 +124,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
           price: d.price || 0,
           stockQuantity: 9999, // Digital items have unlimited virtual stock
           category: d.documentType === 'Books' ? 'Vitabu (PDF)' : 'Notisi (PDF)',
-          imageUrl: (d as any).thumbnailUrl || '',
+          imageUrl: resolveDirectImageUrl(d.thumbnailUrl || d.imageUrl || d.coverImage) || DEFAULT_BOOK_IMAGE,
           isDigitalDoc: true,
           driveUrl: d.downloadUrl || d.driveUrl,
           uploadedByName: d.uploadedByName || 'Mwanachama'
@@ -433,7 +436,17 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                     className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group cursor-pointer"
                   >
                     <div className="relative h-48 bg-slate-100 overflow-hidden group">
-                      <img src={prod.imageUrl} alt={prod.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" referrerPolicy="no-referrer" />
+                      <img
+                        src={resolveDirectImageUrl(prod.imageUrl) || DEFAULT_BOOK_IMAGE}
+                        alt={prod.name}
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          if (e.currentTarget.src !== DEFAULT_BOOK_IMAGE) {
+                            e.currentTarget.src = DEFAULT_BOOK_IMAGE;
+                          }
+                        }}
+                      />
                       
                       {/* Wishlist Button Overlay */}
                       <button 
@@ -522,7 +535,17 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                   <div key={item.product.id} className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 first:pt-0">
                     <div className="flex items-center gap-4 w-full sm:w-auto">
                       <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden flex-shrink-0">
-                        <img src={item.product.imageUrl} alt={item.product.name} className="w-full h-full object-cover" />
+                        <img
+                          src={resolveDirectImageUrl(item.product.imageUrl) || DEFAULT_BOOK_IMAGE}
+                          alt={item.product.name}
+                          className="w-full h-full object-cover"
+                          referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            if (e.currentTarget.src !== DEFAULT_BOOK_IMAGE) {
+                              e.currentTarget.src = DEFAULT_BOOK_IMAGE;
+                            }
+                          }}
+                        />
                       </div>
                       <div>
                         <h4 className="font-bold text-slate-950 text-xs sm:text-sm line-clamp-1">{item.product.name}</h4>
@@ -819,9 +842,15 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               {/* Left Side: Product Image */}
               <div className="w-full md:w-1/2 h-64 md:h-auto bg-slate-100 sticky top-0 md:relative">
                 <img 
-                  src={selectedProduct.imageUrl} 
+                  src={resolveDirectImageUrl(selectedProduct.imageUrl) || DEFAULT_BOOK_IMAGE} 
                   alt={selectedProduct.name} 
                   className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== DEFAULT_BOOK_IMAGE) {
+                      e.currentTarget.src = DEFAULT_BOOK_IMAGE;
+                    }
+                  }}
                 />
                 <button 
                   onClick={() => setSelectedProduct(null)}

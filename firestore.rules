@@ -173,7 +173,8 @@ service cloud.firestore {
     // Documents collection
     match /documents/{docId} {
       allow get: if isValidId(docId) && (
-        resource.data.status == "approved"
+        resource == null
+        || resource.data.status == "approved"
         || (isSignedIn() && (resource.data.status == "hidden" || resource.data.uploadedBy == request.auth.uid || isAdmin()))
       );
 
@@ -226,7 +227,8 @@ service cloud.firestore {
 
     // Notifications collection
     match /notifications/{notifId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == "all");
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || resource.data.userId == "all");
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == "all");
       allow create: if isSignedIn() && (isAdmin() || request.resource.data.userId == request.auth.uid);
       allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.userId == "all") && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow delete: if isAdmin();
@@ -276,14 +278,19 @@ service cloud.firestore {
 
     // Wishlist collection
     match /wishlist/{wishId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (
+        (resource == null && wishId.matches('^' + request.auth.uid + '_.*')) ||
+        (resource != null && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
     // Quick Buy Orders
     match /quick_buy_orders/{orderId} {
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if isAdmin();
     }
@@ -326,7 +333,7 @@ service cloud.firestore {
 
     // Website News collection
     match /website_news/{newsId} {
-      allow get: if isValidId(newsId) && (resource.data.status == "approved" || isAdmin());
+      allow get: if isValidId(newsId) && (resource == null || resource.data.status == "approved" || isAdmin());
       allow list: if resource.data.status == "approved" || isAdmin();
       allow create: if isSignedIn() && isAdmin() && isValidId(newsId)
         && isValidWebsiteNews(request.resource.data);
@@ -348,14 +355,19 @@ service cloud.firestore {
 
     // User Bookmarks
     match /user_bookmarks/{bookmarkId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
     // Necta Progress collection
     match /necta_progress/{progressId} {
-      allow read, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (
+        (resource == null && progressId.matches('^' + request.auth.uid + '_.*')) ||
+        (resource != null && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid
         && request.resource.data.id == progressId
         && request.resource.data.userId == request.auth.uid
@@ -377,7 +389,8 @@ service cloud.firestore {
 
     // Study Events / Calendar collection
     match /study_events/{eventId} {
-      allow read, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid
         && request.resource.data.id == eventId
         && request.resource.data.title is string && request.resource.data.title.size() <= 100
@@ -390,14 +403,18 @@ service cloud.firestore {
 
     // Completed Exams collection
     match /completed_exams/{compId} {
-      allow read, list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (
+        (resource == null && compId.matches('^' + request.auth.uid + '_.*')) ||
+        (resource != null && resource.data.userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
     // Global Site Rich Content CMS collection
     match /site_content/{contentId} {
-      allow get: if isValidId(contentId) && (resource.data.status == "published" || isAdmin());
+      allow get: if isValidId(contentId) && (resource == null || resource.data.status == "published" || isAdmin());
       allow list: if resource.data.status == "published" || isAdmin();
       allow create: if isSignedIn() && isAdmin() && isValidId(contentId)
         && request.resource.data.id == contentId

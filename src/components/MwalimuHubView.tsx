@@ -40,7 +40,7 @@ import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '..
 import { SiteContentEntry } from '../types';
 import { sanitizeRichHtml } from '../utils/richText';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 const TEACHER_RESOURCE_TYPES = new Set([
   'Lesson Plans',

@@ -36,6 +36,7 @@ import {
 import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
@@ -131,7 +132,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             year: 'numeric',
           }),
           excerpt: (n.content || '').slice(0, 140),
-          image: '/images/news-campus.jpg',
+          image: resolveDirectImageUrl(n.imageUrl) || '/images/news-campus.jpg',
           readTime: `${Math.max(1, Math.ceil(((n.content || '').split(/\s+/).length || 100) / 180))} min read`,
           body: [n.content || ''],
           contentHtml: n.contentHtml,
@@ -709,6 +710,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       referrerPolicy="no-referrer"
                       loading="lazy"
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        if (!e.currentTarget.src.endsWith('/images/news-campus.jpg')) {
+                          e.currentTarget.src = '/images/news-campus.jpg';
+                        }
+                      }}
                     />
                     {isRecentlyPosted(post.date, idx) && (
                       <div className="absolute top-2.5 right-2.5 z-10">

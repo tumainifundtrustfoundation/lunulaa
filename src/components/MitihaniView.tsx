@@ -1,7 +1,7 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 import { 
   FileText, 
@@ -41,7 +41,7 @@ import {
   FileCheck,
   XCircle
 } from 'lucide-react';
-import { autoDetectLinkMetadata, formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { autoDetectLinkMetadata, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
@@ -754,16 +754,16 @@ export default function MitihaniView({
     }
 
     try {
-      const isNowCompleted = await toggleCompletedExam(userProfile.uid, doc.id);
+      const isNowCompleted = await toggleCompletedExam(userProfile.uid, doc.id, isCurrentlyCompleted);
       if (isNowCompleted !== !isCurrentlyCompleted) {
         if (isNowCompleted) {
-          setCompletedExamIds(prev => [...prev, doc.id]);
+          setCompletedExamIds(prev => (prev.includes(doc.id) ? prev : [...prev, doc.id]));
         } else {
           setCompletedExamIds(prev => prev.filter(id => id !== doc.id));
         }
       }
     } catch (err) {
-      console.error('Failed to toggle completed exam:', err);
+      console.warn('Failed to toggle completed exam:', err);
     }
   };
 
@@ -961,7 +961,10 @@ export default function MitihaniView({
     const year = doc.year || 2024;
     const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
     const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
-    const imageUrl = (doc as any).imageUrl || (doc as any).coverImage || theme.image || null;
+    const imageUrl =
+      resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage) ||
+      theme.image ||
+      null;
 
     return (
       <div className={`relative w-[95px] h-[135px] sm:w-[105px] sm:h-[145px] rounded-2xl overflow-hidden shadow-lg flex-shrink-0 bg-gradient-to-br ${theme.gradient} flex flex-col justify-between p-3 text-white select-none group-hover:scale-[1.03] transition-transform duration-300 border border-white/10`}>

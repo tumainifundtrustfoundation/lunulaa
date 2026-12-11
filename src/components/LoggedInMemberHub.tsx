@@ -30,6 +30,7 @@ import { getPaymentWhatsAppUrl, PAYMENT_PHONE } from '../utils/paymentConfig';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 
 interface LoggedInMemberHubProps {
   userProfile: UserProfile;
@@ -134,7 +135,7 @@ export default function LoggedInMemberHub({
           price: Number(p.price) || 0,
           category: p.category || 'Kitabu',
           description: p.description,
-          imageUrl: p.imageUrl,
+          imageUrl: resolveDirectImageUrl(p.imageUrl),
           createdAt: (p as any).createdAt,
         }));
         const docBooks = (approvedDocs || [])
@@ -145,7 +146,7 @@ export default function LoggedInMemberHub({
             price: Number(d.price) || 0,
             category: d.documentType === 'Books' ? 'Kitabu (PDF)' : 'Nyaraka (PDF)',
             description: d.description,
-            imageUrl: (d as any).thumbnailUrl || '',
+            imageUrl: resolveDirectImageUrl(d.thumbnailUrl || d.imageUrl || d.coverImage),
             createdAt: d.createdAt,
           }));
         setBooksForSale([...storeBooks, ...docBooks]);
@@ -284,11 +285,18 @@ export default function LoggedInMemberHub({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {videos.slice(0, maxItems).map((vid, idx) => (
-                    <button
+                    <div
                       key={vid.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setActiveVideo(vid)}
-                      className="group text-left bg-white border border-slate-200 hover:border-red-500 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col cursor-pointer"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setActiveVideo(vid);
+                        }
+                      }}
+                      className="group text-left bg-white border border-slate-200 hover:border-red-500 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75]"
                     >
                       <div className="relative h-40 w-full bg-slate-900 overflow-hidden">
                         <img
@@ -320,7 +328,7 @@ export default function LoggedInMemberHub({
                         </h4>
                         <p className="text-xs text-slate-500">{vid.teacher || 'Mwalimu wa Lupanulla'}</p>
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -480,10 +488,13 @@ export default function LoggedInMemberHub({
                       <div className="relative h-36 bg-[#EDF4FC] flex items-center justify-center overflow-hidden">
                         {book.imageUrl ? (
                           <img
-                            src={book.imageUrl}
+                            src={resolveDirectImageUrl(book.imageUrl)}
                             alt={book.name}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
                           />
                         ) : (
                           <BookOpen size={36} className="text-[#0F3D75]/50" />

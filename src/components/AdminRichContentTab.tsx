@@ -41,8 +41,9 @@ import {
 } from './RichTextEditor';
 import RichTextRenderer from './RichTextRenderer';
 import { extractPlainText } from '../utils/richText';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 interface AdminRichContentTabProps {
   userProfile: UserProfile;
@@ -402,13 +403,14 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
     setAnnSaveState('saving');
     setAnnSaveError(null);
     try {
+      const resolvedAnnImage = annImageUrl.trim() ? resolveDirectImageUrl(annImageUrl.trim()) : '';
       const payload = {
         title: annTitle.trim(),
         desc: (annDescPlain || extractPlainText(annDescHtml)).trim().slice(0, 1000),
         descHtml: annDescHtml,
         ...(annDescJson ? { descJson: annDescJson } : {}),
         ...(annLink.trim() ? { link: annLink.trim() } : {}),
-        ...(annImageUrl.trim() ? { imageUrl: annImageUrl.trim() } : {}),
+        ...(resolvedAnnImage ? { imageUrl: resolvedAnnImage } : {}),
       };
 
       if (editingAnn) {
@@ -970,15 +972,31 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Featured Image URL (Optional)
+                    Featured Image URL (Optional — Google Drive / Vercel Blob / Direct URL)
                   </label>
                   <input
                     type="url"
                     value={annImageUrl}
                     onChange={(e) => setAnnImageUrl(e.target.value)}
-                    placeholder="https://..."
+                    placeholder="https://drive.google.com/file/d/.../view au https://...blob.vercel-storage.com/..."
                     className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#16803C] outline-none text-sm"
                   />
+                  {annImageUrl.trim() && (
+                    <div className="mt-2 flex items-center gap-3 p-2 rounded-xl border border-slate-200 bg-slate-50">
+                      <img
+                        src={resolveDirectImageUrl(annImageUrl)}
+                        alt="Preview"
+                        referrerPolicy="no-referrer"
+                        className="w-16 h-12 rounded-lg object-cover bg-white border border-slate-200 shrink-0"
+                        onError={(e) => {
+                          e.currentTarget.style.opacity = '0.25';
+                        }}
+                      />
+                      <span className="text-[11px] text-slate-500 leading-snug">
+                        Hakikisha picha ya Google Drive imewekwa <strong>Anyone with the link</strong> au tumia link ya moja kwa moja (mf. Vercel Blob).
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <Suspense

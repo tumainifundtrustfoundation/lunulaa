@@ -1,5 +1,6 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword, 
@@ -58,7 +59,7 @@ import DukaView from './components/DukaView';
 import FisiMajiView from './components/FisiMajiView';
 import VideosView from './components/VideosView';
 import CalculatorView from './components/CalculatorView';
-const KamusiView = lazy(() => import('./components/KamusiView'));
+const KamusiView = lazyWithRetry(() => import('./components/KamusiView'));
 import MikoaView from './components/MikoaView';
 import AjiraView from './components/AjiraView';
 import MatangazoView from './components/MatangazoView';

@@ -2150,14 +2150,25 @@ export const deleteStudyEvent = async (eventId: string): Promise<void> => {
 /**
  * Toggle Completed Examination Paper status for a student in Firestore
  */
-export const toggleCompletedExam = async (userId: string, docId: string): Promise<boolean> => {
+export const toggleCompletedExam = async (
+  userId: string,
+  docId: string,
+  currentlyCompleted?: boolean
+): Promise<boolean> => {
   const path = 'completed_exams';
+  if (!auth.currentUser || auth.currentUser.uid !== userId) {
+    return !!currentlyCompleted;
+  }
   try {
     const compId = `${userId}_${docId}`;
     const docRef = doc(db, path, compId);
-    const snap = await getDoc(docRef);
 
-    if (snap.exists()) {
+    const shouldDelete =
+      typeof currentlyCompleted === 'boolean'
+        ? currentlyCompleted
+        : (await getDoc(docRef)).exists();
+
+    if (shouldDelete) {
       await deleteDoc(docRef);
       return false; // Uncompleted
     } else {
@@ -2169,8 +2180,12 @@ export const toggleCompletedExam = async (userId: string, docId: string): Promis
       return true; // Completed
     }
   } catch (err: any) {
-    console.error('toggleCompletedExam error:', err);
-    return false;
+    if (err?.code === 'permission-denied' || String(err?.message || '').includes('Missing or insufficient permissions')) {
+      console.warn('toggleCompletedExam permission warning (ensure updated firestore.rules are published):', err?.message || err);
+      return !!currentlyCompleted;
+    }
+    console.warn('toggleCompletedExam warning:', err?.message || err);
+    return !!currentlyCompleted;
   }
 };
 

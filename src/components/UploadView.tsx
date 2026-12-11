@@ -37,11 +37,11 @@ import {
   MAX_PDF_SIZE_BYTES,
 } from '../utils/pdfUpload';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
-import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
+import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { openGooglePicker } from '../utils/googlePicker';
 import UploadGuideWidget from './UploadGuideWidget';
 
-const RichTextEditor = lazy(() => import('./RichTextEditor'));
+import RichTextEditor from './LazyRichTextEditor';
 
 interface UploadViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -123,6 +123,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
   const [year, setYear] = useState<number>(new Date().getFullYear());
   const [publisher, setPublisher] = useState('');
   const [tagsInput, setTagsInput] = useState('');
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [publishStatus, setPublishStatus] = useState<'approved' | 'hidden' | 'pending'>(isAdmin ? 'approved' : 'pending');
 
   // Upload source mode
@@ -466,6 +467,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
         fileId: finalFileId,
         driveUrl: finalDriveUrl,
         downloadUrl: finalDownloadUrl,
+        ...(thumbnailUrl.trim() ? { thumbnailUrl: resolveDirectImageUrl(thumbnailUrl.trim()) } : {}),
         ...(finalStoragePath ? { storagePath: finalStoragePath } : {}),
         sizeBytes: finalSizeBytes,
         ...(finalSizeBytes > 0 ? { sizeKB: Math.max(1, Math.round(finalSizeBytes / 1024)) } : {}),
@@ -1000,6 +1002,35 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                   placeholder="e.g. CSEE, Mechanics, Marking Scheme, Competence-Based"
                   className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
                 />
+              </div>
+
+              <div className="md:col-span-2 space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700">
+                  Cover / Thumbnail Image URL (Optional — Google Drive / Vercel Blob / Direct URL)
+                </label>
+                <input
+                  type="url"
+                  value={thumbnailUrl}
+                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                  placeholder="https://drive.google.com/file/d/.../view or https://...blob.vercel-storage.com/...jpg"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0F3D75]"
+                />
+                {thumbnailUrl.trim() && (
+                  <div className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                    <img
+                      src={resolveDirectImageUrl(thumbnailUrl)}
+                      alt="Cover preview"
+                      referrerPolicy="no-referrer"
+                      className="w-16 h-12 rounded-lg object-cover bg-white border border-slate-200 shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.style.opacity = '0.25';
+                      }}
+                    />
+                    <span className="text-xs text-slate-500 leading-snug">
+                      For Google Drive images, set sharing to <strong>Anyone with the link — Viewer</strong>. Public Vercel Blob image URLs work directly.
+                    </span>
+                  </div>
+                )}
               </div>
 
               {isAdmin && (

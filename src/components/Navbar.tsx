@@ -217,16 +217,16 @@ export default function Navbar({
     <header ref={navRef} id="app-navbar" className="sticky top-0 z-50 font-sans shadow-sm">
       {/* Row 1: Warm Butter-Ivory Primary Header */}
       <div className="bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4 w-full min-w-0">
           {/* Zone 1: Brand Crest + Wordmark */}
           <button
             type="button"
             onClick={() => handleNavClick('portal')}
-            className="flex items-center gap-3 text-left shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
+            className="flex items-center gap-2 sm:gap-3 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
           >
-            <Logo size="md" />
-            <div className="leading-tight">
-              <span className="font-display font-extrabold text-lg sm:text-[19px] tracking-tight text-[#0F3D75] whitespace-nowrap block">
+            <Logo size="sm" className="sm:h-12 sm:w-12" />
+            <div className="leading-tight min-w-0">
+              <span className="font-display font-extrabold text-[15px] sm:text-[19px] tracking-tight text-[#0F3D75] truncate block">
                 Lupanulla Elimu
               </span>
               <span className="font-hand text-[15px] leading-none font-bold text-[#16803C] hidden sm:block">
@@ -263,13 +263,13 @@ export default function Navbar({
           </nav>
 
           {/* Zone 3: Prominent Search Button, Tools Dropdown, Login & Mobile Menu */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Prominent Search Trigger */}
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}
               aria-label="Search resources"
-              className="min-h-[40px] inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[36px] sm:min-h-[40px] inline-flex items-center gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Search size={15} className="text-[#0F3D75] shrink-0" />
               <span className="hidden sm:inline">Search</span>
@@ -374,7 +374,7 @@ export default function Navbar({
                   type="button"
                   onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
                   aria-label="Notifications"
-                  className="p-2 text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 rounded-lg relative transition-colors cursor-pointer"
+                  className="p-1.5 sm:p-2 text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 rounded-lg relative transition-colors cursor-pointer"
                 >
                   <Bell size={17} />
                   {unreadCount > 0 && (
@@ -437,14 +437,16 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => handleNavClick('admin')}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                title="Admin Panel"
+                aria-label="Admin Panel"
+                className={`inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   activeView === 'admin'
                     ? 'bg-[#16803C] text-white shadow-xs'
                     : 'bg-[#0F3D75] hover:bg-[#0B2D57] text-white'
                 }`}
               >
                 <ShieldAlert size={14} className="shrink-0" />
-                <span>Admin</span>
+                <span className="hidden sm:inline">Admin</span>
               </button>
             )}
 
@@ -454,7 +456,7 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg border border-slate-200 hover:border-slate-300 bg-white transition-colors cursor-pointer"
+                  className="flex items-center gap-2 pl-1 pr-1 sm:pl-1.5 sm:pr-3 py-1 rounded-lg border border-slate-200 hover:border-slate-300 bg-white transition-colors cursor-pointer"
                 >
                   <div className="w-7 h-7 rounded-md bg-[#0F3D75] text-white flex items-center justify-center font-bold text-xs uppercase">
                     {userProfile.name.charAt(0)}
@@ -523,7 +525,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onSignInClick}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <LogIn size={14} className="shrink-0" />
                 <span>Login</span>
@@ -535,7 +537,7 @@ export default function Navbar({
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
-              className="xl:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="xl:hidden p-1.5 sm:p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>

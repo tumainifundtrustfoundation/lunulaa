@@ -98,6 +98,34 @@ export function formatGoogleDriveUrls(urlOrId: string): { embedUrl: string; dire
 }
 
 /**
+ * Converts a Google Drive share link (/file/d/ID/view, open?id=ID, uc?id=ID)
+ * into a direct image URL suitable for <img> tags, while leaving Vercel Blob
+ * and other standard image URLs unchanged.
+ */
+export function resolveDirectImageUrl(rawUrl?: string | null): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+
+  // Keep relative local assets intact
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('drive.google.com') || lower.includes('docs.google.com')) {
+    if (lower.includes('/thumbnail?')) {
+      return trimmed;
+    }
+    const driveId = extractGoogleDriveId(trimmed);
+    if (driveId) {
+      return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`;
+    }
+  }
+
+  return trimmed;
+}
+
+/**
  * Fetch YouTube video title and author using public YouTube oEmbed endpoint
  */
 export async function fetchYouTubeVideoInfo(youtubeUrl: string): Promise<{ title?: string; author?: string; thumbnail?: string } | null> {

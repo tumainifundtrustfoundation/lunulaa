@@ -30,6 +30,7 @@ import { DocumentMetadata, UserProfile, UserBookmark } from '../types';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
+import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
 interface LibraryViewProps {
@@ -179,10 +180,12 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
   };
 
   const getFirstPageImageUrl = (doc: DocumentMetadata): string | null => {
-    if ((doc as any).thumbnailUrl) return (doc as any).thumbnailUrl;
-    if ((doc as any).coverImage) return (doc as any).coverImage;
-    if ((doc as any).imageUrl) return (doc as any).imageUrl;
-    if (doc.mimeType?.includes('image')) return doc.driveUrl;
+    const customThumb = resolveDirectImageUrl(doc.thumbnailUrl || doc.coverImage || doc.imageUrl);
+    if (customThumb) return customThumb;
+    if (doc.mimeType?.includes('image')) {
+      const resolvedDriveImg = resolveDirectImageUrl(doc.driveUrl);
+      if (resolvedDriveImg) return resolvedDriveImg;
+    }
 
     const driveId = extractGoogleDriveId(doc.driveUrl);
     if (driveId) {
@@ -678,14 +681,21 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   </div>
 
                   {/* Real Image or Icon Display */}
-                  {doc.mimeType?.includes('image') || (doc as any).thumbnailUrl ? (
-                    <img 
-                      src={(doc as any).thumbnailUrl || doc.driveUrl} 
-                      alt={doc.title} 
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
+                  {(() => {
+                    const cardThumb = resolveDirectImageUrl(
+                      doc.thumbnailUrl || doc.coverImage || doc.imageUrl || (doc.mimeType?.includes('image') ? doc.driveUrl : '')
+                    );
+                    return cardThumb ? (
+                      <img 
+                        src={cardThumb} 
+                        alt={doc.title} 
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-all duration-500"
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
                     <div className="text-white text-center space-y-1 relative z-10 flex flex-col items-center">
                       <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center shadow-lg border border-white/20">
                         {isPremiumBook ? <BookOpen size={24} /> : <FileText size={24} />}
@@ -694,7 +704,8 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                         {(doc as any).documentType || doc.type || 'Nyaraka'}
                       </p>
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Level & Class floating Badge */}
                   <div className="absolute top-3 left-3 flex flex-col gap-1 z-10">

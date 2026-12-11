@@ -11,6 +11,7 @@ import { auth, fetchDocuments, incrementDocumentDownloads } from '../firebase';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { getRelatedPortalResources } from '../utils/relatedDocuments';
 import RichTextRenderer from './RichTextRenderer';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 
 interface ResourcePreviewModalProps {
   resource: PortalResource | null;
@@ -305,6 +306,8 @@ export default function ResourcePreviewModal({
               </p>
             )}
           </div>
+
+          <EducationalDisclaimerBox compact onLinkClick={onClose} />
         </div>
 
         {/* Actions */}

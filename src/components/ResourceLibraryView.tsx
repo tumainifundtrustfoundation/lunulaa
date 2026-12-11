@@ -23,6 +23,7 @@ import { UserProfile } from '../types';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 
 interface ResourceLibraryViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -470,6 +471,8 @@ export default function ResourceLibraryView({
           ))}
         </div>
       )}
+
+      <EducationalDisclaimerBox onNavigate={onNavigate} />
 
       <ResourcePreviewModal
         resource={previewResource}

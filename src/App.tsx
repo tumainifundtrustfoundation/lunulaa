@@ -83,6 +83,8 @@ import ResourceLibraryView from './components/ResourceLibraryView';
 import ResultsSelectionsView from './components/ResultsSelectionsView';
 import StudyTimetableView from './components/StudyTimetableView';
 import AboutUsView from './components/AboutUsView';
+import LegalPagesView from './components/LegalPagesView';
+import ContactUsView, { ContactSubjectOption } from './components/ContactUsView';
 import LoginPageView from './components/LoginPageView';
 const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsView'));
 import RotatingBanner from './components/RotatingBanner';
@@ -188,6 +190,7 @@ export default function App() {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState<boolean>(false);
   const [authTab, setAuthTab] = useState<'login' | 'signup' | 'verify' | 'forgot_password' | 'email_link'>('login');
   const [activePolicyDoc, setActivePolicyDoc] = useState<'privacy' | 'terms' | null>(null);
+  const [contactInitialSubject, setContactInitialSubject] = useState<ContactSubjectOption>('General Inquiry');
   
   // Cookie Consent State (kept non-intrusive; policies linked directly in footer)
   const [showCookieConsent, setShowCookieConsent] = useState<boolean>(false);
@@ -259,7 +262,7 @@ export default function App() {
     };
   }, []);
 
-  // Sync URL hash and query parameter routing on load & navigation
+  // Sync URL pathname, hash, and query parameter routing on load & navigation
   useEffect(() => {
     const validViews = [
       'portal', 'dashboard', 'masomo', 'mitihani', 'duka',
@@ -268,12 +271,14 @@ export default function App() {
       'forum', 'live', 'certificates', 'leaderboard', 'resources',
       'library', 'legacy-library', 'admin', 'combinations',
       'mwalimu-hub', 'necta-progress', 'results', 'selections',
-      'timetable', 'about', 'scholarships'
+      'timetable', 'about', 'scholarships',
+      'privacy-policy', 'dmca', 'terms', 'contact'
     ];
 
     const resolveViewRoute = () => {
       const hash = window.location.hash;
       const searchParams = new URLSearchParams(window.location.search);
+      const rawPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
 
       if (!hash) {
         const queryView = (searchParams.get('view') || '').trim();
@@ -281,6 +286,26 @@ export default function App() {
         const queryTab = searchParams.get('tab');
 
         if (!queryView) {
+          if (rawPath === '/privacy-policy') {
+            setActiveView('privacy-policy');
+            setActiveDocumentId(null);
+            return;
+          }
+          if (rawPath === '/dmca') {
+            setActiveView('dmca');
+            setActiveDocumentId(null);
+            return;
+          }
+          if (rawPath === '/terms') {
+            setActiveView('terms');
+            setActiveDocumentId(null);
+            return;
+          }
+          if (rawPath === '/contact') {
+            setActiveView('contact');
+            setActiveDocumentId(null);
+            return;
+          }
           setActiveView('portal');
           setActiveDocumentId(null);
           return;
@@ -310,11 +335,27 @@ export default function App() {
       }
 
       if (hash === '#privacy' || hash === '#privacy-policy') {
-        setActivePolicyDoc('privacy');
+        setActivePolicyDoc(null);
+        setActiveView('privacy-policy');
+        setActiveDocumentId(null);
+        return;
+      }
+      if (hash === '#dmca') {
+        setActivePolicyDoc(null);
+        setActiveView('dmca');
+        setActiveDocumentId(null);
         return;
       }
       if (hash === '#terms' || hash === '#terms-of-service') {
-        setActivePolicyDoc('terms');
+        setActivePolicyDoc(null);
+        setActiveView('terms');
+        setActiveDocumentId(null);
+        return;
+      }
+      if (hash === '#contact') {
+        setActivePolicyDoc(null);
+        setActiveView('contact');
+        setActiveDocumentId(null);
         return;
       }
       if (hash === '#login') {
@@ -417,6 +458,22 @@ export default function App() {
         title: 'Tovuti 240+ za Scholarships Duniani kwa Watanzania | Lupanulla Elimu Hub',
         description: 'Kanzidata ya tovuti 240+ za ufadhili wa masomo (scholarships) duniani kote kwa wanafunzi, walimu na watafiti wa Tanzania — Sekondari, Shahada ya Kwanza, Uzamili na PhD.',
       },
+      'privacy-policy': {
+        title: 'Privacy Policy | Lupanulla Elimu Hub',
+        description: 'Read Lupanulla Elimu Hub Privacy Policy covering cookies, log files, third-party advertising networks (Monetag & Google AdSense), and user privacy rights.',
+      },
+      dmca: {
+        title: 'DMCA & Copyright Disclaimer | Lupanulla Elimu Hub',
+        description: 'Official DMCA and Copyright Disclaimer for Lupanulla Elimu Hub, a non-commercial educational platform for Tanzanian students and teachers, with 24–48 hour takedown procedures.',
+      },
+      terms: {
+        title: 'Terms & Conditions | Lupanulla Elimu Hub',
+        description: 'Terms and Conditions governing educational study materials, acceptable usage, and content policies on Lupanulla Elimu Hub.',
+      },
+      contact: {
+        title: 'Contact Us | Lupanulla Elimu Hub',
+        description: 'Contact Lupanulla Elimu Hub for general inquiries, copyright or DMCA takedown requests, educational partnerships, and technical support.',
+      },
     };
 
     const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
@@ -473,17 +530,75 @@ export default function App() {
       }
     }
 
+    const cleanPaths: Record<string, string> = {
+      'privacy-policy': '/privacy-policy',
+      dmca: '/dmca',
+      terms: '/terms',
+      contact: '/contact',
+    };
     const matched = ROUTE_SEO[activeView] || ROUTE_SEO.portal;
-    const canonical = activeView === 'portal' ? `${base}/` : `${base}/?view=${encodeURIComponent(activeView)}`;
+    const canonical =
+      activeView === 'portal'
+        ? `${base}/`
+        : cleanPaths[activeView]
+          ? `${base}${cleanPaths[activeView]}`
+          : `${base}/?view=${encodeURIComponent(activeView)}`;
     applySeo(matched.title, matched.description, canonical);
   }, [activeView, activeDocumentId]);
 
-  // Sync state navigation back to hash
+  // Sync state navigation to clean paths or hash
   const navigateTo = (view: string, id?: string) => {
     if (view === 'feedback') {
       setIsFeedbackOpen(true);
       return;
     }
+
+    const cleanPathRoutes: Record<string, string> = {
+      'privacy-policy': '/privacy-policy',
+      dmca: '/dmca',
+      terms: '/terms',
+      contact: '/contact',
+    };
+
+    if (view === 'contact') {
+      setContactInitialSubject(
+        activeView === 'dmca' ? 'Copyright / DMCA Takedown Request' : 'General Inquiry'
+      );
+    }
+
+    if (cleanPathRoutes[view]) {
+      window.history.pushState({}, '', cleanPathRoutes[view]);
+      setActiveView(view);
+      setActiveDocumentId(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (window.location.pathname !== '/' && window.location.pathname !== '') {
+      const targetUrl =
+        view === 'reader' && id
+          ? `/#reader?id=${id}`
+          : view === 'admin' && id
+            ? `/#admin?tab=${id}`
+            : view === 'portal'
+              ? '/'
+              : `/#${view}`;
+      window.history.pushState({}, '', targetUrl);
+      if (view === 'reader' && id) {
+        setActiveView('reader');
+        setActiveDocumentId(id);
+      } else if (view === 'admin') {
+        setActiveView('admin');
+        setActiveAdminTab(id || null);
+        setActiveDocumentId(null);
+      } else {
+        setActiveView(view);
+        setActiveDocumentId(null);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (view === 'reader' && id) {
       window.location.hash = `#reader?id=${id}`;
     } else if (view === 'admin' && id) {
@@ -493,6 +608,19 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  useEffect(() => {
+    const handleCustomNavigate = (event: Event) => {
+      const detail = (event as CustomEvent<{ view?: string; id?: string }>).detail;
+      if (detail?.view) {
+        navigateTo(detail.view, detail.id);
+      }
+    };
+    window.addEventListener('lupanulla-navigate', handleCustomNavigate);
+    return () => {
+      window.removeEventListener('lupanulla-navigate', handleCustomNavigate);
+    };
+  }, [activeView]);
 
   // Complete Sign-In with Email Link
   const completeEmailLinkSignIn = async (emailToSignIn: string) => {
@@ -1159,6 +1287,19 @@ export default function App() {
               <AboutUsView onNavigate={navigateTo} />
             )}
 
+            {(activeView === 'privacy-policy' || activeView === 'dmca' || activeView === 'terms') && (
+              <LegalPagesView page={activeView} onNavigate={navigateTo} />
+            )}
+
+            {activeView === 'contact' && (
+              <ContactUsView
+                onNavigate={navigateTo}
+                user={user}
+                userProfile={userProfile}
+                initialSubject={contactInitialSubject}
+              />
+            )}
+
             {activeView === 'dashboard' && (
               <DashboardView 
                 onNavigate={navigateTo} 
@@ -1404,6 +1545,18 @@ export default function App() {
               <li><button type="button" onClick={() => navigateTo('mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</button></li>
               <li><button type="button" onClick={() => navigateTo('matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</button></li>
               <li><button type="button" onClick={() => navigateTo('about')} className="hover:text-white transition-colors cursor-pointer">About Us</button></li>
+              <li>
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo('contact');
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  Contact Us
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -1443,15 +1596,27 @@ export default function App() {
                   tumainifundtrustfoundation@gmail.com
                 </a>
               </p>
-              <p>Support Hours: Mon &ndash; Sat, 08:00 &ndash; 18:00 EAT</p>
+              <p>Compliance Response: Within 24&ndash;48 hours</p>
             </div>
 
             <div className="flex flex-col gap-2 pt-1">
               <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('contact');
+                }}
+                className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+              >
+                <Mail className="w-4 h-4 text-white" />
+                <span>Contact Us / DMCA Takedown</span>
+              </a>
+
+              <a
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="w-full bg-white/10 hover:bg-[#16803C] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-white" />
                 <span>Join WhatsApp Updates Channel</span>
@@ -1471,22 +1636,48 @@ export default function App() {
         </div>
 
         {/* Bottom Copyright & Policies */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/75">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-blue-200/75">
           <p>&copy; {new Date().getFullYear()} Lupanulla Elimu Hub (Lupanulla Foundation). All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-6 font-medium">
+          <nav aria-label="Footer legal and contact links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-medium">
             <a
-              href="#privacy-policy"
-              onClick={() => setActivePolicyDoc('privacy')}
+              href="/privacy-policy"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('privacy-policy');
+              }}
               className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              {language === 'sw' ? 'Privacy Policy (Sera ya Faragha)' : 'Privacy Policy'}
+              Privacy Policy
             </a>
             <a
-              href="#terms-of-service"
-              onClick={() => setActivePolicyDoc('terms')}
+              href="/dmca"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('dmca');
+              }}
               className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              {language === 'sw' ? 'Terms & Conditions (Vigezo na Masharti)' : 'Terms & Conditions'}
+              DMCA / Copyright
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('terms');
+              }}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </a>
+            <a
+              href="/contact"
+              onClick={(e) => {
+                e.preventDefault();
+                navigateTo('contact');
+              }}
+              className="hover:text-white hover:underline transition-colors cursor-pointer"
+            >
+              Contact Us
             </a>
             <button
               type="button"
@@ -1502,7 +1693,7 @@ export default function App() {
             >
               Admin Portal
             </button>
-          </div>
+          </nav>
         </div>
       </footer>
 

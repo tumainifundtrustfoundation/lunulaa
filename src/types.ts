@@ -85,6 +85,8 @@ export interface Feedback {
   userName: string;
   email: string;
   type: 'missing_notes' | 'improvement' | 'bug' | 'copyright_report' | 'other';
+  subject?: string;
+  materialUrl?: string;
   message: string;
   createdAt: number;
   status: 'new' | 'reviewed' | 'resolved';

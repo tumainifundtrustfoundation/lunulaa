@@ -43,6 +43,7 @@ import { jsPDF } from 'jspdf';
 import { toggleTopicFavorite, awardStudyPoints, updateUserProfile, db } from '../firebase';
 import { getQuizQuestions, QuizQuestion } from './MasomoQuizData';
 import { getExamTips } from './MasomoNectaTips';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { getFlashcardsForTopic, Flashcard as MasomoFlashcard } from './MasomoFlashcardData';
 import { 
   Brain, 
@@ -2295,6 +2296,9 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                 </div>
               </div>
 
+              {/* Reader Educational Disclaimer */}
+              <EducationalDisclaimerBox compact onNavigate={onNavigate} />
+
               {/* Reader Footer Info */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-slate-100 pt-5 text-[10px] text-slate-400 font-black uppercase tracking-wider gap-2">
                 <span>Kitovu cha Elimu Tanzania • Notisi Bure</span>
@@ -2324,8 +2328,10 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
 
       </div>
 
+      <EducationalDisclaimerBox onNavigate={onNavigate} />
+
       {/* ── Footer Copyright ── */}
-      <footer className="pt-10 pb-6 border-t border-slate-200 text-center space-y-2 mt-6">
+      <footer className="pt-8 pb-6 border-t border-slate-200 text-center space-y-2 mt-4">
         <p className="text-[10px] text-slate-400 font-bold tracking-wide">
           © 2026 Lupanulla Foundation. Notisi, Mazoezi na Dondoo za NECTA hutolewa bure kwa wanafunzi wote nchini Tanzania.
         </p>

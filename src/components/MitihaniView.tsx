@@ -48,6 +48,7 @@ import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../uti
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { 
   fetchDocuments, 
   fetchExamResultByCode, 
@@ -1736,8 +1737,10 @@ export default function MitihaniView({
         )}
       </div>
 
+      <EducationalDisclaimerBox onNavigate={onNavigate} />
+
       {/* ── Footer Copyright ── */}
-      <footer className="pt-10 pb-6 border-t border-slate-200 text-center space-y-2">
+      <footer className="pt-8 pb-6 border-t border-slate-200 text-center space-y-2">
         <p className="text-[10px] text-slate-400 font-medium tracking-wide">
           © 2026 Lupanulla Foundation. Haki miliki zote zimehifadhiwa na kulindwa.
         </p>
@@ -2542,6 +2545,12 @@ export default function MitihaniView({
                     </div>
                   );
                 })()}
+
+                <EducationalDisclaimerBox
+                  compact
+                  onNavigate={onNavigate}
+                  onLinkClick={() => setQuickViewDoc(null)}
+                />
               </div>
 
               {/* Action Buttons inside footer-like space */}

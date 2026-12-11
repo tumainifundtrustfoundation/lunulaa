@@ -21,6 +21,7 @@ import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '../firebase';
 import { SiteContentEntry } from '../types';
 
@@ -379,6 +380,8 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
           </div>
         )}
       </section>
+
+      <EducationalDisclaimerBox onNavigate={onNavigate} />
 
       <ResourcePreviewModal
         resource={previewResource}

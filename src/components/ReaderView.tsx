@@ -44,6 +44,7 @@ import PDFPreviewer from './PDFPreviewer';
 import { jsPDF } from 'jspdf';
 import { formatGoogleDriveUrls } from '../utils/linkAutoDetector';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
+import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 
 interface ReaderViewProps {
   documentId: string;
@@ -1619,6 +1620,8 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           </div>
         )}
       </section>
+
+      <EducationalDisclaimerBox onNavigate={onNavigate} className="print:hidden" />
 
       {/* Printable Document Container (Only visible during print) */}
       <div className="hidden print:block print-only-container">

@@ -170,6 +170,7 @@ export async function generateDynamicSitemapXml(
     { loc: `${cleanBase}/?view=mitihani`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
     { loc: `${cleanBase}/?view=library`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
     { loc: `${cleanBase}/?view=resources`, lastmod: latestResourceDate, changefreq: 'daily', priority: '0.9' },
+    { loc: `${cleanBase}/?view=scholarships`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
     { loc: `${cleanBase}/?view=masomo`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
     { loc: `${cleanBase}/?view=mwalimu-hub`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
     { loc: `${cleanBase}/?view=matangazo`, lastmod: latestNewsDate, changefreq: 'daily', priority: '0.85' },

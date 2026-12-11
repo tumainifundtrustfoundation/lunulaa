@@ -200,6 +200,7 @@ export default function Navbar({
     { id: 'certificates', label: 'Certificates', icon: Award },
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
     { id: 'resources', label: 'Verified External Hub', icon: School },
+    { id: 'scholarships', label: 'Global Scholarships (240+)', icon: GraduationCap },
     { id: 'upload', label: 'Upload Resource', icon: Upload },
   ];
 
@@ -559,6 +560,7 @@ export default function Navbar({
                 { id: 'mwalimu-hub', label: '4. Walimu' },
                 { id: 'masomo', label: 'Study Notes' },
                 { id: 'mitihani', label: 'Past Papers' },
+                { id: 'scholarships', label: 'Scholarships (240+)' },
                 { id: 'library', label: 'Library' },
                 { id: 'results', label: 'Results' },
               ]
@@ -566,6 +568,7 @@ export default function Navbar({
                 { id: 'portal', label: 'Home' },
                 { id: 'masomo', label: 'Study Notes' },
                 { id: 'mitihani', label: 'Past Papers' },
+                { id: 'scholarships', label: 'Scholarships (240+)' },
                 { id: 'videos', label: 'Videos' },
                 { id: 'duka', label: 'Duka (Vitabu)' },
                 { id: 'mwalimu-hub', label: "Teachers' Docs" },
@@ -617,6 +620,17 @@ export default function Navbar({
           </nav>
 
           <div className="flex items-center gap-5 text-xs font-semibold text-[#1E3A5F] shrink-0">
+            <button
+              type="button"
+              onClick={() => handleNavClick('scholarships')}
+              className={`transition-colors whitespace-nowrap cursor-pointer ${
+                activeView === 'scholarships'
+                  ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
+                  : 'text-[#0F3D75] font-bold hover:underline'
+              }`}
+            >
+              Scholarships (240+)
+            </button>
             <button
               type="button"
               onClick={() => handleNavClick('timetable')}

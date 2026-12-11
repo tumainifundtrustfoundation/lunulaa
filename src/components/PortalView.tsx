@@ -648,6 +648,25 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               ))}
             </div>
           </div>
+
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#0F3D75]">
+                Global Scholarships Directory (240+ Websites)
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Full funding across UK, Europe, USA, Canada, Asia, Australia &amp; Africa.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('scholarships')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Browse 240+ Scholarships</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
         </div>
       </section>
 

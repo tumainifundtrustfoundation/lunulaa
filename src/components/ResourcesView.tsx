@@ -34,6 +34,10 @@ import {
 } from '../firebase';
 import RichTextRenderer from './RichTextRenderer';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+import {
+  GLOBAL_SCHOLARSHIPS,
+  mapScholarshipToEducationalResource,
+} from '../data/globalScholarshipsData';
 
 import RichTextEditor from './LazyRichTextEditor';
 
@@ -1000,18 +1004,34 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       const data = await fetchEducationalResources();
       const cleanData = data.filter(r => !r.url.toLowerCase().includes('tetea.org'));
       const cleanSeeds = normalizeOfficialDir(SEED_RESOURCES, 'official-dir');
+      const globalScholarships = GLOBAL_SCHOLARSHIPS.map(mapScholarshipToEducationalResource);
+      const combinedSeeds = [...cleanSeeds, ...globalScholarships];
 
       if (cleanData.length === 0) {
-        setResources(cleanSeeds);
+        const seen = new Set<string>();
+        setResources(combinedSeeds.filter(r => {
+          const k = r.url.toLowerCase().trim().replace(/\/+$/, '');
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }));
       } else {
-        const existingUrls = new Set(cleanData.map(d => d.url.toLowerCase().trim()));
-        const missingSeeds = cleanSeeds.filter(r => !existingUrls.has(r.url.toLowerCase().trim()));
+        const existingUrls = new Set(cleanData.map(d => d.url.toLowerCase().trim().replace(/\/+$/, '')));
+        const missingSeeds = combinedSeeds.filter(r => {
+          const k = r.url.toLowerCase().trim().replace(/\/+$/, '');
+          if (existingUrls.has(k)) return false;
+          existingUrls.add(k);
+          return true;
+        });
         setResources([...cleanData, ...missingSeeds]);
       }
     } catch (err: any) {
       console.error('Failed to load educational resources:', err);
       setError(language === 'sw' ? 'Imeshindwa kupakia vyanzo vya elimu.' : 'Failed to load educational resources.');
-      setResources(normalizeOfficialDir(SEED_RESOURCES, 'official-dir'));
+      setResources([
+        ...normalizeOfficialDir(SEED_RESOURCES, 'official-dir'),
+        ...GLOBAL_SCHOLARSHIPS.map(mapScholarshipToEducationalResource),
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -1063,8 +1083,12 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     // Update local count for immediate feedback
     setResources(prev => prev.map(r => r.id === res.id ? { ...r, clicksCount: r.clicksCount + 1 } : r));
     
-    // Track in database if not a local seed
-    if (!res.id.startsWith('seed-')) {
+    // Track in database only for persisted Firestore resources
+    if (
+      !res.id.startsWith('seed-') &&
+      !res.id.startsWith('official-dir-') &&
+      !res.id.startsWith('scholarship-')
+    ) {
       try {
         await trackResourceClick(res.id);
       } catch (err) {
@@ -1102,8 +1126,12 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       return r;
     }));
 
-    // Save to Firestore if not local seed
-    if (!res.id.startsWith('seed-')) {
+    // Save to Firestore only for persisted Firestore resources
+    if (
+      !res.id.startsWith('seed-') &&
+      !res.id.startsWith('official-dir-') &&
+      !res.id.startsWith('scholarship-')
+    ) {
       try {
         await toggleRecommendResource(res.id, userId);
       } catch (err) {
@@ -1378,6 +1406,14 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                 {language === 'sw' ? 'Sajili vyanzo kwenye Database' : 'Save Seeds to Database'}
               </button>
             )}
+
+            <a
+              href="#scholarships"
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-5 py-3 rounded-xl uppercase tracking-wider transition-all flex items-center gap-2 shadow-md"
+            >
+              <GraduationCap size={15} />
+              {language === 'sw' ? 'Tovuti 240+ za Scholarships' : '240+ Global Scholarships'}
+            </a>
           </div>
         </div>
       </div>

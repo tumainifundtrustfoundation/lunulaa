@@ -264,6 +264,29 @@ export default function ResultsSelectionsView({
         </div>
       ) : (
         <div className="space-y-8">
+          {/* Global Scholarships 240+ Banner */}
+          <div className="bg-[#FFFDF7] rounded-2xl border border-[#EFE2A6] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#16803C]">
+                Kanzidata ya Kimataifa · Sekondari hadi PhD
+              </p>
+              <h2 className="font-display font-bold text-lg text-[#0F3D75]">
+                Unatafuta Ufadhili wa Masomo Nje na Ndani ya Tanzania (Scholarships)?
+              </h2>
+              <p className="text-xs text-slate-600 max-w-2xl">
+                Fungua orodha ya tovuti 240+ za scholarships zilizothibitishwa duniani kote — Chevening, DAAD, Erasmus Mundus, Fulbright, MEXT Japan, Australia Awards, UWC Sekondari, na mifuko ya Tanzania.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('scholarships')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Fungua Scholarships 240+</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+
           {/* Category Filter Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {selectionCategories.map((cat) => (

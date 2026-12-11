@@ -84,6 +84,7 @@ import ResultsSelectionsView from './components/ResultsSelectionsView';
 import StudyTimetableView from './components/StudyTimetableView';
 import AboutUsView from './components/AboutUsView';
 import LoginPageView from './components/LoginPageView';
+const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsView'));
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
@@ -267,7 +268,7 @@ export default function App() {
       'forum', 'live', 'certificates', 'leaderboard', 'resources',
       'library', 'legacy-library', 'admin', 'combinations',
       'mwalimu-hub', 'necta-progress', 'results', 'selections',
-      'timetable', 'about'
+      'timetable', 'about', 'scholarships'
     ];
 
     const resolveViewRoute = () => {
@@ -411,6 +412,10 @@ export default function App() {
       videos: {
         title: 'Video za Mafunzo ya Masomo | Lupanulla Elimu Hub',
         description: 'Tazama masomo kwa njia ya video kutoka kwa walimu mahiri Tanzania.',
+      },
+      scholarships: {
+        title: 'Tovuti 240+ za Scholarships Duniani kwa Watanzania | Lupanulla Elimu Hub',
+        description: 'Kanzidata ya tovuti 240+ za ufadhili wa masomo (scholarships) duniani kote kwa wanafunzi, walimu na watafiti wa Tanzania — Sekondari, Shahada ya Kwanza, Uzamili na PhD.',
       },
     };
 
@@ -1289,6 +1294,14 @@ export default function App() {
               />
             )}
 
+            {activeView === 'scholarships' && (
+              <ScholarshipsView
+                language={language}
+                userProfile={userProfile}
+                onNavigate={navigateTo}
+              />
+            )}
+
             {activeView === 'necta-progress' && (
               <NectaProgressView 
                 userProfile={userProfile}
@@ -1386,6 +1399,7 @@ export default function App() {
               <li><button type="button" onClick={() => navigateTo('mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</button></li>
               <li><button type="button" onClick={() => navigateTo('results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</button></li>
               <li><button type="button" onClick={() => navigateTo('selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</button></li>
+              <li><button type="button" onClick={() => navigateTo('scholarships')} className="hover:text-white transition-colors cursor-pointer">Global Scholarships (240+)</button></li>
               <li><button type="button" onClick={() => navigateTo('library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</button></li>
               <li><button type="button" onClick={() => navigateTo('mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</button></li>
               <li><button type="button" onClick={() => navigateTo('matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</button></li>

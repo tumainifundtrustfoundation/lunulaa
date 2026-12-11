@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { 
   Megaphone, 
   Clock, 
@@ -11,7 +11,6 @@ import {
   Award,
   Compass,
   User,
-  DollarSign,
   Share2,
   ExternalLink,
   Sparkles,
@@ -91,10 +90,6 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
   const [cmsFaqs, setCmsFaqs] = useState<SiteContentEntry[]>([]);
   const [activeTab, setActiveTab] = useState<'news' | 'announcements'>('news');
   const [loading, setLoading] = useState(true);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [affAmbassadorName, setAffAmbassadorName] = useState('');
-  const [ambassadorJoined, setAmbassadorJoined] = useState(false);
-  const [stats] = useState({ clicks: 0, signups: 0, earnings: 0 });
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
@@ -195,19 +190,6 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleCopyLink = () => {
-    const affiliateUrl = `https://www.lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName || 'STUDENT'}`;
-    navigator.clipboard.writeText(affiliateUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
-  const handleJoinAmbassador = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!affAmbassadorName.trim()) return;
-    setAmbassadorJoined(true);
   };
 
   const handleShareHeadline = (title: string) => {
@@ -593,109 +575,6 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
           {/* 4. Google AdSense Inline Banner - Styled perfectly to fit page rhythm */}
           <div className="pt-4">
             <GoogleAdSenseUnit slot="1377068250" adFormat="auto" />
-          </div>
-
-          {/* 5. Lupanulla Affiliation Ambassador Hub */}
-          <div className="bg-gradient-to-b from-indigo-950 via-slate-950 to-slate-950 border border-indigo-900/30 rounded-3xl p-6 text-white shadow-lg space-y-6 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/10 rounded-full blur-2xl"></div>
-            
-            <div className="space-y-2 relative z-10">
-              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full">
-                <DollarSign size={10} /> Mpango wa Ubia (Affiliation)
-              </span>
-              <h3 className="text-lg sm:text-xl font-display font-extrabold uppercase">
-                Kuwa Balozi wa Lupanulla &amp; Pata Mapato!
-              </h3>
-              <p className="text-slate-300 text-xs leading-relaxed font-semibold">
-                Sasa unaweza kualika wanafunzi wenzako kujiunga na Lupanulla Premium. Kila mwanafunzi anayejiunga kwa kutumia kiungo (link) chako, utapata <span className="text-cyan-400 font-bold">20% ya kamisheni</span> papo hapo kupitia M-Pesa au Tigopesa!
-              </p>
-            </div>
-
-            {/* Simulated Live Dashboard for Affiliation tracking */}
-            {!ambassadorJoined ? (
-              <form onSubmit={handleJoinAmbassador} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <h5 className="text-xs font-black text-slate-200 uppercase tracking-wider">
-                  Anza Hapa - Jisajili kama Balozi
-                </h5>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input 
-                    type="text" 
-                    value={affAmbassadorName}
-                    onChange={(e) => setAffAmbassadorName(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())}
-                    placeholder="INGIZA JINA LAKO LA UBASHIRI (mfano: JUMA8)"
-                    className="flex-grow bg-slate-950 border-2 border-slate-800 focus:border-cyan-600 text-xs font-bold text-white rounded-xl px-4 py-3 placeholder:text-slate-600 focus:outline-none uppercase"
-                  />
-                  <button 
-                    type="submit"
-                    className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black uppercase tracking-wider px-5 py-3 rounded-xl flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-                  >
-                    Jiunge Bure &rarr;
-                  </button>
-                </div>
-                <p className="text-[10px] text-slate-500 font-medium leading-normal">
-                  *Hakuna ada yoyote ya kujisajili. Unaweza kutoa kipato chako mara tu kitakapofika Tsh 10,000.
-                </p>
-              </form>
-            ) : (
-              <div className="space-y-4 animate-fade-in">
-                
-                {/* Ambassador Stats Panel */}
-                <div className="grid grid-cols-3 gap-3.5 bg-slate-900/60 border border-slate-800 p-4 rounded-2xl text-center">
-                  <div className="space-y-1">
-                    <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Mibofyo (Clicks)</p>
-                    <p className="text-lg font-black text-cyan-400">{stats.clicks}</p>
-                  </div>
-                  <div className="space-y-1 border-x border-slate-800">
-                    <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Waliounga (Signups)</p>
-                    <p className="text-lg font-black text-emerald-400">{stats.signups}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Kamisheni (Earnings)</p>
-                    <p className="text-lg font-black text-amber-400">Tsh {stats.earnings.toLocaleString()}</p>
-                  </div>
-                </div>
-
-                {/* Tracking Link Box */}
-                <div className="bg-slate-950 border-2 border-slate-800 p-3.5 rounded-xl space-y-2">
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">
-                    Kiungo Chako Maalum cha Kushiriki (Affiliate URL):
-                  </p>
-                  <div className="flex gap-2">
-                    <input 
-                      type="text" 
-                      readOnly 
-                      value={`https://www.lupanulla.co.tz/ref?code=LUPANULLA_AMB_${affAmbassadorName}`}
-                      className="flex-grow bg-slate-900 text-[11px] font-mono font-bold text-slate-300 rounded-lg px-3 focus:outline-none select-all truncate border border-slate-800"
-                    />
-                    <button 
-                      onClick={handleCopyLink}
-                      className="bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 px-3.5 py-2 rounded-lg text-xs font-black uppercase tracking-wider shrink-0 flex items-center gap-1 border border-cyan-500/20"
-                    >
-                      {copiedLink ? <CheckCircle size={14} className="text-cyan-400" /> : 'Nakili'}
-                    </button>
-                  </div>
-                  
-                  <AnimatePresence>
-                    {copiedLink && (
-                      <motion.p 
-                        initial={{ opacity: 0, y: -5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        className="text-[10px] text-emerald-400 font-black flex items-center gap-1 uppercase"
-                      >
-                        <CheckCircle size={10} /> Link imekopowa! Tuma kwa marafiki au weka kwenye status yako!
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                <div className="flex justify-between items-center text-[10px] text-slate-400 border-t border-slate-900 pt-3">
-                  <span>Balozi: <strong className="text-indigo-400">@{affAmbassadorName}</strong></span>
-                  <span>Takwimu halisi husasishwa unapopata usajili mpya.</span>
-                </div>
-
-              </div>
-            )}
           </div>
 
         </div>

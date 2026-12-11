@@ -1365,28 +1365,12 @@ export default function App() {
                 WhatsApp
               </a>
               <a
-                href="https://www.youtube.com/@lupanullaelimuhub"
+                href="https://t.me/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-[11px] font-semibold transition-colors"
               >
-                YouTube
-              </a>
-              <a
-                href="https://www.facebook.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
-              >
-                Facebook
-              </a>
-              <a
-                href="https://www.instagram.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold transition-colors"
-              >
-                Instagram
+                Telegram
               </a>
             </div>
           </div>

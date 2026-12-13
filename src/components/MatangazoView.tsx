@@ -633,6 +633,17 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
+                <MessageCircle size={16} className="text-sky-600 shrink-0" />
+                <a 
+                  href="https://t.me/lupanullaelimuhub" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-sky-600 dark:text-sky-400 font-extrabold flex items-center gap-1 hover:underline hover:text-sky-500"
+                >
+                  Jiunge na Telegram Channel
+                </a>
+              </div>
+              <div className="flex items-center gap-2.5">
                 <MapPin size={16} className="text-cyan-600 shrink-0" />
                 <span>Dar es Salaam, Tanzania</span>
               </div>

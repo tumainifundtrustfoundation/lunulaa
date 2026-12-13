@@ -1522,7 +1522,7 @@ export default function App() {
                 WhatsApp
               </a>
               <a
-                href="https://t.me/"
+                href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-[11px] font-semibold transition-colors"
@@ -1624,6 +1624,17 @@ export default function App() {
                 <MessageCircle className="w-4 h-4 text-white" />
                 <span>Join WhatsApp Updates Channel</span>
                 <ExternalLink className="w-3.5 h-3.5 text-emerald-200" />
+              </a>
+
+              <a
+                href="https://t.me/lupanullaelimuhub"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-white/10 hover:bg-[#0088cc] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 text-white" />
+                <span>Join Telegram Channel</span>
+                <ExternalLink className="w-3.5 h-3.5 text-sky-200" />
               </a>
 
               <button

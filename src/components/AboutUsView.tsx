@@ -201,6 +201,15 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               <MessageCircle size={16} className="shrink-0" />
               <span>Join Official WhatsApp Education Channel</span>
             </a>
+            <a
+              href="https://t.me/lupanullaelimuhub"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] font-semibold transition-colors"
+            >
+              <MessageCircle size={16} className="shrink-0" />
+              <span>Join Official Telegram Education Channel</span>
+            </a>
           </div>
         </div>
       </section>

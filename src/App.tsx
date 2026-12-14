@@ -85,6 +85,7 @@ import StudyTimetableView from './components/StudyTimetableView';
 import AboutUsView from './components/AboutUsView';
 import LegalPagesView from './components/LegalPagesView';
 import ContactUsView, { ContactSubjectOption } from './components/ContactUsView';
+import NotFoundView from './components/NotFoundView';
 import LoginPageView from './components/LoginPageView';
 const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsView'));
 import RotatingBanner from './components/RotatingBanner';
@@ -92,6 +93,12 @@ import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
 import BauvalAdWidget from './components/BauvalAdWidget';
 import { EDUCATION_CATEGORIES, EducationCategorySlug } from './data/educationPortalData';
+import {
+  SEO_ROUTES,
+  getCanonicalUrl,
+  getViewHref,
+  resolveRouteFromLocation,
+} from './utils/seoRoutes';
 
 // Shimmer Loading Skeleton Fallback for Smooth Cumulative Layout Shift (CLS) Mitigation
 const ViewLoadingSkeleton = () => (
@@ -265,100 +272,8 @@ export default function App() {
 
   // Sync URL pathname, hash, and query parameter routing on load & navigation
   useEffect(() => {
-    const validViews = [
-      'portal', 'dashboard', 'masomo', 'mitihani', 'duka',
-      'fisimaji', 'videos', 'calculator', 'kamusi', 'mikoa',
-      'ajira', 'matangazo', 'upload', 'premium', 'workspace',
-      'forum', 'live', 'certificates', 'leaderboard', 'resources',
-      'library', 'legacy-library', 'admin', 'combinations',
-      'mwalimu-hub', 'necta-progress', 'results', 'selections',
-      'timetable', 'about', 'scholarships',
-      'privacy-policy', 'dmca', 'terms', 'contact'
-    ];
-
     const resolveViewRoute = () => {
       const hash = window.location.hash;
-      const searchParams = new URLSearchParams(window.location.search);
-      const rawPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
-
-      if (!hash) {
-        const queryView = (searchParams.get('view') || '').trim();
-        const queryId = searchParams.get('id');
-        const queryTab = searchParams.get('tab');
-
-        if (!queryView) {
-          if (rawPath === '/privacy-policy') {
-            setActiveView('privacy-policy');
-            setActiveDocumentId(null);
-            return;
-          }
-          if (rawPath === '/dmca') {
-            setActiveView('dmca');
-            setActiveDocumentId(null);
-            return;
-          }
-          if (rawPath === '/terms') {
-            setActiveView('terms');
-            setActiveDocumentId(null);
-            return;
-          }
-          if (rawPath === '/contact') {
-            setActiveView('contact');
-            setActiveDocumentId(null);
-            return;
-          }
-          setActiveView('portal');
-          setActiveDocumentId(null);
-          return;
-        }
-        if (queryView === 'reader' && queryId) {
-          setActiveView('reader');
-          setActiveDocumentId(queryId);
-          return;
-        }
-        if (queryView === 'admin') {
-          setActiveView('admin');
-          setActiveAdminTab(queryTab);
-          setActiveDocumentId(null);
-          return;
-        }
-        const isQueryCategoryRoute = EDUCATION_CATEGORIES.some(
-          (cat) => `category-${cat.slug}` === queryView
-        );
-        if (validViews.includes(queryView) || isQueryCategoryRoute) {
-          setActiveView(queryView);
-          setActiveDocumentId(null);
-        } else {
-          setActiveView('portal');
-          setActiveDocumentId(null);
-        }
-        return;
-      }
-
-      if (hash === '#privacy' || hash === '#privacy-policy') {
-        setActivePolicyDoc(null);
-        setActiveView('privacy-policy');
-        setActiveDocumentId(null);
-        return;
-      }
-      if (hash === '#dmca') {
-        setActivePolicyDoc(null);
-        setActiveView('dmca');
-        setActiveDocumentId(null);
-        return;
-      }
-      if (hash === '#terms' || hash === '#terms-of-service') {
-        setActivePolicyDoc(null);
-        setActiveView('terms');
-        setActiveDocumentId(null);
-        return;
-      }
-      if (hash === '#contact') {
-        setActivePolicyDoc(null);
-        setActiveView('contact');
-        setActiveDocumentId(null);
-        return;
-      }
       if (hash === '#login') {
         setAuthTab('login');
         setShowSignInModal(true);
@@ -369,33 +284,19 @@ export default function App() {
         setShowSignInModal(true);
         return;
       }
+      if (hash === '#privacy' || hash === '#privacy-policy' || hash === '#dmca' || hash === '#terms' || hash === '#terms-of-service' || hash === '#contact') {
+        setActivePolicyDoc(null);
+      }
 
-      if (hash.startsWith('#reader')) {
-        const params = new URLSearchParams(hash.replace('#reader?', ''));
-        const docId = params.get('id');
-        if (docId) {
-          setActiveView('reader');
-          setActiveDocumentId(docId);
-        } else {
-          setActiveView('portal');
-        }
-      } else if (hash.startsWith('#admin')) {
-        const params = new URLSearchParams(hash.includes('?') ? hash.split('?')[1] : '');
-        const tab = params.get('tab');
-        setActiveView('admin');
-        setActiveAdminTab(tab);
-        setActiveDocumentId(null);
-      } else {
-        const cleanView = hash.replace('#', '');
-        const isCategoryRoute = EDUCATION_CATEGORIES.some(
-          (cat) => `category-${cat.slug}` === cleanView
-        );
-        if (validViews.includes(cleanView) || isCategoryRoute) {
-          setActiveView(cleanView);
-          setActiveDocumentId(null);
-        } else {
-          setActiveView('portal');
-        }
+      const resolved = resolveRouteFromLocation(
+        window.location.pathname,
+        window.location.search,
+        hash
+      );
+      setActiveView(resolved.view);
+      setActiveDocumentId(resolved.documentId);
+      if (resolved.view === 'admin') {
+        setActiveAdminTab(resolved.adminTab);
       }
     };
 
@@ -408,75 +309,8 @@ export default function App() {
     };
   }, []);
 
-  // Update page SEO title, meta description, OpenGraph, and canonical URL dynamically per route/document
+  // Update page SEO title, meta description, OpenGraph, robots, and canonical URL dynamically per route/document
   useEffect(() => {
-    const ROUTE_SEO: Record<string, { title: string; description: string }> = {
-      portal: {
-        title: 'Lupanulla Elimu Hub | Kitovu cha Elimu Tanzania',
-        description: 'Notisi za shule Tanzania, mitihani ya NECTA, past papers, vitabu vya TIE, na rasilimali za walimu na wanafunzi.',
-      },
-      mitihani: {
-        title: 'Mitihani ya NECTA & Past Papers | Lupanulla Elimu Hub',
-        description: 'Pakua bure past papers za NECTA (PSLE, FTNA, CSEE, ACSEE), Mock na Pre-NECTA kwa masomo yote Tanzania.',
-      },
-      library: {
-        title: 'Maktaba ya PDF & Notisi za Masomo | Lupanulla Elimu Hub',
-        description: 'Maktaba ya kidijitali yenye notisi, vitabu na mitihani iliyothibitishwa kwa ngazi zote za elimu Tanzania.',
-      },
-      resources: {
-        title: 'Vyanzo na Nyenzo za Kujifunzia | Lupanulla Elimu Hub',
-        description: 'Vyanzo bora vya elimu, majarida na zana za kujisomea kwa wanafunzi wa sekondari, msingi na vyuo.',
-      },
-      masomo: {
-        title: 'Masomo & Muhtasari wa Mtaala | Lupanulla Elimu Hub',
-        description: 'Masomo yote ya O-Level na A-Level, maswali ya marudio na vidokezo vya kufaulu mitihani ya NECTA.',
-      },
-      'mwalimu-hub': {
-        title: 'Jukwaa la Walimu (Lesson Plans & Schemes) | Lupanulla Elimu Hub',
-        description: 'Pakua Lesson Plans, Schemes of Work na miongozo ya ufundishaji kwa walimu wa Tanzania.',
-      },
-      matangazo: {
-        title: 'Habari na Matangazo ya Elimu Tanzania | Lupanulla Elimu Hub',
-        description: 'Taarifa mpya za NECTA, TAMISEMI, TCU, HESLB na fursa za elimu Tanzania.',
-      },
-      results: {
-        title: 'Matokeo ya Mitihani ya NECTA | Lupanulla Elimu Hub',
-        description: 'Angalia na kuchambua matokeo ya PSLE, FTNA, CSEE na ACSEE Tanzania.',
-      },
-      selections: {
-        title: 'Machaguzi ya Kidato cha 1, 5 & Vyuo (TAMISEMI) | Lupanulla Elimu Hub',
-        description: 'Taarifa za selection za TAMISEMI, TCU na NACTVET kwa wanafunzi Tanzania.',
-      },
-      kamusi: {
-        title: 'Kamusi ya Masomo (Kiswahili & Kiingereza) | Lupanulla Elimu Hub',
-        description: 'Tafuta maana za maneno ya kitaaluma na istilahi za sayansi, sanaa na biashara.',
-      },
-      videos: {
-        title: 'Video za Mafunzo ya Masomo | Lupanulla Elimu Hub',
-        description: 'Tazama masomo kwa njia ya video kutoka kwa walimu mahiri Tanzania.',
-      },
-      scholarships: {
-        title: 'Tovuti 240+ za Scholarships Duniani kwa Watanzania | Lupanulla Elimu Hub',
-        description: 'Kanzidata ya tovuti 240+ za ufadhili wa masomo (scholarships) duniani kote kwa wanafunzi, walimu na watafiti wa Tanzania — Sekondari, Shahada ya Kwanza, Uzamili na PhD.',
-      },
-      'privacy-policy': {
-        title: 'Privacy Policy | Lupanulla Elimu Hub',
-        description: 'Read Lupanulla Elimu Hub Privacy Policy covering cookies, log files, third-party advertising networks (Monetag & Google AdSense), and user privacy rights.',
-      },
-      dmca: {
-        title: 'DMCA & Copyright Disclaimer | Lupanulla Elimu Hub',
-        description: 'Official DMCA and Copyright Disclaimer for Lupanulla Elimu Hub, a non-commercial educational platform for Tanzanian students and teachers, with 24–48 hour takedown procedures.',
-      },
-      terms: {
-        title: 'Terms & Conditions | Lupanulla Elimu Hub',
-        description: 'Terms and Conditions governing educational study materials, acceptable usage, and content policies on Lupanulla Elimu Hub.',
-      },
-      contact: {
-        title: 'Contact Us | Lupanulla Elimu Hub',
-        description: 'Contact Lupanulla Elimu Hub for general inquiries, copyright or DMCA takedown requests, educational partnerships, and technical support.',
-      },
-    };
-
     const setMetaTag = (attr: 'name' | 'property', key: string, content: string) => {
       let el = document.querySelector(`meta[${attr}="${key}"]`);
       if (!el) {
@@ -487,30 +321,40 @@ export default function App() {
       el.setAttribute('content', content);
     };
 
-    const applySeo = (pageTitle: string, pageDesc: string, canonicalUrl: string) => {
+    const applySeo = (
+      pageTitle: string,
+      pageDesc: string,
+      canonicalUrl: string,
+      noindex = false
+    ) => {
       document.title = pageTitle;
       setMetaTag('name', 'description', pageDesc);
+      setMetaTag('name', 'robots', noindex ? 'noindex, follow' : 'index, follow');
       setMetaTag('property', 'og:title', pageTitle);
       setMetaTag('property', 'og:description', pageDesc);
       setMetaTag('property', 'og:url', canonicalUrl);
       setMetaTag('name', 'twitter:title', pageTitle);
       setMetaTag('name', 'twitter:description', pageDesc);
+      setMetaTag('name', 'twitter:url', canonicalUrl);
       const canonical = document.querySelector('link[rel="canonical"]');
       if (canonical) {
         canonical.setAttribute('href', canonicalUrl);
       }
     };
 
-    const base = 'https://www.lupanulla.co.tz';
     if (activeView === 'reader' && activeDocumentId) {
       let cancelled = false;
       fetchDocumentById(activeDocumentId).then((doc) => {
         if (cancelled || !doc) return;
-        const snippet = (doc.documentExcerpt || doc.description || '').replace(/\s+/g, ' ').trim().slice(0, 155);
+        const snippet = (doc.documentExcerpt || doc.description || '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 160);
         applySeo(
           `${doc.title} | Lupanulla Elimu Hub`,
           snippet || `Soma na upakue ${doc.title} kwenye Lupanulla Elimu Hub.`,
-          `${base}/?view=reader&id=${encodeURIComponent(activeDocumentId)}`
+          getCanonicalUrl('reader', activeDocumentId),
+          false
         );
       });
       return () => {
@@ -518,48 +362,17 @@ export default function App() {
       };
     }
 
-    if (activeView.startsWith('category-')) {
-      const slug = activeView.replace('category-', '');
-      const cat = EDUCATION_CATEGORIES.find((c) => c.slug === slug);
-      if (cat) {
-        applySeo(
-          `${cat.title} (${cat.swahiliTitle}) | Lupanulla Elimu Hub`,
-          cat.shortDesc || ROUTE_SEO.portal.description,
-          `${base}/?view=${encodeURIComponent(activeView)}`
-        );
-        return;
-      }
-    }
-
-    const cleanPaths: Record<string, string> = {
-      'privacy-policy': '/privacy-policy',
-      dmca: '/dmca',
-      terms: '/terms',
-      contact: '/contact',
-    };
-    const matched = ROUTE_SEO[activeView] || ROUTE_SEO.portal;
-    const canonical =
-      activeView === 'portal'
-        ? `${base}/`
-        : cleanPaths[activeView]
-          ? `${base}${cleanPaths[activeView]}`
-          : `${base}/?view=${encodeURIComponent(activeView)}`;
-    applySeo(matched.title, matched.description, canonical);
+    const matched = SEO_ROUTES[activeView] || SEO_ROUTES.portal;
+    const canonical = getCanonicalUrl(activeView, activeDocumentId || undefined);
+    applySeo(matched.title, matched.description, canonical, Boolean(matched.noindex));
   }, [activeView, activeDocumentId]);
 
-  // Sync state navigation to clean paths or hash
+  // Sync state navigation to clean crawlable paths
   const navigateTo = (view: string, id?: string) => {
     if (view === 'feedback') {
       setIsFeedbackOpen(true);
       return;
     }
-
-    const cleanPathRoutes: Record<string, string> = {
-      'privacy-policy': '/privacy-policy',
-      dmca: '/dmca',
-      terms: '/terms',
-      contact: '/contact',
-    };
 
     if (view === 'contact') {
       setContactInitialSubject(
@@ -567,47 +380,35 @@ export default function App() {
       );
     }
 
-    if (cleanPathRoutes[view]) {
-      window.history.pushState({}, '', cleanPathRoutes[view]);
-      setActiveView(view);
-      setActiveDocumentId(null);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    if (window.location.pathname !== '/' && window.location.pathname !== '') {
-      const targetUrl =
-        view === 'reader' && id
-          ? `/#reader?id=${id}`
-          : view === 'admin' && id
-            ? `/#admin?tab=${id}`
-            : view === 'portal'
-              ? '/'
-              : `/#${view}`;
-      window.history.pushState({}, '', targetUrl);
-      if (view === 'reader' && id) {
-        setActiveView('reader');
-        setActiveDocumentId(id);
-      } else if (view === 'admin') {
-        setActiveView('admin');
-        setActiveAdminTab(id || null);
-        setActiveDocumentId(null);
-      } else {
-        setActiveView(view);
-        setActiveDocumentId(null);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+    const targetHref = getViewHref(view, id);
+    if (window.location.pathname + window.location.search !== targetHref || window.location.hash) {
+      window.history.pushState({}, '', targetHref);
     }
 
     if (view === 'reader' && id) {
-      window.location.hash = `#reader?id=${id}`;
-    } else if (view === 'admin' && id) {
-      window.location.hash = `#admin?tab=${id}`;
+      setActiveView('reader');
+      setActiveDocumentId(id);
+    } else if (view === 'admin') {
+      setActiveView('admin');
+      setActiveAdminTab(id || null);
+      setActiveDocumentId(null);
     } else {
-      window.location.hash = `#${view}`;
+      setActiveView(view);
+      setActiveDocumentId(null);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFooterAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    view: string,
+    id?: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    navigateTo(view, id);
   };
 
   useEffect(() => {
@@ -1301,6 +1102,18 @@ export default function App() {
               />
             )}
 
+            {activeView === 'not-found' && (
+              <NotFoundView
+                onNavigate={navigateTo}
+                language={language}
+                requestedPath={
+                  typeof window !== 'undefined'
+                    ? `${window.location.pathname}${window.location.search}${window.location.hash}`
+                    : undefined
+                }
+              />
+            )}
+
             {activeView === 'dashboard' && (
               <DashboardView 
                 onNavigate={navigateTo} 
@@ -1538,23 +1351,20 @@ export default function App() {
               Quick Links
             </h4>
             <ul className="space-y-2.5 text-xs">
-              <li><button type="button" onClick={() => navigateTo('portal')} className="hover:text-white transition-colors cursor-pointer">Home</button></li>
-              <li><button type="button" onClick={() => navigateTo('masomo')} className="hover:text-white transition-colors cursor-pointer">Study Notes</button></li>
-              <li><button type="button" onClick={() => navigateTo('mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</button></li>
-              <li><button type="button" onClick={() => navigateTo('results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</button></li>
-              <li><button type="button" onClick={() => navigateTo('selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</button></li>
-              <li><button type="button" onClick={() => navigateTo('scholarships')} className="hover:text-white transition-colors cursor-pointer">Global Scholarships (240+)</button></li>
-              <li><button type="button" onClick={() => navigateTo('library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</button></li>
-              <li><button type="button" onClick={() => navigateTo('mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</button></li>
-              <li><button type="button" onClick={() => navigateTo('matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</button></li>
-              <li><button type="button" onClick={() => navigateTo('about')} className="hover:text-white transition-colors cursor-pointer">About Us</button></li>
+              <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="hover:text-white transition-colors cursor-pointer">Home</a></li>
+              <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="hover:text-white transition-colors cursor-pointer">Study Notes</a></li>
+              <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</a></li>
+              <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</a></li>
+              <li><a href={getViewHref('selections')} onClick={(e) => handleFooterAnchorClick(e, 'selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</a></li>
+              <li><a href={getViewHref('scholarships')} onClick={(e) => handleFooterAnchorClick(e, 'scholarships')} className="hover:text-white transition-colors cursor-pointer">Global Scholarships (240+)</a></li>
+              <li><a href={getViewHref('library')} onClick={(e) => handleFooterAnchorClick(e, 'library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</a></li>
+              <li><a href={getViewHref('mwalimu-hub')} onClick={(e) => handleFooterAnchorClick(e, 'mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</a></li>
+              <li><a href={getViewHref('matangazo')} onClick={(e) => handleFooterAnchorClick(e, 'matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</a></li>
+              <li><a href={getViewHref('about')} onClick={(e) => handleFooterAnchorClick(e, 'about')} className="hover:text-white transition-colors cursor-pointer">About Us</a></li>
               <li>
                 <a
-                  href="/contact"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo('contact');
-                  }}
+                  href={getViewHref('contact')}
+                  onClick={(e) => handleFooterAnchorClick(e, 'contact')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
                   Contact Us
@@ -1569,17 +1379,20 @@ export default function App() {
               Education Categories
             </h4>
             <ul className="space-y-2.5 text-xs">
-              {EDUCATION_CATEGORIES.map((cat) => (
-                <li key={cat.slug}>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo(`category-${cat.slug}`)}
-                    className="hover:text-white transition-colors cursor-pointer text-left"
-                  >
-                    {cat.title}
-                  </button>
-                </li>
-              ))}
+              {EDUCATION_CATEGORIES.map((cat) => {
+                const targetView = `category-${cat.slug}`;
+                return (
+                  <li key={cat.slug}>
+                    <a
+                      href={getViewHref(targetView)}
+                      onClick={(e) => handleFooterAnchorClick(e, targetView)}
+                      className="hover:text-white transition-colors cursor-pointer text-left"
+                    >
+                      {cat.title}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -1693,20 +1506,20 @@ export default function App() {
             >
               Contact Us
             </a>
-            <button
-              type="button"
-              onClick={() => navigateTo('about')}
+            <a
+              href={getViewHref('about')}
+              onClick={(e) => handleFooterAnchorClick(e, 'about')}
               className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
               About Us
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateTo('admin')}
+            </a>
+            <a
+              href={getViewHref('admin')}
+              onClick={(e) => handleFooterAnchorClick(e, 'admin')}
               className="hover:text-white hover:underline transition-colors cursor-pointer"
             >
               Admin Portal
-            </button>
+            </a>
           </nav>
         </div>
       </footer>

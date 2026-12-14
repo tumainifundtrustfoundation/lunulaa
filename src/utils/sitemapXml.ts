@@ -1,3 +1,5 @@
+import { PUBLIC_SITEMAP_VIEWS, SEO_ROUTES, getViewHref } from './seoRoutes';
+
 export interface SitemapFirebaseConfig {
   projectId?: string;
   firestoreDatabaseId?: string;
@@ -165,39 +167,26 @@ export async function generateDynamicSitemapXml(
     latestResourceDate,
   ].sort().pop() || today;
 
-  const staticRoutes: SitemapEntry[] = [
-    { loc: `${cleanBase}/`, lastmod: latestOverallDate, changefreq: 'daily', priority: '1.0' },
-    { loc: `${cleanBase}/?view=mitihani`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
-    { loc: `${cleanBase}/?view=library`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.95' },
-    { loc: `${cleanBase}/?view=resources`, lastmod: latestResourceDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=scholarships`, lastmod: today, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${cleanBase}/?view=masomo`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=mwalimu-hub`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=matangazo`, lastmod: latestNewsDate, changefreq: 'daily', priority: '0.85' },
-    { loc: `${cleanBase}/?view=results`, lastmod: today, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${cleanBase}/?view=selections`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=kamusi`, lastmod: today, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=videos`, lastmod: latestVideoDate, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=combinations`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=mikoa`, lastmod: today, changefreq: 'monthly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=calculator`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=timetable`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=fisimaji`, lastmod: today, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${cleanBase}/?view=ajira`, lastmod: today, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=about`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${cleanBase}/contact`, lastmod: today, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${cleanBase}/privacy-policy`, lastmod: today, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${cleanBase}/dmca`, lastmod: today, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${cleanBase}/terms`, lastmod: today, changefreq: 'monthly', priority: '0.5' },
-    { loc: `${cleanBase}/?view=category-nursery`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-primary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.85' },
-    { loc: `${cleanBase}/?view=category-secondary`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=category-advanced`, lastmod: latestDocDate, changefreq: 'daily', priority: '0.9' },
-    { loc: `${cleanBase}/?view=category-colleges`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-universities`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${cleanBase}/?view=category-technical`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
-    { loc: `${cleanBase}/?view=category-professional`, lastmod: latestDocDate, changefreq: 'weekly', priority: '0.75' },
-  ];
+  const lastmodForView = (view: string): string => {
+    if (view === 'portal') return latestOverallDate;
+    if (view === 'mitihani' || view === 'library' || view.startsWith('category-')) return latestDocDate;
+    if (view === 'resources') return latestResourceDate;
+    if (view === 'matangazo') return latestNewsDate;
+    if (view === 'masomo' || view === 'mwalimu-hub') return latestContentDate;
+    if (view === 'videos') return latestVideoDate;
+    return today;
+  };
+
+  const staticRoutes: SitemapEntry[] = PUBLIC_SITEMAP_VIEWS.map((view) => {
+    const route = SEO_ROUTES[view];
+    const href = getViewHref(view);
+    return {
+      loc: `${cleanBase}${href}`,
+      lastmod: lastmodForView(view),
+      changefreq: route?.changefreq || 'weekly',
+      priority: route?.priority || '0.7',
+    };
+  });
 
   const docEntries: SitemapEntry[] = docs
     .filter((d) => !d.fields.isHidden)
@@ -207,7 +196,7 @@ export async function generateDynamicSitemapXml(
         toEpochMs(a.fields.updatedAt || a.fields.createdAt)
     )
     .map((d) => ({
-      loc: `${cleanBase}/?view=reader&id=${encodeURIComponent(d.id)}`,
+      loc: `${cleanBase}${getViewHref('reader', d.id)}`,
       lastmod: toIsoDate(d.fields.updatedAt || d.fields.createdAt, today),
       changefreq: 'weekly' as const,
       priority: '0.8',

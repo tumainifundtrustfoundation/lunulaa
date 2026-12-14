@@ -7,6 +7,8 @@ import { google } from 'googleapis';
 import dotenv from 'dotenv';
 import nodemailer from 'nodemailer';
 import { generateDynamicSitemapXml } from './src/utils/sitemapXml';
+import { injectSeoIntoHtml } from './src/utils/serverSeoHtml';
+import { CANONICAL_ORIGIN } from './src/utils/seoRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -1874,21 +1876,94 @@ app.post('/api/sitemap/refresh', (_req, res) => {
 app.get('/api/sitemap', serveDynamicSitemap);
 app.get('/sitemap.xml', serveDynamicSitemap);
 
+function resolveCanonicalBaseUrl(req: express.Request): string {
+  const rawHost =
+    (req.headers['x-forwarded-host'] as string) ||
+    req.get('host') ||
+    '';
+  const host = rawHost.split(',')[0].trim().toLowerCase();
+  return (
+    process.env.CANONICAL_SITE_URL ||
+    (host.includes('lupanulla.co.tz') ? `https://${host}` : CANONICAL_ORIGIN)
+  );
+}
+
+function isHtmlPageRequest(req: express.Request): boolean {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const reqPath = req.path || '/';
+  if (
+    reqPath.startsWith('/api/') ||
+    reqPath.startsWith('/@') ||
+    reqPath.startsWith('/src/') ||
+    reqPath.startsWith('/node_modules/') ||
+    reqPath === '/sitemap.xml' ||
+    reqPath === '/robots.txt'
+  ) {
+    return false;
+  }
+  const hasFileExt = /\.[a-z0-9]{1,8}$/i.test(reqPath) && !reqPath.endsWith('.html');
+  if (hasFileExt) return false;
+  const accept = (req.headers.accept || '*/*').toLowerCase();
+  return accept.includes('text/html') || accept.includes('*/*');
+}
+
 // Setup Vite or static serving based on environment
 async function startServer() {
+  const fbConfig = readFirebaseAppletConfig();
+
   if (process.env.NODE_ENV !== 'production') {
     console.log('Starting server in DEVELOPMENT mode...');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
+
+    app.use(async (req, res, next) => {
+      if (!isHtmlPageRequest(req)) {
+        return next();
+      }
+      const distIndexFallback = path.join(process.cwd(), 'index.html');
+      try {
+        const rawTemplate = fs.readFileSync(distIndexFallback, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const { html, statusCode } = await injectSeoIntoHtml(
+          transformed,
+          req.originalUrl,
+          fbConfig,
+          resolveCanonicalBaseUrl(req)
+        );
+        return res.status(statusCode).set('Content-Type', 'text/html; charset=utf-8').send(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        return next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     console.log('Starting server in PRODUCTION mode...');
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const distIndexPath = path.join(distPath, 'index.html');
+    const cachedProdHtml = fs.existsSync(distIndexPath)
+      ? fs.readFileSync(distIndexPath, 'utf8')
+      : '';
+
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', async (req, res) => {
+      if (!cachedProdHtml) {
+        return res.status(500).send('Application build index.html is missing.');
+      }
+      try {
+        const { html, statusCode } = await injectSeoIntoHtml(
+          cachedProdHtml,
+          req.originalUrl,
+          fbConfig,
+          resolveCanonicalBaseUrl(req)
+        );
+        return res.status(statusCode).set('Content-Type', 'text/html; charset=utf-8').send(html);
+      } catch {
+        return res.sendFile(distIndexPath);
+      }
     });
   }
 

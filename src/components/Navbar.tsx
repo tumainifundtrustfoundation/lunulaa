@@ -44,6 +44,7 @@ import {
 import { EDUCATION_CATEGORIES, PortalResource } from '../data/educationPortalData';
 import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
+import { getViewHref } from '../utils/seoRoutes';
 import Logo from './Logo';
 
 interface NavbarProps {
@@ -160,6 +161,18 @@ export default function Navbar({
     setSearchModalOpen(false);
   };
 
+  const handleAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    view: string,
+    id?: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    handleNavClick(view, id);
+  };
+
   // Top primary navigation bar items (Row 1 — clean single-line text links)
   const primaryLinks = [
     { id: 'portal', label: 'Home' },
@@ -220,9 +233,9 @@ export default function Navbar({
       <div className="bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4 w-full min-w-0">
           {/* Zone 1: Brand Crest + Wordmark */}
-          <button
-            type="button"
-            onClick={() => handleNavClick('portal')}
+          <a
+            href={getViewHref('portal')}
+            onClick={(e) => handleAnchorClick(e, 'portal')}
             className="flex items-center gap-2 sm:gap-3 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
           >
             <Logo size="sm" className="sm:h-12 sm:w-12" />
@@ -234,7 +247,7 @@ export default function Navbar({
                 Kitovu cha Elimu Tanzania
               </span>
             </div>
-          </button>
+          </a>
 
           {/* Zone 2: Clean Single-Line Primary Navigation */}
           <nav
@@ -244,10 +257,11 @@ export default function Navbar({
             {primaryLinks.map((item) => {
               const isActive = activeView === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
+                  href={getViewHref(item.id)}
+                  onClick={(e) => handleAnchorClick(e, item.id)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`relative py-2 text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
                       ? 'text-[#0F3D75]'
@@ -258,7 +272,7 @@ export default function Navbar({
                   {isActive && (
                     <span className="absolute left-0 right-0 -bottom-[17px] h-[2.5px] bg-[#16803C] rounded-full" />
                   )}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -299,10 +313,10 @@ export default function Navbar({
                   {toolsMenuItems.map((tool) => {
                     const ToolIcon = tool.icon;
                     return (
-                      <button
+                      <a
                         key={tool.id}
-                        type="button"
-                        onClick={() => handleNavClick(tool.id)}
+                        href={getViewHref(tool.id)}
+                        onClick={(e) => handleAnchorClick(e, tool.id)}
                         className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
                           activeView === tool.id
                             ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
@@ -311,7 +325,7 @@ export default function Navbar({
                       >
                         <ToolIcon size={14} className="text-[#16803C] shrink-0" />
                         <span className="truncate">{tool.label}</span>
-                      </button>
+                      </a>
                     );
                   })}
                 </div>
@@ -435,9 +449,9 @@ export default function Navbar({
 
             {/* Direct Admin Button (Signed-in Admins Only) */}
             {userProfile && (userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
-              <button
-                type="button"
-                onClick={() => handleNavClick('admin')}
+              <a
+                href={getViewHref('admin')}
+                onClick={(e) => handleAnchorClick(e, 'admin')}
                 title="Admin Panel"
                 aria-label="Admin Panel"
                 className={`inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
@@ -448,7 +462,7 @@ export default function Navbar({
               >
                 <ShieldAlert size={14} className="shrink-0" />
                 <span className="hidden sm:inline">Admin</span>
-              </button>
+              </a>
             )}
 
             {/* Login Button or User Menu */}
@@ -473,39 +487,39 @@ export default function Navbar({
                       <p className="text-[11px] text-slate-500">Signed in as</p>
                       <p className="text-xs font-bold text-slate-900 truncate">{userProfile.email}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleNavClick('dashboard')}
+                    <a
+                      href={getViewHref('dashboard')}
+                      onClick={(e) => handleAnchorClick(e, 'dashboard')}
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LayoutDashboard size={14} className="text-[#0F3D75]" />
                       <span>Student Dashboard</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNavClick('upload')}
+                    </a>
+                    <a
+                      href={getViewHref('upload')}
+                      onClick={(e) => handleAnchorClick(e, 'upload')}
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <Upload size={14} className="text-[#16803C]" />
                       <span>Upload Document</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleNavClick('premium')}
+                    </a>
+                    <a
+                      href={getViewHref('premium')}
+                      onClick={(e) => handleAnchorClick(e, 'premium')}
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <Crown size={14} className="text-amber-600" />
                       <span>Premium Access</span>
-                    </button>
+                    </a>
                     {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('admin')}
+                      <a
+                        href={getViewHref('admin')}
+                        onClick={(e) => handleAnchorClick(e, 'admin')}
                         className="w-full text-left px-4 py-2 text-xs font-semibold text-[#0F3D75] hover:bg-[#EDF4FC] flex items-center gap-2.5 cursor-pointer"
                       >
                         <ShieldAlert size={14} />
                         <span>Admin Dashboard</span>
-                      </button>
+                      </a>
                     )}
                     <hr className="my-1 border-slate-100" />
                     <button
@@ -579,18 +593,19 @@ export default function Navbar({
           ).map((item) => {
             const isActive = activeView === item.id;
             return (
-              <button
+              <a
                 key={item.id}
-                type="button"
-                onClick={() => handleNavClick(item.id)}
-                className={`min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                href={getViewHref(item.id)}
+                onClick={(e) => handleAnchorClick(e, item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center ${
                   isActive
                     ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
                     : 'text-[#1E3A5F] hover:text-[#0F3D75]'
                 }`}
               >
                 {item.label}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -603,10 +618,11 @@ export default function Navbar({
             {academicTrackLinks.map((item) => {
               const isActive = activeView === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => handleNavClick(item.id)}
+                  href={getViewHref(item.id)}
+                  onClick={(e) => handleAnchorClick(e, item.id)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer py-1 ${
                     isActive
                       ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
@@ -614,15 +630,15 @@ export default function Navbar({
                   }`}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-5 text-xs font-semibold text-[#1E3A5F] shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNavClick('scholarships')}
+            <a
+              href={getViewHref('scholarships')}
+              onClick={(e) => handleAnchorClick(e, 'scholarships')}
               className={`transition-colors whitespace-nowrap cursor-pointer ${
                 activeView === 'scholarships'
                   ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
@@ -630,28 +646,28 @@ export default function Navbar({
               }`}
             >
               Scholarships (240+)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavClick('timetable')}
+            </a>
+            <a
+              href={getViewHref('timetable')}
+              onClick={(e) => handleAnchorClick(e, 'timetable')}
               className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
             >
               Timetable Generator
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavClick('calculator')}
+            </a>
+            <a
+              href={getViewHref('calculator')}
+              onClick={(e) => handleAnchorClick(e, 'calculator')}
               className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
             >
               GPA Calculator
-            </button>
-            <button
-              type="button"
-              onClick={() => handleNavClick('fisimaji')}
+            </a>
+            <a
+              href={getViewHref('fisimaji')}
+              onClick={(e) => handleAnchorClick(e, 'fisimaji')}
               className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
             >
               AI Tutor
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -737,17 +753,20 @@ export default function Navbar({
                   <div className="space-y-3">
                     <p className="text-xs font-semibold text-slate-500 px-1">Quick Browse by Education Level</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {EDUCATION_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat.slug}
-                          type="button"
-                          onClick={() => handleNavClick(`category-${cat.slug}`)}
-                          className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer"
-                        >
-                          <p className="text-xs font-semibold text-slate-900">{cat.title}</p>
-                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.swahiliTitle}</p>
-                        </button>
-                      ))}
+                      {EDUCATION_CATEGORIES.map((cat) => {
+                        const targetView = `category-${cat.slug}`;
+                        return (
+                          <a
+                            key={cat.slug}
+                            href={getViewHref(targetView)}
+                            onClick={(e) => handleAnchorClick(e, targetView)}
+                            className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer block"
+                          >
+                            <p className="text-xs font-semibold text-slate-900">{cat.title}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.swahiliTitle}</p>
+                          </a>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -804,35 +823,35 @@ export default function Navbar({
                     <p className="px-1 text-[11px] font-bold text-[#16803C] uppercase tracking-wider">
                       Kituo cha Mwanachama (1–4)
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => handleNavClick('dashboard')}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#0F3D75] hover:bg-white cursor-pointer"
+                    <a
+                      href={getViewHref('dashboard')}
+                      onClick={(e) => handleAnchorClick(e, 'dashboard')}
+                      className="block w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#0F3D75] hover:bg-white cursor-pointer"
                     >
                       Dashboard: Videos, Mficho, Vitabu &amp; Walimu
-                    </button>
+                    </a>
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('videos')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer"
+                      <a
+                        href={getViewHref('videos')}
+                        onClick={(e) => handleAnchorClick(e, 'videos')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer block"
                       >
                         1. Videos
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('duka')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer"
+                      </a>
+                      <a
+                        href={getViewHref('duka')}
+                        onClick={(e) => handleAnchorClick(e, 'duka')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer block"
                       >
                         3. Vitabu (Duka)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleNavClick('mwalimu-hub')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer col-span-2"
+                      </a>
+                      <a
+                        href={getViewHref('mwalimu-hub')}
+                        onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
+                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer col-span-2 block"
                       >
                         4. Nyaraka za Mwalimu
-                      </button>
+                      </a>
                     </div>
                   </div>
                 )}
@@ -841,18 +860,18 @@ export default function Navbar({
                 <div className="space-y-1">
                   <p className="px-3 text-[11px] font-semibold text-slate-400">Main Menu</p>
                   {primaryLinks.map((item) => (
-                    <button
+                    <a
                       key={item.id}
-                      type="button"
-                      onClick={() => handleNavClick(item.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                      href={getViewHref(item.id)}
+                      onClick={(e) => handleAnchorClick(e, item.id)}
+                      className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                         activeView === item.id
                           ? 'bg-[#EDF4FC] text-[#0F3D75]'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       {item.label}
-                    </button>
+                    </a>
                   ))}
                 </div>
 
@@ -860,18 +879,18 @@ export default function Navbar({
                 <div className="space-y-1 pt-2 border-t border-slate-100">
                   <p className="px-3 text-[11px] font-semibold text-slate-400">Education Levels &amp; Resources</p>
                   {academicTrackLinks.map((item) => (
-                    <button
+                    <a
                       key={item.id}
-                      type="button"
-                      onClick={() => handleNavClick(item.id)}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      href={getViewHref(item.id)}
+                      onClick={(e) => handleAnchorClick(e, item.id)}
+                      className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                         activeView === item.id
                           ? 'bg-[#ECFDF3] text-[#16803C] font-semibold'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       {item.label}
-                    </button>
+                    </a>
                   ))}
                 </div>
 
@@ -881,15 +900,15 @@ export default function Navbar({
                   {toolsMenuItems.map((tool) => {
                     const ToolIcon = tool.icon;
                     return (
-                      <button
+                      <a
                         key={tool.id}
-                        type="button"
-                        onClick={() => handleNavClick(tool.id)}
+                        href={getViewHref(tool.id)}
+                        onClick={(e) => handleAnchorClick(e, tool.id)}
                         className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                       >
                         <ToolIcon size={15} className="text-[#0F3D75]" />
                         <span>{tool.label}</span>
-                      </button>
+                      </a>
                     );
                   })}
                 </div>
@@ -926,13 +945,13 @@ export default function Navbar({
                     <div className="flex items-center justify-between text-xs px-1">
                       <span className="font-semibold text-slate-900 truncate">{userProfile.name}</span>
                       {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
-                        <button
-                          type="button"
-                          onClick={() => handleNavClick('admin')}
+                        <a
+                          href={getViewHref('admin')}
+                          onClick={(e) => handleAnchorClick(e, 'admin')}
                           className="text-[#0F3D75] font-semibold hover:underline cursor-pointer"
                         >
                           Admin Panel
-                        </button>
+                        </a>
                       )}
                     </div>
                     <button

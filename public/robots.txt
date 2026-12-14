@@ -1,7 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /admin/
-Disallow: /dashboard/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /workspace
+Disallow: /upload
 
 Sitemap: https://www.lupanulla.co.tz/sitemap.xml

@@ -37,6 +37,7 @@ import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
+import { getViewHref } from '../utils/seoRoutes';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
@@ -205,6 +206,18 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
     }
   };
 
+  const handleAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    view: string,
+    id?: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(view, id);
+  };
+
   return (
     <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12">
       {/* ── 1. HERO SECTION ── */}
@@ -263,17 +276,19 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
             {/* Primary & Secondary Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('library')}
+              <a
+                href={getViewHref('library')}
+                onClick={(e) => handleAnchorClick(e, 'library')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 <span>Explore Resources</span>
                 <ArrowRight size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
+              </a>
+              <a
+                href={getViewHref('matangazo')}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
                   const updatesEl = document.getElementById('latest-updates-section');
                   if (updatesEl) {
                     updatesEl.scrollIntoView({ behavior: 'smooth' });
@@ -284,7 +299,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#16803C] bg-white hover:bg-[#ECFDF3] text-[#16803C] text-sm font-semibold transition-colors cursor-pointer"
               >
                 <span>Latest Education Updates</span>
-              </button>
+              </a>
             </div>
 
             {/* Clean Unboxed Academic Scope Summary */}
@@ -342,25 +357,26 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               Select an academic level to open its dedicated syllabus notes, examinations, and official guides.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('library')}
+          <a
+            href={getViewHref('library')}
+            onClick={(e) => handleAnchorClick(e, 'library')}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
             <span>Browse All Resources</span>
             <ArrowRight size={15} />
-          </button>
+          </a>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {EDUCATION_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category.slug];
             const isGreen = category.accentTone === 'green';
+            const categoryView = `category-${category.slug}`;
             return (
-              <button
+              <a
                 key={category.slug}
-                type="button"
-                onClick={() => onNavigate(`category-${category.slug}`)}
+                href={getViewHref(categoryView)}
+                onClick={(e) => handleAnchorClick(e, categoryView)}
                 className="group text-left bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-md p-5 transition-all flex flex-col justify-between gap-4 cursor-pointer"
               >
                 <div className="space-y-3">
@@ -393,7 +409,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     Open Page <ArrowRight size={13} />
                   </span>
                 </div>
-              </button>
+              </a>
             );
           })}
         </div>
@@ -410,14 +426,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               Study notes, NECTA past papers, regional mocks, marking schemes, textbooks, lesson plans, and practical guides.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('library')}
+          <a
+            href={getViewHref('library')}
+            onClick={(e) => handleAnchorClick(e, 'library')}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Open Full Searchable Library</span>
             <ArrowRight size={14} />
-          </button>
+          </a>
         </div>
 
         {/* Interactive Resource Type Filter Bar */}
@@ -506,7 +522,17 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     )}
                   </div>
                   <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
-                    {resource.title}
+                    {resource.documentId ? (
+                      <a
+                        href={getViewHref('reader', resource.documentId)}
+                        onClick={(e) => handleAnchorClick(e, 'reader', resource.documentId)}
+                        className="hover:text-[#0F3D75] hover:underline transition-colors"
+                      >
+                        {resource.title}
+                      </a>
+                    ) : (
+                      resource.title
+                    )}
                   </h3>
                   <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-2">
                     {resource.summary}
@@ -570,13 +596,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   NECTA Examination Results
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('results')}
+              <a
+                href={getViewHref('results')}
+                onClick={(e) => handleAnchorClick(e, 'results')}
                 className="text-xs font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
               >
                 View All Results →
-              </button>
+              </a>
             </div>
             <p className="text-sm text-slate-600">
               Direct verified links to Standard Four, Standard Seven, Form Two, Form Four, and Form Six national examination results.
@@ -615,13 +641,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   Selections &amp; Academic Opportunities
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('selections')}
+              <a
+                href={getViewHref('selections')}
+                onClick={(e) => handleAnchorClick(e, 'selections')}
                 className="text-xs font-semibold text-[#16803C] hover:underline whitespace-nowrap cursor-pointer"
               >
                 Explore All →
-              </button>
+              </a>
             </div>
             <p className="text-sm text-slate-600">
               Form One &amp; Form Five selections, university and college admissions, HESLB student loans, and national scholarships.
@@ -658,14 +684,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 Full funding across UK, Europe, USA, Canada, Asia, Australia &amp; Africa.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('scholarships')}
+            <a
+              href={getViewHref('scholarships')}
+              onClick={(e) => handleAnchorClick(e, 'scholarships')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Browse 240+ Scholarships</span>
               <ArrowRight size={13} />
-            </button>
+            </a>
           </div>
         </div>
       </section>
@@ -681,14 +707,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               Education news, newly added examination papers, study notes, selection announcements, and official dates.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('matangazo')}
+          <a
+            href={getViewHref('matangazo')}
+            onClick={(e) => handleAnchorClick(e, 'matangazo')}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
             <span>All News &amp; Announcements</span>
             <ArrowRight size={15} />
-          </button>
+          </a>
         </div>
 
         {loadingNews ? (
@@ -816,14 +842,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('mwalimu-hub')}
+            <a
+              href={getViewHref('mwalimu-hub')}
+              onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <span>Open Teachers&rsquo; Centre</span>
               <ArrowRight size={15} />
-            </button>
+            </a>
             <button
               type="button"
               onClick={() => {
@@ -887,10 +913,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ].map((tool) => {
               const ToolIcon = tool.icon;
               return (
-                <button
+                <a
                   key={tool.title}
-                  type="button"
-                  onClick={() => onNavigate(tool.view)}
+                  href={getViewHref(tool.view)}
+                  onClick={(e) => handleAnchorClick(e, tool.view)}
                   className="group text-left p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:bg-[#F6F8FA] transition-all flex items-start gap-3.5 cursor-pointer"
                 >
                   <div className="w-9 h-9 rounded-lg bg-[#EDF4FC] text-[#0F3D75] group-hover:bg-[#0F3D75] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
@@ -902,7 +928,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{tool.desc}</p>
                   </div>
-                </button>
+                </a>
               );
             })}
           </div>

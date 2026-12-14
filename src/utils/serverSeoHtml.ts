@@ -163,13 +163,109 @@ function buildSemanticRootFallback(params: {
     </div>`;
 }
 
+function buildRouteJsonLd(params: {
+  view: string;
+  title: string;
+  description: string;
+  canonicalUrl: string;
+  baseUrl: string;
+  h1: string;
+}): string {
+  const cleanBase = params.baseUrl.replace(/\/+$/, '');
+  const graph: Record<string, any>[] = [];
+
+  const breadcrumbItems: Array<{ '@type': string; position: number; name: string; item: string }> = [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Home',
+      item: `${cleanBase}/`,
+    },
+  ];
+
+  if (params.view !== 'portal' && params.view !== 'not-found') {
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: 2,
+      name: params.h1,
+      item: params.canonicalUrl,
+    });
+  }
+
+  graph.push({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbItems,
+  });
+
+  if (params.view === 'portal') {
+    const categoryPaths = [
+      { name: 'Nursery & Pre-Primary', path: '/category-nursery' },
+      { name: 'Primary Education (Standard I–VII)', path: '/category-primary' },
+      { name: 'Secondary Education (O-Level)', path: '/category-secondary' },
+      { name: 'Advanced Level (A-Level Form V–VI)', path: '/category-advanced' },
+      { name: 'Colleges & NACTVET', path: '/category-colleges' },
+      { name: 'Universities & Higher Learning', path: '/category-universities' },
+      { name: 'Technical & VETA Education', path: '/category-technical' },
+      { name: 'Professional Courses', path: '/category-professional' },
+    ];
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Tanzania Education Tracks on Lupanulla Elimu Hub',
+      itemListElement: categoryPaths.map((cat, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: cat.name,
+        url: `${cleanBase}${cat.path}`,
+      })),
+    });
+  }
+
+  if (params.view === 'portal' || params.view === 'mitihani' || params.view === 'results' || params.view === 'selections' || params.view === 'combinations') {
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'Where can students find NECTA past papers and TIE syllabus notes in Tanzania?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Lupanulla Elimu Hub provides free curriculum-aligned TIE study notes, NECTA past papers (PSLE, FTNA, CSEE, ACSEE), regional mock exams, and marking schemes across all subjects.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How do I check NECTA results and TAMISEMI Form One or Form Five selections?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Visit the Results and Selections pages on Lupanulla Elimu Hub for direct verified links to NECTA examination results, PO-RALG TAMISEMI Selform selections, TCU, NACTVET, and HESLB portals.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How can I calculate NECTA Division points and University GPA?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Use the built-in GPA & Division Calculator at /calculator on Lupanulla Elimu Hub to compute O-Level and A-Level NECTA Division points or University GPA accurately.',
+          },
+        },
+      ],
+    });
+  }
+
+  return JSON.stringify(graph).replace(/<\//g, '<\\/');
+}
+
 export async function injectSeoIntoHtml(
   rawHtml: string,
   requestUrl: string,
   fbConfig: ServerSeoFirebaseConfig,
   baseUrl = CANONICAL_ORIGIN
 ): Promise<{ html: string; statusCode: number }> {
-  const parsedUrl = new URL(requestUrl || '/', baseUrl);
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const parsedUrl = new URL(requestUrl || '/', cleanBase);
   const target = resolveRouteFromLocation(parsedUrl.pathname, parsedUrl.search, parsedUrl.hash);
   const routeMeta = SEO_ROUTES[target.view] || SEO_ROUTES.portal;
 
@@ -178,7 +274,7 @@ export async function injectSeoIntoHtml(
   let h1 = routeMeta.h1;
   let intro = routeMeta.intro;
   let highlights = routeMeta.highlights;
-  let canonicalUrl = getCanonicalUrl(target.view, target.documentId || undefined, baseUrl);
+  let canonicalUrl = getCanonicalUrl(target.view, target.documentId || undefined, cleanBase);
   let noindex = Boolean(routeMeta.noindex);
   let statusCode = target.view === 'not-found' ? 404 : 200;
 
@@ -192,7 +288,7 @@ export async function injectSeoIntoHtml(
       h1 = docSeo.title;
       intro = description;
       highlights = [docSeo.subject, docSeo.educationLevel].filter(Boolean) as string[];
-      canonicalUrl = getCanonicalUrl('reader', target.documentId, baseUrl);
+      canonicalUrl = getCanonicalUrl('reader', target.documentId, cleanBase);
       noindex = false;
     } else {
       title = 'Soma Nyaraka (PDF Reader) | Lupanulla Elimu Hub';
@@ -200,9 +296,11 @@ export async function injectSeoIntoHtml(
         'Soma notisi, mitihani ya NECTA na vitabu vya mtaala wa Tanzania moja kwa moja mtandaoni.';
       h1 = 'Msomaji wa Nyaraka (Lupanulla Elimu Hub)';
       intro = description;
-      canonicalUrl = getCanonicalUrl('reader', target.documentId, baseUrl);
+      canonicalUrl = getCanonicalUrl('reader', target.documentId, cleanBase);
     }
   }
+
+  const absoluteOgImage = `${cleanBase}/logo.jpg`;
 
   let html = rawHtml;
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
@@ -233,6 +331,11 @@ export async function injectSeoIntoHtml(
   );
   html = replaceMetaOrLink(
     html,
+    /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:image" content="${escapeHtml(absoluteOgImage)}" />`
+  );
+  html = replaceMetaOrLink(
+    html,
     /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:url" content="${escapeHtml(canonicalUrl)}" />`
   );
@@ -245,6 +348,11 @@ export async function injectSeoIntoHtml(
     html,
     /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:description" content="${escapeHtml(description)}" />`
+  );
+  html = replaceMetaOrLink(
+    html,
+    /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:image" content="${escapeHtml(absoluteOgImage)}" />`
   );
 
   if (noindex) {
@@ -259,6 +367,19 @@ export async function injectSeoIntoHtml(
       /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
       '<meta name="robots" content="index, follow" />'
     );
+  }
+
+  if (!noindex) {
+    const routeLd = buildRouteJsonLd({
+      view: target.view,
+      title,
+      description,
+      canonicalUrl,
+      baseUrl: cleanBase,
+      h1,
+    });
+    const ldScript = `<script type="application/ld+json" data-seo-ld="route">${routeLd}</script>`;
+    html = html.replace('</head>', `    ${ldScript}\n  </head>`);
   }
 
   const semanticRoot = buildSemanticRootFallback({

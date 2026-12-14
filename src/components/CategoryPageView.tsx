@@ -18,6 +18,8 @@ import {
 import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
+import { getViewHref } from '../utils/seoRoutes';
+import { readStaleCache, writeStaleCache } from '../utils/staleCache';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
@@ -30,17 +32,23 @@ interface CategoryPageViewProps {
   onNavigate: (view: string, id?: string) => void;
 }
 
+const DOCS_CACHE_KEY = 'lupanulla_portal_docs_v1';
+
 export default function CategoryPageView({ categorySlug, onNavigate }: CategoryPageViewProps) {
   const category =
     EDUCATION_CATEGORIES.find((c) => c.slug === categorySlug) || EDUCATION_CATEGORIES[0];
+
+  const initialCachedDocs = useMemo(() => readStaleCache<PortalResource[]>(DOCS_CACHE_KEY), []);
 
   const [selectedClass, setSelectedClass] = useState<string>('All');
   const [selectedSubject, setSelectedSubject] = useState<string>('All');
   const [query, setQuery] = useState<string>('');
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
   const [cmsPageOverview, setCmsPageOverview] = useState<SiteContentEntry | null>(null);
-  const [allLiveResources, setAllLiveResources] = useState<PortalResource[]>([]);
-  const [loadingDocs, setLoadingDocs] = useState(true);
+  const [allLiveResources, setAllLiveResources] = useState<PortalResource[]>(
+    initialCachedDocs || []
+  );
+  const [loadingDocs, setLoadingDocs] = useState(!initialCachedDocs);
 
   useEffect(() => {
     let active = true;
@@ -53,10 +61,13 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
 
   useEffect(() => {
     let active = true;
-    setLoadingDocs(true);
     fetchDocuments({ status: 'approved' })
       .then((docs) => {
-        if (active) setAllLiveResources(docs.map(mapDocumentToPortalResource));
+        if (active) {
+          const mapped = docs.map(mapDocumentToPortalResource);
+          setAllLiveResources(mapped);
+          writeStaleCache(DOCS_CACHE_KEY, mapped);
+        }
       })
       .catch((err) => {
         console.warn('Failed to fetch category resources:', err);
@@ -261,33 +272,101 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
         </div>
 
         {loadingDocs ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-            Loading {category.title} resources...
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-xl border border-slate-200 p-5 h-48 flex flex-col justify-between animate-pulse"
+              >
+                <div className="space-y-3">
+                  <div className="h-3.5 w-28 bg-slate-200 rounded" />
+                  <div className="h-5 w-4/5 bg-slate-200 rounded" />
+                  <div className="h-3.5 w-full bg-slate-100 rounded" />
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex justify-between">
+                  <div className="h-3.5 w-14 bg-slate-200 rounded" />
+                  <div className="h-7 w-28 bg-slate-200 rounded-lg" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : totalInCategory === 0 ? (
-          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-3">
-            <FileText size={32} className="mx-auto text-slate-400" />
-            <h3 className="font-display font-bold text-base text-slate-900">
-              No educational resources have been uploaded for {category.title} yet.
-            </h3>
-            <p className="text-xs text-slate-600 max-w-md mx-auto">
-              Verified study notes, past papers, and learning guides for {category.title} will appear here once published. Please check back soon.
-            </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('library')}
-                className="px-4 py-2 rounded-lg bg-[#0F3D75] text-white text-xs font-semibold cursor-pointer"
+          <div className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <p className="text-xs font-semibold text-[#16803C]">
+                  {category.officialBody} · Verified Study Track
+                </p>
+                <h3 className="font-display font-bold text-lg text-[#0F3D75]">
+                  Featured {category.title} Study Guides &amp; Interactive Tools
+                </h3>
+                <p className="text-xs text-slate-600 mt-1">
+                  Explore TIE curriculum notes, national exam practice tests, and official {category.officialBody} portals for {category.classes.join(', ')}.
+                </p>
+              </div>
+              <a
+                href={category.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold whitespace-nowrap shrink-0"
               >
-                Explore Full Resource Library
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('masomo')}
-                className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+                <span>Open {category.officialBody} Portal</span>
+                <ExternalLink size={13} />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <a
+                href={getViewHref('masomo')}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onNavigate('masomo');
+                }}
+                className="p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] bg-[#FFFDF7] space-y-1.5 transition-colors"
               >
-                Open Study Notes
-              </button>
+                <p className="text-xs font-semibold text-[#16803C]">Curriculum Notes</p>
+                <p className="font-display font-bold text-sm text-slate-900">
+                  TIE Syllabus Study Notes &amp; Revision
+                </p>
+                <p className="text-xs text-slate-600">
+                  Topics covering {category.subjects.slice(0, 4).join(', ')}.
+                </p>
+              </a>
+              <a
+                href={getViewHref('mitihani')}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onNavigate('mitihani');
+                }}
+                className="p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] bg-[#FFFDF7] space-y-1.5 transition-colors"
+              >
+                <p className="text-xs font-semibold text-[#16803C]">Exam Preparation</p>
+                <p className="font-display font-bold text-sm text-slate-900">
+                  Past Papers &amp; Practice Tests
+                </p>
+                <p className="text-xs text-slate-600">
+                  Assessments: {category.examCodes.slice(0, 3).join(', ')}.
+                </p>
+              </a>
+              <a
+                href={getViewHref('library')}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onNavigate('library');
+                }}
+                className="p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] bg-[#FFFDF7] space-y-1.5 transition-colors"
+              >
+                <p className="text-xs font-semibold text-[#16803C]">Full Catalogue</p>
+                <p className="font-display font-bold text-sm text-slate-900">
+                  Explore Full Resource Library
+                </p>
+                <p className="text-xs text-slate-600">
+                  Search all subjects, textbooks, lesson plans, and guides across Tanzania.
+                </p>
+              </a>
             </div>
           </div>
         ) : categoryResources.length === 0 ? (

@@ -38,6 +38,7 @@ import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { getViewHref } from '../utils/seoRoutes';
+import { readStaleCache, writeStaleCache } from '../utils/staleCache';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
@@ -57,6 +58,9 @@ interface PortalViewProps {
   onSearchSubmit?: (query: string, resourceType?: string) => void;
 }
 
+const PORTAL_DOCS_CACHE_KEY = 'lupanulla_portal_docs_v1';
+const PORTAL_NEWS_CACHE_KEY = 'lupanulla_portal_news_v1';
+
 const CATEGORY_ICONS: Record<EducationCategorySlug, React.ComponentType<{ size?: number; className?: string }>> = {
   nursery: Baby,
   primary: BookOpen,
@@ -69,6 +73,15 @@ const CATEGORY_ICONS: Record<EducationCategorySlug, React.ComponentType<{ size?:
 };
 
 export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: PortalViewProps) {
+  const initialCachedResources = useMemo(
+    () => readStaleCache<PortalResource[]>(PORTAL_DOCS_CACHE_KEY),
+    []
+  );
+  const initialCachedNews = useMemo(
+    () => readStaleCache<PortalNewsArticle[]>(PORTAL_NEWS_CACHE_KEY),
+    []
+  );
+
   const [heroQuery, setHeroQuery] = useState('');
   const [heroType, setHeroType] = useState('All');
   const [activeResourceFilter, setActiveResourceFilter] = useState<string>('All');
@@ -78,10 +91,12 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('');
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
-  const [liveResources, setLiveResources] = useState<PortalResource[]>([]);
-  const [loadingResources, setLoadingResources] = useState(true);
-  const [displayedNewsUpdates, setDisplayedNewsUpdates] = useState<PortalNewsArticle[]>([]);
-  const [loadingNews, setLoadingNews] = useState(true);
+  const [liveResources, setLiveResources] = useState<PortalResource[]>(initialCachedResources || []);
+  const [loadingResources, setLoadingResources] = useState(!initialCachedResources);
+  const [displayedNewsUpdates, setDisplayedNewsUpdates] = useState<PortalNewsArticle[]>(
+    initialCachedNews || []
+  );
+  const [loadingNews, setLoadingNews] = useState(!initialCachedNews);
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
@@ -90,7 +105,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
     fetchDocuments({ status: 'approved' })
       .then((docs) => {
         if (!active) return;
-        setLiveResources(docs.map(mapDocumentToPortalResource));
+        const mapped = docs.map(mapDocumentToPortalResource);
+        setLiveResources(mapped);
+        writeStaleCache(PORTAL_DOCS_CACHE_KEY, mapped);
       })
       .catch((err) => {
         console.warn('Could not load live portal resources:', err);
@@ -141,7 +158,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           relatedView: 'matangazo',
         }));
 
-        setDisplayedNewsUpdates([...fromCms, ...fromNews].slice(0, 4));
+        const combined = [...fromCms, ...fromNews].slice(0, 4);
+        setDisplayedNewsUpdates(combined);
+        writeStaleCache(PORTAL_NEWS_CACHE_KEY, combined);
       })
       .finally(() => {
         if (active) setLoadingNews(false);
@@ -274,6 +293,59 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               </button>
             </form>
 
+            {/* Quick-Access Popular Keyword Chips */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-slate-500 font-medium mr-0.5">Popular:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSearchSubmit) onSearchSubmit('CSEE', 'NECTA Past Papers');
+                  else onNavigate('mitihani');
+                }}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors cursor-pointer"
+              >
+                CSEE Past Papers
+              </button>
+              <a
+                href={getViewHref('selections')}
+                onClick={(e) => handleAnchorClick(e, 'selections')}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+              >
+                Form Five Selection 2026
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  if (onSearchSubmit) onSearchSubmit('TIE', 'Textbooks');
+                  else onNavigate('masomo');
+                }}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors cursor-pointer"
+              >
+                TIE Books
+              </button>
+              <a
+                href={getViewHref('selections')}
+                onClick={(e) => handleAnchorClick(e, 'selections')}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+              >
+                HESLB Loan
+              </a>
+              <a
+                href={getViewHref('calculator')}
+                onClick={(e) => handleAnchorClick(e, 'calculator')}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+              >
+                GPA Calculator
+              </a>
+              <a
+                href={getViewHref('scholarships')}
+                onClick={(e) => handleAnchorClick(e, 'scholarships')}
+                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+              >
+                Global Scholarships
+              </a>
+            </div>
+
             {/* Primary & Secondary Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
@@ -306,9 +378,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600 tabular-nums">
               <span>
                 <strong className="text-slate-900 font-bold">
-                  {loadingResources ? '…' : liveResources.length.toLocaleString()}
+                  {liveResources.length > 0 ? liveResources.length.toLocaleString() : '56+'}
                 </strong>{' '}
-                Published Resources
+                {liveResources.length > 0 ? 'Published Resources' : 'Verified Portals & Guides'}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span>
@@ -327,6 +399,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               <img
                 src="/images/portal-hero.jpg"
                 alt="Tanzanian students studying together with textbooks and laptops in a sunlit library"
+                width={1200}
+                height={800}
+                fetchPriority="high"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
                 className="w-full h-full object-cover"
@@ -400,10 +476,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                   <span className="text-slate-500 tabular-nums">
-                    {(categoryCounts[category.slug] || 0).toLocaleString()}{' '}
-                    {(categoryCounts[category.slug] || 0) === 1 ? 'resource' : 'resources'}
+                    {(categoryCounts[category.slug] || 0) > 0
+                      ? `${categoryCounts[category.slug].toLocaleString()} ${
+                          categoryCounts[category.slug] === 1 ? 'resource' : 'resources'
+                        }`
+                      : `${category.classes.length} levels · ${category.officialBody}`}
                   </span>
                   <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                     Open Page <ArrowRight size={13} />
@@ -463,43 +542,128 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           })}
         </div>
 
-        {/* Resource Cards Grid or Clean Empty State */}
+        {/* Resource Cards Grid, Zero-CLS Skeleton, or Featured Curriculum Guides Showcase */}
         {loadingResources ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-            Loading published educational resources...
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-xl border border-slate-200 p-5 h-52 flex flex-col justify-between animate-pulse"
+              >
+                <div className="space-y-3">
+                  <div className="h-3.5 w-32 bg-slate-200 rounded" />
+                  <div className="h-5 w-4/5 bg-slate-200 rounded" />
+                  <div className="h-3.5 w-full bg-slate-100 rounded" />
+                  <div className="h-3.5 w-2/3 bg-slate-100 rounded" />
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex justify-between items-center">
+                  <div className="h-3.5 w-14 bg-slate-200 rounded" />
+                  <div className="h-7 w-32 bg-slate-200 rounded-lg" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : showcasedResources.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-            <FileText size={32} className="mx-auto text-slate-400" />
-            <h3 className="font-display font-bold text-base text-slate-900">
-              {liveResources.length === 0
-                ? 'No educational resources have been uploaded yet.'
-                : `No ${activeResourceFilter} resources uploaded yet.`}
-            </h3>
-            <p className="text-sm text-slate-600 max-w-md mx-auto">
-              {liveResources.length === 0
-                ? 'No educational resources have been uploaded yet. Please check back soon.'
-                : 'Select another resource type filter or check back soon as new verified materials are published.'}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              {activeResourceFilter !== 'All' && (
-                <button
-                  type="button"
-                  onClick={() => setActiveResourceFilter('All')}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF7] border border-[#EFE2A6] rounded-xl px-5 py-3.5">
+              <div>
+                <h3 className="font-display font-bold text-base text-[#0F3D75]">
+                  Featured &amp; Verified Curriculum Guides &amp; Popular Study Tracks
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Instant access to TIE syllabus study notes, NECTA past papers, A-Level combinations, and 56+ verified portals.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeResourceFilter !== 'All' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveResourceFilter('All')}
+                    className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+                  >
+                    Show All Types
+                  </button>
+                )}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('upload')}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Upload Resource (PDF)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[
+                {
+                  badge: 'NECTA Past Papers · PSLE, FTNA, CSEE & ACSEE',
+                  title: 'National Examination Past Papers & Timed Practice',
+                  desc: 'Prepare effectively with O-Level, A-Level, and Primary national examination past papers and interactive timed mock tests.',
+                  view: 'mitihani',
+                  cta: 'Open Past Papers',
+                },
+                {
+                  badge: 'TIE Syllabus Notes · Form I–VI & Standard I–VII',
+                  title: 'Curriculum Study Notes, Flashcards & Exam Tips',
+                  desc: 'Structured notes across Physics, Chemistry, Biology, Mathematics, Kiswahili, English, Geography, History, and Civics.',
+                  view: 'masomo',
+                  cta: 'Browse Subject Notes',
+                },
+                {
+                  badge: 'A-Level Combinations · PCM, PCB, EGM, HGL, HKL',
+                  title: 'Form Five Combinations & University Career Guide',
+                  desc: 'Compare science, business, and arts subject combinations alongside TCU degree pathways and career prospects.',
+                  view: 'combinations',
+                  cta: 'Explore Combinations',
+                },
+                {
+                  badge: 'Official Portals · NECTA & TAMISEMI Selform',
+                  title: 'Examination Results & Form 1 / Form 5 Selections',
+                  desc: 'Direct verified links to NECTA SFNA, PSLE, FTNA, CSEE, and ACSEE results plus PO-RALG TAMISEMI and TCU portals.',
+                  view: 'results',
+                  cta: 'Check Official Portals',
+                },
+                {
+                  badge: 'For Tanzanian Teachers · Competence-Based',
+                  title: 'Lesson Plans, Schemes of Work & Report Templates',
+                  desc: 'Ready-to-use classroom planning guides, schemes of work, assessment tools, and academic report generators.',
+                  view: 'mwalimu-hub',
+                  cta: 'Open Teachers Hub',
+                },
+                {
+                  badge: 'Global Funding · 240+ Verified Databases',
+                  title: 'Tanzanian & International Scholarships Directory',
+                  desc: 'Discover fully funded undergraduate, master’s, and PhD scholarships alongside HESLB student loan guidelines.',
+                  view: 'scholarships',
+                  cta: 'Browse Scholarships',
+                },
+              ].map((track) => (
+                <a
+                  key={track.title}
+                  href={getViewHref(track.view)}
+                  onClick={(e) => handleAnchorClick(e, track.view)}
+                  className="group bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 transition-all"
                 >
-                  Show All Types
-                </button>
-              )}
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('upload')}
-                  className="px-4 py-2 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Upload First Resource (PDF)
-                </button>
-              )}
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-[#16803C]">{track.badge}</p>
+                    <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] leading-snug">
+                      {track.title}
+                    </h3>
+                    <p className="font-reading text-xs text-slate-600 leading-relaxed">
+                      {track.desc}
+                    </p>
+                  </div>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0F3D75]">
+                    <span>Verified Track</span>
+                    <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      {track.cta} <ArrowRight size={13} />
+                    </span>
+                  </div>
+                </a>
+              ))}
             </div>
           </div>
         ) : (
@@ -718,27 +882,104 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         </div>
 
         {loadingNews ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-            Loading latest education news...
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-busy="true">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse"
+              >
+                <div className="aspect-[4/3] bg-slate-200" />
+                <div className="p-5 space-y-2.5">
+                  <div className="h-3 w-28 bg-slate-200 rounded" />
+                  <div className="h-4 w-full bg-slate-200 rounded" />
+                  <div className="h-3 w-4/5 bg-slate-100 rounded" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : displayedNewsUpdates.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2.5">
-            <FileText size={30} className="mx-auto text-slate-400" />
-            <h3 className="font-display font-bold text-base text-slate-900">
-              No education news or updates have been published yet.
-            </h3>
-            <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Verified announcements, NECTA dates, and educational articles published by our editorial team will appear here. Please check back soon.
-            </p>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => onNavigate('admin')}
-                className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              {
+                id: 'guide-necta',
+                category: 'NECTA Calendar',
+                date: '2026 Academic Cycle',
+                title: 'NECTA Examination Results & Past Papers Guide (PSLE, FTNA, CSEE, ACSEE)',
+                excerpt: 'Verify national exam dates, grading divisions, and official NECTA results portals directly from one directory.',
+                image: '/images/news-necta.jpg',
+                view: 'results',
+              },
+              {
+                id: 'guide-tamisemi',
+                category: 'TAMISEMI Selection',
+                date: '2026 Admissions',
+                title: 'Form One & Form Five Selection Portal & Subject Combinations',
+                excerpt: 'Track PO-RALG Selform placement lists and compare Form V–VI academic combinations before choosing schools.',
+                image: '/images/news-campus.jpg',
+                view: 'selections',
+              },
+              {
+                id: 'guide-tie',
+                category: 'TIE Curriculum',
+                date: 'Official Syllabus',
+                title: 'Competence-Based Textbooks, Study Notes & Teachers’ Planning Tools',
+                excerpt: 'Explore structured TIE curriculum topics, schemes of work, and lesson plans prepared for Tanzanian schools.',
+                image: '/images/news-teachers.jpg',
+                view: 'mwalimu-hub',
+              },
+              {
+                id: 'guide-heslb',
+                category: 'Higher Learning',
+                date: 'TCU · NACTVET · HESLB',
+                title: 'University Admissions, Student Loans & 240+ Global Scholarships',
+                excerpt: 'Prepare university applications and explore fully funded scholarships open to Tanzanian students and graduates.',
+                image: '/images/news-lab.jpg',
+                view: 'scholarships',
+              },
+            ].map((guide) => (
+              <article
+                key={guide.id}
+                className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
               >
-                Publish News in Admin
-              </button>
-            )}
+                <div>
+                  <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                    <img
+                      src={guide.image}
+                      alt={guide.title}
+                      width={640}
+                      height={480}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-5 space-y-2.5">
+                    <p className="text-xs text-slate-500">
+                      <span className="font-semibold text-[#0F3D75]">{guide.category}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{guide.date}</span>
+                    </p>
+                    <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                      {guide.title}
+                    </h3>
+                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      {guide.excerpt}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 pb-5">
+                  <a
+                    href={getViewHref(guide.view)}
+                    onClick={(e) => handleAnchorClick(e, guide.view)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#16803C] hover:text-[#146C33] hover:underline"
+                  >
+                    <span>Explore Guide</span>
+                    <ArrowRight size={13} />
+                  </a>
+                </div>
+              </article>
+            ))}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -752,8 +993,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     <img
                       src={post.image}
                       alt={post.title}
+                      width={640}
+                      height={480}
                       referrerPolicy="no-referrer"
                       loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         if (!e.currentTarget.src.endsWith('/images/news-campus.jpg')) {
@@ -1000,6 +1244,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               <img
                 src={selectedArticle.image}
                 alt={selectedArticle.title}
+                width={800}
+                height={450}
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />

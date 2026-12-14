@@ -109,6 +109,10 @@ export default function NotFoundView({
                       ? 'Mchoro wa Hitilafu 404: Ukurasa Haujapatikana'
                       : 'Error 404 Page Not Found illustration'
                   }
+                  width={800}
+                  height={600}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImageFailed(true)}
                   className="w-full h-auto object-contain"

@@ -93,6 +93,10 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
           <img
             src="/images/news-campus.jpg"
             alt="Tanzanian higher education campus walkway"
+            width={800}
+            height={600}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />

@@ -36,6 +36,9 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
       <img
         src={imgSrc}
         alt="Lupanulla Elimu Hub — Tanzania"
+        width={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
+        height={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
+        decoding="async"
         onError={() => {
           if (imgSrc === PRIMARY_LOGO_URL) {
             setImgSrc(FALLBACK_LOGO_URL);

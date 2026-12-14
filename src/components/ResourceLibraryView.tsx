@@ -18,6 +18,8 @@ import {
 import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
+import { getViewHref } from '../utils/seoRoutes';
+import { readStaleCache, writeStaleCache } from '../utils/staleCache';
 import { fetchDocuments, incrementDocumentDownloads } from '../firebase';
 import { UserProfile } from '../types';
 import ResourcePreviewModal from './ResourcePreviewModal';
@@ -33,6 +35,8 @@ interface ResourceLibraryViewProps {
   onQueryChange?: (q: string) => void;
 }
 
+const DOCS_CACHE_KEY = 'lupanulla_portal_docs_v1';
+
 export default function ResourceLibraryView({
   onNavigate,
   userProfile,
@@ -40,6 +44,8 @@ export default function ResourceLibraryView({
   initialResourceType = 'All',
   onQueryChange,
 }: ResourceLibraryViewProps) {
+  const initialCachedDocs = useMemo(() => readStaleCache<PortalResource[]>(DOCS_CACHE_KEY), []);
+
   const [query, setQuery] = useState(initialQuery);
   const [educationLevel, setEducationLevel] = useState('All');
   const [classOrForm, setClassOrForm] = useState('All');
@@ -49,8 +55,10 @@ export default function ResourceLibraryView({
   const [examinationType, setExaminationType] = useState('All');
   const [resourceType, setResourceType] = useState(initialResourceType);
 
-  const [firestoreResources, setFirestoreResources] = useState<PortalResource[]>([]);
-  const [loadingLive, setLoadingLive] = useState(true);
+  const [firestoreResources, setFirestoreResources] = useState<PortalResource[]>(
+    initialCachedDocs || []
+  );
+  const [loadingLive, setLoadingLive] = useState(!initialCachedDocs);
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
@@ -70,7 +78,9 @@ export default function ResourceLibraryView({
       try {
         const docs = await fetchDocuments({ status: 'approved' });
         if (active && Array.isArray(docs)) {
-          setFirestoreResources(docs.map(mapDocumentToPortalResource));
+          const mapped = docs.map(mapDocumentToPortalResource);
+          setFirestoreResources(mapped);
+          writeStaleCache(DOCS_CACHE_KEY, mapped);
         }
       } catch (err) {
         console.warn('Could not load live Firestore documents into library catalog:', err);
@@ -354,28 +364,86 @@ export default function ResourceLibraryView({
 
       {/* Resource Cards */}
       {loadingLive ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-          Loading published educational resources...
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" aria-busy="true">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white rounded-xl border border-slate-200 p-5 h-52 flex flex-col justify-between animate-pulse"
+            >
+              <div className="space-y-3">
+                <div className="h-3.5 w-32 bg-slate-200 rounded" />
+                <div className="h-5 w-4/5 bg-slate-200 rounded" />
+                <div className="h-3.5 w-full bg-slate-100 rounded" />
+              </div>
+              <div className="pt-3 border-t border-slate-100 flex justify-between">
+                <div className="h-3.5 w-16 bg-slate-200 rounded" />
+                <div className="h-7 w-28 bg-slate-200 rounded-lg" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : allResources.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
-          <FileText size={36} className="mx-auto text-slate-400" />
-          <h2 className="font-display font-bold text-lg text-slate-900">
-            No educational resources have been uploaded yet.
-          </h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto">
-            No educational resources have been uploaded yet. Please check back soon.
-          </p>
-          {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
-            <button
-              type="button"
-              onClick={() => onNavigate('upload')}
-              className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
-            >
-              <Upload size={14} />
-              Upload First Resource (PDF)
-            </button>
-          )}
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <p className="text-xs font-semibold text-[#16803C]">
+                Verified Curriculum Hub · TIE, NECTA &amp; NACTVET
+              </p>
+              <h2 className="font-display font-bold text-lg text-[#0F3D75]">
+                Featured Study Tracks &amp; Educational Portals
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Start immediately with structured TIE notes, NECTA past papers, A-Level combinations, and official portals across all 8 tracks.
+              </p>
+            </div>
+            {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
+              <button
+                type="button"
+                onClick={() => onNavigate('upload')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold shrink-0 cursor-pointer"
+              >
+                <Upload size={14} />
+                Upload Resource (PDF)
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              {
+                label: 'Study Notes',
+                title: 'TIE Syllabus Notes & Flashcards',
+                desc: 'Primary, O-Level & A-Level notes across all core Tanzanian subjects.',
+                view: 'masomo',
+              },
+              {
+                label: 'Past Papers',
+                title: 'NECTA PSLE, FTNA, CSEE & ACSEE',
+                desc: 'National exam papers, regional mock tests, and timed practice exams.',
+                view: 'mitihani',
+              },
+              {
+                label: 'Teachers Hub',
+                title: 'Lesson Plans & Schemes of Work',
+                desc: 'Competence-based teaching templates and assessment tools.',
+                view: 'mwalimu-hub',
+              },
+            ].map((item) => (
+              <a
+                key={item.title}
+                href={getViewHref(item.view)}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onNavigate(item.view);
+                }}
+                className="p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] bg-[#FFFDF7] space-y-1.5 transition-colors"
+              >
+                <p className="text-xs font-semibold text-[#16803C]">{item.label}</p>
+                <h3 className="font-display font-bold text-sm text-slate-900">{item.title}</h3>
+                <p className="text-xs text-slate-600">{item.desc}</p>
+              </a>
+            ))}
+          </div>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">

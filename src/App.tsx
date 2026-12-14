@@ -50,48 +50,49 @@ import metadata from '../metadata.json';
 
 import Navbar from './components/Navbar';
 import Logo from './components/Logo';
-import AdminView from './components/AdminView';
-
 import PortalView from './components/PortalView';
-import DashboardView from './components/DashboardView';
-import MasomoView from './components/MasomoView';
-import MitihaniView from './components/MitihaniView';
-import DukaView from './components/DukaView';
-import FisiMajiView from './components/FisiMajiView';
-import VideosView from './components/VideosView';
-import CalculatorView from './components/CalculatorView';
-const KamusiView = lazyWithRetry(() => import('./components/KamusiView'));
-import MikoaView from './components/MikoaView';
-import AjiraView from './components/AjiraView';
-import MatangazoView from './components/MatangazoView';
-import MwalimuHubView from './components/MwalimuHubView';
 import FeedbackModal from './components/FeedbackModal';
-import WorkspaceView from './components/WorkspaceView';
-import CombinationsView from './components/CombinationsView';
-import UploadView from './components/UploadView';
-import ReaderView from './components/ReaderView';
-import PremiumView from './components/PremiumView';
-import LibraryView from './components/LibraryView';
-import ForumView from './components/ForumView';
-import LiveClassesView from './components/LiveClassesView';
-import CertificatesView from './components/CertificatesView';
-import LeaderboardView from './components/LeaderboardView';
-import ResourcesView from './components/ResourcesView';
-import NectaProgressView from './components/NectaProgressView';
-import CategoryPageView from './components/CategoryPageView';
-import ResourceLibraryView from './components/ResourceLibraryView';
-import ResultsSelectionsView from './components/ResultsSelectionsView';
-import StudyTimetableView from './components/StudyTimetableView';
-import AboutUsView from './components/AboutUsView';
-import LegalPagesView from './components/LegalPagesView';
-import ContactUsView, { ContactSubjectOption } from './components/ContactUsView';
-import NotFoundView from './components/NotFoundView';
-import LoginPageView from './components/LoginPageView';
-const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsView'));
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
 import BauvalAdWidget from './components/BauvalAdWidget';
+import type { ContactSubjectOption } from './components/ContactUsView';
+
+const AdminView = lazyWithRetry(() => import('./components/AdminView'));
+const DashboardView = lazyWithRetry(() => import('./components/DashboardView'));
+const MasomoView = lazyWithRetry(() => import('./components/MasomoView'));
+const MitihaniView = lazyWithRetry(() => import('./components/MitihaniView'));
+const DukaView = lazyWithRetry(() => import('./components/DukaView'));
+const FisiMajiView = lazyWithRetry(() => import('./components/FisiMajiView'));
+const VideosView = lazyWithRetry(() => import('./components/VideosView'));
+const CalculatorView = lazyWithRetry(() => import('./components/CalculatorView'));
+const KamusiView = lazyWithRetry(() => import('./components/KamusiView'));
+const MikoaView = lazyWithRetry(() => import('./components/MikoaView'));
+const AjiraView = lazyWithRetry(() => import('./components/AjiraView'));
+const MatangazoView = lazyWithRetry(() => import('./components/MatangazoView'));
+const MwalimuHubView = lazyWithRetry(() => import('./components/MwalimuHubView'));
+const WorkspaceView = lazyWithRetry(() => import('./components/WorkspaceView'));
+const CombinationsView = lazyWithRetry(() => import('./components/CombinationsView'));
+const UploadView = lazyWithRetry(() => import('./components/UploadView'));
+const ReaderView = lazyWithRetry(() => import('./components/ReaderView'));
+const PremiumView = lazyWithRetry(() => import('./components/PremiumView'));
+const LibraryView = lazyWithRetry(() => import('./components/LibraryView'));
+const ForumView = lazyWithRetry(() => import('./components/ForumView'));
+const LiveClassesView = lazyWithRetry(() => import('./components/LiveClassesView'));
+const CertificatesView = lazyWithRetry(() => import('./components/CertificatesView'));
+const LeaderboardView = lazyWithRetry(() => import('./components/LeaderboardView'));
+const ResourcesView = lazyWithRetry(() => import('./components/ResourcesView'));
+const NectaProgressView = lazyWithRetry(() => import('./components/NectaProgressView'));
+const CategoryPageView = lazyWithRetry(() => import('./components/CategoryPageView'));
+const ResourceLibraryView = lazyWithRetry(() => import('./components/ResourceLibraryView'));
+const ResultsSelectionsView = lazyWithRetry(() => import('./components/ResultsSelectionsView'));
+const StudyTimetableView = lazyWithRetry(() => import('./components/StudyTimetableView'));
+const AboutUsView = lazyWithRetry(() => import('./components/AboutUsView'));
+const LegalPagesView = lazyWithRetry(() => import('./components/LegalPagesView'));
+const ContactUsView = lazyWithRetry(() => import('./components/ContactUsView'));
+const NotFoundView = lazyWithRetry(() => import('./components/NotFoundView'));
+const LoginPageView = lazyWithRetry(() => import('./components/LoginPageView'));
+const ScholarshipsView = lazyWithRetry(() => import('./components/ScholarshipsView'));
 import { EDUCATION_CATEGORIES, EducationCategorySlug } from './data/educationPortalData';
 import {
   SEO_ROUTES,
@@ -297,6 +298,37 @@ export default function App() {
       setActiveDocumentId(resolved.documentId);
       if (resolved.view === 'admin') {
         setActiveAdminTab(resolved.adminTab);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlQuery = (params.get('q') || params.get('search') || '').trim();
+      if (urlQuery) {
+        setSearchQuery(urlQuery);
+      }
+
+      // Client-side canonical upgrade from legacy ?view= or #route URLs to clean paths
+      const isAuthParams =
+        params.has('oobCode') || params.has('mode') || params.has('code');
+      const isLegacyViewOrHash =
+        params.has('view') ||
+        (Boolean(hash) &&
+          hash !== '#' &&
+          !hash.includes('access_token=') &&
+          !hash.includes('id_token=') &&
+          !hash.includes('state='));
+      if (
+        !isAuthParams &&
+        isLegacyViewOrHash &&
+        resolved.view &&
+        resolved.view !== 'not-found'
+      ) {
+        const cleanHref = getViewHref(
+          resolved.view,
+          resolved.documentId || resolved.adminTab || undefined
+        );
+        if (cleanHref && window.location.pathname + window.location.search + hash !== cleanHref) {
+          window.history.replaceState({}, '', cleanHref);
+        }
       }
     };
 
@@ -1526,68 +1558,70 @@ export default function App() {
 
       {/* FULL-SCREEN LOGIN / SIGNUP PAGE */}
       {showSignInModal && (
-        <LoginPageView
-          onClose={() => {
-            if (!authLoading) {
-              if (authTab === 'verify') {
-                sessionStorage.setItem('lupanulla-otp-skipped', 'true');
-                setOtpSkipped(true);
+        <Suspense fallback={null}>
+          <LoginPageView
+            onClose={() => {
+              if (!authLoading) {
+                if (authTab === 'verify') {
+                  sessionStorage.setItem('lupanulla-otp-skipped', 'true');
+                  setOtpSkipped(true);
+                }
+                setShowSignInModal(false);
+                if (window.location.hash === '#login' || window.location.hash === '#signup') {
+                  window.history.replaceState(null, '', window.location.pathname);
+                }
               }
-              setShowSignInModal(false);
-              if (window.location.hash === '#login' || window.location.hash === '#signup') {
-                window.history.replaceState(null, '', window.location.pathname + '#portal');
+            }}
+            language={language}
+            authTab={authTab}
+            setAuthTab={setAuthTab}
+            email={email}
+            setEmail={setEmail}
+            password={password}
+            setPassword={setPassword}
+            fullName={fullName}
+            setFullName={setFullName}
+            phone={phone}
+            setPhone={setPhone}
+            authError={authError}
+            setAuthError={setAuthError}
+            authLoading={authLoading}
+            otpSuccessMessage={otpSuccessMessage}
+            setOtpSuccessMessage={setOtpSuccessMessage}
+            linkSentMessage={linkSentMessage}
+            setLinkSentMessage={setLinkSentMessage}
+            emailConfirmRequired={emailConfirmRequired}
+            emailConfirmValue={emailConfirmValue}
+            setEmailConfirmValue={setEmailConfirmValue}
+            emailLinkVerifying={emailLinkVerifying}
+            emailLinkError={emailLinkError}
+            completeEmailLinkSignIn={completeEmailLinkSignIn}
+            handleGoogleSignIn={handleGoogleSignIn}
+            handleEmailAuthSubmit={handleEmailAuthSubmit}
+            handleForgotPassword={handleForgotPassword}
+            handleSendEmailLink={handleSendEmailLink}
+            unverifiedEmail={unverifiedEmail}
+            simulatedOtp={simulatedOtp}
+            otpInput={otpInput}
+            setOtpInput={setOtpInput}
+            otpResending={otpResending}
+            handleVerifyOtp={handleVerifyOtp}
+            handleAutoVerify={handleAutoVerify}
+            handleResendOtp={handleResendOtp}
+            handleOtpResetSignOut={async () => {
+              setAuthError(null);
+              setOtpSuccessMessage(null);
+              setOtpInput('');
+              try {
+                await auth.signOut();
+              } catch (e) {
+                console.error(e);
               }
-            }
-          }}
-          language={language}
-          authTab={authTab}
-          setAuthTab={setAuthTab}
-          email={email}
-          setEmail={setEmail}
-          password={password}
-          setPassword={setPassword}
-          fullName={fullName}
-          setFullName={setFullName}
-          phone={phone}
-          setPhone={setPhone}
-          authError={authError}
-          setAuthError={setAuthError}
-          authLoading={authLoading}
-          otpSuccessMessage={otpSuccessMessage}
-          setOtpSuccessMessage={setOtpSuccessMessage}
-          linkSentMessage={linkSentMessage}
-          setLinkSentMessage={setLinkSentMessage}
-          emailConfirmRequired={emailConfirmRequired}
-          emailConfirmValue={emailConfirmValue}
-          setEmailConfirmValue={setEmailConfirmValue}
-          emailLinkVerifying={emailLinkVerifying}
-          emailLinkError={emailLinkError}
-          completeEmailLinkSignIn={completeEmailLinkSignIn}
-          handleGoogleSignIn={handleGoogleSignIn}
-          handleEmailAuthSubmit={handleEmailAuthSubmit}
-          handleForgotPassword={handleForgotPassword}
-          handleSendEmailLink={handleSendEmailLink}
-          unverifiedEmail={unverifiedEmail}
-          simulatedOtp={simulatedOtp}
-          otpInput={otpInput}
-          setOtpInput={setOtpInput}
-          otpResending={otpResending}
-          handleVerifyOtp={handleVerifyOtp}
-          handleAutoVerify={handleAutoVerify}
-          handleResendOtp={handleResendOtp}
-          handleOtpResetSignOut={async () => {
-            setAuthError(null);
-            setOtpSuccessMessage(null);
-            setOtpInput('');
-            try {
-              await auth.signOut();
-            } catch (e) {
-              console.error(e);
-            }
-            setAuthTab('login');
-          }}
-          onOpenPolicy={(doc) => setActivePolicyDoc(doc)}
-        />
+              setAuthTab('login');
+            }}
+            onOpenPolicy={(doc) => setActivePolicyDoc(doc)}
+          />
+        </Suspense>
       )}
 
       {/* ── POLICY AND TERMS MODAL (Sera ya Faragha na Vigezo) ── */}

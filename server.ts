@@ -8,7 +8,7 @@ import dotenv from 'dotenv';
 import nodemailer from 'nodemailer';
 import { generateDynamicSitemapXml } from './src/utils/sitemapXml';
 import { injectSeoIntoHtml } from './src/utils/serverSeoHtml';
-import { CANONICAL_ORIGIN } from './src/utils/seoRoutes';
+import { CANONICAL_ORIGIN, getViewHref, resolveRouteFromLocation } from './src/utils/seoRoutes';
 
 // Load environment variables
 dotenv.config();
@@ -18,6 +18,18 @@ const PORT = 3000;
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  if (process.env.NODE_ENV === 'production' || req.secure || forwardedProto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+  next();
+});
 
 function readFirebaseAppletConfig(): { projectId?: string; firestoreDatabaseId?: string; apiKey?: string } {
   try {
@@ -1907,6 +1919,35 @@ function isHtmlPageRequest(req: express.Request): boolean {
   return accept.includes('text/html') || accept.includes('*/*');
 }
 
+function getLegacyViewRedirectPath(req: express.Request): string | null {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  const rawView = req.query.view;
+  if (typeof rawView !== 'string' || !rawView.trim()) return null;
+
+  // Never interrupt Firebase email-link or OAuth callback params
+  if (
+    typeof req.query.code === 'string' ||
+    typeof req.query.oobCode === 'string' ||
+    typeof req.query.mode === 'string'
+  ) {
+    return null;
+  }
+
+  const queryIndex = req.originalUrl.indexOf('?');
+  const search = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+  const resolved = resolveRouteFromLocation(req.path || '/', search, '');
+  if (!resolved.view || resolved.view === 'not-found') return null;
+
+  const targetHref = getViewHref(
+    resolved.view,
+    resolved.documentId || resolved.adminTab || undefined
+  );
+  if (targetHref && targetHref !== req.originalUrl) {
+    return targetHref;
+  }
+  return null;
+}
+
 // Setup Vite or static serving based on environment
 async function startServer() {
   const fbConfig = readFirebaseAppletConfig();
@@ -1921,6 +1962,10 @@ async function startServer() {
     app.use(async (req, res, next) => {
       if (!isHtmlPageRequest(req)) {
         return next();
+      }
+      const redirectTarget = getLegacyViewRedirectPath(req);
+      if (redirectTarget) {
+        return res.redirect(301, redirectTarget);
       }
       const distIndexFallback = path.join(process.cwd(), 'index.html');
       try {
@@ -1948,8 +1993,21 @@ async function startServer() {
       ? fs.readFileSync(distIndexPath, 'utf8')
       : '';
 
-    app.use(express.static(distPath, { index: false }));
+    app.use(
+      express.static(distPath, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          if (/\.(js|css|png|jpg|jpeg|svg|webp|ico|woff2)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get('*', async (req, res) => {
+      const redirectTarget = getLegacyViewRedirectPath(req);
+      if (redirectTarget) {
+        return res.redirect(301, redirectTarget);
+      }
       if (!cachedProdHtml) {
         return res.status(500).send('Application build index.html is missing.');
       }

@@ -623,12 +623,23 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             </div>
 
             {recentDocs.length === 0 ? (
-              <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-2">
-                <FileText size={28} className="mx-auto text-slate-400" />
-                <p className="text-sm font-bold text-slate-800">No educational resources have been uploaded yet.</p>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Newly uploaded study notes, textbooks, and NECTA past papers will appear here automatically. Please check back soon.
-                </p>
+              <div className="p-6 bg-white border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <FileText size={24} className="text-[#0F3D75] shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">Featured Curriculum Tracks Ready</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Explore TIE study notes, NECTA past papers, and timed quizzes directly from your study hub.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mitihani')}
+                  className="px-4 py-2 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold shrink-0 cursor-pointer"
+                >
+                  Open Past Papers
+                </button>
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">

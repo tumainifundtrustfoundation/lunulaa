@@ -467,6 +467,28 @@
         "category": { "type": "string", "maxLength": 120 }
       },
       "required": ["title", "source", "content", "status", "createdAt"]
+    },
+    "Video": {
+      "title": "Educational Video",
+      "description": "Classroom tutorial videos hosted on YouTube, Firebase Storage, or external video links.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "subject": { "type": "string", "maxLength": 120 },
+        "level": { "type": "string", "maxLength": 80 },
+        "teacher": { "type": "string", "maxLength": 160 },
+        "duration": { "type": "string", "maxLength": 32 },
+        "sourceType": { "type": "string", "enum": ["youtube", "upload", "external"] },
+        "youtubeId": { "type": "string", "maxLength": 32 },
+        "videoUrl": { "type": "string", "maxLength": 2000 },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "sizeBytes": { "type": "integer" },
+        "thumbnailUrl": { "type": "string", "maxLength": 2000 },
+        "views": { "type": "integer" },
+        "createdAt": { "type": "integer" }
+      },
+      "required": ["title"]
     }
   },
   "firestore": {
@@ -523,7 +545,9 @@
       "description": "Announcements and news for the platform."
     },
     "/videos/{vidId}": {
-      "schema": "object",
+      "schema": {
+        "$ref": "#/entities/Video"
+      },
       "description": "Educational videos."
     },
     "/products/{prodId}": {

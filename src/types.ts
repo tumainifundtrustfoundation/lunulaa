@@ -178,11 +178,16 @@ export interface Product {
 export interface Video {
   id: string;
   title: string;
+  description?: string;
   subject?: string;
   level?: string;
   teacher?: string;
   duration?: string;
-  youtubeId: string;
+  sourceType?: 'youtube' | 'upload' | 'external';
+  youtubeId?: string;
+  videoUrl?: string;
+  storagePath?: string;
+  sizeBytes?: number;
   embedUrl?: string;
   thumbnailUrl?: string;
   views?: number;

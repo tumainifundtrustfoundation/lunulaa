@@ -33,6 +33,23 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
+    // Educational Video Files (MP4, WebM, MOV)
+    match /videos/{fileName} {
+      // Public visitors can stream published classroom videos
+      allow read: if true;
+
+      // Only administrators can upload valid video files up to 150 MB
+      allow create, update: if isAdmin()
+        && request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 150 * 1024 * 1024
+        && request.resource.contentType.matches('video/.*')
+        && fileName.matches('^[0-9]+_[a-z0-9\\-]+\\.(mp4|webm|mov|m4v|ogg)$');
+
+      // Only administrators can permanently delete uploaded video files
+      allow delete: if isAdmin();
+    }
+
     // Default deny for all other storage paths
     match /{allPaths=**} {
       allow read, write: if false;

@@ -5,6 +5,14 @@ import AdminActionAlertsWidget from './AdminActionAlertsWidget';
 import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
+import {
+  MAX_VIDEO_SIZE_BYTES,
+  validateVideoFileMeta,
+  buildVideoStoragePath,
+  formatVideoSizeLabel,
+  parseExternalVideoLink,
+  readLocalVideoDuration,
+} from '../utils/videoUpload';
 import { autoDetectLinkMetadata, extractYouTubeId, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
@@ -43,6 +51,7 @@ import {
   Key,
   Mail,
   Link,
+  Link2,
   Lock,
   Shield,
   Pencil,
@@ -51,6 +60,8 @@ import {
   Newspaper,
   Library,
   Tv,
+  Film,
+  AlertCircle,
   ShoppingBag,
   MessageSquare,
   Globe,
@@ -125,6 +136,7 @@ import {
   fetchQuickBuyOrders,
   updateQuickBuyOrderStatus,
   uploadPdfToStorage,
+  uploadVideoToStorage,
   deleteFileFromStorage,
   signInWithGoogle
 } from '../firebase';
@@ -373,7 +385,13 @@ export default function AdminView({
   const [videoSearch, setVideoSearch] = useState<string>('');
   const [isVideoFormOpen, setIsVideoFormOpen] = useState<boolean>(false);
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
+  const [adminVideoUploadMode, setAdminVideoUploadMode] = useState<'file' | 'link'>('file');
+  const [adminVideoFile, setAdminVideoFile] = useState<File | null>(null);
+  const [adminVideoPreviewUrl, setAdminVideoPreviewUrl] = useState<string | null>(null);
+  const [adminVideoProgress, setAdminVideoProgress] = useState<number>(0);
+  const [adminVideoIsDragging, setAdminVideoIsDragging] = useState<boolean>(false);
   const [videoTitle, setVideoTitle] = useState<string>('');
+  const [adminVideoDescription, setAdminVideoDescription] = useState<string>('');
   const [videoSubject, setVideoSubject] = useState<string>('Physics');
   const [videoLevel, setVideoLevel] = useState<string>('O-Level');
   const [videoTeacher, setVideoTeacher] = useState<string>('');
@@ -382,8 +400,25 @@ export default function AdminView({
   const [isVideoSaving, setIsVideoSaving] = useState<boolean>(false);
   const [isVideoAutoDetecting, setIsVideoAutoDetecting] = useState<boolean>(false);
   const [videoAutoDetectNote, setVideoAutoDetectNote] = useState<string | null>(null);
+  const [adminVideoFormFeedback, setAdminVideoFormFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [adminVideoTabFeedback, setAdminVideoTabFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [confirmDeleteVideoId, setConfirmDeleteVideoId] = useState<string | null>(null);
+  const [deletingVideoId, setDeletingVideoId] = useState<string | null>(null);
   const adminVideoDetectSeqRef = useRef(0);
   const lastAdminDetectedYtIdRef = useRef<string | null>(null);
+  const adminVideoFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (adminVideoPreviewUrl) {
+        try {
+          URL.revokeObjectURL(adminVideoPreviewUrl);
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [adminVideoPreviewUrl]);
 
   // --- NEW: Bookstore products management states ---
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
@@ -1115,93 +1150,279 @@ export default function AdminView({
     }
   };
 
+  const clearAdminVideoFile = () => {
+    if (adminVideoPreviewUrl) {
+      try {
+        URL.revokeObjectURL(adminVideoPreviewUrl);
+      } catch {
+        // ignore
+      }
+    }
+    setAdminVideoFile(null);
+    setAdminVideoPreviewUrl(null);
+    setAdminVideoProgress(0);
+    if (adminVideoFileInputRef.current) {
+      adminVideoFileInputRef.current.value = '';
+    }
+  };
+
+  const handleAdminVideoFileSelection = async (file: File | null) => {
+    setAdminVideoFormFeedback(null);
+    if (!file) {
+      clearAdminVideoFile();
+      return;
+    }
+
+    const validation = validateVideoFileMeta({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+    });
+    if (!validation.valid) {
+      setAdminVideoFormFeedback({
+        type: 'error',
+        text: validation.error || 'Faili la video halikubaliki.',
+      });
+      return;
+    }
+
+    clearAdminVideoFile();
+    setAdminVideoFile(file);
+    try {
+      setAdminVideoPreviewUrl(URL.createObjectURL(file));
+    } catch {
+      setAdminVideoPreviewUrl(null);
+    }
+
+    if (!videoTitle.trim()) {
+      const cleanName = file.name
+        .replace(/\.[^.]+$/, '')
+        .replace(/[_-]+/g, ' ')
+        .trim();
+      if (cleanName) setVideoTitle(cleanName);
+    }
+
+    const detectedDur = await readLocalVideoDuration(file);
+    if (detectedDur) {
+      setVideoDuration(detectedDur);
+    }
+  };
+
   const handleOpenAddVideo = () => {
+    clearAdminVideoFile();
     setEditingVideo(null);
+    setAdminVideoUploadMode('file');
     setVideoTitle('');
+    setAdminVideoDescription('');
     setVideoSubject('Physics');
     setVideoLevel('O-Level');
     setVideoTeacher(userProfile?.name || '');
     setVideoUrl('');
     setVideoDuration('15:00');
     setVideoAutoDetectNote(null);
+    setAdminVideoFormFeedback(null);
     lastAdminDetectedYtIdRef.current = null;
     setIsVideoFormOpen(true);
   };
 
   const handleOpenEditVideo = (video: Video) => {
+    clearAdminVideoFile();
     setEditingVideo(video);
-    setVideoTitle(video.title);
+    setVideoTitle(video.title || '');
+    setAdminVideoDescription(video.description || '');
     setVideoSubject(video.subject || 'Physics');
     setVideoLevel(video.level || 'O-Level');
     setVideoTeacher(video.teacher || '');
-    setVideoUrl(`https://www.youtube.com/watch?v=${video.youtubeId}`);
     setVideoDuration(video.duration || '15:00');
     setVideoAutoDetectNote(null);
-    lastAdminDetectedYtIdRef.current = video.youtubeId || null;
+    setAdminVideoFormFeedback(null);
+
+    if (video.sourceType === 'upload' && !video.youtubeId) {
+      setAdminVideoUploadMode('file');
+      setVideoUrl(video.videoUrl || '');
+      lastAdminDetectedYtIdRef.current = null;
+    } else {
+      setAdminVideoUploadMode('link');
+      setVideoUrl(
+        video.youtubeId
+          ? `https://www.youtube.com/watch?v=${video.youtubeId}`
+          : video.videoUrl || video.embedUrl || ''
+      );
+      lastAdminDetectedYtIdRef.current = video.youtubeId || null;
+    }
     setIsVideoFormOpen(true);
   };
 
   const handleSaveVideoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!videoTitle.trim()) {
-      alert('Tafadhali weka kichwa/mada ya video.');
-      return;
-    }
-    const ytId = extractYouTubeId(videoUrl);
-    if (!ytId) {
-      alert('Kiungo cha YouTube si sahihi au umbizo lake halikutambuliwa.');
+    setAdminVideoFormFeedback(null);
+
+    const cleanTitle = videoTitle.trim().slice(0, 200);
+    if (!cleanTitle) {
+      setAdminVideoFormFeedback({
+        type: 'error',
+        text: 'Tafadhali weka kichwa au mada ya video.',
+      });
       return;
     }
 
     setIsVideoSaving(true);
     try {
-      const thumbnail = `https://img.youtube.com/vi/${ytId}/mqdefault.jpg`;
-      const payload = {
-        title: videoTitle.trim(),
+      let sourceType: 'youtube' | 'upload' | 'external' = editingVideo?.sourceType || 'youtube';
+      let finalYoutubeId: string | undefined = undefined;
+      let finalVideoUrl: string | undefined = undefined;
+      let finalStoragePath: string | undefined = editingVideo?.storagePath;
+      let finalSizeBytes: number | undefined = editingVideo?.sizeBytes;
+      let finalThumbnailUrl: string | undefined = editingVideo?.thumbnailUrl;
+      const previousStoragePath = editingVideo?.storagePath;
+
+      if (adminVideoUploadMode === 'file') {
+        if (adminVideoFile) {
+          const validation = validateVideoFileMeta({
+            name: adminVideoFile.name,
+            type: adminVideoFile.type,
+            size: adminVideoFile.size,
+          });
+          if (!validation.valid) {
+            setAdminVideoFormFeedback({
+              type: 'error',
+              text: validation.error || 'Faili la video halikubaliki.',
+            });
+            setIsVideoSaving(false);
+            return;
+          }
+
+          setAdminVideoProgress(0);
+          const destPath = buildVideoStoragePath(adminVideoFile.name);
+          const uploaded = await uploadVideoToStorage(adminVideoFile, destPath, (pct) => {
+            setAdminVideoProgress(pct);
+          });
+          sourceType = 'upload';
+          finalVideoUrl = uploaded.downloadUrl;
+          finalStoragePath = uploaded.storagePath;
+          finalSizeBytes = uploaded.sizeBytes;
+          finalThumbnailUrl = '';
+        } else if (editingVideo?.videoUrl) {
+          sourceType = editingVideo.sourceType || 'upload';
+          finalVideoUrl = editingVideo.videoUrl;
+        } else {
+          setAdminVideoFormFeedback({
+            type: 'error',
+            text: 'Tafadhali chagua faili la video (MP4, WebM, MOV) au badili kwenda "Kiungo".',
+          });
+          setIsVideoSaving(false);
+          return;
+        }
+      } else {
+        const parsed = parseExternalVideoLink(videoUrl);
+        if (!parsed.valid) {
+          setAdminVideoFormFeedback({
+            type: 'error',
+            text: parsed.error || 'Kiungo cha video si sahihi.',
+          });
+          setIsVideoSaving(false);
+          return;
+        }
+
+        if (parsed.kind === 'youtube' && parsed.youtubeId) {
+          sourceType = 'youtube';
+          finalYoutubeId = parsed.youtubeId;
+          finalThumbnailUrl = parsed.thumbnailUrl;
+          finalStoragePath = undefined;
+          finalSizeBytes = undefined;
+        } else {
+          sourceType = 'external';
+          finalVideoUrl = parsed.videoUrl;
+          finalThumbnailUrl = parsed.thumbnailUrl || '';
+          finalStoragePath = undefined;
+          finalSizeBytes = undefined;
+        }
+      }
+
+      const payload: Omit<Video, 'id'> = {
+        title: cleanTitle,
+        ...(adminVideoDescription.trim()
+          ? { description: adminVideoDescription.trim().slice(0, 1000) }
+          : {}),
         subject: videoSubject,
         level: videoLevel,
         teacher: videoTeacher.trim() || userProfile?.name || 'Mwl. Mwema',
-        duration: videoDuration || '15:00',
-        youtubeId: ytId,
-        thumbnailUrl: thumbnail,
-        views: editingVideo ? (editingVideo.views || 0) : 0
+        duration: videoDuration.trim() || '15:00',
+        sourceType,
+        ...(finalYoutubeId ? { youtubeId: finalYoutubeId } : {}),
+        ...(finalVideoUrl ? { videoUrl: finalVideoUrl } : {}),
+        ...(finalStoragePath ? { storagePath: finalStoragePath } : {}),
+        ...(finalSizeBytes ? { sizeBytes: finalSizeBytes } : {}),
+        ...(finalThumbnailUrl ? { thumbnailUrl: finalThumbnailUrl } : {}),
+        views: editingVideo ? editingVideo.views || 0 : 0,
       };
 
       if (editingVideo) {
-        await updateVideo(editingVideo.id, payload);
-        await logAdminAction('update_video', editingVideo.id, videoTitle.trim(), 'Updated video class item details');
-        alert('Mabadiliko ya video yamehifadhiwa kikamilifu!');
+        await updateVideo(editingVideo.id, {
+          ...payload,
+          description: adminVideoDescription.trim() ? adminVideoDescription.trim().slice(0, 1000) : null,
+          youtubeId: finalYoutubeId ?? null,
+          videoUrl: finalVideoUrl ?? null,
+          storagePath: finalStoragePath ?? null,
+          sizeBytes: finalSizeBytes ?? null,
+          thumbnailUrl: finalThumbnailUrl ?? '',
+        });
+        if (previousStoragePath && previousStoragePath !== finalStoragePath) {
+          deleteFileFromStorage(previousStoragePath).catch(() => {});
+        }
+        await logAdminAction('update_video', editingVideo.id, cleanTitle, 'Updated video class item details');
+        setAdminVideoTabFeedback({
+          type: 'success',
+          text: 'Mabadiliko ya video yamehifadhiwa kikamilifu!',
+        });
       } else {
         const id = await saveVideo(payload);
-        await logAdminAction('create_video', id, videoTitle.trim(), 'Added new video class item directly to library');
-        alert('Video mpya imehifadhiwa kikamilifu!');
+        await logAdminAction('create_video', id, cleanTitle, 'Added new video class item directly to library');
+        setAdminVideoTabFeedback({
+          type: 'success',
+          text: 'Video mpya imepakiwa na kuhifadhiwa kikamilifu!',
+        });
       }
 
       setIsVideoFormOpen(false);
       setEditingVideo(null);
-      // reload
+      clearAdminVideoFile();
       const vList = await fetchVideos();
       setDbVideos(vList);
     } catch (err: any) {
       console.error(err);
-      alert('Imeshindwa kuhifadhi video: ' + (err.message || err));
+      setAdminVideoFormFeedback({
+        type: 'error',
+        text: err?.message || 'Imeshindwa kuhifadhi video. Hakikisha uko online na umeingia kama Admin.',
+      });
     } finally {
       setIsVideoSaving(false);
     }
   };
 
-  const handleDeleteVideoClick = async (id: string, currentTitle: string) => {
-    const confirmed = window.confirm(`Je, una uhakika unataka kufuta kabisa video hii: "${currentTitle}"?`);
-    if (!confirmed) return;
-
+  const handleDeleteVideoClick = async (video: Video) => {
+    setDeletingVideoId(video.id);
+    setAdminVideoTabFeedback(null);
     try {
-      await deleteVideo(id);
-      setDbVideos(prev => prev.filter(v => v.id !== id));
-      await logAdminAction('delete_video', id, currentTitle, `Deleted video class item from library: ${currentTitle}`);
-      alert('Video imefutwa kikamilifu.');
-    } catch (err) {
+      await deleteVideo(video.id);
+      if (video.storagePath) {
+        await deleteFileFromStorage(video.storagePath);
+      }
+      setDbVideos(prev => prev.filter(v => v.id !== video.id));
+      setConfirmDeleteVideoId(null);
+      await logAdminAction('delete_video', video.id, video.title, `Deleted video class item from library: ${video.title}`);
+      setAdminVideoTabFeedback({
+        type: 'success',
+        text: `Video "${video.title}" imefutwa kikamilifu.`,
+      });
+    } catch (err: any) {
       console.error('Failed to delete video:', err);
-      alert('Imeshindwa kufuta video.');
+      setAdminVideoTabFeedback({
+        type: 'error',
+        text: err?.message || 'Imeshindwa kufuta video.',
+      });
+    } finally {
+      setDeletingVideoId(null);
     }
   };
 
@@ -8484,16 +8705,43 @@ export default function AdminView({
                 <div className="text-left">
                   <h2 className="text-lg font-sans font-extrabold text-gray-900">Kusimamia Madarasa ya Video</h2>
                   <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider mt-0.5">
-                    Ongeza, hariri, au futa video za masomo kutoka YouTube ili kuonekana kote kwenye jukwaa
+                    Pakia faili la video (MP4/WebM/MOV) au weka kiungo cha YouTube, Google Drive na Vimeo
                   </p>
                 </div>
                 <button
                   onClick={handleOpenAddVideo}
                   className="px-5 py-2.5 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs rounded-xl transition-all uppercase flex items-center justify-center gap-1.5 shadow-md shrink-0 cursor-pointer"
                 >
-                  <Plus size={16} /> Ongeza Video Mpya
+                  <Plus size={16} /> Pakia / Ongeza Video
                 </button>
               </div>
+
+              {adminVideoTabFeedback && (
+                <div
+                  className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs font-bold ${
+                    adminVideoTabFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-red-50 border-red-200 text-red-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {adminVideoTabFeedback.type === 'success' ? (
+                      <CheckCircle size={16} className="shrink-0" />
+                    ) : (
+                      <AlertCircle size={16} className="shrink-0" />
+                    )}
+                    <span>{adminVideoTabFeedback.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAdminVideoTabFeedback(null)}
+                    className="p-1 hover:bg-black/5 rounded-lg cursor-pointer"
+                    aria-label="Funga ujumbe"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
 
               {/* Videos search bar */}
               <div className="relative">
@@ -8537,54 +8785,93 @@ export default function AdminView({
                         v.title.toLowerCase().includes(videoSearch.toLowerCase()) ||
                         (v.subject || '').toLowerCase().includes(videoSearch.toLowerCase()) ||
                         (v.teacher || '').toLowerCase().includes(videoSearch.toLowerCase())
-                      ).map((video) => (
-                        <tr key={video.id} className="hover:bg-gray-50/50 transition-colors">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-3">
-                              <img 
-                                src={video.thumbnailUrl} 
-                                alt={video.title} 
-                                className="w-20 h-12 object-cover rounded-lg shadow-sm border border-slate-100 shrink-0" 
-                                referrerPolicy="no-referrer"
-                              />
-                              <div className="flex flex-col text-left max-w-md">
-                                <span className="font-extrabold text-gray-800 line-clamp-2">{video.title}</span>
-                                <span className="text-[10px] text-gray-400 font-mono mt-0.5">YouTube ID: {video.youtubeId}</span>
+                      ).map((video) => {
+                        const thumb = video.thumbnailUrl || (video.youtubeId ? `https://img.youtube.com/vi/${video.youtubeId}/mqdefault.jpg` : '');
+                        const sourceLabel = video.youtubeId
+                          ? `YouTube: ${video.youtubeId}`
+                          : video.sourceType === 'upload'
+                            ? `Faili la Video${video.sizeBytes ? ` (${formatVideoSizeLabel(video.sizeBytes)})` : ''}`
+                            : 'Kiungo cha Video';
+                        return (
+                          <tr key={video.id} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                {thumb ? (
+                                  <img 
+                                    src={thumb} 
+                                    alt={video.title} 
+                                    className="w-20 h-12 object-cover rounded-lg shadow-sm border border-slate-100 shrink-0" 
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <div className="w-20 h-12 rounded-lg bg-gradient-to-br from-slate-800 to-indigo-950 text-white flex items-center justify-center shrink-0 border border-slate-200">
+                                    <Film size={18} />
+                                  </div>
+                                )}
+                                <div className="flex flex-col text-left max-w-md">
+                                  <span className="font-extrabold text-gray-800 line-clamp-2">{video.title}</span>
+                                  <span className="text-[10px] text-gray-400 font-mono mt-0.5">{sourceLabel}</span>
+                                </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-xs font-bold text-gray-700 text-left">
-                            <span className="px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md">{video.subject}</span>
-                          </td>
-                          <td className="px-4 py-3 text-xs font-semibold text-gray-500 text-left">
-                            {video.level || '—'}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-left">
-                            <div className="flex flex-col">
-                              <span className="font-bold text-gray-700">{video.teacher}</span>
-                              <span className="text-gray-400 font-medium text-[10px] uppercase">{video.duration} mns</span>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                onClick={() => handleOpenEditVideo(video)}
-                                className="p-2 hover:bg-slate-100 text-slate-500 hover:text-slate-700 rounded-lg cursor-pointer transition-all"
-                                title="Hariri video hii"
-                              >
-                                <Pencil size={14} />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteVideoClick(video.id, video.title)}
-                                className="p-2 hover:bg-red-50 text-red-500 hover:text-red-600 rounded-lg cursor-pointer transition-all"
-                                title="Futa video hii"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))
+                            </td>
+                            <td className="px-4 py-3 text-xs font-bold text-gray-700 text-left">
+                              <span className="px-2 py-0.5 bg-slate-100 text-slate-800 rounded-md">{video.subject}</span>
+                            </td>
+                            <td className="px-4 py-3 text-xs font-semibold text-gray-500 text-left">
+                              {video.level || '—'}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-left">
+                              <div className="flex flex-col">
+                                <span className="font-bold text-gray-700">{video.teacher}</span>
+                                <span className="text-gray-400 font-medium text-[10px] uppercase">{video.duration}</span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                {confirmDeleteVideoId === video.id ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteVideoClick(video)}
+                                      disabled={deletingVideoId === video.id}
+                                      className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[10px] font-extrabold rounded-lg cursor-pointer disabled:opacity-50"
+                                    >
+                                      {deletingVideoId === video.id ? 'Inafuta...' : 'Thibitisha Futa'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteVideoId(null)}
+                                      disabled={deletingVideoId === video.id}
+                                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold rounded-lg cursor-pointer"
+                                    >
+                                      Ghairi
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenEditVideo(video)}
+                                      className="p-2 hover:bg-slate-100 text-slate-500 hover:text-slate-700 rounded-lg cursor-pointer transition-all"
+                                      title="Hariri video hii"
+                                    >
+                                      <Pencil size={14} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteVideoId(video.id)}
+                                      className="p-2 hover:bg-red-50 text-red-500 hover:text-red-600 rounded-lg cursor-pointer transition-all"
+                                      title="Futa video hii"
+                                    >
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -8592,82 +8879,275 @@ export default function AdminView({
 
               {/* Video Add/Edit Modal */}
               {isVideoFormOpen && (
-                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 overflow-y-auto">
-                  <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm" onClick={() => setIsVideoFormOpen(false)}></div>
-                  <div className="relative bg-white border border-gray-100 w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl flex flex-col z-[310] animate-fade-in text-gray-800">
-                    <button 
-                      onClick={() => setIsVideoFormOpen(false)}
-                      className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-all z-20 cursor-pointer"
-                    >
-                      <X size={18} />
-                    </button>
-
-                    <div className="p-5 border-b border-gray-100 bg-red-50/50 flex items-center gap-3">
-                      <div className="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center">
-                        <Tv size={20} />
+                <div className="fixed inset-0 z-[300] flex items-center justify-center p-3 sm:p-5">
+                  <div
+                    className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm"
+                    onClick={() => !isVideoSaving && setIsVideoFormOpen(false)}
+                  ></div>
+                  <div className="relative bg-white border border-gray-100 w-full max-w-2xl max-h-[92dvh] rounded-3xl overflow-hidden shadow-2xl flex flex-col z-[310] animate-fade-in text-gray-800">
+                    <div className="p-5 border-b border-gray-100 bg-red-50/60 flex items-center justify-between gap-3 shrink-0">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-red-100 text-red-600 rounded-xl flex items-center justify-center shrink-0">
+                          <Tv size={20} />
+                        </div>
+                        <div className="text-left">
+                          <h3 className="font-sans font-extrabold text-sm sm:text-base text-gray-900 uppercase tracking-tight">
+                            {editingVideo ? 'Hariri Video ya Somo' : 'Pakia Video Mpya'}
+                          </h3>
+                          <p className="text-[11px] text-gray-500 font-semibold">
+                            Pakia faili la video moja kwa moja au weka kiungo (YouTube / Google Drive / MP4)
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-sans font-extrabold text-sm text-gray-900 uppercase tracking-tight">
-                          {editingVideo ? 'Hariri Video ya Somo' : 'Sajili Video Mpya'}
-                        </h3>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                          Uhariri wa video za YouTube kwa ajili ya Lupanulla Video Class
-                        </p>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => !isVideoSaving && setIsVideoFormOpen(false)}
+                        className="p-2 text-gray-400 hover:text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl transition-all cursor-pointer shrink-0"
+                        aria-label="Funga"
+                      >
+                        <X size={18} />
+                      </button>
                     </div>
 
-                    <form onSubmit={handleSaveVideoSubmit} className="p-6 space-y-4">
-                      <div className="space-y-1.5 text-left">
-                        <div className="flex justify-between items-center">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kiungo cha YouTube (Paste YouTube Link)</label>
-                          <button
-                            type="button"
-                            onClick={() => handleAutoDetectAdminVideo(videoUrl, true)}
-                            disabled={!videoUrl || isVideoAutoDetecting}
-                            className="text-[10px] text-indigo-600 hover:text-indigo-700 font-extrabold flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 cursor-pointer disabled:opacity-50"
-                          >
-                            {isVideoAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
-                            <span>Soma Taarifa (Auto-Detect)</span>
-                          </button>
+                    <form onSubmit={handleSaveVideoSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                      {adminVideoFormFeedback && (
+                        <div
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs font-bold text-left ${
+                            adminVideoFormFeedback.type === 'error'
+                              ? 'bg-red-50 border-red-200 text-red-700'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          }`}
+                        >
+                          {adminVideoFormFeedback.type === 'error' ? (
+                            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                          ) : (
+                            <CheckCircle size={16} className="shrink-0 mt-0.5" />
+                          )}
+                          <span>{adminVideoFormFeedback.text}</span>
                         </div>
-                        <input 
-                          type="url" 
-                          required
-                          value={videoUrl}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setVideoUrl(val);
-                            if (extractYouTubeId(val)) {
-                              handleAutoDetectAdminVideo(val);
-                            } else {
-                              lastAdminDetectedYtIdRef.current = null;
-                              setVideoAutoDetectNote(null);
-                            }
+                      )}
+
+                      {/* Segmented Upload Mode Switcher */}
+                      <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminVideoUploadMode('file');
+                            setAdminVideoFormFeedback(null);
                           }}
-                          onPaste={(e) => {
-                            const pasted = e.clipboardData?.getData('text');
-                            if (pasted && extractYouTubeId(pasted)) {
-                              setTimeout(() => handleAutoDetectAdminVideo(pasted, true), 0);
-                            }
+                          className={`py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                            adminVideoUploadMode === 'file'
+                              ? 'bg-white text-indigo-700 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Upload size={15} />
+                          <span>Pakia Faili la Video</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAdminVideoUploadMode('link');
+                            setAdminVideoFormFeedback(null);
                           }}
-                          placeholder="Bandika link ya YouTube hapa (watch, youtu.be, shorts, live)..." 
-                          className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
-                        />
-                        {extractYouTubeId(videoUrl) && (
-                          <div className="flex items-center gap-3 p-2 bg-slate-50 border border-gray-200 rounded-xl">
-                            <img
-                              src={`https://img.youtube.com/vi/${extractYouTubeId(videoUrl)}/mqdefault.jpg`}
-                              alt="YouTube preview"
-                              className="w-16 h-10 object-cover rounded-lg border border-gray-200 shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[10px] font-bold text-gray-700 truncate">
-                                {isVideoAutoDetecting ? 'Inasoma taarifa za YouTube...' : (videoAutoDetectNote || `YouTube ID: ${extractYouTubeId(videoUrl)}`)}
-                              </p>
-                            </div>
-                          </div>
-                        )}
+                          className={`py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                            adminVideoUploadMode === 'link'
+                              ? 'bg-white text-red-600 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Link2 size={15} />
+                          <span>Kiungo (YouTube / Drive / URL)</span>
+                        </button>
                       </div>
+
+                      {/* Mode 1: Direct Video File Upload */}
+                      {adminVideoUploadMode === 'file' ? (
+                        <div className="space-y-3 text-left">
+                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider block">
+                            Chagua au Buruta Video Kutoka Kifaa Chako (MP4, WebM, MOV — Max {Math.round(MAX_VIDEO_SIZE_BYTES / (1024 * 1024))} MB)
+                          </label>
+                          <div
+                            onDragOver={(e) => {
+                              e.preventDefault();
+                              setAdminVideoIsDragging(true);
+                            }}
+                            onDragLeave={() => setAdminVideoIsDragging(false)}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              setAdminVideoIsDragging(false);
+                              const dropped = e.dataTransfer?.files?.[0] || null;
+                              if (dropped) handleAdminVideoFileSelection(dropped);
+                            }}
+                            onClick={() => adminVideoFileInputRef.current?.click()}
+                            className={`border-2 border-dashed rounded-2xl p-5 text-center cursor-pointer transition-all ${
+                              adminVideoIsDragging
+                                ? 'border-indigo-500 bg-indigo-50'
+                                : adminVideoFile
+                                  ? 'border-emerald-300 bg-emerald-50/40'
+                                  : 'border-slate-300 bg-slate-50 hover:border-indigo-400 hover:bg-indigo-50/30'
+                            }`}
+                          >
+                            <input
+                              ref={adminVideoFileInputRef}
+                              type="file"
+                              accept="video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.webm,.mov,.m4v,.ogg"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0] || null;
+                                if (file) handleAdminVideoFileSelection(file);
+                              }}
+                            />
+                            {adminVideoFile ? (
+                              <div className="flex items-center justify-between gap-3 text-left">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                    <Film size={20} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-xs font-extrabold text-slate-900 truncate">{adminVideoFile.name}</p>
+                                    <p className="text-[11px] font-semibold text-emerald-700">
+                                      {formatVideoSizeLabel(adminVideoFile.size)} • Muda: {videoDuration}
+                                    </p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    clearAdminVideoFile();
+                                  }}
+                                  className="px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer"
+                                >
+                                  Ondoa
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                <div className="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                                  <Upload size={20} />
+                                </div>
+                                <p className="text-xs font-extrabold text-slate-800">
+                                  {editingVideo?.videoUrl
+                                    ? 'Bofya hapa kubadilisha faili la video (au acha ili kubaki na la sasa)'
+                                    : 'Bofya kuchagua faili la video au liburute hapa'}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  Inakubali MP4, WebM, MOV, M4V, OGG • Muda utasomwa kiotomatiki
+                                </p>
+                              </div>
+                            )}
+                          </div>
+
+                          {adminVideoPreviewUrl && (
+                            <div className="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
+                              <video
+                                src={adminVideoPreviewUrl}
+                                controls
+                                preload="metadata"
+                                className="w-full max-h-48 object-contain bg-black"
+                              />
+                            </div>
+                          )}
+
+                          {isVideoSaving && adminVideoFile && (
+                            <div className="space-y-1.5 bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+                              <div className="flex items-center justify-between text-xs font-bold text-indigo-800">
+                                <span>Inapakia video kwenda Firebase Storage...</span>
+                                <span>{adminVideoProgress}%</span>
+                              </div>
+                              <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-indigo-600 transition-all duration-200"
+                                  style={{ width: `${adminVideoProgress}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        /* Mode 2: Multi-source External Link */
+                        <div className="space-y-2 text-left">
+                          <div className="flex justify-between items-center gap-2">
+                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider block">
+                              Kiungo cha Video (YouTube, Google Drive, Vimeo au Direct MP4 URL)
+                            </label>
+                            {extractYouTubeId(videoUrl) && (
+                              <button
+                                type="button"
+                                onClick={() => handleAutoDetectAdminVideo(videoUrl, true)}
+                                disabled={!videoUrl || isVideoAutoDetecting}
+                                className="text-[10px] text-indigo-600 hover:text-indigo-700 font-extrabold flex items-center gap-1 bg-indigo-50 px-2 py-1 rounded-lg border border-indigo-200 cursor-pointer disabled:opacity-50 shrink-0"
+                              >
+                                {isVideoAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
+                                <span>Soma Taarifa</span>
+                              </button>
+                            )}
+                          </div>
+                          <input 
+                            type="url" 
+                            value={videoUrl}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setVideoUrl(val);
+                              setAdminVideoFormFeedback(null);
+                              if (extractYouTubeId(val)) {
+                                handleAutoDetectAdminVideo(val);
+                              } else {
+                                lastAdminDetectedYtIdRef.current = null;
+                                setVideoAutoDetectNote(null);
+                              }
+                            }}
+                            onPaste={(e) => {
+                              const pasted = e.clipboardData?.getData('text');
+                              if (pasted && extractYouTubeId(pasted)) {
+                                setTimeout(() => handleAutoDetectAdminVideo(pasted, true), 0);
+                              }
+                            }}
+                            placeholder="https://youtube.com/watch?v=... au drive.google.com/file/d/... au https://.../video.mp4" 
+                            className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
+                          />
+                          {videoUrl.trim() && (() => {
+                            const preview = parseExternalVideoLink(videoUrl);
+                            if (!preview.valid) {
+                              return (
+                                <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                                  {preview.error}
+                                </p>
+                              );
+                            }
+                            return (
+                              <div className="flex items-center gap-3 p-2.5 bg-slate-50 border border-gray-200 rounded-xl">
+                                {preview.thumbnailUrl ? (
+                                  <img
+                                    src={preview.thumbnailUrl}
+                                    alt="Video preview"
+                                    className="w-16 h-10 object-cover rounded-lg border border-gray-200 shrink-0"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-10 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0">
+                                    <Film size={16} />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-[11px] font-bold text-gray-700 truncate">
+                                    {preview.kind === 'youtube'
+                                      ? isVideoAutoDetecting
+                                        ? 'Inasoma taarifa za YouTube...'
+                                        : videoAutoDetectNote || `YouTube ID: ${preview.youtubeId}`
+                                      : preview.kind === 'drive'
+                                        ? 'Video ya Google Drive imetambuliwa'
+                                        : preview.kind === 'vimeo'
+                                          ? 'Video ya Vimeo imetambuliwa'
+                                          : 'Kiungo cha video ya moja kwa moja kimetambuliwa'}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
 
                       <div className="space-y-1 text-left">
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kichwa cha Video / Mada (Title)</label>
@@ -8681,7 +9161,19 @@ export default function AdminView({
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1 text-left">
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Maelezo Mafupi ya Somo (Hiari)</label>
+                        <textarea
+                          rows={2}
+                          maxLength={1000}
+                          value={adminVideoDescription}
+                          onChange={(e) => setAdminVideoDescription(e.target.value)}
+                          placeholder="Elezea kwa ufupi mada zinazofundishwa kwenye video hii..."
+                          className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800 resize-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
                           <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Somo (Subject)</label>
                           <select 
@@ -8710,7 +9202,7 @@ export default function AdminView({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
                           <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Jina la Mwalimu</label>
                           <input 
@@ -8735,20 +9227,30 @@ export default function AdminView({
                         </div>
                       </div>
 
-                      <div className="flex justify-end gap-2 pt-2">
+                      <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
                         <button 
                           type="button"
+                          disabled={isVideoSaving}
                           onClick={() => setIsVideoFormOpen(false)}
-                          className="px-4 py-2 border border-gray-200 text-gray-700 font-bold text-xs rounded-xl uppercase hover:bg-slate-50 cursor-pointer"
+                          className="px-4 py-2.5 border border-gray-200 text-gray-700 font-bold text-xs rounded-xl uppercase hover:bg-slate-50 cursor-pointer disabled:opacity-50"
                         >
                           Ghairi
                         </button>
                         <button 
                           type="submit"
                           disabled={isVideoSaving}
-                          className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl uppercase flex items-center justify-center gap-1.5 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400"
+                          className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl uppercase flex items-center justify-center gap-1.5 cursor-pointer disabled:bg-slate-100 disabled:text-slate-400"
                         >
-                          {isVideoSaving ? 'Inahifadhi...' : (editingVideo ? 'Hifadhi Mabadiliko' : 'Sajili Video')}
+                          {isVideoSaving ? (
+                            <>
+                              <Loader size={14} className="animate-spin" />
+                              <span>{adminVideoFile ? `Inapakia (${adminVideoProgress}%)...` : 'Inahifadhi...'}</span>
+                            </>
+                          ) : editingVideo ? (
+                            'Hifadhi Mabadiliko'
+                          ) : (
+                            'Pakia na Hifadhi Video'
+                          )}
                         </button>
                       </div>
                     </form>

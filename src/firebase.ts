@@ -26,6 +26,7 @@ import {
   updateDoc,
   addDoc,
   deleteDoc,
+  deleteField,
   increment,
   arrayUnion,
   arrayRemove,
@@ -871,46 +872,65 @@ export const fetchVideos = async (): Promise<Video[]> => {
 };
 
 export const saveVideo = async (vidData: Omit<Video, 'id'>): Promise<string> => {
+  const path = 'videos';
   try {
-    const colRef = collection(db, 'videos');
+    const colRef = collection(db, path);
+    const cleanedEntries = Object.entries(vidData).filter(([, value]) => value !== undefined);
     const payload = {
-      ...vidData,
+      ...Object.fromEntries(cleanedEntries),
       views: 0,
       createdAt: Date.now()
     };
     const docRef = await addDoc(colRef, payload);
-    
-    // Broadcast notification to ALL users
-    await addNotification({
+
+    // Broadcast notification to ALL users (non-fatal if notifications quota/rule fails)
+    addNotification({
       userId: 'all',
       title: 'Darasani Video Mpya! 🎥',
       message: `Darasa jipya la video "${vidData.title}" limeongezwa chini ya somo la ${vidData.subject || 'Lupanulla'}. Jifunze sasa hapa!`,
       type: 'update',
       link: 'videos'
+    }).catch((notifErr) => {
+      console.warn('Video notification skipped:', notifErr);
     });
-    
+
     return docRef.id;
   } catch (err: any) {
-    console.warn('saveVideo error:', err.message || err);
-    return 'offline_' + Date.now();
+    console.warn('saveVideo error:', err?.message || err);
+    handleFirestoreError(err, OperationType.CREATE, path);
+    throw err;
   }
 };
 
-export const updateVideo = async (id: string, updates: Partial<Video>): Promise<void> => {
+export const updateVideo = async (
+  id: string,
+  updates: Partial<Video> & Record<string, any>
+): Promise<void> => {
+  const path = `videos/${id}`;
   try {
     const docRef = doc(db, 'videos', id);
-    await updateDoc(docRef, updates);
+    const sanitizedUpdates: Record<string, any> = {};
+    for (const [key, value] of Object.entries(updates)) {
+      if (value === undefined) continue;
+      sanitizedUpdates[key] = value === null ? deleteField() : value;
+    }
+    await updateDoc(docRef, sanitizedUpdates);
   } catch (err: any) {
-    console.warn('updateVideo error:', err.message || err);
+    console.warn('updateVideo error:', err?.message || err);
+    handleFirestoreError(err, OperationType.UPDATE, path);
+    throw err;
   }
 };
 
 export const deleteVideo = async (id: string): Promise<void> => {
+  const path = `videos/${id}`;
   try {
     const docRef = doc(db, 'videos', id);
     await deleteDoc(docRef);
   } catch (err: any) {
-    console.warn('deleteVideo error:', err.message || err);
+    console.warn('deleteVideo error:', err?.message || err);
+    handleFirestoreError(err, OperationType.DELETE, path);
+    throw err;
   }
 };
 
@@ -2490,6 +2510,121 @@ export const uploadPdfToStorage = (
       settled = true;
       cleanupTimer();
       reject(new Error(err?.message || 'Imeshindikana kuanza upakiaji wa Firebase Storage.'));
+    }
+  });
+};
+
+/**
+ * Uploads a validated Video File (MP4/WebM/MOV) to Firebase Storage with real progress tracking.
+ */
+export const uploadVideoToStorage = (
+  file: File,
+  destinationPath: string,
+  onProgress?: (percent: number) => void
+): Promise<StorageUploadResult> => {
+  return new Promise((resolve, reject) => {
+    if (!auth.currentUser) {
+      reject(
+        new Error(
+          'Tafadhali ingia kwenye akaunti yako ya Admin kabla ya kupakia video.'
+        )
+      );
+      return;
+    }
+
+    let settled = false;
+    let lastProgressAt = Date.now();
+    let stallTimer: ReturnType<typeof setInterval> | null = null;
+
+    const cleanupTimer = () => {
+      if (stallTimer !== null) {
+        clearInterval(stallTimer);
+        stallTimer = null;
+      }
+    };
+
+    try {
+      const fileRef = storageRef(storage, destinationPath);
+      const task = uploadBytesResumable(fileRef, file, {
+        contentType: file.type || 'video/mp4',
+        customMetadata: {
+          originalFilename: file.name.slice(0, 120),
+          uploadedBy: auth.currentUser.uid,
+        },
+      });
+
+      stallTimer = setInterval(() => {
+        if (settled) {
+          cleanupTimer();
+          return;
+        }
+        if (Date.now() - lastProgressAt > 45000) {
+          settled = true;
+          cleanupTimer();
+          try {
+            task.cancel();
+          } catch {
+            // ignore cancel errors
+          }
+          reject(
+            new Error(
+              'Upakiaji wa video umesimama kwa muda mrefu (timeout). Hakikisha intaneti yako ipo sawa na Firebase Storage imewashwa, au weka kiungo cha YouTube / Google Drive.'
+            )
+          );
+        }
+      }, 4000);
+
+      task.on(
+        'state_changed',
+        (snapshot) => {
+          lastProgressAt = Date.now();
+          if (snapshot.totalBytes > 0 && onProgress) {
+            const pct = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+            onProgress(pct);
+          }
+        },
+        (error) => {
+          if (settled) return;
+          settled = true;
+          cleanupTimer();
+
+          let message = error.message || 'Upakiaji wa video umeshindikana.';
+          if (error.code === 'storage/unauthorized' || error.code === 'storage/unauthenticated') {
+            message =
+              'Firebase Storage imekataa ruhusa ya kupakia video (storage/unauthorized). Hakikisha umechapisha storage.rules mpya kwenye Firebase Console au tumia kiungo cha YouTube / Google Drive.';
+          } else if (error.code === 'storage/bucket-not-found' || error.code === 'storage/project-not-found') {
+            message =
+              'Firebase Storage bucket haijawashwa kwenye Firebase Console. Washa Storage au weka kiungo cha YouTube / Google Drive.';
+          } else if (error.code === 'storage/retry-limit-exceeded' || error.code === 'storage/unknown') {
+            message =
+              'Mtandao au Firebase Storage haikupatikana. Jaribu tena au tumia kiungo cha YouTube / Google Drive.';
+          } else if (error.code === 'storage/canceled') {
+            message = 'Upakiaji wa video umesitishwa.';
+          }
+          reject(new Error(message));
+        },
+        async () => {
+          if (settled) return;
+          try {
+            const downloadUrl = await getDownloadURL(task.snapshot.ref);
+            settled = true;
+            cleanupTimer();
+            resolve({
+              downloadUrl,
+              storagePath: destinationPath,
+              sizeBytes: file.size,
+            });
+          } catch (urlErr: any) {
+            settled = true;
+            cleanupTimer();
+            reject(new Error(urlErr?.message || 'Video imepakiwa lakini imeshindikana kupata link ya kucheza.'));
+          }
+        }
+      );
+    } catch (err: any) {
+      settled = true;
+      cleanupTimer();
+      reject(new Error(err?.message || 'Imeshindikana kuanza upakiaji wa video.'));
     }
   });
 };

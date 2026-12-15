@@ -1,6 +1,8 @@
 export interface FirestoreClientSettings {
-  experimentalAutoDetectLongPolling: boolean;
-  experimentalForceLongPolling?: false;
+  experimentalForceLongPolling: boolean;
+  experimentalLongPollingOptions?: {
+    timeoutSeconds: number;
+  };
 }
 
 export function resolveFirestoreDatabaseId(configuredId?: string | null): string | undefined {
@@ -13,9 +15,12 @@ export function resolveFirestoreDatabaseId(configuredId?: string | null): string
 
 export function getResilientFirestoreSettings(): FirestoreClientSettings {
   return {
-    // Auto-detect long polling only when WebChannel streaming is blocked by proxies,
-    // avoiding forced legacy XHR long-polling timeouts and iframe IndexedDB lease deadlocks.
-    experimentalAutoDetectLongPolling: true,
+    // Force HTTP long-polling with a bounded 15s cycle so buffering proxies, VPNs,
+    // and embedded preview iframes never stall on chunked WebChannel streams for 10s+.
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 15,
+    },
   };
 }
 

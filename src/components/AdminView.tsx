@@ -1,6 +1,8 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
+import AdminActionAlertsWidget from './AdminActionAlertsWidget';
+import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
 import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
@@ -124,6 +126,52 @@ import {
   deleteFileFromStorage,
   signInWithGoogle
 } from '../firebase';
+
+const EXAM_SUBJECTS_MAP: Record<string, { id: string; name: string }[]> = {
+  std7: [
+    { id: 'mathematics', name: 'Mathematics (Hisabati)' },
+    { id: 'science', name: 'Science & Tech (Sayansi)' },
+    { id: 'social-studies', name: 'Social Studies (Maarifa ya Jamii)' },
+    { id: 'civic-moral', name: 'Civic & Moral (Uraia na Maadili)' },
+    { id: 'english', name: 'English Language (Kiingereza)' },
+    { id: 'kiswahili', name: 'Kiswahili' },
+  ],
+  f2: [
+    { id: 'basic-math', name: 'Basic Mathematics' },
+    { id: 'physics', name: 'Physics (Fizikia)' },
+    { id: 'chemistry', name: 'Chemistry (Kemia)' },
+    { id: 'biology', name: 'Biology (Biolojia)' },
+    { id: 'geography', name: 'Geography (Jiografia)' },
+    { id: 'history', name: 'History (Historia)' },
+    { id: 'civics', name: 'Civics (Uraia)' },
+    { id: 'english', name: 'English Language' },
+    { id: 'kiswahili', name: 'Kiswahili' },
+  ],
+  f4: [
+    { id: 'basic-math', name: 'Basic Mathematics' },
+    { id: 'physics', name: 'Physics (Fizikia)' },
+    { id: 'chemistry', name: 'Chemistry (Kemia)' },
+    { id: 'biology', name: 'Biology (Biolojia)' },
+    { id: 'geography', name: 'Geography (Jiografia)' },
+    { id: 'history', name: 'History (Historia)' },
+    { id: 'civics', name: 'Civics (Uraia)' },
+    { id: 'english', name: 'English Language' },
+    { id: 'kiswahili', name: 'Kiswahili' },
+    { id: 'commerce', name: 'Commerce (Biashara)' },
+    { id: 'bookkeeping', name: 'Book-keeping' },
+  ],
+  f6: [
+    { id: 'physics', name: 'Physics (Fizikia)' },
+    { id: 'chemistry', name: 'Chemistry (Kemia)' },
+    { id: 'biology', name: 'Biology (Biolojia)' },
+    { id: 'adv-math', name: 'Advanced Mathematics' },
+    { id: 'geography', name: 'Geography (Jiografia)' },
+    { id: 'history', name: 'History (Historia)' },
+    { id: 'english', name: 'English Language' },
+    { id: 'kiswahili', name: 'Kiswahili' },
+    { id: 'general-studies', name: 'General Studies' },
+  ],
+};
 
 const CustomChartTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -294,6 +342,11 @@ export default function AdminView({
   const [dbResources, setDbResources] = useState<EducationalResource[]>([]);
   const [resourcesSearch, setResourcesSearch] = useState<string>('');
   const [resourcesLoading, setResourcesLoading] = useState<boolean>(false);
+  const [editingResource, setEditingResource] = useState<EducationalResource | null>(null);
+  const [resEditTitle, setResEditTitle] = useState<string>('');
+  const [resEditDesc, setResEditDesc] = useState<string>('');
+  const [resEditUrl, setResEditUrl] = useState<string>('');
+  const [isResSaving, setIsResSaving] = useState<boolean>(false);
   const [auditActionFilter, setAuditActionFilter] = useState<string>('all');
   const [auditIpFilter, setAuditIpFilter] = useState<string>('all');
   const [auditLocationFilter, setAuditLocationFilter] = useState<string>('all');
@@ -493,9 +546,10 @@ export default function AdminView({
       }
 
       if (activeTab === 'approvals') {
-        const pDocs = await fetchDocuments({ status: 'pending' });
-        pDocs.sort((a, b) => b.createdAt - a.createdAt);
-        setPendingDocs(pDocs);
+        const aDocs = await fetchDocuments();
+        aDocs.sort((a, b) => b.createdAt - a.createdAt);
+        setAllDocs(aDocs);
+        setPendingDocs(aDocs.filter(d => d.status === 'pending'));
       } else if (activeTab === 'documents' || activeTab === 'exam_manager') {
         const aDocs = await fetchDocuments();
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
@@ -1498,6 +1552,7 @@ export default function AdminView({
       const docToApprove = pendingDocs.find(d => d.id === docId);
       await updateDocument(docId, { status: 'approved' });
       setPendingDocs(pendingDocs.filter(d => d.id !== docId));
+      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'approved' } : d));
       
       if (docToApprove) {
         await addNotification({
@@ -1524,6 +1579,7 @@ export default function AdminView({
       const docToReject = pendingDocs.find(d => d.id === docId);
       await updateDocument(docId, { status: 'rejected' });
       setPendingDocs(pendingDocs.filter(d => d.id !== docId));
+      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'rejected' } : d));
       
       if (docToReject) {
         await addNotification({
@@ -1627,6 +1683,135 @@ export default function AdminView({
     setDocIsUploading(false);
     setDocFormFeedback(null);
     setIsDocFormOpen(true);
+  };
+
+  const openExamForEdit = (docItem: DocumentMetadata) => {
+    setExamFormFeedback(null);
+    setExamEditingId(docItem.id);
+    setExamTitle(docItem.title || '');
+    setExamDescription(docItem.description || '');
+    setExamExcerpt(docItem.documentExcerpt || '');
+    setExamDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
+    setExamDescriptionJson(docItem.descriptionJson || null);
+    setExamDriveUrl(docItem.driveUrl || docItem.downloadUrl || '');
+    setExamThumbnailUrl(docItem.thumbnailUrl || docItem.imageUrl || docItem.coverImage || '');
+    setExamYear(docItem.year || 2023);
+
+    const rawType = ((docItem as any).examinationType || docItem.type || docItem.category || 'NECTA').toLowerCase();
+    if (rawType.includes('marking')) setExamType('Marking Scheme');
+    else if (rawType.includes('pre-necta')) setExamType('Pre-NECTA');
+    else if (rawType.includes('mock')) setExamType('Mock');
+    else if (rawType.includes('terminal') || rawType.includes('school')) setExamType('Terminal');
+    else setExamType('NECTA');
+
+    let lvl = 'f4';
+    const tagsStr = `${docItem.tags?.join(' ') || ''} ${docItem.educationLevel || ''} ${docItem.classLevel || ''}`.toLowerCase();
+    if (tagsStr.includes('psle') || tagsStr.includes('std7') || tagsStr.includes('primary') || tagsStr.includes('standard 7')) {
+      lvl = 'std7';
+    } else if (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('ftna') || tagsStr.includes('form 2')) {
+      lvl = 'f2';
+    } else if (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('sita') || tagsStr.includes('form 6') || tagsStr.includes('a-level')) {
+      lvl = 'f6';
+    }
+    setExamLevel(lvl);
+
+    const levelSubs = EXAM_SUBJECTS_MAP[lvl] || [];
+    const combinedSubj = `${docItem.subject || ''} ${docItem.title || ''} ${tagsStr}`.toLowerCase();
+    let foundSub = levelSubs[0]?.id || 'physics';
+    for (const sub of levelSubs) {
+      const subKey = sub.id.replace(/-/g, ' ');
+      if (combinedSubj.includes(sub.id.toLowerCase()) || combinedSubj.includes(subKey) || combinedSubj.includes(sub.name.toLowerCase())) {
+        foundSub = sub.id;
+        break;
+      }
+    }
+    setExamSubject(foundSub);
+    setExamTagsInput(docItem.tags?.filter(t => !['NECTA', 'Mock', 'Terminal', 'Pre-NECTA', 'Past Paper', 'psle', 'primary', 'Primary', 'O-Level', 'A-Level', 'ftsee', 'ftna', 'csee', 'acsee', 'f2', 'f4', 'f6', 'darasa la 7', 'kidato cha pili', 'kidato cha nne', 'kidato cha sita', foundSub, String(docItem.year)].includes(t)).join(', ') || '');
+
+    window.setTimeout(() => {
+      const element = document.getElementById('exam-manager-form-container');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
+  };
+
+  const handleOpenEditResource = (res: EducationalResource) => {
+    setEditingResource(res);
+    setResEditTitle(res.title || '');
+    setResEditDesc(res.description || '');
+    setResEditUrl(res.url || '');
+  };
+
+  const handleSaveResourceEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingResource) return;
+    const cleanTitle = resEditTitle.trim().slice(0, 200);
+    const cleanDesc = resEditDesc.trim().slice(0, 1000);
+    const cleanUrl = resEditUrl.trim().slice(0, 500);
+    if (!cleanTitle || !cleanUrl) {
+      alert('Tafadhali jaza kichwa cha rasilimali na kiungo (URL).');
+      return;
+    }
+    setIsResSaving(true);
+    try {
+      await updateEducationalResource(editingResource.id, {
+        title: cleanTitle,
+        description: cleanDesc,
+        url: cleanUrl,
+      });
+      setDbResources((prev) =>
+        prev.map((r) =>
+          r.id === editingResource.id
+            ? { ...r, title: cleanTitle, description: cleanDesc, url: cleanUrl }
+            : r
+        )
+      );
+      await logAdminAction('update_resource', editingResource.id, cleanTitle, 'Updated resource SEO description or URL from Admin Alert Center');
+      setEditingResource(null);
+    } catch (err: any) {
+      console.error('Failed to update educational resource:', err);
+      alert('Imeshindwa kusasisha rasilimali: ' + (err?.message || err));
+    } finally {
+      setIsResSaving(false);
+    }
+  };
+
+  const handleAlertFixDocument = (docItem: DocumentMetadata) => {
+    if (isExamDocument(docItem)) {
+      setActiveTab('exam_manager');
+      openExamForEdit(docItem);
+    } else {
+      setActiveTab('documents');
+      window.setTimeout(() => {
+        handleOpenEditDoc(docItem);
+      }, 60);
+    }
+  };
+
+  const handleAlertFixResource = (resource: EducationalResource) => {
+    setResourcesSearch(resource.title || '');
+    setActiveTab('resources');
+    window.setTimeout(() => {
+      handleOpenEditResource(resource);
+    }, 60);
+  };
+
+  const handleAlertOpenExamUploader = () => {
+    setExamEditingId(null);
+    setExamTitle('');
+    setExamDescription('');
+    setExamDescriptionHtml('');
+    setExamDescriptionJson(null);
+    setExamDriveUrl('');
+    setExamFormFeedback(null);
+    setActiveTab('exam_manager');
+    window.setTimeout(() => {
+      const element = document.getElementById('exam-manager-form-container');
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 120);
   };
 
   const handleDocFileSelection = async (file: File | null) => {
@@ -2604,7 +2789,33 @@ export default function AdminView({
           )}
         </div>
       </div>
-      
+
+      {/* Admin Action Alerts & Weekly Operations Reminder (Top of Admin Dashboard Overview) */}
+      {activeTab === 'approvals' ? (
+        <AdminActionAlertsWidget
+          documents={allDocs}
+          resources={dbResources}
+          isLoadingData={loading}
+          onRefreshData={loadAdminData}
+          onFixDocument={handleAlertFixDocument}
+          onFixResource={handleAlertFixResource}
+          onOpenExamUploader={handleAlertOpenExamUploader}
+        />
+      ) : (
+        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-slate-700">
+            Admin Action Alerts &amp; Weekly Operations Reminder live on Overview tab
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveTab('approvals')}
+            className="text-indigo-600 hover:text-indigo-800 font-extrabold hover:underline cursor-pointer"
+          >
+            &larr; View Alert Center &amp; Checklist
+          </button>
+        </div>
+      )}
+
       {/* NEW: Super Admin Quick Approvals widget */}
       {freshRole === 'super_admin' && (
         <div className="bg-gradient-to-r from-slate-900 to-indigo-950 border border-indigo-900 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-xl">
@@ -3646,51 +3857,6 @@ export default function AdminView({
 
           {/* TAB: EXAM MANAGER */}
           {activeTab === 'exam_manager' && (() => {
-            const EXAM_SUBJECTS_MAP: Record<string, { id: string; name: string }[]> = {
-              std7: [
-                { id: 'mathematics', name: 'Mathematics (Hisabati)' },
-                { id: 'science', name: 'Science & Tech (Sayansi)' },
-                { id: 'social-studies', name: 'Social Studies (Maarifa ya Jamii)' },
-                { id: 'civic-moral', name: 'Civic & Moral (Uraia na Maadili)' },
-                { id: 'english', name: 'English Language (Kiingereza)' },
-                { id: 'kiswahili', name: 'Kiswahili' },
-              ],
-              f2: [
-                { id: 'basic-math', name: 'Basic Mathematics' },
-                { id: 'physics', name: 'Physics (Fizikia)' },
-                { id: 'chemistry', name: 'Chemistry (Kemia)' },
-                { id: 'biology', name: 'Biology (Biolojia)' },
-                { id: 'geography', name: 'Geography (Jiografia)' },
-                { id: 'history', name: 'History (Historia)' },
-                { id: 'civics', name: 'Civics (Uraia)' },
-                { id: 'english', name: 'English Language' },
-                { id: 'kiswahili', name: 'Kiswahili' },
-              ],
-              f4: [
-                { id: 'basic-math', name: 'Basic Mathematics' },
-                { id: 'physics', name: 'Physics (Fizikia)' },
-                { id: 'chemistry', name: 'Chemistry (Kemia)' },
-                { id: 'biology', name: 'Biology (Biolojia)' },
-                { id: 'geography', name: 'Geography (Jiografia)' },
-                { id: 'history', name: 'History (Historia)' },
-                { id: 'civics', name: 'Civics (Uraia)' },
-                { id: 'english', name: 'English Language' },
-                { id: 'kiswahili', name: 'Kiswahili' },
-                { id: 'commerce', name: 'Commerce (Biashara)' },
-                { id: 'bookkeeping', name: 'Book-keeping' },
-              ],
-              f6: [
-                { id: 'physics', name: 'Physics (Fizikia)' },
-                { id: 'chemistry', name: 'Chemistry (Kemia)' },
-                { id: 'biology', name: 'Biology (Biolojia)' },
-                { id: 'adv-math', name: 'Advanced Mathematics' },
-                { id: 'geography', name: 'Geography (Jiografia)' },
-                { id: 'history', name: 'History (Historia)' },
-                { id: 'english', name: 'English Language' },
-                { id: 'kiswahili', name: 'Kiswahili' },
-                { id: 'general-studies', name: 'General Studies' },
-              ],
-            };
 
             const NECTA_LEVEL_LABELS: Record<string, string> = {
               std7: 'Darasa la 7 (PSLE)',
@@ -3968,57 +4134,7 @@ export default function AdminView({
             };
 
             // Start editing an existing past paper
-            const handleEditExamClick = (docItem: DocumentMetadata) => {
-              setExamFormFeedback(null);
-              setExamEditingId(docItem.id);
-              setExamTitle(docItem.title || '');
-              setExamDescription(docItem.description || '');
-              setExamExcerpt(docItem.documentExcerpt || '');
-              setExamDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
-              setExamDescriptionJson(docItem.descriptionJson || null);
-              setExamDriveUrl(docItem.driveUrl || docItem.downloadUrl || '');
-              setExamThumbnailUrl(docItem.thumbnailUrl || docItem.imageUrl || docItem.coverImage || '');
-              setExamYear(docItem.year || 2023);
-
-              const rawType = ((docItem as any).examinationType || docItem.type || docItem.category || 'NECTA').toLowerCase();
-              if (rawType.includes('marking')) setExamType('Marking Scheme');
-              else if (rawType.includes('pre-necta')) setExamType('Pre-NECTA');
-              else if (rawType.includes('mock')) setExamType('Mock');
-              else if (rawType.includes('terminal') || rawType.includes('school')) setExamType('Terminal');
-              else setExamType('NECTA');
-              
-              // Resolve level from tags or classLevel
-              let lvl = 'f4';
-              const tagsStr = `${docItem.tags?.join(' ') || ''} ${docItem.educationLevel || ''} ${docItem.classLevel || ''}`.toLowerCase();
-              if (tagsStr.includes('psle') || tagsStr.includes('std7') || tagsStr.includes('primary') || tagsStr.includes('standard 7')) {
-                lvl = 'std7';
-              } else if (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('ftna') || tagsStr.includes('form 2')) {
-                lvl = 'f2';
-              } else if (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('sita') || tagsStr.includes('form 6') || tagsStr.includes('a-level')) {
-                lvl = 'f6';
-              }
-              setExamLevel(lvl);
-
-              // Resolve subject from tags, subject, or title
-              const levelSubs = EXAM_SUBJECTS_MAP[lvl] || [];
-              const combinedSubj = `${docItem.subject || ''} ${docItem.title || ''} ${tagsStr}`.toLowerCase();
-              let foundSub = levelSubs[0]?.id || 'physics';
-              for (const sub of levelSubs) {
-                const subKey = sub.id.replace(/-/g, ' ');
-                if (combinedSubj.includes(sub.id.toLowerCase()) || combinedSubj.includes(subKey) || combinedSubj.includes(sub.name.toLowerCase())) {
-                  foundSub = sub.id;
-                  break;
-                }
-              }
-              setExamSubject(foundSub);
-              setExamTagsInput(docItem.tags?.filter(t => !['NECTA', 'Mock', 'Terminal', 'Pre-NECTA', 'Past Paper', 'psle', 'primary', 'Primary', 'O-Level', 'A-Level', 'ftsee', 'ftna', 'csee', 'acsee', 'f2', 'f4', 'f6', 'darasa la 7', 'kidato cha pili', 'kidato cha nne', 'kidato cha sita', foundSub, String(docItem.year)].includes(t)).join(', ') || '');
-              
-              // Scroll form smoothly into view
-              const element = document.getElementById('exam-manager-form-container');
-              if (element) {
-                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }
-            };
+            const handleEditExamClick = openExamForEdit;
 
             // Cancel Edit mode
             const handleCancelExamEdit = () => {
@@ -8194,6 +8310,13 @@ export default function AdminView({
                                 </button>
                               )}
                               <button
+                                onClick={() => handleOpenEditResource(res)}
+                                className="p-2 hover:bg-indigo-50 text-indigo-600 hover:text-indigo-700 rounded-lg cursor-pointer transition-all"
+                                title="Hariri Maelezo / Kiungo"
+                              >
+                                <Pencil size={14} />
+                              </button>
+                              <button
                                 onClick={() => handleDeleteResourceClick(res.id, res.title)}
                                 className="p-2 hover:bg-red-50 text-red-500 hover:text-red-600 rounded-lg cursor-pointer transition-all"
                                 title="Futa Kiungo hiki"
@@ -8208,6 +8331,78 @@ export default function AdminView({
                   </tbody>
                 </table>
               </div>
+
+              {editingResource && (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                  <div className="bg-white border border-gray-100 rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden">
+                    <div className="flex justify-between items-center bg-indigo-600 px-6 py-4 text-white">
+                      <h3 className="font-sans font-extrabold text-base">
+                        Hariri Rasilimali (SEO &amp; URL Fix)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setEditingResource(null)}
+                        className="text-white/85 hover:text-white hover:bg-white/10 p-1.5 rounded-full transition-all"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <form onSubmit={handleSaveResourceEdit} className="p-6 space-y-4 text-left">
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-gray-600">Jina la Rasilimali *</label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={200}
+                          value={resEditTitle}
+                          onChange={(e) => setResEditTitle(e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-gray-600">
+                          Maelezo ya SEO (Angalau herufi 100) — {resEditDesc.trim().length} chars
+                        </label>
+                        <textarea
+                          rows={4}
+                          maxLength={1000}
+                          value={resEditDesc}
+                          onChange={(e) => setResEditDesc(e.target.value)}
+                          placeholder="Andika maelezo ya kina ya rasilimali hii (angalau herufi 100)..."
+                          className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-gray-600">Kiungo / URL *</label>
+                        <input
+                          type="url"
+                          required
+                          maxLength={500}
+                          value={resEditUrl}
+                          onChange={(e) => setResEditUrl(e.target.value)}
+                          className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingResource(null)}
+                          className="px-4 py-2 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-all"
+                        >
+                          Ghairi
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isResSaving}
+                          className="px-4 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl transition-all"
+                        >
+                          {isResSaving ? 'Inahifadhi...' : 'Hifadhi Mabadiliko'}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

@@ -1545,13 +1545,6 @@ export default function App() {
             >
               About Us
             </a>
-            <a
-              href={getViewHref('admin')}
-              onClick={(e) => handleFooterAnchorClick(e, 'admin')}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
-            >
-              Admin Portal
-            </a>
           </nav>
         </div>
       </footer>

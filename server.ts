@@ -1666,6 +1666,221 @@ app.post('/api/chat', async (req, res) => {
 });
 
 // ============================================================================
+// YOUTUBE METADATA EXTRACTION ENDPOINT (CORS-FREE SERVER PROXY)
+// ============================================================================
+function extractStrictYouTubeId(input: string): string | null {
+  const trimmed = (input || '').trim();
+  if (!trimmed) return null;
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProto);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0];
+      if (seg && /^[a-zA-Z0-9_-]{11}$/.test(seg)) return seg;
+    }
+    if (
+      host === 'youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'music.youtube.com' ||
+      host === 'youtube-nocookie.com'
+    ) {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['shorts', 'live', 'embed', 'v'].includes(parts[0])) {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(parts[1])) return parts[1];
+      }
+    }
+  } catch {
+    // Fall back to regex below
+  }
+  const match = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/))([a-zA-Z0-9_-]{11})/);
+  return match?.[1] || null;
+}
+
+function formatVideoDurationSeconds(totalSeconds: number): string {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '';
+  const sec = Math.floor(totalSeconds);
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.floor((sec % 3600) / 60);
+  const seconds = sec % 60;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+}
+
+function decodeJsonEscapedField(raw: string): string {
+  try {
+    return JSON.parse(`"${raw}"`);
+  } catch {
+    return raw
+      .replace(/\\n/g, '\n')
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, '\\');
+  }
+}
+
+app.get('/api/youtube-metadata', async (req, res) => {
+  const rawUrl = String(req.query.url || req.query.v || '').trim();
+  const ytId = extractStrictYouTubeId(rawUrl);
+
+  if (!ytId) {
+    return res.status(400).json({
+      success: false,
+      error: 'Kiungo cha YouTube si sahihi.'
+    });
+  }
+
+  const canonicalWatchUrl = `https://www.youtube.com/watch?v=${ytId}`;
+  const defaultThumbnail = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+
+  let title = '';
+  let author = '';
+  let duration = '';
+  let description = '';
+  let thumbnailUrl = defaultThumbnail;
+
+  const fetchWithTimeout = async (url: string, headers: Record<string, string>, ms = 6000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+      return await fetch(url, { signal: controller.signal, headers });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  try {
+    const [oembedResult, watchResult] = await Promise.allSettled([
+      fetchWithTimeout(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalWatchUrl)}&format=json`,
+        { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' },
+        5500
+      ).then(async (r) => (r.ok ? r.json() : null)),
+      fetchWithTimeout(
+        `${canonicalWatchUrl}&hl=en`,
+        {
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        },
+        6500
+      ).then(async (r) => (r.ok ? r.text() : ''))
+    ]);
+
+    if (oembedResult.status === 'fulfilled' && oembedResult.value) {
+      const oe = oembedResult.value;
+      if (typeof oe.title === 'string' && oe.title.trim()) title = oe.title.trim();
+      if (typeof oe.author_name === 'string' && oe.author_name.trim()) author = oe.author_name.trim();
+      if (typeof oe.thumbnail_url === 'string' && oe.thumbnail_url.trim()) thumbnailUrl = oe.thumbnail_url.trim();
+    }
+
+    if (watchResult.status === 'fulfilled' && watchResult.value) {
+      const html = watchResult.value;
+
+      if (!title) {
+        const ogTitleMatch = html.match(/<meta\s+(?:property|name)="og:title"\s+content="([^"]+)"/i) ||
+          html.match(/<meta\s+name="title"\s+content="([^"]+)"/i);
+        if (ogTitleMatch?.[1]) {
+          title = decodeHtmlEntities(ogTitleMatch[1]).trim();
+        } else {
+          const jsonTitleMatch = html.match(/"videoDetails":\{[\s\S]*?"title":"((?:\\.|[^"\\])*)"/);
+          if (jsonTitleMatch?.[1]) {
+            title = decodeJsonEscapedField(jsonTitleMatch[1]).trim();
+          }
+        }
+      }
+
+      if (!author) {
+        const channelMatch =
+          html.match(/"ownerChannelName":"((?:\\.|[^"\\])*)"/) ||
+          html.match(/"author":"((?:\\.|[^"\\])*)"/) ||
+          html.match(/<link\s+itemprop="name"\s+content="([^"]+)"/i);
+        if (channelMatch?.[1]) {
+          author = decodeHtmlEntities(decodeJsonEscapedField(channelMatch[1])).trim();
+        }
+      }
+
+      const lengthMatch = html.match(/"lengthSeconds":"(\d+)"/);
+      if (lengthMatch?.[1]) {
+        duration = formatVideoDurationSeconds(Number(lengthMatch[1]));
+      } else {
+        const approxMatch = html.match(/"approxDurationMs":"(\d+)"/);
+        if (approxMatch?.[1]) {
+          duration = formatVideoDurationSeconds(Math.round(Number(approxMatch[1]) / 1000));
+        }
+      }
+
+      const shortDescMatch = html.match(/"shortDescription":"((?:\\.|[^"\\])*)"/);
+      if (shortDescMatch?.[1]) {
+        description = decodeJsonEscapedField(shortDescMatch[1]).trim().slice(0, 1200);
+      } else {
+        const metaDescMatch = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i);
+        if (metaDescMatch?.[1]) {
+          description = decodeHtmlEntities(metaDescMatch[1]).trim().slice(0, 1200);
+        }
+      }
+    }
+
+    // Secondary oEmbed fallback if YouTube blocked both direct calls
+    if (!title) {
+      try {
+        const noembedRes = await fetchWithTimeout(
+          `https://noembed.com/embed?url=${encodeURIComponent(canonicalWatchUrl)}`,
+          { Accept: 'application/json' },
+          5000
+        );
+        if (noembedRes.ok) {
+          const ne = await noembedRes.json();
+          if (typeof ne.title === 'string' && ne.title.trim()) title = ne.title.trim();
+          if (!author && typeof ne.author_name === 'string' && ne.author_name.trim()) author = ne.author_name.trim();
+          if (typeof ne.thumbnail_url === 'string' && ne.thumbnail_url.trim()) thumbnailUrl = ne.thumbnail_url.trim();
+        }
+      } catch {
+        // ignore fallback error
+      }
+    }
+
+    return res.json({
+      success: true,
+      youtubeId: ytId,
+      title,
+      author,
+      duration,
+      description,
+      thumbnailUrl
+    });
+  } catch (err: any) {
+    console.warn('YouTube metadata endpoint warning:', err?.message || err);
+    return res.json({
+      success: true,
+      youtubeId: ytId,
+      title,
+      author,
+      duration,
+      description,
+      thumbnailUrl
+    });
+  }
+});
+
+// ============================================================================
 // PDF VERBATIM EXCERPT EXTRACTION ENDPOINT
 // ============================================================================
 function isSafePublicHttpUrl(rawUrl: string): boolean {

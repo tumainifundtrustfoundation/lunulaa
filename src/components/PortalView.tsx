@@ -281,7 +281,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 <option value="All">All Resource Types</option>
                 {RESOURCE_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {type}
+                    {type === 'Study Notes' ? 'Notisi' : type}
                   </option>
                 ))}
               </select>
@@ -536,7 +536,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {type}
+                {type === 'Study Notes' ? 'Notisi' : type}
               </button>
             );
           })}
@@ -606,11 +606,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   cta: 'Open Past Papers',
                 },
                 {
-                  badge: 'TIE Syllabus Notes · Form I–VI & Standard I–VII',
-                  title: 'Curriculum Study Notes, Flashcards & Exam Tips',
-                  desc: 'Structured notes across Physics, Chemistry, Biology, Mathematics, Kiswahili, English, Geography, History, and Civics.',
+                  badge: 'TIE Syllabus Notisi · Form I–VI & Standard I–VII',
+                  title: 'Curriculum Notisi, Flashcards & Exam Tips',
+                  desc: 'Structured Notisi across Physics, Chemistry, Biology, Mathematics, Kiswahili, English, Geography, History, and Civics.',
                   view: 'masomo',
-                  cta: 'Browse Subject Notes',
+                  cta: 'Browse Notisi',
                 },
                 {
                   badge: 'A-Level Combinations · PCM, PCB, EGM, HGL, HKL',
@@ -676,7 +676,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-[#16803C]">
-                      {resource.resourceType} · {resource.classOrForm}
+                      {resource.resourceType === 'Study Notes' ? 'Notisi' : resource.resourceType} · {resource.classOrForm}
                     </p>
                     {isRecentlyPosted(resource.uploadDate, idx) && (
                       <NewPostBadge
@@ -922,7 +922,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 id: 'guide-tie',
                 category: 'TIE Curriculum',
                 date: 'Official Syllabus',
-                title: 'Competence-Based Textbooks, Study Notes & Teachers’ Planning Tools',
+                title: 'Competence-Based Textbooks, Notisi & Teachers’ Planning Tools',
                 excerpt: 'Explore structured TIE curriculum topics, schemes of work, and lesson plans prepared for Tanzanian schools.',
                 image: '/images/news-teachers.jpg',
                 view: 'mwalimu-hub',

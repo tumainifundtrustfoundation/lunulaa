@@ -1,11 +1,11 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import AdminActionAlertsWidget from './AdminActionAlertsWidget';
 import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
 import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
-import { formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
+import { autoDetectLinkMetadata, extractYouTubeId, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 
@@ -58,7 +58,9 @@ import {
   Fingerprint,
   MapPin,
   RefreshCw,
-  CreditCard
+  CreditCard,
+  Wand2,
+  Loader
 } from 'lucide-react';
 import {
   AreaChart,
@@ -378,6 +380,10 @@ export default function AdminView({
   const [videoUrl, setVideoUrl] = useState<string>('');
   const [videoDuration, setVideoDuration] = useState<string>('15:00');
   const [isVideoSaving, setIsVideoSaving] = useState<boolean>(false);
+  const [isVideoAutoDetecting, setIsVideoAutoDetecting] = useState<boolean>(false);
+  const [videoAutoDetectNote, setVideoAutoDetectNote] = useState<string | null>(null);
+  const adminVideoDetectSeqRef = useRef(0);
+  const lastAdminDetectedYtIdRef = useRef<string | null>(null);
 
   // --- NEW: Bookstore products management states ---
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
@@ -1035,17 +1041,78 @@ export default function AdminView({
   };
 
   // --- NEW: Video Class Management Handlers ---
-  const extractYouTubeId = (url: string): string | null => {
-    if (!url) return null;
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-    const match = url.match(regExp);
-    if (match && match[2].length === 11) {
-      return match[2];
+  const ADMIN_VIDEO_SUBJECT_OPTIONS = [
+    'Physics',
+    'Chemistry',
+    'Biology',
+    'Mathematics',
+    'Advanced Mathematics',
+    'Geography',
+    'History',
+    'English',
+    'Kiswahili',
+    'Civics',
+    'Commerce',
+    'Book-keeping',
+    'General Studies',
+    'Computer Studies'
+  ];
+
+  const handleAutoDetectAdminVideo = async (urlStr?: string, force = false) => {
+    const targetUrl = (urlStr ?? videoUrl).trim();
+    if (!targetUrl) return;
+
+    const ytId = extractYouTubeId(targetUrl);
+    if (!ytId) return;
+    if (!force && lastAdminDetectedYtIdRef.current === ytId) return;
+
+    lastAdminDetectedYtIdRef.current = ytId;
+    const reqId = ++adminVideoDetectSeqRef.current;
+
+    setIsVideoAutoDetecting(true);
+    setVideoAutoDetectNote(null);
+    try {
+      const meta = await autoDetectLinkMetadata(targetUrl);
+      if (reqId !== adminVideoDetectSeqRef.current) return;
+
+      if (meta.title && meta.title !== 'Nyenzo ya Masomo') {
+        setVideoTitle(meta.title);
+      }
+      if (meta.category && ADMIN_VIDEO_SUBJECT_OPTIONS.includes(meta.category)) {
+        setVideoSubject(meta.category);
+      }
+      if (meta.type) {
+        if (meta.type.includes('Form 5') || meta.type.includes('Form 6') || meta.type.includes('A-Level')) {
+          setVideoLevel('A-Level');
+        } else if (meta.type.includes('Primary') || meta.type.includes('Std')) {
+          setVideoLevel('Primary');
+        } else if (meta.type.includes('University')) {
+          setVideoLevel('University');
+        } else {
+          setVideoLevel('O-Level');
+        }
+      }
+      if (meta.authorName) {
+        setVideoTeacher(meta.authorName);
+      }
+      if (meta.duration) {
+        setVideoDuration(meta.duration);
+      }
+
+      if (meta.metadataFetched) {
+        setVideoAutoDetectNote('Taarifa za video zimesomwa kiotomatiki kutoka YouTube.');
+      } else {
+        setVideoAutoDetectNote(`Kiungo kimetambuliwa (YouTube ID: ${ytId}). Kama kichwa hakijajazwa, tafadhali andika kwa mkono.`);
+      }
+    } catch (err) {
+      if (reqId !== adminVideoDetectSeqRef.current) return;
+      console.warn('Admin video auto-detect failed:', err);
+      setVideoAutoDetectNote('Kiungo kimetambuliwa, lakini taarifa hazikusomwa moja kwa moja.');
+    } finally {
+      if (reqId === adminVideoDetectSeqRef.current) {
+        setIsVideoAutoDetecting(false);
+      }
     }
-    if (url.trim().length === 11) {
-      return url.trim();
-    }
-    return null;
   };
 
   const handleOpenAddVideo = () => {
@@ -1056,6 +1123,8 @@ export default function AdminView({
     setVideoTeacher(userProfile?.name || '');
     setVideoUrl('');
     setVideoDuration('15:00');
+    setVideoAutoDetectNote(null);
+    lastAdminDetectedYtIdRef.current = null;
     setIsVideoFormOpen(true);
   };
 
@@ -1067,6 +1136,8 @@ export default function AdminView({
     setVideoTeacher(video.teacher || '');
     setVideoUrl(`https://www.youtube.com/watch?v=${video.youtubeId}`);
     setVideoDuration(video.duration || '15:00');
+    setVideoAutoDetectNote(null);
+    lastAdminDetectedYtIdRef.current = video.youtubeId || null;
     setIsVideoFormOpen(true);
   };
 
@@ -3469,7 +3540,7 @@ export default function AdminView({
                             className="w-full px-3 py-2 text-sm border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-semibold text-gray-800 bg-white"
                           >
                             {libConfig.categories.map(cat => (
-                              <option key={cat} value={cat}>{cat}</option>
+                              <option key={cat} value={cat}>{cat === 'Notes' ? 'Notisi (Notes)' : cat}</option>
                             ))}
                           </select>
                         </div>
@@ -8546,6 +8617,58 @@ export default function AdminView({
                     </div>
 
                     <form onSubmit={handleSaveVideoSubmit} className="p-6 space-y-4">
+                      <div className="space-y-1.5 text-left">
+                        <div className="flex justify-between items-center">
+                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kiungo cha YouTube (Paste YouTube Link)</label>
+                          <button
+                            type="button"
+                            onClick={() => handleAutoDetectAdminVideo(videoUrl, true)}
+                            disabled={!videoUrl || isVideoAutoDetecting}
+                            className="text-[10px] text-indigo-600 hover:text-indigo-700 font-extrabold flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 cursor-pointer disabled:opacity-50"
+                          >
+                            {isVideoAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
+                            <span>Soma Taarifa (Auto-Detect)</span>
+                          </button>
+                        </div>
+                        <input 
+                          type="url" 
+                          required
+                          value={videoUrl}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setVideoUrl(val);
+                            if (extractYouTubeId(val)) {
+                              handleAutoDetectAdminVideo(val);
+                            } else {
+                              lastAdminDetectedYtIdRef.current = null;
+                              setVideoAutoDetectNote(null);
+                            }
+                          }}
+                          onPaste={(e) => {
+                            const pasted = e.clipboardData?.getData('text');
+                            if (pasted && extractYouTubeId(pasted)) {
+                              setTimeout(() => handleAutoDetectAdminVideo(pasted, true), 0);
+                            }
+                          }}
+                          placeholder="Bandika link ya YouTube hapa (watch, youtu.be, shorts, live)..." 
+                          className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
+                        />
+                        {extractYouTubeId(videoUrl) && (
+                          <div className="flex items-center gap-3 p-2 bg-slate-50 border border-gray-200 rounded-xl">
+                            <img
+                              src={`https://img.youtube.com/vi/${extractYouTubeId(videoUrl)}/mqdefault.jpg`}
+                              alt="YouTube preview"
+                              className="w-16 h-10 object-cover rounded-lg border border-gray-200 shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[10px] font-bold text-gray-700 truncate">
+                                {isVideoAutoDetecting ? 'Inasoma taarifa za YouTube...' : (videoAutoDetectNote || `YouTube ID: ${extractYouTubeId(videoUrl)}`)}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
                       <div className="space-y-1 text-left">
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kichwa cha Video / Mada (Title)</label>
                         <input 
@@ -8566,16 +8689,9 @@ export default function AdminView({
                             onChange={(e) => setVideoSubject(e.target.value)}
                             className="w-full bg-slate-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-700 cursor-pointer"
                           >
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Biology">Biology</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="Advanced Mathematics">Advanced Mathematics</option>
-                            <option value="Geography">Geography</option>
-                            <option value="History">History</option>
-                            <option value="English">English</option>
-                            <option value="Kiswahili">Kiswahili</option>
-                            <option value="Civics">Civics</option>
+                            {ADMIN_VIDEO_SUBJECT_OPTIONS.map((subj) => (
+                              <option key={subj} value={subj}>{subj}</option>
+                            ))}
                           </select>
                         </div>
 
@@ -8617,18 +8733,6 @@ export default function AdminView({
                             className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
                           />
                         </div>
-                      </div>
-
-                      <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kiungo cha YouTube (YouTube Link)</label>
-                        <input 
-                          type="url" 
-                          required
-                          value={videoUrl}
-                          onChange={(e) => setVideoUrl(e.target.value)}
-                          placeholder="https://www.youtube.com/watch?v=..." 
-                          className="w-full bg-slate-50 border border-gray-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-800"
-                        />
                       </div>
 
                       <div className="flex justify-end gap-2 pt-2">
@@ -8859,7 +8963,7 @@ export default function AdminView({
                             onChange={(e) => setProductCategory(e.target.value)}
                             className="w-full bg-slate-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 text-gray-700 cursor-pointer"
                           >
-                            <option value="Notes">Notes</option>
+                            <option value="Notes">Notisi (Notes)</option>
                             <option value="Books">Books</option>
                             <option value="Past Papers">Past Papers</option>
                             <option value="Syllabus">Syllabus</option>

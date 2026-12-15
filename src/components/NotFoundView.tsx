@@ -78,7 +78,7 @@ export default function NotFoundView({
                 className="inline-flex items-center gap-1.5 hover:text-[#16803C] hover:underline cursor-pointer whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>{isSw ? 'Notisi za Masomo' : 'Study Notes'}</span>
+                <span>{isSw ? 'Notisi za Masomo' : 'Notisi'}</span>
               </button>
               <button
                 type="button"

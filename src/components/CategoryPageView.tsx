@@ -327,7 +327,7 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
               >
                 <p className="text-xs font-semibold text-[#16803C]">Curriculum Notes</p>
                 <p className="font-display font-bold text-sm text-slate-900">
-                  TIE Syllabus Study Notes &amp; Revision
+                  TIE Syllabus Notisi &amp; Revision
                 </p>
                 <p className="text-xs text-slate-600">
                   Topics covering {category.subjects.slice(0, 4).join(', ')}.

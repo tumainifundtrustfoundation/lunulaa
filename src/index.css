@@ -280,6 +280,60 @@ body.theme-transitioning *::after {
   animation: bounceInUp 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) both;
 }
 
+/* Lupanulla Animated NEW Badge — Continuous Breathing / Heartbeat Pulse */
+@keyframes lupanulla-new-heartbeat {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 2px 6px rgba(15, 61, 117, 0.32), 0 0 0 0 rgba(22, 128, 60, 0.18);
+  }
+  45% {
+    transform: scale(1.15);
+    box-shadow: 0 4px 14px rgba(15, 61, 117, 0.45), 0 0 14px 3px rgba(34, 197, 94, 0.55);
+  }
+  65% {
+    transform: scale(1.06);
+    box-shadow: 0 2px 9px rgba(15, 61, 117, 0.36), 0 0 8px 1px rgba(22, 128, 60, 0.35);
+  }
+  80% {
+    transform: scale(1.12);
+    box-shadow: 0 4px 12px rgba(15, 61, 117, 0.42), 0 0 12px 2px rgba(34, 197, 94, 0.45);
+  }
+}
+
+@keyframes lupanulla-new-glow-aura {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.95);
+  }
+  45% {
+    opacity: 0.82;
+    transform: scale(1.22);
+  }
+  65% {
+    opacity: 0.45;
+    transform: scale(1.08);
+  }
+  80% {
+    opacity: 0.72;
+    transform: scale(1.18);
+  }
+}
+
+.lupanulla-new-badge {
+  background: linear-gradient(135deg, #0f3d75 0%, #105a5e 52%, #16803c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: #ffffff;
+  animation: lupanulla-new-heartbeat 2.1s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, box-shadow;
+}
+
+.lupanulla-new-badge-glow {
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.55) 0%, rgba(15, 61, 117, 0.4) 65%, transparent 100%);
+  animation: lupanulla-new-glow-aura 2.1s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 /* Specifically style for clean, readable document printing */
 @media print {
   /* Hide all interactive components and layout scaffolding */

@@ -351,7 +351,11 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
     setDuplicateWarning(null);
 
     if (!userProfile) {
-      setValidationError('Please sign in to upload educational resources.');
+      setValidationError('Ni Admin pekee anayeruhusiwa kupakia nyaraka. Tafadhali ingia kwa akaunti ya Admin.');
+      return;
+    }
+    if (!isAdmin) {
+      setValidationError('Ruhusa imekataliwa: Upakiaji wa nyaraka ni kwa Admin pekee. Watumiaji wengine ni wasomaji na wapakua nyaraka tu.');
       return;
     }
 
@@ -618,23 +622,54 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
     setUploadedDoc(null);
   };
 
-  if (!userProfile) {
+  if (!userProfile || !isAdmin) {
     return (
-      <div id="upload-view-gate" className="max-w-2xl mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
+      <div id="upload-view-gate" className="max-w-2xl mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
         <div className="w-14 h-14 mx-auto rounded-xl bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center">
-          <UploadCloud size={28} />
+          <ShieldCheck size={28} />
         </div>
-        <h1 className="font-display font-bold text-2xl text-[#0F3D75]">Sign In to Upload Educational Resources</h1>
-        <p className="text-sm text-slate-600">
-          Only signed-in administrators and authorized contributors can upload PDF study notes, past papers, marking schemes, textbooks, and teaching guides.
+        <h1 className="font-display font-bold text-2xl text-[#0F3D75]">
+          {!userProfile
+            ? 'Upakiaji wa Nyaraka ni kwa Admin Pekee'
+            : 'Watumiaji Wengine ni Wasomaji na Wapakua Nyaraka Tu'}
+        </h1>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          {!userProfile
+            ? 'Ni msimamizi (Admin) pekee anayeruhusiwa kupakia Notisi, Past Papers, na vitabu. Wanafunzi na watumiaji wengine wote wanaweza kusoma mtandaoni na kupakua nyaraka zote bure.'
+            : `Akaunti yako (${userProfile.email}) ina ruhusa ya kusoma na kupakua nyaraka zote kwenye jukwaa. Upakiaji wa nyaraka mpya unaruhusiwa kwa Admin pekee.`}
         </p>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal'))}
-          className="px-6 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
-        >
-          Sign In to Continue
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('masomo')}
+            className="px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+          >
+            Soma Notisi
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('mitihani')}
+            className="px-5 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
+          >
+            Past Papers
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('library')}
+            className="px-5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            Fungua Maktaba
+          </button>
+          {!userProfile && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal'))}
+              className="px-5 py-2.5 rounded-lg border border-[#0F3D75]/30 bg-[#EDF4FC] hover:bg-[#DCEAF9] text-[#0F3D75] text-xs font-semibold cursor-pointer"
+            >
+              Ingia (Admin)
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -1028,7 +1063,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                 >
                   {RESOURCE_TYPES.map((rt) => (
                     <option key={rt} value={rt}>
-                      {rt}
+                      {rt === 'Study Notes' ? 'Notisi (Study Notes)' : rt}
                     </option>
                   ))}
                 </select>

@@ -1167,8 +1167,9 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     }
   };
 
-  // Open Add form
+  // Open Add form (Admin only)
   const handleOpenAddForm = () => {
+    if (!isAdmin) return;
     setEditingId(null);
     setTitle('');
     setDescription('');
@@ -1180,23 +1181,6 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     setRegion('Tanzania');
     setTagsInput('');
     setIsVerified(true);
-    setFormError(null);
-    setIsFormOpen(true);
-  };
-
-  // Open Suggest form for non-admins
-  const handleOpenSuggestForm = () => {
-    setEditingId(null);
-    setTitle('');
-    setDescription('');
-    setDescriptionHtml('');
-    setDescriptionJson(null);
-    setUrl('');
-    setCategory('open_education');
-    setInstitution('');
-    setRegion('Tanzania');
-    setTagsInput('');
-    setIsVerified(false);
     setFormError(null);
     setIsFormOpen(true);
   };
@@ -1218,9 +1202,10 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
     setIsFormOpen(true);
   };
 
-  // Handle form submission with link validation
+  // Handle form submission with link validation (Admin only)
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     setFormError(null);
 
     const safeDescHtml = sanitizeRichHtml(descriptionHtml || '').slice(0, 50000);
@@ -1382,17 +1367,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                 className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs px-5 py-3 rounded-xl uppercase tracking-wider transition-all flex items-center gap-2 shadow-md hover:scale-[1.01]"
               >
                 <Plus size={15} />
-                {language === 'sw' ? 'Ongeza Chanzo' : 'Add New Link'}
-              </button>
-            )}
-
-            {!isAdmin && (
-              <button
-                onClick={handleOpenSuggestForm}
-                className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs px-5 py-3 rounded-xl uppercase tracking-wider transition-all flex items-center gap-2 shadow-md hover:scale-[1.01]"
-              >
-                <Plus size={15} />
-                {language === 'sw' ? 'Pendekeza Kiungo Kipya' : 'Suggest New Link'}
+                {language === 'sw' ? 'Ongeza Chanzo (Admin)' : 'Add New Link (Admin)'}
               </button>
             )}
             
@@ -2192,14 +2167,10 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               <h2 className="font-display font-extrabold text-lg text-slate-900 uppercase">
                 {editingId 
                   ? (language === 'sw' ? 'Hariri Chanzo cha Elimu' : 'Edit Educational Link') 
-                  : (isAdmin 
-                    ? (language === 'sw' ? 'Ongeza Chanzo Kipya' : 'Add New Educational Directory')
-                    : (language === 'sw' ? 'Pendekeza Kiungo Kipya' : 'Suggest New Educational Link'))}
+                  : (language === 'sw' ? 'Ongeza Chanzo Kipya (Admin)' : 'Add New Educational Directory (Admin)')}
               </h2>
               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                {isAdmin
-                  ? (language === 'sw' ? 'Sajili na uhakiki kiungo kipya cha elimu' : 'Input meta-information and validate url link')
-                  : (language === 'sw' ? 'Pendekeza tovuti au kiungo ambacho kina manufaa kwa wanafunzi' : 'Suggest a helpful educational portal or link for reviews')}
+                {language === 'sw' ? 'Sajili na uhakiki kiungo kipya cha elimu' : 'Input meta-information and validate url link'}
               </p>
             </div>
 

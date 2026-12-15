@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 
 export interface NewPostBadgeProps {
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -8,30 +7,70 @@ export interface NewPostBadgeProps {
   className?: string;
 }
 
-/**
- * Determines whether a posted item should display the animated NEW badge.
- * Shows on items posted within the last 30 days OR among the newest top items in a sorted feed.
- */
-export function isRecentlyPosted(
-  dateOrTimestamp?: string | number | Date | null,
-  index?: number
-): boolean {
-  if (typeof index === 'number' && index < 2) {
-    return true;
+export type RecentDateInput =
+  | string
+  | number
+  | Date
+  | { seconds?: number; nanoseconds?: number; toDate?: () => Date }
+  | null
+  | undefined;
+
+function resolveTimestampMs(value: RecentDateInput): number {
+  if (value === null || value === undefined) return NaN;
+
+  if (typeof value === 'number') {
+    // Reject bare calendar years (e.g. 2024, 2026) passed as fallback numbers
+    if (!Number.isFinite(value) || value <= 100_000_000) return NaN;
+    // Handle Unix epoch in seconds vs milliseconds
+    return value < 10_000_000_000 ? value * 1000 : value;
   }
-  if (!dateOrTimestamp) return false;
-  const ts =
-    typeof dateOrTimestamp === 'number'
-      ? dateOrTimestamp
-      : new Date(dateOrTimestamp).getTime();
-  if (!Number.isFinite(ts) || ts <= 0) return false;
-  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
-  return Date.now() - ts <= thirtyDaysMs;
+
+  if (value instanceof Date) {
+    return value.getTime();
+  }
+
+  if (typeof value === 'object') {
+    if (typeof value.toDate === 'function') {
+      const dt = value.toDate();
+      return dt instanceof Date ? dt.getTime() : NaN;
+    }
+    if (typeof value.seconds === 'number' && Number.isFinite(value.seconds)) {
+      return value.seconds * 1000;
+    }
+    return NaN;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    // Reject bare 4-digit year strings like "2026"
+    if (!trimmed || /^\d{4}$/.test(trimmed)) return NaN;
+    return new Date(trimmed).getTime();
+  }
+
+  return NaN;
 }
 
 /**
- * Interactive animated "NEW" starburst badge button for newly posted materials,
- * news updates, exams, videos, and bookstore items.
+ * Determines whether a resource should display the animated NEW badge.
+ * Applies strictly to newly uploaded resources (within the last 14 days).
+ */
+export function isRecentlyPosted(
+  dateOrTimestamp?: RecentDateInput,
+  _index?: number
+): boolean {
+  const ts = resolveTimestampMs(dateOrTimestamp);
+  if (!Number.isFinite(ts) || ts <= 0) return false;
+
+  const now = Date.now();
+  const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+  const maxFutureSkewMs = 24 * 60 * 60 * 1000;
+
+  return ts <= now + maxFutureSkewMs && now - ts <= fourteenDaysMs;
+}
+
+/**
+ * Compact, rounded, brand-colored animated "NEW" badge with a continuous
+ * Breathing / Heartbeat Pulse effect (Navy Blue, Green, and White).
  */
 export default function NewPostBadge({
   onClick,
@@ -39,49 +78,43 @@ export default function NewPostBadge({
   size = 'sm',
   className = '',
 }: NewPostBadgeProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const sizeClasses =
+    size === 'md'
+      ? 'px-2.5 py-1 text-[10px] sm:text-[11px] gap-1.5'
+      : 'px-2 py-0.5 text-[9px] sm:text-[10px] gap-1';
 
-  const imgSizeClass = size === 'md' ? 'h-8 w-auto' : 'h-7 w-auto';
-
-  const sharedAnimation = {
-    animate: prefersReducedMotion
-      ? undefined
-      : {
-          scale: [1, 1.08, 1],
-          rotate: [0, -2.5, 2.5, 0],
-        },
-    transition: prefersReducedMotion
-      ? undefined
-      : {
-          duration: 2.2,
-          repeat: Infinity,
-          ease: 'easeInOut' as const,
-        },
-  };
-
-  const badgeImage = (
-    <img
-      src="/assets/aistudio/image_b7ebf228.png"
-      alt="NEW"
-      className={`${imgSizeClass} object-contain mix-blend-multiply drop-shadow-xs pointer-events-none`}
-    />
+  const content = (
+    <>
+      <span
+        aria-hidden="true"
+        className="lupanulla-new-badge-glow pointer-events-none absolute -inset-1 rounded-full blur-[5px]"
+      />
+      <span
+        className={`lupanulla-new-badge relative inline-flex items-center justify-center rounded-full font-accent font-extrabold uppercase tracking-[0.09em] leading-none whitespace-nowrap ${sizeClasses}`}
+      >
+        <span
+          aria-hidden="true"
+          className="w-1.5 h-1.5 rounded-full bg-[#4ADE80] ring-1 ring-white/90 shrink-0"
+        />
+        <span>NEW</span>
+      </span>
+    </>
   );
 
   if (!onClick) {
     return (
-      <motion.span
+      <span
         title={title}
         aria-label={title}
-        {...sharedAnimation}
-        className={`group relative inline-flex items-center justify-center rounded-full px-1 py-0.5 bg-white/95 shadow-sm ring-1 ring-amber-300/80 shrink-0 select-none ${className}`}
+        className={`relative inline-flex items-center justify-center shrink-0 select-none ${className}`}
       >
-        {badgeImage}
-      </motion.span>
+        {content}
+      </span>
     );
   }
 
   return (
-    <motion.button
+    <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
@@ -89,12 +122,9 @@ export default function NewPostBadge({
       }}
       title={title}
       aria-label={title}
-      whileHover={prefersReducedMotion ? undefined : { scale: 1.12, rotate: -3 }}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
-      {...sharedAnimation}
-      className={`group relative inline-flex items-center justify-center rounded-full px-1 py-0.5 bg-white/95 shadow-sm ring-1 ring-amber-300/80 hover:ring-red-400 cursor-pointer shrink-0 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] focus-visible:ring-offset-1 rounded-full ${className}`}
     >
-      {badgeImage}
-    </motion.button>
+      {content}
+    </button>
   );
 }

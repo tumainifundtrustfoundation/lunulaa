@@ -12,6 +12,8 @@ import {
   inferResourceType,
   mapDocumentToPortalResource,
   detectSuspiciousRecord,
+  isNotisiDocument,
+  isBookDocument,
 } from './pdfUpload';
 import { resolveDirectDownloadUrl, resolvePdfPreviewUrl } from './resourceDownload';
 import { DocumentMetadata } from '../types';
@@ -193,4 +195,55 @@ test('resolveDirectDownloadUrl and resolvePdfPreviewUrl handle Firebase Storage 
   assert.equal(resolveDirectDownloadUrl('https://www.orimi.com/pdf-test.pdf'), null);
   assert.equal(resolvePdfPreviewUrl('https://docs.google.com/viewer?url=https://www.orimi.com/pdf-test.pdf'), null);
   assert.equal(resolveDirectDownloadUrl('#'), null);
+});
+
+test('isNotisiDocument and isBookDocument cleanly separate Notisi from Past Papers and Books', () => {
+  assert.equal(
+    isNotisiDocument({
+      title: 'Form IV Biology Genetics Notisi',
+      resourceType: 'Study Notes',
+      documentType: 'Notes',
+      category: 'Biology',
+    }),
+    true
+  );
+
+  assert.equal(
+    isNotisiDocument({
+      title: 'NECTA Form 2 Biology Notes Summary',
+      resourceType: 'Study Notes',
+      documentType: 'Notes',
+      type: 'Notes',
+    }),
+    true
+  );
+
+  assert.equal(
+    isNotisiDocument({
+      title: 'Form IV Physics NECTA 2024 Paper 1',
+      resourceType: 'NECTA Past Papers',
+      documentType: 'Past Papers',
+      category: 'Past Papers',
+      type: 'NECTA',
+    }),
+    false
+  );
+
+  assert.equal(
+    isNotisiDocument({
+      title: 'TIE Biology Textbook Form 3',
+      resourceType: 'Textbooks',
+      documentType: 'Books',
+      category: 'Books',
+    }),
+    false
+  );
+
+  assert.equal(
+    isBookDocument({
+      title: 'TIE Biology Textbook Form 3',
+      documentType: 'Books',
+    }),
+    true
+  );
 });

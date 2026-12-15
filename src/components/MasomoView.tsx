@@ -35,12 +35,26 @@ import {
   Bookmark,
   Share2,
   Heart,
-  X
+  X,
+  Eye,
+  Upload
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import AdSenseWidget from './AdSenseWidget';
 import { jsPDF } from 'jspdf';
-import { toggleTopicFavorite, awardStudyPoints, updateUserProfile, db } from '../firebase';
+import {
+  toggleTopicFavorite,
+  awardStudyPoints,
+  updateUserProfile,
+  db,
+  fetchDocuments,
+  incrementDocumentViews,
+  incrementDocumentDownloads,
+} from '../firebase';
+import { DocumentMetadata } from '../types';
+import { isNotisiDocument } from '../utils/pdfUpload';
+import { resolveDirectDownloadUrl } from '../utils/resourceDownload';
+import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { getQuizQuestions, QuizQuestion } from './MasomoQuizData';
 import { getExamTips } from './MasomoNectaTips';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
@@ -77,6 +91,12 @@ interface ClassLevel {
 }
 
 export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps) {
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
+
+  // Admin-uploaded Notisi PDFs from Firestore
+  const [uploadedNotisiDocs, setUploadedNotisiDocs] = useState<DocumentMetadata[]>([]);
+  const [loadingUploadedNotisi, setLoadingUploadedNotisi] = useState(true);
+
   // Navigation & Categorization states
   const [activeLevelTab, setActiveLevelTab] = useState<'all' | 'msingi' | 'olevel' | 'alevel' | 'favorites'>('all');
   const [activeStreamTab, setActiveStreamTab] = useState<'all' | 'PCB' | 'HGE' | 'EGM'>('all');
@@ -152,6 +172,29 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       if (navigator.serviceWorker) {
         navigator.serviceWorker.removeEventListener('message', handleSwMessage);
       }
+    };
+  }, []);
+
+  // Fetch Admin-uploaded Notisi PDFs from Firestore
+  useEffect(() => {
+    let active = true;
+    setLoadingUploadedNotisi(true);
+    fetchDocuments({ status: 'approved' })
+      .then((docs) => {
+        if (!active) return;
+        const notisiOnly = (docs || [])
+          .filter((doc) => isNotisiDocument(doc))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setUploadedNotisiDocs(notisiOnly);
+      })
+      .catch((err) => {
+        console.warn('Could not load uploaded Notisi:', err);
+      })
+      .finally(() => {
+        if (active) setLoadingUploadedNotisi(false);
+      });
+    return () => {
+      active = false;
     };
   }, []);
 
@@ -1008,6 +1051,91 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         return level.id === activeLevelTab;
       });
 
+  const filteredUploadedNotisi = uploadedNotisiDocs.filter((doc) => {
+    const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
+    const combinedText = `${doc.title || ''} ${doc.description || ''} ${doc.documentExcerpt || ''} ${doc.subject || ''} ${doc.classOrForm || ''} ${doc.classLevel || ''} ${doc.educationLevel || ''} ${safeTags.join(' ')}`.toLowerCase();
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      if (!combinedText.includes(q)) return false;
+    }
+
+    if (activeLevelTab === 'msingi') {
+      const isPrimary = doc.categorySlug === 'primary' || ['primary', 'msingi', 'darasa', 'standard', 'std'].some((k) => combinedText.includes(k));
+      if (!isPrimary) return false;
+    } else if (activeLevelTab === 'olevel') {
+      const isOLevel = doc.categorySlug === 'secondary' || ['o-level', 'olevel', 'ordinary', 'form 1', 'form 2', 'form 3', 'form 4', 'form i', 'form ii', 'form iii', 'form iv', 'kidato cha 1', 'kidato cha 2', 'kidato cha 3', 'kidato cha 4'].some((k) => combinedText.includes(k));
+      if (!isOLevel) return false;
+    } else if (activeLevelTab === 'alevel') {
+      const isALevel = doc.categorySlug === 'advanced' || ['a-level', 'alevel', 'advanced', 'form 5', 'form 6', 'form v', 'form vi', 'kidato cha 5', 'kidato cha 6', 'kidato cha tano', 'kidato cha sita'].some((k) => combinedText.includes(k));
+      if (!isALevel) return false;
+    }
+
+    if (activeFormFilter !== 'all') {
+      const formMatches: Record<string, string[]> = {
+        msingi: ['primary', 'msingi', 'darasa', 'standard', 'std'],
+        form1: ['form 1', 'form i ', 'form i,', 'form-1', 'kidato cha 1', 'kidato cha kwanza'],
+        form2: ['form 2', 'form ii', 'form-2', 'kidato cha 2', 'kidato cha pili'],
+        form3: ['form 3', 'form iii', 'form-3', 'kidato cha 3', 'kidato cha tatu'],
+        form4: ['form 4', 'form iv', 'form-4', 'kidato cha 4', 'kidato cha nne'],
+        form5: ['form 5', 'form v ', 'form v,', 'form-5', 'kidato cha 5', 'kidato cha tano'],
+        form6: ['form 6', 'form vi', 'form-6', 'kidato cha 6', 'kidato cha sita'],
+      };
+      const keys = formMatches[activeFormFilter] || [];
+      const classText = `${doc.classOrForm || ''} ${doc.classLevel || ''} ${doc.title || ''} ${safeTags.join(' ')}`.toLowerCase();
+      if (keys.length > 0 && !keys.some((k) => classText.includes(k))) return false;
+    }
+
+    if (activeSubjectFilter !== 'all') {
+      const subjFilter = activeSubjectFilter.toLowerCase();
+      const subjText = `${doc.subject || ''} ${doc.title || ''} ${safeTags.join(' ')}`.toLowerCase();
+      if (subjFilter === 'math') {
+        if (!subjText.includes('math') && !subjText.includes('hisabati')) return false;
+      } else if (!subjText.includes(subjFilter)) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+
+  const handleOpenNotisiDoc = (doc: DocumentMetadata) => {
+    incrementDocumentViews(doc.id).catch(() => {});
+    setUploadedNotisiDocs((prev) =>
+      prev.map((d) => (d.id === doc.id ? { ...d, views: (d.views || 0) + 1 } : d))
+    );
+    onNavigate('reader', doc.id);
+  };
+
+  const handleDownloadNotisiDoc = (doc: DocumentMetadata, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (doc.isForSale && !isAdmin && doc.uploadedBy !== userProfile?.uid) {
+      onNavigate('reader', doc.id);
+      return;
+    }
+    const dlUrl = resolveDirectDownloadUrl(doc.downloadUrl || doc.driveUrl) || doc.driveUrl;
+    if (!dlUrl || dlUrl === '#') {
+      handleOpenNotisiDoc(doc);
+      return;
+    }
+    const cleanFileName = `${(doc.title || 'Lupanulla_Notisi').replace(/[^a-zA-Z0-9\s-_]/g, '').trim() || 'Lupanulla_Notisi'}.pdf`;
+    window.dispatchEvent(
+      new CustomEvent('start-pdf-download', {
+        detail: {
+          url: dlUrl,
+          title: doc.title,
+          fileName: cleanFileName,
+        },
+      })
+    );
+    incrementDocumentDownloads(doc.id).catch(() => {});
+    setUploadedNotisiDocs((prev) =>
+      prev.map((d) =>
+        d.id === doc.id ? { ...d, downloadsCount: (d.downloadsCount || 0) + 1 } : d
+      )
+    );
+  };
+
   return (
     <div id="masomo-view" className="space-y-6 animate-fade-in text-slate-800 bg-slate-50 min-h-screen pb-12">
       
@@ -1054,12 +1182,24 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
           <div className="space-y-3 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 bg-white/10 text-cyan-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/10">
               <BookMarked size={12} className="text-amber-400" />
-              Mtaala Kamili wa TIE &amp; Baraza la Mitihani (NECTA)
+              Notisi Zilizopakiwa (PDF) &amp; Mtaala wa TIE
             </span>
-            <h1 className="text-3xl sm:text-4xl font-display font-black uppercase leading-tight tracking-tight">Kituo cha Masomo</h1>
+            <h1 className="text-3xl sm:text-4xl font-display font-black uppercase leading-tight tracking-tight">Notisi za Masomo</h1>
             <p className="text-slate-200 text-xs sm:text-sm leading-relaxed font-medium">
-              Soma notisi zilizoboreshwa mada kwa mada, sikiliza kwa sauti, fanya mazoezi ya mitihani ya papo hapo ya kujipima, na andika dondoo zako za siri ili kufaulu vizuri zaidi!
+              Soma na pakua Notisi za PDF zilizopakiwa na Admin, pamoja na mada za mtaala wa TIE, sauti ya kusoma, mazoezi na flashcards!
             </p>
+            {isAdmin && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('upload')}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-md transition-colors cursor-pointer"
+                >
+                  <Upload size={14} />
+                  <span>Pakia Notisi Mpya (Admin)</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Quick Active Stats Card */}
@@ -1345,6 +1485,157 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
 
       {/* ── Google AdSense Responsive Ad Unit (Masomo-top) ── */}
       <AdSenseWidget slotId="1377068250" className="my-2" />
+
+      {/* ── Notisi Zilizopakiwa (PDF) na Admin ── */}
+      <section id="uploaded-notisi-section" className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              <FileText size={11} />
+              Notisi za PDF Kutoka Maktaba
+            </span>
+            <h2 className="font-display font-black text-lg sm:text-xl text-slate-950 uppercase tracking-tight">
+              Notisi Zilizopakiwa ({filteredUploadedNotisi.length})
+            </h2>
+            <p className="text-xs text-slate-500 font-medium">
+              Soma mtandaoni au pakua Notisi za masomo katika mfumo wa PDF bure.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(searchQuery || activeLevelTab !== 'all' || activeFormFilter !== 'all' || activeSubjectFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveLevelTab('all');
+                  setActiveFormFilter('all');
+                  setActiveSubjectFilter('all');
+                }}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                Onyesha Notisi Zote
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('upload')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-bold cursor-pointer"
+              >
+                <Upload size={14} />
+                <span>Pakia Notisi (Admin)</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {loadingUploadedNotisi ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse">
+                <div className="h-4 w-24 bg-slate-200 rounded" />
+                <div className="h-5 w-4/5 bg-slate-200 rounded" />
+                <div className="h-10 w-full bg-slate-100 rounded" />
+                <div className="h-8 w-full bg-slate-200 rounded-xl" />
+              </div>
+            ))}
+          </div>
+        ) : filteredUploadedNotisi.length === 0 ? (
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center space-y-2">
+            <p className="text-sm font-bold text-slate-800">
+              {uploadedNotisiDocs.length === 0
+                ? 'Bado hakuna Notisi ya PDF iliyopakiwa kwa sasa.'
+                : 'Hakuna Notisi iliyopatikana kwa vichujio ulivyochagua.'}
+            </p>
+            <p className="text-xs text-slate-500">
+              {uploadedNotisiDocs.length === 0
+                ? 'Notisi zitakazopakiwa na Admin zitaonekana hapa moja kwa moja. Kwa sasa unaweza pia kusoma mada za mtaala wa TIE hapa chini.'
+                : 'Jaribu kufuta kichujio au utafute kwa neno lingine.'}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredUploadedNotisi.map((doc, idx) => {
+              const showNew = isRecentlyPosted(doc.createdAt, idx);
+              return (
+                <article
+                  key={doc.id}
+                  onClick={() => handleOpenNotisiDoc(doc)}
+                  className="group bg-[#FFFDF7] hover:bg-white border border-slate-200 hover:border-cyan-400 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3 cursor-pointer"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="bg-cyan-50 text-cyan-800 border border-cyan-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
+                          Notisi
+                        </span>
+                        {doc.subject && (
+                          <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                            {doc.subject}
+                          </span>
+                        )}
+                        {(doc.classOrForm || doc.classLevel || doc.educationLevel) && (
+                          <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                            {doc.classOrForm || doc.classLevel || doc.educationLevel}
+                          </span>
+                        )}
+                      </div>
+                      {showNew && (
+                        <NewPostBadge
+                          onClick={() => handleOpenNotisiDoc(doc)}
+                          title={`Notisi mpya: ${doc.title}`}
+                        />
+                      )}
+                    </div>
+
+                    <h3 className="font-display font-bold text-sm sm:text-base text-slate-950 group-hover:text-cyan-700 leading-snug line-clamp-2">
+                      {doc.title}
+                    </h3>
+
+                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                      {doc.documentExcerpt || doc.description || `Notisi ya ${doc.subject || 'Masomo'} tayari kwa kusoma na kupakua.`}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-slate-200/70">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                      <span>{doc.views || 0} waliosoma · {doc.downloadsCount || 0} pakua</span>
+                      {doc.isForSale ? (
+                        <span className="text-amber-700 font-extrabold">TSh {(doc.price || 0).toLocaleString()}</span>
+                      ) : (
+                        <span className="text-emerald-700 font-extrabold">BURE</span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleOpenNotisiDoc(doc);
+                        }}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Eye size={13} />
+                        <span>Soma Notisi</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDownloadNotisiDoc(doc, e)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Download size={13} />
+                        <span>Pakua PDF</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Accordion List + Document Preview Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

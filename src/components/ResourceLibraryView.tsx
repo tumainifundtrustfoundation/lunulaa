@@ -162,14 +162,16 @@ export default function ResourceLibraryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('upload')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Upload size={14} />
-            Upload Document
-          </button>
+          {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
+            <button
+              type="button"
+              onClick={() => onNavigate('upload')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Upload size={14} />
+              Upload Document (Admin)
+            </button>
+          )}
           {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
             <button
               type="button"
@@ -206,7 +208,7 @@ export default function ResourceLibraryView({
                 : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
           >
-            {type}
+            {type === 'Study Notes' ? 'Notisi' : type}
           </button>
         ))}
       </div>
@@ -410,9 +412,9 @@ export default function ResourceLibraryView({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
               {
-                label: 'Study Notes',
-                title: 'TIE Syllabus Notes & Flashcards',
-                desc: 'Primary, O-Level & A-Level notes across all core Tanzanian subjects.',
+                label: 'Notisi',
+                title: 'TIE Syllabus Notisi & Flashcards',
+                desc: 'Primary, O-Level & A-Level Notisi across all core Tanzanian subjects.',
                 view: 'masomo',
               },
               {

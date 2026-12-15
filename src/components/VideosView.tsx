@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Play, 
   Search, 
@@ -19,21 +19,25 @@ import {
 } from 'lucide-react';
 import { fetchVideos, saveVideo } from '../firebase';
 import { Video } from '../types';
-import { autoDetectLinkMetadata, extractYouTubeId as extractYtIdUtil } from '../utils/linkAutoDetector';
+import { autoDetectLinkMetadata, extractYouTubeId } from '../utils/linkAutoDetector';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
-function extractYouTubeId(url: string): string | null {
-  if (!url) return null;
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-  const match = url.match(regExp);
-  if (match && match[2].length === 11) {
-    return match[2];
-  }
-  if (url.trim().length === 11) {
-    return url.trim();
-  }
-  return null;
-}
+const VIDEO_SUBJECT_OPTIONS = [
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'Mathematics',
+  'Advanced Mathematics',
+  'Geography',
+  'History',
+  'English',
+  'Kiswahili',
+  'Civics',
+  'Commerce',
+  'Book-keeping',
+  'General Studies',
+  'Computer Studies'
+];
 
 interface VideosViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -57,21 +61,35 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
   const [newDuration, setNewDuration] = useState('15:00');
   const [saving, setSaving] = useState(false);
   const [autoDetecting, setAutoDetecting] = useState(false);
+  const [autoDetectNote, setAutoDetectNote] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const [addSuccess, setAddSuccess] = useState(false);
 
-  const handleAutoDetectYouTube = async (urlStr?: string) => {
-    const targetUrl = urlStr || newUrl;
-    if (!targetUrl || !targetUrl.trim()) return;
+  const detectSeqRef = useRef(0);
+  const lastAutoDetectedIdRef = useRef<string | null>(null);
+
+  const handleAutoDetectYouTube = async (urlStr?: string, force = false) => {
+    const targetUrl = (urlStr ?? newUrl).trim();
+    if (!targetUrl) return;
+
+    const ytId = extractYouTubeId(targetUrl);
+    if (!ytId) return;
+    if (!force && lastAutoDetectedIdRef.current === ytId) return;
+
+    lastAutoDetectedIdRef.current = ytId;
+    const reqId = ++detectSeqRef.current;
 
     setAutoDetecting(true);
+    setAutoDetectNote(null);
     setAddError(null);
     try {
       const meta = await autoDetectLinkMetadata(targetUrl);
+      if (reqId !== detectSeqRef.current) return;
+
       if (meta.title && meta.title !== 'Nyenzo ya Masomo') {
         setNewTitle(meta.title);
       }
-      if (meta.category) {
+      if (meta.category && VIDEO_SUBJECT_OPTIONS.includes(meta.category)) {
         setNewSubject(meta.category);
       }
       if (meta.type) {
@@ -79,17 +97,32 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
           setNewLevel('A-Level');
         } else if (meta.type.includes('Primary') || meta.type.includes('Std')) {
           setNewLevel('Primary');
+        } else if (meta.type.includes('University')) {
+          setNewLevel('University');
         } else {
           setNewLevel('O-Level');
         }
       }
-      if (meta.authorName && (!newTeacher || newTeacher.trim() === '')) {
+      if (meta.authorName) {
         setNewTeacher(meta.authorName);
       }
+      if (meta.duration) {
+        setNewDuration(meta.duration);
+      }
+
+      if (meta.metadataFetched) {
+        setAutoDetectNote('Taarifa za video zimesomwa kiotomatiki kutoka YouTube.');
+      } else {
+        setAutoDetectNote('Kiungo kimetambuliwa (YouTube ID: ' + ytId + '). Kama kichwa hakijajazwa kiotomatiki, tafadhali andika kwa mkono.');
+      }
     } catch (err) {
+      if (reqId !== detectSeqRef.current) return;
       console.warn('YouTube auto detect error:', err);
+      setAutoDetectNote('Kiungo kimetambuliwa, lakini taarifa hazikusomwa moja kwa moja. Tafadhali jaza kichwa cha video.');
     } finally {
-      setAutoDetecting(false);
+      if (reqId === detectSeqRef.current) {
+        setAutoDetecting(false);
+      }
     }
   };
 
@@ -128,11 +161,10 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
 
   const subjects = Array.from(new Set(videos.map(v => v.subject).filter(Boolean)));
 
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
+
   const handleOpenAddVideo = () => {
-    if (!userProfile) {
-      window.dispatchEvent(new CustomEvent('open-login-modal'));
-      return;
-    }
+    if (!isAdmin) return;
     setShowAddModal(true);
   };
 
@@ -140,6 +172,11 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
     e.preventDefault();
     setAddError(null);
     setAddSuccess(false);
+
+    if (!isAdmin) {
+      setAddError('Ni Admin pekee anayeruhusiwa kuweka video.');
+      return;
+    }
 
     if (!newTitle.trim()) {
       setAddError('Tafadhali weka jina au mada ya video hii.');
@@ -174,6 +211,8 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
       setNewUrl('');
       setNewTeacher('');
       setNewDuration('15:00');
+      setAutoDetectNote(null);
+      lastAutoDetectedIdRef.current = null;
       
       // Reload videos list
       await loadVideos();
@@ -225,13 +264,15 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
               className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-red-500/40 text-slate-800 placeholder-slate-400"
             />
           </div>
-          <button
-            type="button"
-            onClick={handleOpenAddVideo}
-            className="px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs rounded-2xl transition-all uppercase flex items-center justify-center gap-1.5 shadow-md shrink-0 cursor-pointer"
-          >
-            <Plus size={16} /> Pendekeza / Weka Video
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleOpenAddVideo}
+              className="px-5 py-3 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs rounded-2xl transition-all uppercase flex items-center justify-center gap-1.5 shadow-md shrink-0 cursor-pointer"
+            >
+              <Plus size={16} /> Weka Video (Admin)
+            </button>
+          )}
         </div>
 
         {subjects.length > 0 && (
@@ -372,7 +413,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                 <Tv size={20} />
               </div>
               <div>
-                <h2 className="font-display font-extrabold text-base text-slate-950 uppercase tracking-tight">Pendekeza Video Mpya</h2>
+                <h2 className="font-display font-extrabold text-base text-slate-950 uppercase tracking-tight">Weka Video Mpya (Admin)</h2>
                 <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Hifadhi video ya masomo kwa kutumia kiungo cha YouTube pekee</p>
               </div>
             </div>
@@ -391,6 +432,58 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                   <span>Video imehifadhiwa kikamilifu na kupakiwa kwenye darasa!</span>
                 </div>
               )}
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kiungo cha YouTube (Paste YouTube Link)</label>
+                  <button
+                    type="button"
+                    onClick={() => handleAutoDetectYouTube(newUrl, true)}
+                    disabled={!newUrl || autoDetecting}
+                    className="text-[10px] text-red-600 hover:text-red-700 font-extrabold flex items-center gap-1 bg-red-50 px-2 py-0.5 rounded-md border border-red-200 cursor-pointer disabled:opacity-50"
+                  >
+                    {autoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
+                    <span>Soma Taarifa (Auto-Detect)</span>
+                  </button>
+                </div>
+                <input 
+                  type="url" 
+                  required
+                  value={newUrl}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewUrl(val);
+                    if (extractYouTubeId(val)) {
+                      handleAutoDetectYouTube(val);
+                    } else {
+                      lastAutoDetectedIdRef.current = null;
+                      setAutoDetectNote(null);
+                    }
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData?.getData('text');
+                    if (pasted && extractYouTubeId(pasted)) {
+                      setTimeout(() => handleAutoDetectYouTube(pasted, true), 0);
+                    }
+                  }}
+                  placeholder="Bandika link ya YouTube hapa (watch, youtu.be, shorts, live)..." 
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-500 text-slate-800"
+                />
+                {extractYouTubeId(newUrl) && (
+                  <div className="flex items-center gap-3 p-2 bg-slate-50 border border-slate-200 rounded-xl">
+                    <img
+                      src={`https://img.youtube.com/vi/${extractYouTubeId(newUrl)}/mqdefault.jpg`}
+                      alt="YouTube preview"
+                      className="w-16 h-10 object-cover rounded-lg border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-bold text-slate-700 truncate">
+                        {autoDetecting ? 'Inasoma taarifa za YouTube...' : (autoDetectNote || `YouTube ID: ${extractYouTubeId(newUrl)}`)}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kichwa cha Video / Mada (Title)</label>
@@ -412,16 +505,9 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                     onChange={(e) => setNewSubject(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-500 text-slate-700 cursor-pointer"
                   >
-                    <option value="Physics">Physics</option>
-                    <option value="Chemistry">Chemistry</option>
-                    <option value="Biology">Biology</option>
-                    <option value="Mathematics">Mathematics</option>
-                    <option value="Advanced Mathematics">Advanced Mathematics</option>
-                    <option value="Geography">Geography</option>
-                    <option value="History">History</option>
-                    <option value="English">English</option>
-                    <option value="Kiswahili">Kiswahili</option>
-                    <option value="Civics">Civics</option>
+                    {VIDEO_SUBJECT_OPTIONS.map((subj) => (
+                      <option key={subj} value={subj}>{subj}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -463,35 +549,6 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-500 text-slate-800"
                   />
                 </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex justify-between items-center">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kiungo cha YouTube (YouTube Link)</label>
-                  <button
-                    type="button"
-                    onClick={() => handleAutoDetectYouTube(newUrl)}
-                    disabled={!newUrl || autoDetecting}
-                    className="text-[10px] text-red-600 hover:text-red-700 font-extrabold flex items-center gap-1 bg-red-50 px-2 py-0.5 rounded-md border border-red-200 cursor-pointer disabled:opacity-50"
-                  >
-                    {autoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
-                    <span>Utambuzi wa Jina &amp; Somo (Auto-Detect)</span>
-                  </button>
-                </div>
-                <input 
-                  type="url" 
-                  required
-                  value={newUrl}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setNewUrl(val);
-                    if (val && val.length > 15) {
-                      handleAutoDetectYouTube(val);
-                    }
-                  }}
-                  placeholder="https://www.youtube.com/watch?v=..." 
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-red-500 text-slate-800"
-                />
               </div>
 
               <button 

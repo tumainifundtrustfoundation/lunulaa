@@ -1,7 +1,7 @@
 /**
  * Link & File Auto-Detector Utility for Lupanulla Elimu Hub
- * Automatically extracts document title, subject, form level, document type, and year
- * from Google Drive links, YouTube links, or file names.
+ * Automatically extracts document/video title, subject, form level, duration, author, and year
+ * from YouTube links, Google Drive links, or file names.
  */
 
 export interface DetectedMetadata {
@@ -11,46 +11,89 @@ export interface DetectedMetadata {
   type: string;     // Level/Exam type e.g. Form 4, NECTA, Form 2, A-Level
   year: string;
   description?: string;
+  duration?: string;
   youtubeId?: string;
   driveId?: string;
   thumbnailUrl?: string;
   authorName?: string;
+  metadataFetched?: boolean;
 }
 
 const SUBJECT_KEYWORDS: { [key: string]: string[] } = {
-  'Kiswahili': ['kiswahili', 'swahili', 'fasihi', 'ushairi', 'sarufi'],
-  'Physics': ['physics', 'fizikia', 'mechanics', 'thermodynamics', 'optics'],
-  'Chemistry': ['chemistry', 'kemia', 'organic', 'inorganic'],
-  'Biology': ['biology', 'biolojia', 'botany', 'zoology', 'genetics'],
-  'Mathematics': ['math', 'mathematics', 'hisabati', 'algebra', 'calculus', 'geometry', 'bam', 'pure math'],
-  'English': ['english', 'grammar', 'literature', 'composition'],
-  'Geography': ['geography', 'jiografia', 'map reading', 'climatology'],
-  'History': ['history', 'historia', 'african history'],
-  'Civics': ['civics', 'uraia', 'constitution', 'governance'],
-  'Commerce': ['commerce', 'biashara'],
-  'Book-keeping': ['book-keeping', 'book keeping', 'utunzaji hesabu', 'accounting'],
+  'Advanced Mathematics': ['advanced mathematics', 'advanced math', 'pure math', 'applied math', 'bam', 'differential equation', 'matrices'],
+  'Kiswahili': ['kiswahili', 'swahili', 'fasihi', 'ushairi', 'sarufi', 'ngeli', 'insha'],
+  'Physics': ['physics', 'fizikia', 'mechanics', 'thermodynamics', 'optics', 'electromagnetism', 'newton'],
+  'Chemistry': ['chemistry', 'kemia', 'organic chemistry', 'inorganic', 'stoichiometry', 'titration', 'electrochemistry'],
+  'Biology': ['biology', 'biolojia', 'botany', 'zoology', 'genetics', 'photosynthesis', 'respiration', 'mitosis'],
+  'Mathematics': ['mathematics', 'maths', 'math', 'hisabati', 'algebra', 'calculus', 'geometry', 'trigonometry', 'logarithm'],
+  'English': ['english', 'grammar', 'literature', 'composition', 'tenses', 'comprehension'],
+  'Geography': ['geography', 'jiografia', 'map reading', 'climatology', 'photographs'],
+  'History': ['history', 'historia', 'african history', 'colonialism', 'nationalism'],
+  'Civics': ['civics', 'uraia', 'constitution', 'governance', 'democracy'],
+  'Commerce': ['commerce', 'biashara', 'trade', 'warehousing'],
+  'Book-keeping': ['book-keeping', 'book keeping', 'bookkeeping', 'utunzaji hesabu', 'accounting', 'ledger', 'trial balance'],
   'General Studies': ['general studies', 'gs'],
   'Computer Studies': ['computer', 'ict', 'tehama', 'programming']
 };
 
 const FORM_LEVEL_KEYWORDS: { [key: string]: string[] } = {
-  'Form 1': ['form 1', 'form i', 'kidato cha 1', 'kidato cha kwanza', 'f1', 'f.1'],
-  'Form 2': ['form 2', 'form ii', 'kidato cha 2', 'kidato cha pili', 'ftna', 'f2', 'f.2'],
-  'Form 3': ['form 3', 'form iii', 'kidato cha 3', 'kidato cha tatu', 'f3', 'f.3'],
-  'Form 4': ['form 4', 'form iv', 'kidato cha 4', 'kidato cha nne', 'csee', 'f4', 'f.4'],
-  'Form 5': ['form 5', 'form v', 'kidato cha 5', 'kidato cha tano', 'f5', 'f.5'],
-  'Form 6': ['form 6', 'form vi', 'kidato cha 6', 'kidato cha sita', 'acsee', 'f6', 'f.6'],
-  'Primary': ['std 7', 'darasa la 7', 'shule ya msingi', 'psle', 'primary']
+  'Form 1': ['form 1', 'form one', 'form i', 'kidato cha 1', 'kidato cha kwanza', 'f1', 'f.1'],
+  'Form 2': ['form 2', 'form two', 'form ii', 'kidato cha 2', 'kidato cha pili', 'ftna', 'f2', 'f.2'],
+  'Form 3': ['form 3', 'form three', 'form iii', 'kidato cha 3', 'kidato cha tatu', 'f3', 'f.3'],
+  'Form 4': ['form 4', 'form four', 'form iv', 'kidato cha 4', 'kidato cha nne', 'csee', 'f4', 'f.4', 'o-level', 'o level', 'ordinary level'],
+  'Form 5': ['form 5', 'form five', 'form v', 'kidato cha 5', 'kidato cha tano', 'f5', 'f.5'],
+  'Form 6': ['form 6', 'form six', 'form vi', 'kidato cha 6', 'kidato cha sita', 'acsee', 'f6', 'f.6', 'a-level', 'a level', 'advanced level'],
+  'University': ['university', 'chuo kikuu', 'undergraduate', 'bachelor', 'diploma'],
+  'Primary': ['std 7', 'std 6', 'std 5', 'std 4', 'standard 7', 'darasa la 7', 'darasa la saba', 'shule ya msingi', 'psle', 'primary']
 };
 
+function matchesKeyword(lowerText: string, keyword: string): boolean {
+  if (keyword.length <= 3 || /^[a-z0-9.]+$/i.test(keyword)) {
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i');
+    return regex.test(lowerText);
+  }
+  return lowerText.includes(keyword);
+}
+
 /**
- * Extract YouTube ID from any YouTube URL format
+ * Extract YouTube ID from any YouTube URL format (watch, youtu.be, shorts, live, embed, bare ID)
  */
 export function extractYouTubeId(url: string): string | null {
   if (!url) return null;
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-  const match = url.match(regExp);
-  return (match && match[2].length === 11) ? match[2] : null;
+  const trimmed = url.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProto);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'youtu.be') {
+      const seg = parsed.pathname.split('/').filter(Boolean)[0];
+      if (seg && /^[a-zA-Z0-9_-]{11}$/.test(seg)) return seg;
+    }
+    if (
+      host === 'youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'music.youtube.com' ||
+      host === 'youtube-nocookie.com'
+    ) {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[a-zA-Z0-9_-]{11}$/.test(vParam)) return vParam;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && ['shorts', 'live', 'embed', 'v'].includes(parts[0])) {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(parts[1])) return parts[1];
+      }
+    }
+  } catch {
+    // Fall back to regex below
+  }
+
+  const regExp = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|v\/|u\/\w\/|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/;
+  const match = trimmed.match(regExp);
+  return match?.[1] || null;
 }
 
 /**
@@ -125,34 +168,87 @@ export function resolveDirectImageUrl(rawUrl?: string | null): string {
   return trimmed;
 }
 
+export interface YouTubeVideoInfo {
+  title?: string;
+  author?: string;
+  duration?: string;
+  description?: string;
+  thumbnail?: string;
+}
+
 /**
- * Fetch YouTube video title and author using public YouTube oEmbed endpoint
+ * Fetch YouTube video metadata via CORS-free backend proxy first,
+ * falling back to YouTube oEmbed / noembed if needed.
  */
-export async function fetchYouTubeVideoInfo(youtubeUrl: string): Promise<{ title?: string; author?: string; thumbnail?: string } | null> {
+export async function fetchYouTubeVideoInfo(youtubeUrl: string): Promise<YouTubeVideoInfo | null> {
   const ytId = extractYouTubeId(youtubeUrl);
   if (!ytId) return null;
 
+  const fallbackThumb = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+  const canonicalWatch = `https://www.youtube.com/watch?v=${ytId}`;
+
+  // 1. Try local backend proxy (bypasses browser CORS & extracts duration + description)
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch(`/api/youtube-metadata?url=${encodeURIComponent(canonicalWatch)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.title || data?.author || data?.duration) {
+          return {
+            title: data.title || undefined,
+            author: data.author || undefined,
+            duration: data.duration || undefined,
+            description: data.description || undefined,
+            thumbnail: data.thumbnailUrl || fallbackThumb
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('Backend YouTube metadata proxy failed, trying direct fallback:', err);
+    }
+  }
+
+  // 2. Fallback to public YouTube oEmbed endpoint
   try {
-    const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${ytId}&format=json`);
+    const response = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalWatch)}&format=json`);
     if (response.ok) {
       const data = await response.json();
-      return {
-        title: data.title,
-        author: data.author_name,
-        thumbnail: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
-      };
+      if (data?.title || data?.author_name) {
+        return {
+          title: data.title || undefined,
+          author: data.author_name || undefined,
+          thumbnail: data.thumbnail_url || fallbackThumb
+        };
+      }
     }
   } catch (err) {
     console.warn('Could not fetch YouTube oEmbed info:', err);
   }
 
+  // 3. Fallback to noembed.com
+  try {
+    const noembedRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(canonicalWatch)}`);
+    if (noembedRes.ok) {
+      const data = await noembedRes.json();
+      if (data?.title || data?.author_name) {
+        return {
+          title: data.title || undefined,
+          author: data.author_name || undefined,
+          thumbnail: data.thumbnail_url || fallbackThumb
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('Could not fetch noembed YouTube info:', err);
+  }
+
   return {
-    thumbnail: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
+    thumbnail: fallbackThumb
   };
 }
 
 /**
- * Analyze raw title/URL text to determine Subject, Form Level, Document Type, and Year
+ * Analyze raw title/URL/description text to determine Subject, Form Level, Document Type, and Year
  */
 export function analyzeTextForMetadata(rawText: string): Partial<DetectedMetadata> {
   const lower = rawText.toLowerCase();
@@ -182,7 +278,7 @@ export function analyzeTextForMetadata(rawText: string): Partial<DetectedMetadat
   // 3. Detect Subject / Category
   let category = 'Science & Technology';
   for (const [subject, keywords] of Object.entries(SUBJECT_KEYWORDS)) {
-    if (keywords.some(kw => lower.includes(kw))) {
+    if (keywords.some(kw => matchesKeyword(lower, kw))) {
       category = subject;
       break;
     }
@@ -191,7 +287,7 @@ export function analyzeTextForMetadata(rawText: string): Partial<DetectedMetadat
   // 4. Detect Form Level / Exam Type
   let type = 'Form 4'; // default fallback
   for (const [formLevel, keywords] of Object.entries(FORM_LEVEL_KEYWORDS)) {
-    if (keywords.some(kw => lower.includes(kw))) {
+    if (keywords.some(kw => matchesKeyword(lower, kw))) {
       type = formLevel;
       break;
     }
@@ -202,7 +298,7 @@ export function analyzeTextForMetadata(rawText: string): Partial<DetectedMetadat
 
   // 5. Detect 4-digit Year (e.g. 2024, 2023, 2022...)
   let year = new Date().getFullYear().toString();
-  const yearMatch = rawText.match(/\b(19[9][0-9]|20[0-2][0-9])\b/);
+  const yearMatch = rawText.match(/\b(19[9][0-9]|20[0-3][0-9])\b/);
   if (yearMatch) {
     year = yearMatch[1];
   }
@@ -229,15 +325,52 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
   let rawTitle = trimmed;
   let thumbnailUrl: string | undefined;
   let authorName: string | undefined;
+  let duration: string | undefined;
+  let ytInfo: YouTubeVideoInfo | null = null;
+  let metadataFetched = false;
 
   if (ytId) {
-    const ytInfo = await fetchYouTubeVideoInfo(trimmed);
-    if (ytInfo?.title) {
-      rawTitle = ytInfo.title;
-    }
-    thumbnailUrl = ytInfo?.thumbnail;
+    ytInfo = await fetchYouTubeVideoInfo(trimmed);
+    thumbnailUrl = ytInfo?.thumbnail || `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
     authorName = ytInfo?.author;
-  } else if (driveId) {
+    duration = ytInfo?.duration;
+
+    if (ytInfo?.title && ytInfo.title.trim()) {
+      metadataFetched = true;
+      const analysisSource = `${ytInfo.title} ${ytInfo.description || ''}`.trim();
+      const analyzed = analyzeTextForMetadata(analysisSource);
+      return {
+        title: ytInfo.title.trim(),
+        documentType: analyzed.documentType || 'Notes',
+        category: analyzed.category || 'Physics',
+        type: analyzed.type || 'Form 4',
+        year: analyzed.year || new Date().getFullYear().toString(),
+        description: ytInfo.description || `Video ya masomo kutoka YouTube (${authorName || 'Lupanulla Class'}).`,
+        duration,
+        youtubeId: ytId,
+        thumbnailUrl,
+        authorName,
+        metadataFetched: true
+      };
+    }
+
+    // YouTube link detected, but title could not be fetched — never leak the raw URL as a fake title!
+    return {
+      title: '',
+      documentType: 'Notes',
+      category: 'Physics',
+      type: 'Form 4',
+      year: new Date().getFullYear().toString(),
+      description: `Video ya masomo kutoka YouTube (${authorName || 'Lupanulla Class'}).`,
+      duration,
+      youtubeId: ytId,
+      thumbnailUrl,
+      authorName,
+      metadataFetched: false
+    };
+  }
+
+  if (driveId) {
     // If it's a Drive link, attempt to extract filename hints from URL query or path if present
     const decoded = decodeURIComponent(trimmed);
     const filenameMatch = decoded.match(/[^/]+(?=\.(pdf|doc|docx|epub|pptx|txt))/i);
@@ -272,9 +405,7 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
   const analyzed = analyzeTextForMetadata(rawTitle);
 
   let description = `Nyenzo rasmi ya masomo iliyopakiwa kupitia Google Drive.`;
-  if (ytId) {
-    description = `Video ya masomo kutoka YouTube (${authorName || 'Lupanulla Class'}).`;
-  } else if (isBlobUrl) {
+  if (isBlobUrl) {
     description = `Nyenzo rasmi ya masomo iliyopakiwa kupitia Vercel Blob.`;
   } else if (isHttpUrl && !driveId) {
     description = `Nyenzo rasmi ya masomo kutoka kiungo cha mtandaoni.`;
@@ -287,9 +418,10 @@ export async function autoDetectLinkMetadata(inputUrlOrName: string): Promise<De
     type: analyzed.type || 'Form 4',
     year: analyzed.year || new Date().getFullYear().toString(),
     description,
-    youtubeId: ytId || undefined,
+    youtubeId: undefined,
     driveId: driveId || undefined,
     thumbnailUrl,
-    authorName
+    authorName,
+    metadataFetched
   };
 }

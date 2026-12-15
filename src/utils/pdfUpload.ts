@@ -288,7 +288,10 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
   if (combined.includes('marking scheme')) return 'Marking Schemes';
   if (combined.includes('pre-necta')) return 'Pre-NECTA Examinations';
   if (combined.includes('mock')) return 'Regional Mock Examinations';
-  if (combined.includes('necta') || combined.includes('past paper')) return 'NECTA Past Papers';
+  if (combined.includes('necta') || combined.includes('past paper') || combined.includes('csee') || combined.includes('acsee') || combined.includes('ftna') || combined.includes('psle') || combined.includes('sfna')) {
+    return 'NECTA Past Papers';
+  }
+  if (combined.includes('notisi') || combined.includes('study notes') || combined.includes('lesson notes')) return 'Study Notes';
   if (combined.includes('lesson plan')) return 'Lesson Plans';
   if (combined.includes('scheme of work') || combined.includes('schemes of work')) return 'Schemes of Work';
   if (combined.includes('teaching guide') || combined.includes('teacher')) return 'Teaching Guides';
@@ -296,8 +299,87 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
   if (combined.includes('textbook') || combined.includes('book') || combined.includes('kitabu')) return 'Textbooks';
   if (combined.includes('university') || combined.includes('college')) return 'College & University Resources';
   if (combined.includes('reference')) return 'Reference Materials';
-  if (combined.includes('exam') || combined.includes('terminal') || combined.includes('mtihani')) return 'School Examinations';
+  if (combined.includes('exam') || combined.includes('terminal') || combined.includes('mtihani') || combined.includes('paper 1') || combined.includes('paper 2')) {
+    return 'School Examinations';
+  }
   return 'Study Notes';
+}
+
+const NOTISI_RESOURCE_TYPES = new Set<string>([
+  'study notes',
+  'lesson plans',
+  'schemes of work',
+  'teaching guides',
+  'practical guides',
+  'reference materials',
+]);
+
+const EXAM_RESOURCE_TYPES = new Set<string>([
+  'necta past papers',
+  'regional mock examinations',
+  'school examinations',
+  'pre-necta examinations',
+  'marking schemes',
+]);
+
+export function isBookDocument(doc: Partial<DocumentMetadata>): boolean {
+  const docTypeLower = (doc.documentType || '').toLowerCase().trim();
+  const resTypeLower = (doc.resourceType || '').toLowerCase().trim();
+  const catLower = (doc.category || '').toLowerCase().trim();
+  return (
+    docTypeLower === 'books' ||
+    docTypeLower === 'book' ||
+    resTypeLower === 'textbooks' ||
+    catLower === 'books' ||
+    catLower === 'textbooks'
+  );
+}
+
+export function isNotisiDocument(doc: Partial<DocumentMetadata>): boolean {
+  if (isBookDocument(doc)) return false;
+
+  const docTypeLower = (doc.documentType || '').toLowerCase().trim();
+  const resTypeLower = (doc.resourceType || '').toLowerCase().trim();
+  const catLower = (doc.category || '').toLowerCase().trim();
+  const typeLower = (doc.type || '').toLowerCase().trim();
+  const tagsLower = Array.isArray(doc.tags) ? doc.tags.map((t) => String(t).toLowerCase().trim()) : [];
+
+  // Explicit Past Paper / Exam declarations stay in Past Papers
+  if (
+    docTypeLower.includes('past paper') ||
+    docTypeLower.includes('exam') ||
+    docTypeLower.includes('mtihani') ||
+    EXAM_RESOURCE_TYPES.has(resTypeLower) ||
+    catLower.includes('past paper') ||
+    catLower.includes('mock') ||
+    catLower.includes('terminal') ||
+    catLower.includes('pre-necta') ||
+    catLower.includes('marking scheme') ||
+    catLower === 'necta'
+  ) {
+    return false;
+  }
+
+  // Explicit Notisi / Notes declarations
+  if (
+    docTypeLower === 'notes' ||
+    docTypeLower === 'notisi' ||
+    docTypeLower === 'study notes' ||
+    NOTISI_RESOURCE_TYPES.has(resTypeLower) ||
+    catLower === 'notes' ||
+    catLower === 'notisi' ||
+    catLower === 'study notes' ||
+    catLower === 'lesson notes' ||
+    catLower === 'syllabus' ||
+    typeLower === 'notes' ||
+    typeLower === 'notisi' ||
+    tagsLower.includes('notisi') ||
+    tagsLower.includes('study notes')
+  ) {
+    return true;
+  }
+
+  return NOTISI_RESOURCE_TYPES.has(inferResourceType(doc).toLowerCase());
 }
 
 /**

@@ -121,7 +121,7 @@ service cloud.firestore {
 
     match /videos/{vidId} {
       allow read: if true;
-      allow create: if isSignedIn()
+      allow create: if isSignedIn() && isAdmin() && isValidId(vidId)
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
         && request.resource.data.youtubeId is string && request.resource.data.youtubeId.size() >= 6 && request.resource.data.youtubeId.size() <= 32
         && (!('views' in request.resource.data) || request.resource.data.views == 0);
@@ -175,18 +175,16 @@ service cloud.firestore {
       allow get: if isValidId(docId) && (
         resource == null
         || resource.data.status == "approved"
-        || (isSignedIn() && (resource.data.status == "hidden" || resource.data.uploadedBy == request.auth.uid || isAdmin()))
+        || (isSignedIn() && (resource.data.status == "hidden" || isAdmin()))
       );
 
       allow list: if (resource.data.status == "approved")
-        || (isSignedIn() && (resource.data.status == "hidden" || resource.data.uploadedBy == request.auth.uid || isAdmin()));
+        || (isSignedIn() && (resource.data.status == "hidden" || isAdmin()));
 
-      allow create: if isSignedIn() && isValidId(docId)
+      allow create: if isSignedIn() && isAdmin() && isValidId(docId)
         && request.resource.data.id == docId
-        && (
-          (request.resource.data.uploadedBy == request.auth.uid && request.resource.data.status == "pending")
-          || isAdmin()
-        )
+        && request.resource.data.uploadedBy == request.auth.uid
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'hidden']
         && (!('isHidden' in request.resource.data) || request.resource.data.isHidden is bool)
         && request.resource.data.views == 0
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
@@ -200,20 +198,7 @@ service cloud.firestore {
         && request.resource.data.uploadedByName is string && request.resource.data.uploadedByName.size() > 0;
 
       allow update: if isValidId(docId) && (
-        isAdmin() 
-        || (isSignedIn() && resource.data.uploadedBy == request.auth.uid 
-            && request.resource.data.uploadedBy == resource.data.uploadedBy
-            && request.resource.data.status == resource.data.status
-            && (!('isHidden' in request.resource.data) || request.resource.data.isHidden is bool)
-            && request.resource.data.views == resource.data.views
-            && request.resource.data.fileId == resource.data.fileId
-            && request.resource.data.driveUrl == resource.data.driveUrl
-            && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
-            && request.resource.data.description is string && request.resource.data.description.size() <= 1000
-            && (!('documentExcerpt' in request.resource.data) || (request.resource.data.documentExcerpt is string && request.resource.data.documentExcerpt.size() <= 1000))
-            && (!('descriptionHtml' in request.resource.data) || (request.resource.data.descriptionHtml is string && request.resource.data.descriptionHtml.size() <= 50000))
-            && (!('descriptionJson' in request.resource.data) || request.resource.data.descriptionJson is map)
-            && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 100)
+        isAdmin()
         || ((resource.data.status == "approved" || (isSignedIn() && resource.data.status == "hidden"))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
             && request.resource.data.views == resource.data.views + 1)
@@ -222,9 +207,7 @@ service cloud.firestore {
             && request.resource.data.downloadsCount == (('downloadsCount' in resource.data && resource.data.downloadsCount is int) ? resource.data.downloadsCount + 1 : 1))
       );
 
-      allow delete: if isSignedIn() && isValidId(docId) && (
-        isAdmin() || resource.data.uploadedBy == request.auth.uid
-      );
+      allow delete: if isSignedIn() && isAdmin() && isValidId(docId);
     }
 
     // Notifications collection

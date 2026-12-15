@@ -30,6 +30,7 @@ export default function BrowseView({
   onSearchChange,
   userProfile
 }: BrowseViewProps) {
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
   const [documents, setDocuments] = useState<DocumentMetadata[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
@@ -92,12 +93,14 @@ export default function BrowseView({
             Gundua maelfu ya vitabu vya mazoezi, notes za shule, miongozo ya walimu, na makala za kimasomo kutoka kote nchini. Inafanya kazi moja kwa moja na Google Drive na Firestore.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <button
-              onClick={() => onNavigate('upload')}
-              className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm px-6 py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/30 hover:scale-[1.02]"
-            >
-              Pakia Nyaraka Sasa
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => onNavigate('upload')}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm px-6 py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/30 hover:scale-[1.02]"
+              >
+                Pakia Nyaraka Sasa (Admin)
+              </button>
+            )}
             <button
               onClick={() => setSelectedCategory('')}
               className="bg-white/10 hover:bg-white/15 text-white font-semibold text-sm px-6 py-3 rounded-xl transition-all border border-white/10"
@@ -187,15 +190,17 @@ export default function BrowseView({
             </div>
             <h3 className="font-sans font-extrabold text-lg text-gray-900">Hakuna nyaraka zilizopatikana</h3>
             <p className="text-sm text-gray-400 leading-relaxed">
-              Haijapatikana nyaraka yoyote kwenye kategoria au utafutaji ulioufanya bado. Kuwa wa kwanza kupakia!
+              Haijapatikana nyaraka yoyote kwenye kategoria au utafutaji ulioufanya bado.
             </p>
-            <button
-              onClick={() => onNavigate('upload')}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2"
-            >
-              Pakia ya Kwanza
-              <ArrowRight size={16} />
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => onNavigate('upload')}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2"
+              >
+                Pakia ya Kwanza
+                <ArrowRight size={16} />
+              </button>
+            )}
           </div>
         )}
 

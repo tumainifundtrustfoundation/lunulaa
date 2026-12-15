@@ -1384,7 +1384,7 @@ export default function App() {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="hover:text-white transition-colors cursor-pointer">Home</a></li>
-              <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="hover:text-white transition-colors cursor-pointer">Study Notes</a></li>
+              <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="hover:text-white transition-colors cursor-pointer">Notisi</a></li>
               <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</a></li>
               <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</a></li>
               <li><a href={getViewHref('selections')} onClick={(e) => handleFooterAnchorClick(e, 'selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</a></li>

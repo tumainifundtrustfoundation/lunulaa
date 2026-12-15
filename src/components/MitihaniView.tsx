@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { autoDetectLinkMetadata, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
-import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
+import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES, isNotisiDocument, isBookDocument } from '../utils/pdfUpload';
 import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
@@ -81,6 +81,7 @@ export default function MitihaniView({
   onSearchChange,
   userProfile
 }: MitihaniViewProps) {
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
   const [documents, setDocuments] = useState<DocumentMetadata[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -255,6 +256,7 @@ export default function MitihaniView({
   };
 
   const handleOpenAddModal = () => {
+    if (!isAdmin) return;
     setEditingExam(null);
     setExamTitle('');
     setExamDescription('');
@@ -282,6 +284,7 @@ export default function MitihaniView({
   };
 
   const handleOpenEditModal = (doc: DocumentMetadata) => {
+    if (!isAdmin) return;
     setEditingExam(doc);
     setExamTitle(doc.title || '');
     setExamDescription(doc.description || '');
@@ -311,6 +314,10 @@ export default function MitihaniView({
   const handleSaveExam = async (e: React.FormEvent) => {
     e.preventDefault();
     setExamModalError(null);
+    if (!isAdmin) {
+      setExamModalError('Ni Admin pekee anayeruhusiwa kupakia au kuhariri mitihani.');
+      return;
+    }
     const cleanTitle = examTitle.trim().slice(0, 200);
     if (!cleanTitle) {
       setExamModalError('Tafadhali jaza Kichwa cha Mtihani (Title).');
@@ -465,6 +472,7 @@ export default function MitihaniView({
   };
 
   const handleDeleteDoc = async (id: string, title: string) => {
+    if (!isAdmin) return;
     if (!window.confirm(`Je, una uhakika unataka kufuta mtihani huu: "${title}"?`)) {
       return;
     }
@@ -847,8 +855,10 @@ export default function MitihaniView({
     }
   };
 
-  // Filter application
+  // Filter application (Past Papers remain dedicated to Past Papers; exclude Notisi & Books)
   const filteredDocs = documents.filter((doc) => {
+    if (isNotisiDocument(doc) || isBookDocument(doc)) return false;
+
     const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
     const safeTitle = doc.title || '';
     const safeDescription = doc.description || '';

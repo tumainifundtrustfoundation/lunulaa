@@ -176,7 +176,7 @@ export default function Navbar({
   // Top primary navigation bar items (Row 1 — clean single-line text links)
   const primaryLinks = [
     { id: 'portal', label: 'Home' },
-    { id: 'masomo', label: 'Study Notes' },
+    { id: 'masomo', label: 'Notisi' },
     { id: 'mitihani', label: 'Past Papers' },
     { id: 'results', label: 'Results' },
     { id: 'selections', label: 'Selections' },
@@ -193,6 +193,8 @@ export default function Navbar({
     { id: 'library', label: 'Books & Downloads' },
     { id: 'mwalimu-hub', label: "Teachers' Resources" },
   ];
+
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
   // Student & Community tools (preserving 100% of existing working views)
   const toolsMenuItems = [
@@ -214,7 +216,7 @@ export default function Navbar({
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
     { id: 'resources', label: 'Verified External Hub', icon: School },
     { id: 'scholarships', label: 'Global Scholarships (240+)', icon: GraduationCap },
-    { id: 'upload', label: 'Upload Resource', icon: Upload },
+    ...(isAdmin ? [{ id: 'upload', label: 'Upload Resource (Admin)', icon: Upload }] : []),
   ];
 
   const liveSearchResults = localSearch.trim()
@@ -495,14 +497,16 @@ export default function Navbar({
                       <LayoutDashboard size={14} className="text-[#0F3D75]" />
                       <span>Student Dashboard</span>
                     </a>
-                    <a
-                      href={getViewHref('upload')}
-                      onClick={(e) => handleAnchorClick(e, 'upload')}
-                      className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <Upload size={14} className="text-[#16803C]" />
-                      <span>Upload Document</span>
-                    </a>
+                    {isAdmin && (
+                      <a
+                        href={getViewHref('upload')}
+                        onClick={(e) => handleAnchorClick(e, 'upload')}
+                        className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <Upload size={14} className="text-[#16803C]" />
+                        <span>Upload Document (Admin)</span>
+                      </a>
+                    )}
                     <a
                       href={getViewHref('premium')}
                       onClick={(e) => handleAnchorClick(e, 'premium')}
@@ -572,7 +576,7 @@ export default function Navbar({
                 { id: 'videos', label: '1. Videos' },
                 { id: 'duka', label: '3. Vitabu (Duka)' },
                 { id: 'mwalimu-hub', label: '4. Walimu' },
-                { id: 'masomo', label: 'Study Notes' },
+                { id: 'masomo', label: 'Notisi' },
                 { id: 'mitihani', label: 'Past Papers' },
                 { id: 'scholarships', label: 'Scholarships (240+)' },
                 { id: 'library', label: 'Library' },
@@ -580,7 +584,7 @@ export default function Navbar({
               ]
             : [
                 { id: 'portal', label: 'Home' },
-                { id: 'masomo', label: 'Study Notes' },
+                { id: 'masomo', label: 'Notisi' },
                 { id: 'mitihani', label: 'Past Papers' },
                 { id: 'scholarships', label: 'Scholarships (240+)' },
                 { id: 'videos', label: 'Videos' },

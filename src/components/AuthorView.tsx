@@ -134,51 +134,33 @@ export default function AuthorView({
     );
   }
 
-  // If user is Student, show onboarding screen to become Author
-  if (userProfile && userProfile.role === 'student') {
+  const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
+
+  // If user is not Admin, show read-only notice (Admin-only uploads)
+  if (!isAdmin) {
     return (
-      <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
-        <div className="text-center py-10 space-y-4 max-w-xl mx-auto">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-indigo-50 text-indigo-600 rounded-3xl shadow-inner border border-indigo-100/50">
-            <Sparkles size={36} className="animate-pulse" />
-          </div>
-          <div className="space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">ScribdShare Creator Club</span>
-            <h1 className="text-3xl font-sans font-extrabold text-gray-900 leading-tight">Jiunge na Mtandao wa Waandishi</h1>
-            <p className="text-sm text-gray-400 leading-relaxed">
-              Shiriki notisi zako, mada, miongozo, au mitihani ya majaribio uliyoiandaa na wasomaji wengine. Jenga jina lako, pata wafuasi na kusaidia maelfu ya wanafunzi nchini.
-            </p>
-          </div>
-
-          <div className="bg-white border border-gray-150 rounded-2xl p-5 text-left divide-y divide-gray-100 shadow-sm space-y-4">
-            <div className="flex gap-3 pt-0 items-start">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <ShieldCheck size={18} />
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-800 text-sm">Hifadhi Moja kwa Moja Google Drive</h4>
-                <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">Faili zako zote zinahifadhiwa kwenye akaunti yako binafsi ya Google Drive, zikiongozwa salama na Google APIs wetu.</p>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4 items-start">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Award size={18} />
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-800 text-sm">Uhakiki na Wasimamizi (Moderation)</h4>
-                <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">Wasimamizi wanahakiki maudhui kabla ya kuyaweka wazi ili kuhakikisha ubora unabaki kuwa daraja la kwanza.</p>
-              </div>
-            </div>
-          </div>
-
+      <div className="max-w-2xl mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
+        <div className="w-14 h-14 mx-auto rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <ShieldCheck size={28} />
+        </div>
+        <h1 className="text-2xl font-sans font-extrabold text-gray-900">
+          Upakiaji wa Nyaraka ni kwa Admin Pekee
+        </h1>
+        <p className="text-sm text-gray-500 leading-relaxed">
+          Kwa sasa ni msimamizi (Admin) pekee anayeruhusiwa kupakia nyaraka. Watumiaji wengine wote wana ruhusa ya kusoma na kupakua Notisi, Past Papers, na Vitabu vyote.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2.5 pt-2">
           <button
-            onClick={handleJoinAuthorNetwork}
-            disabled={isUpgrading}
-            className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-extrabold py-3.5 rounded-xl transition-all shadow-md shadow-indigo-100 flex items-center justify-center gap-2"
+            onClick={() => onNavigate('masomo')}
+            className="px-5 py-2.5 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-bold cursor-pointer"
           >
-            <UserCheck size={18} />
-            {isUpgrading ? 'Inajiunga...' : 'Sajili Akaunti yangu kama Mwandishi (Author)'}
+            Soma Notisi
+          </button>
+          <button
+            onClick={() => onNavigate('mitihani')}
+            className="px-5 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-bold cursor-pointer"
+          >
+            Past Papers
           </button>
         </div>
       </div>

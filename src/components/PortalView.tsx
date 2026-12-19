@@ -372,6 +372,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               >
                 <span>Latest Education Updates</span>
               </a>
+              <a
+                href="https://portal.lupanulla.co.tz"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#0F3D75] bg-white hover:bg-[#EDF4FC] text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <span>School Portal</span>
+                <ExternalLink size={15} />
+              </a>
             </div>
 
             {/* Clean Unboxed Academic Scope Summary */}
@@ -1175,6 +1184,67 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 </a>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6B. MULTI-SCHOOL MANAGEMENT SYSTEM (SCHOOL PORTAL) ── */}
+      <section
+        aria-labelledby="school-portal-heading"
+        className="bg-[#042954] text-white rounded-2xl border border-[#0F3D75] p-6 sm:p-10 shadow-sm"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <p className="text-xs font-semibold tracking-wide text-[#FFA901]">
+              portal.lupanulla.co.tz · Multi-School Management System
+            </p>
+            <h2
+              id="school-portal-heading"
+              className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight leading-tight"
+            >
+              Lupanulla School Portal for Schools, Parents &amp; Students
+            </h2>
+            <p className="text-sm text-blue-100/90 leading-relaxed">
+              Manage Nursery, Primary, O-Level, and A-Level schools in one unified platform with academic records, NECTA examination grading, finance, library, transport, hostel management, and dedicated parent/student portals.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs text-blue-50">
+              <div className="border-l-2 border-[#FFA901] pl-3">
+                <p className="font-bold text-white">Academics &amp; NECTA</p>
+                <p className="text-blue-200/80 text-[11px]">Nursery to A-Level grading</p>
+              </div>
+              <div className="border-l-2 border-[#FFA901] pl-3">
+                <p className="font-bold text-white">Finance &amp; Library</p>
+                <p className="text-blue-200/80 text-[11px]">Fees, accounts &amp; books</p>
+              </div>
+              <div className="border-l-2 border-[#FFA901] pl-3">
+                <p className="font-bold text-white">Transport &amp; Hostel</p>
+                <p className="text-blue-200/80 text-[11px]">Routes &amp; boarding records</p>
+              </div>
+              <div className="border-l-2 border-[#FFA901] pl-3">
+                <p className="font-bold text-white">Parent &amp; Student</p>
+                <p className="text-blue-200/80 text-[11px]">Dedicated self-service portals</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-64">
+            <a
+              href="https://portal.lupanulla.co.tz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FFA901] hover:bg-[#e69700] text-[#042954] text-sm font-bold transition-colors whitespace-nowrap"
+            >
+              <span>Open School Portal</span>
+              <ExternalLink size={16} />
+            </a>
+            <a
+              href={getViewHref('mwalimu-hub')}
+              onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+            >
+              <span>Teachers&rsquo; Resources</span>
+              <ArrowRight size={14} />
+            </a>
           </div>
         </div>
       </section>

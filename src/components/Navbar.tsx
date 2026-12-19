@@ -33,6 +33,7 @@ import {
   GraduationCap,
   ArrowRight,
   School,
+  ExternalLink,
 } from 'lucide-react';
 import { UserProfile, AppNotification, AppTheme } from '../types';
 import {
@@ -612,6 +613,15 @@ export default function Navbar({
               </a>
             );
           })}
+          <a
+            href="https://portal.lupanulla.co.tz"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[40px] py-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 text-[#0F3D75] hover:underline"
+          >
+            <span>School Portal</span>
+            <ExternalLink size={12} className="shrink-0" />
+          </a>
         </nav>
       </div>
 
@@ -671,6 +681,15 @@ export default function Navbar({
               className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
             >
               AI Tutor
+            </a>
+            <a
+              href="https://portal.lupanulla.co.tz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#0F3D75] hover:text-[#16803C] font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <span>School Portal</span>
+              <ExternalLink size={12} className="shrink-0" />
             </a>
           </div>
         </div>
@@ -877,6 +896,15 @@ export default function Navbar({
                       {item.label}
                     </a>
                   ))}
+                  <a
+                    href="https://portal.lupanulla.co.tz"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#0F3D75] bg-[#EDF4FC]/60 hover:bg-[#EDF4FC] transition-colors cursor-pointer"
+                  >
+                    <span>School Portal</span>
+                    <ExternalLink size={15} className="shrink-0" />
+                  </a>
                 </div>
 
                 {/* Education Levels & Core Portals */}

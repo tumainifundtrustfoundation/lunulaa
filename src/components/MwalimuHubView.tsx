@@ -26,7 +26,8 @@ import {
   Check,
   Crown,
   Share2,
-  Eye
+  Eye,
+  ExternalLink
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PortalResource } from '../data/educationPortalData';
@@ -411,6 +412,15 @@ export default function MwalimuHubView() {
             >
               <Phone size={14} /> Request School System Setup
             </button>
+            <a
+              href="https://portal.lupanulla.co.tz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full bg-[#FFA901] hover:bg-[#e69700] text-[#042954] font-bold text-xs py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <span>Open School Portal</span>
+              <ExternalLink size={14} />
+            </a>
           </div>
 
         </div>

@@ -1395,6 +1395,17 @@ export default function App() {
               <li><a href={getViewHref('about')} onClick={(e) => handleFooterAnchorClick(e, 'about')} className="hover:text-white transition-colors cursor-pointer">About Us</a></li>
               <li>
                 <a
+                  href="https://portal.lupanulla.co.tz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#FEF08A] hover:text-white font-semibold transition-colors cursor-pointer"
+                >
+                  <span>School Portal</span>
+                  <ExternalLink size={12} className="shrink-0" />
+                </a>
+              </li>
+              <li>
+                <a
                   href={getViewHref('contact')}
                   onClick={(e) => handleFooterAnchorClick(e, 'contact')}
                   className="hover:text-white transition-colors cursor-pointer"

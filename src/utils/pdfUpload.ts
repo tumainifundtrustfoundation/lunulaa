@@ -280,33 +280,9 @@ const VALID_RESOURCE_TYPES: Set<string> = new Set<ResourceType>([
   'Reference Materials',
 ]);
 
-export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType {
-  if (doc.resourceType && VALID_RESOURCE_TYPES.has(doc.resourceType)) {
-    return doc.resourceType as ResourceType;
-  }
-  const combined = `${doc.type || ''} ${doc.documentType || ''} ${doc.category || ''} ${doc.title || ''}`.toLowerCase();
-  if (combined.includes('marking scheme')) return 'Marking Schemes';
-  if (combined.includes('pre-necta')) return 'Pre-NECTA Examinations';
-  if (combined.includes('mock')) return 'Regional Mock Examinations';
-  if (combined.includes('necta') || combined.includes('past paper') || combined.includes('csee') || combined.includes('acsee') || combined.includes('ftna') || combined.includes('psle') || combined.includes('sfna')) {
-    return 'NECTA Past Papers';
-  }
-  if (combined.includes('notisi') || combined.includes('study notes') || combined.includes('lesson notes')) return 'Study Notes';
-  if (combined.includes('lesson plan')) return 'Lesson Plans';
-  if (combined.includes('scheme of work') || combined.includes('schemes of work')) return 'Schemes of Work';
-  if (combined.includes('teaching guide') || combined.includes('teacher')) return 'Teaching Guides';
-  if (combined.includes('practical')) return 'Practical Guides';
-  if (combined.includes('textbook') || combined.includes('book') || combined.includes('kitabu')) return 'Textbooks';
-  if (combined.includes('university') || combined.includes('college')) return 'College & University Resources';
-  if (combined.includes('reference')) return 'Reference Materials';
-  if (combined.includes('exam') || combined.includes('terminal') || combined.includes('mtihani') || combined.includes('paper 1') || combined.includes('paper 2')) {
-    return 'School Examinations';
-  }
-  return 'Study Notes';
-}
+export type DocumentSection = 'notisi' | 'mitihani' | 'vitabu' | 'walimu' | 'nyingine';
 
-const NOTISI_RESOURCE_TYPES = new Set<string>([
-  'study notes',
+const TEACHER_ONLY_RESOURCE_TYPES = new Set<string>([
   'lesson plans',
   'schemes of work',
   'teaching guides',
@@ -322,64 +298,230 @@ const EXAM_RESOURCE_TYPES = new Set<string>([
   'marking schemes',
 ]);
 
+const EXPLICIT_EXAM_VALUES = [
+  'past papers',
+  'past paper',
+  'necta',
+  'mock exams',
+  'mock exam',
+  'mock',
+  'pre-necta',
+  'prenecta',
+  'terminal exams',
+  'terminal exam',
+  'terminal',
+  'marking schemes',
+  'marking scheme',
+  'school examinations',
+  'regional mock examinations',
+  'pre-necta examinations',
+  'necta past papers',
+  'revision questions',
+  'majaribio',
+  'mtihani',
+  'mitihani',
+  'exams',
+  'exam',
+];
+
+const EXPLICIT_NOTES_VALUES = [
+  'notes',
+  'notisi',
+  'study notes',
+  'lesson notes',
+  'revision notes',
+  'topic notes',
+  'summary notes',
+  'syllabus',
+];
+
+const EXPLICIT_BOOK_VALUES = [
+  'books',
+  'book',
+  'textbooks',
+  'textbook',
+  'vitabu',
+  'kitabu',
+];
+
+const EXPLICIT_TEACHER_VALUES = [
+  'lesson plans',
+  'lesson plan',
+  'schemes of work',
+  'scheme of work',
+  'teaching guides',
+  'teaching guide',
+  'practical guides',
+  'practical guide',
+  'practicals',
+  'practical',
+  'reference materials',
+  'reference material',
+  'teacher resources',
+  'teachers resources',
+  'mwalimu',
+];
+
+function matchesAnyExactOrPhrase(value: string, candidates: string[]): boolean {
+  const norm = value.toLowerCase().trim();
+  if (!norm) return false;
+  return candidates.some((c) => norm === c || norm.includes(c));
+}
+
+function resolveExamResourceTypeFromText(text: string): ResourceType {
+  const lower = text.toLowerCase();
+  if (lower.includes('marking scheme') || lower.includes('marking')) return 'Marking Schemes';
+  if (lower.includes('pre-necta') || lower.includes('prenecta')) return 'Pre-NECTA Examinations';
+  if (lower.includes('mock')) return 'Regional Mock Examinations';
+  if (
+    lower.includes('terminal') ||
+    lower.includes('school exam') ||
+    lower.includes('annual') ||
+    lower.includes('midterm') ||
+    lower.includes('majaribio') ||
+    lower.includes('revision question')
+  ) {
+    return 'School Examinations';
+  }
+  return 'NECTA Past Papers';
+}
+
+function resolveTeacherResourceTypeFromText(text: string): ResourceType {
+  const lower = text.toLowerCase();
+  if (lower.includes('lesson plan') || lower.includes('andalio')) return 'Lesson Plans';
+  if (lower.includes('scheme of work') || lower.includes('schemes of work') || lower.includes('azimio')) {
+    return 'Schemes of Work';
+  }
+  if (lower.includes('practical')) return 'Practical Guides';
+  if (lower.includes('reference')) return 'Reference Materials';
+  return 'Teaching Guides';
+}
+
+/**
+ * Resolves the canonical ResourceType for a document.
+ * Priority:
+ * 1. Explicit validated `resourceType`
+ * 2. Explicit structured `documentType` / `type` / `category` (so a Notes doc titled
+ *    "NECTA Biology Revision Notes" stays Study Notes instead of becoming a Past Paper)
+ * 3. Title keywords (checking Notes/Teacher/Book phrases before loose exam abbreviations)
+ */
+export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType {
+  const rawResType = (doc.resourceType || '').trim();
+  if (rawResType && VALID_RESOURCE_TYPES.has(rawResType)) {
+    return rawResType as ResourceType;
+  }
+
+  const structuredFields = [
+    (doc.documentType || '').toLowerCase().trim(),
+    (doc.type || '').toLowerCase().trim(),
+    (doc.category || '').toLowerCase().trim(),
+  ].filter(Boolean);
+
+  // Check explicit structured metadata first (strictly ordered)
+  for (const field of structuredFields) {
+    if (matchesAnyExactOrPhrase(field, EXPLICIT_BOOK_VALUES)) return 'Textbooks';
+    if (matchesAnyExactOrPhrase(field, EXPLICIT_NOTES_VALUES)) return 'Study Notes';
+    if (matchesAnyExactOrPhrase(field, EXPLICIT_TEACHER_VALUES)) return resolveTeacherResourceTypeFromText(field);
+    if (matchesAnyExactOrPhrase(field, EXPLICIT_EXAM_VALUES)) return resolveExamResourceTypeFromText(field);
+  }
+
+  // Fallback to title keywords (check notes / teacher / book phrases BEFORE exam terms)
+  const titleLower = (doc.title || '').toLowerCase();
+  if (
+    titleLower.includes('notisi') ||
+    titleLower.includes('study notes') ||
+    titleLower.includes('lesson notes') ||
+    titleLower.includes('revision notes') ||
+    titleLower.includes('summary notes') ||
+    /\bnotes\b/.test(titleLower)
+  ) {
+    return 'Study Notes';
+  }
+  if (
+    titleLower.includes('lesson plan') ||
+    titleLower.includes('scheme of work') ||
+    titleLower.includes('schemes of work') ||
+    titleLower.includes('teaching guide') ||
+    titleLower.includes('practical guide') ||
+    titleLower.includes('azimio la kazi') ||
+    titleLower.includes('andalio la somo')
+  ) {
+    return resolveTeacherResourceTypeFromText(titleLower);
+  }
+  if (titleLower.includes('textbook') || titleLower.includes('kitabu') || titleLower.includes('vitabu')) {
+    return 'Textbooks';
+  }
+  if (
+    titleLower.includes('marking scheme') ||
+    titleLower.includes('pre-necta') ||
+    titleLower.includes('prenecta') ||
+    titleLower.includes('mock') ||
+    titleLower.includes('past paper') ||
+    titleLower.includes('mtihani') ||
+    titleLower.includes('mitihani') ||
+    titleLower.includes('terminal') ||
+    titleLower.includes('majaribio') ||
+    /\b(necta|csee|acsee|ftna|ftsee|psle|sfna)\b/.test(titleLower) ||
+    /\bpaper\s*[1-3]\b/.test(titleLower) ||
+    /\bexam(ination)?s?\b/.test(titleLower)
+  ) {
+    return resolveExamResourceTypeFromText(titleLower);
+  }
+
+  if (
+    structuredFields.some((f) => f.includes('university') || f.includes('college')) ||
+    titleLower.includes('university') ||
+    titleLower.includes('college')
+  ) {
+    return 'College & University Resources';
+  }
+
+  return 'Study Notes';
+}
+
+/**
+ * Classifies every document into EXACTLY ONE primary section so documents never
+ * duplicate or mix between Notes (Notisi), Exams (Mitihani), Books (Vitabu),
+ * and Teachers' Resources (Walimu).
+ */
+export function getDocumentSection(doc: Partial<DocumentMetadata>): DocumentSection {
+  const resType = inferResourceType(doc).toLowerCase();
+  if (resType === 'textbooks') return 'vitabu';
+  if (EXAM_RESOURCE_TYPES.has(resType)) return 'mitihani';
+  if (TEACHER_ONLY_RESOURCE_TYPES.has(resType)) return 'walimu';
+  if (resType === 'study notes') return 'notisi';
+  return 'nyingine';
+}
+
+export function getDocumentSectionLabel(section: DocumentSection): string {
+  switch (section) {
+    case 'notisi':
+      return 'Notisi';
+    case 'mitihani':
+      return 'Mitihani';
+    case 'vitabu':
+      return 'Vitabu';
+    case 'walimu':
+      return 'Walimu';
+    default:
+      return 'Nyingine';
+  }
+}
+
 export function isBookDocument(doc: Partial<DocumentMetadata>): boolean {
-  const docTypeLower = (doc.documentType || '').toLowerCase().trim();
-  const resTypeLower = (doc.resourceType || '').toLowerCase().trim();
-  const catLower = (doc.category || '').toLowerCase().trim();
-  return (
-    docTypeLower === 'books' ||
-    docTypeLower === 'book' ||
-    resTypeLower === 'textbooks' ||
-    catLower === 'books' ||
-    catLower === 'textbooks'
-  );
+  return getDocumentSection(doc) === 'vitabu';
 }
 
 export function isNotisiDocument(doc: Partial<DocumentMetadata>): boolean {
-  if (isBookDocument(doc)) return false;
+  return getDocumentSection(doc) === 'notisi';
+}
 
-  const docTypeLower = (doc.documentType || '').toLowerCase().trim();
-  const resTypeLower = (doc.resourceType || '').toLowerCase().trim();
-  const catLower = (doc.category || '').toLowerCase().trim();
-  const typeLower = (doc.type || '').toLowerCase().trim();
-  const tagsLower = Array.isArray(doc.tags) ? doc.tags.map((t) => String(t).toLowerCase().trim()) : [];
+export function isPastPaperDocument(doc: Partial<DocumentMetadata>): boolean {
+  return getDocumentSection(doc) === 'mitihani';
+}
 
-  // Explicit Past Paper / Exam declarations stay in Past Papers
-  if (
-    docTypeLower.includes('past paper') ||
-    docTypeLower.includes('exam') ||
-    docTypeLower.includes('mtihani') ||
-    EXAM_RESOURCE_TYPES.has(resTypeLower) ||
-    catLower.includes('past paper') ||
-    catLower.includes('mock') ||
-    catLower.includes('terminal') ||
-    catLower.includes('pre-necta') ||
-    catLower.includes('marking scheme') ||
-    catLower === 'necta'
-  ) {
-    return false;
-  }
-
-  // Explicit Notisi / Notes declarations
-  if (
-    docTypeLower === 'notes' ||
-    docTypeLower === 'notisi' ||
-    docTypeLower === 'study notes' ||
-    NOTISI_RESOURCE_TYPES.has(resTypeLower) ||
-    catLower === 'notes' ||
-    catLower === 'notisi' ||
-    catLower === 'study notes' ||
-    catLower === 'lesson notes' ||
-    catLower === 'syllabus' ||
-    typeLower === 'notes' ||
-    typeLower === 'notisi' ||
-    tagsLower.includes('notisi') ||
-    tagsLower.includes('study notes')
-  ) {
-    return true;
-  }
-
-  return NOTISI_RESOURCE_TYPES.has(inferResourceType(doc).toLowerCase());
+export function isTeacherResourceDocument(doc: Partial<DocumentMetadata>): boolean {
+  return getDocumentSection(doc) === 'walimu';
 }
 
 /**

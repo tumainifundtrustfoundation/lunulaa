@@ -12,8 +12,11 @@ import {
   inferResourceType,
   mapDocumentToPortalResource,
   detectSuspiciousRecord,
+  getDocumentSection,
   isNotisiDocument,
   isBookDocument,
+  isPastPaperDocument,
+  isTeacherResourceDocument,
 } from './pdfUpload';
 import { resolveDirectDownloadUrl, resolvePdfPreviewUrl } from './resourceDownload';
 import { DocumentMetadata } from '../types';
@@ -246,4 +249,47 @@ test('isNotisiDocument and isBookDocument cleanly separate Notisi from Past Pape
     }),
     true
   );
+
+  // Notes mentioning NECTA / CSEE / Mock in title WITHOUT resourceType must STAY in Notisi
+  const notesWithExamKeyword = {
+    title: 'Form 4 CSEE NECTA Biology Revision Notes',
+    documentType: 'Notes' as const,
+    category: 'Notes',
+    tags: ['O-Level', 'NECTA', 'CSEE'],
+  };
+  assert.equal(getDocumentSection(notesWithExamKeyword), 'notisi');
+  assert.equal(isNotisiDocument(notesWithExamKeyword), true);
+  assert.equal(isPastPaperDocument(notesWithExamKeyword), false);
+  assert.equal(isBookDocument(notesWithExamKeyword), false);
+  assert.equal(isTeacherResourceDocument(notesWithExamKeyword), false);
+
+  // Title-only fallback: "NECTA Form 4 Physics Notes" goes to Notisi, not Mitihani
+  const titleOnlyNotes = {
+    title: 'NECTA Form 4 Physics Notes',
+  };
+  assert.equal(getDocumentSection(titleOnlyNotes), 'notisi');
+  assert.equal(isPastPaperDocument(titleOnlyNotes), false);
+
+  // Teacher resources stay strictly in Walimu (not mixed into Notisi or Mitihani)
+  const lessonPlan = {
+    title: 'Form 2 Physics Lesson Plan',
+    resourceType: 'Lesson Plans',
+    documentType: 'Notes' as const,
+  };
+  assert.equal(getDocumentSection(lessonPlan), 'walimu');
+  assert.equal(isTeacherResourceDocument(lessonPlan), true);
+  assert.equal(isNotisiDocument(lessonPlan), false);
+  assert.equal(isPastPaperDocument(lessonPlan), false);
+
+  // School Examinations & Marking Schemes stay strictly in Mitihani (not MwalimuHub)
+  const markingScheme = {
+    title: 'ACSEE 2024 Physics Paper 1 Marking Scheme',
+    resourceType: 'Marking Schemes',
+    documentType: 'Past Papers' as const,
+    type: 'NECTA',
+  };
+  assert.equal(getDocumentSection(markingScheme), 'mitihani');
+  assert.equal(isPastPaperDocument(markingScheme), true);
+  assert.equal(isTeacherResourceDocument(markingScheme), false);
+  assert.equal(isNotisiDocument(markingScheme), false);
 });

@@ -1,5 +1,6 @@
 import { DocumentMetadata, EducationalResource } from '../types';
 import { extractPlainText } from './richText';
+import { isPastPaperDocument } from './pdfUpload';
 
 export type WeeklyDayKey = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday';
 
@@ -98,22 +99,7 @@ export interface ContentAndSeoHealthReport {
 }
 
 export function isExamDocument(docItem: Partial<DocumentMetadata>): boolean {
-  const combinedMeta = `${docItem.type || ''} ${docItem.category || ''} ${docItem.resourceType || ''} ${docItem.documentType || ''} ${docItem.examinationType || ''} ${(docItem.tags || []).join(' ')}`.toLowerCase();
-  return (
-    combinedMeta.includes('necta') ||
-    combinedMeta.includes('past paper') ||
-    combinedMeta.includes('mock') ||
-    combinedMeta.includes('terminal') ||
-    combinedMeta.includes('exam') ||
-    combinedMeta.includes('mtihani') ||
-    combinedMeta.includes('marking') ||
-    combinedMeta.includes('majaribio') ||
-    combinedMeta.includes('psle') ||
-    combinedMeta.includes('ftsee') ||
-    combinedMeta.includes('csee') ||
-    combinedMeta.includes('acsee') ||
-    combinedMeta.includes('ftna')
-  );
+  return isPastPaperDocument(docItem);
 }
 
 function resolveDocumentPlainDescription(docItem: DocumentMetadata): string {

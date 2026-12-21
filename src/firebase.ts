@@ -139,6 +139,7 @@ async function testConnection(hasRetried = false): Promise<void> {
         } catch {
           // ignore
         }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
         await testConnection(true);
         return;
       }
@@ -154,7 +155,7 @@ async function testConnection(hasRetried = false): Promise<void> {
 if (typeof window !== 'undefined') {
   setTimeout(() => {
     void testConnection();
-  }, 150);
+  }, 500);
 } else {
   void testConnection();
 }
@@ -734,6 +735,10 @@ export const fetchDocuments = async (filters?: {
       } catch (innerErr) {
         return [];
       }
+    }
+
+    if (isOfflineConnectivityError(err)) {
+      return [];
     }
 
     try {

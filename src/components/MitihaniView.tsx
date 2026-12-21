@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { autoDetectLinkMetadata, formatGoogleDriveUrls, resolveDirectImageUrl } from '../utils/linkAutoDetector';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
-import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES, isNotisiDocument, isBookDocument } from '../utils/pdfUpload';
+import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES, isPastPaperDocument } from '../utils/pdfUpload';
 import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
@@ -855,9 +855,9 @@ export default function MitihaniView({
     }
   };
 
-  // Filter application (Past Papers remain dedicated to Past Papers; exclude Notisi & Books)
+  // Filter application (Past Papers remain strictly dedicated to Exams/Past Papers)
   const filteredDocs = documents.filter((doc) => {
-    if (isNotisiDocument(doc) || isBookDocument(doc)) return false;
+    if (!isPastPaperDocument(doc)) return false;
 
     const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
     const safeTitle = doc.title || '';

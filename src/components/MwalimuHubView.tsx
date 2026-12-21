@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PortalResource } from '../data/educationPortalData';
-import { mapDocumentToPortalResource } from '../utils/pdfUpload';
+import { mapDocumentToPortalResource, isTeacherResourceDocument } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
@@ -42,16 +42,6 @@ import { SiteContentEntry } from '../types';
 import { sanitizeRichHtml } from '../utils/richText';
 
 import RichTextEditor from './LazyRichTextEditor';
-
-const TEACHER_RESOURCE_TYPES = new Set([
-  'Lesson Plans',
-  'Schemes of Work',
-  'Teaching Guides',
-  'Marking Schemes',
-  'Practical Guides',
-  'School Examinations',
-  'Reference Materials',
-]);
 
 interface StudentRecord {
   id: string;
@@ -139,8 +129,8 @@ export default function MwalimuHubView() {
       .then((docs) => {
         if (!active) return;
         const mapped = docs
-          .map(mapDocumentToPortalResource)
-          .filter((r) => TEACHER_RESOURCE_TYPES.has(r.resourceType));
+          .filter((doc) => isTeacherResourceDocument(doc))
+          .map(mapDocumentToPortalResource);
         setTeacherResources(mapped);
       })
       .catch(() => {})

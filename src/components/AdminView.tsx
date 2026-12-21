@@ -4,7 +4,16 @@ import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import AdminActionAlertsWidget from './AdminActionAlertsWidget';
 import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
-import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES } from '../utils/pdfUpload';
+import {
+  validatePdfFileFull,
+  buildResourceStoragePath,
+  MAX_PDF_SIZE_BYTES,
+  DocumentSection,
+  getDocumentSection,
+  getDocumentSectionLabel,
+  inferResourceType,
+  isPastPaperDocument,
+} from '../utils/pdfUpload';
 import {
   MAX_VIDEO_SIZE_BYTES,
   validateVideoFileMeta,
@@ -318,7 +327,8 @@ export default function AdminView({
   const [docIsUploading, setDocIsUploading] = useState<boolean>(false);
   const [docFormFeedback, setDocFormFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isDocSaving, setIsDocSaving] = useState<boolean>(false);
-  const [adminDocSearch, setAdminDocSearch] = useState<string>( '');
+  const [adminDocSearch, setAdminDocSearch] = useState<string>('');
+  const [adminDocSectionFilter, setAdminDocSectionFilter] = useState<'all' | DocumentSection>('all');
 
   // --- NEW: Exam Manager Tab State Variables ---
   const [examType, setExamType] = useState<string>('NECTA');
@@ -1959,7 +1969,28 @@ export default function AdminView({
     setDocExcerptLoading(false);
     setDocDescriptionHtml(docItem.descriptionHtml || docItem.description || '');
     setDocDescriptionJson(docItem.descriptionJson || null);
-    setDocCategory(docItem.category || 'Notes');
+    const existingCatMatch = libConfig.categories.find(
+      (c) =>
+        c.toLowerCase() === (docItem.documentType || '').toLowerCase() ||
+        c.toLowerCase() === (docItem.category || '').toLowerCase()
+    );
+    const sectionFallbackCat = (() => {
+      const resType = inferResourceType(docItem);
+      if (resType === 'Textbooks') return 'Books';
+      if (resType === 'Marking Schemes') return 'Marking Schemes';
+      if (resType === 'Pre-NECTA Examinations') return 'Pre-Necta';
+      if (resType === 'Regional Mock Examinations') return 'Mock Exams';
+      if (resType === 'NECTA Past Papers') return 'Necta';
+      if (resType === 'School Examinations') return 'Past Papers';
+      if (resType === 'Practical Guides') return 'Practicals';
+      if (resType === 'Study Notes') return 'Notes';
+      return getDocumentSection(docItem) === 'mitihani'
+        ? 'Past Papers'
+        : getDocumentSection(docItem) === 'vitabu'
+        ? 'Books'
+        : 'Notes';
+    })();
+    setDocCategory(existingCatMatch || sectionFallbackCat);
     setDocTagsInput(docItem.tags?.join(', ') || '');
     setDocDriveUrl(docItem.driveUrl || '');
     setDocFileId(docItem.fileId || '');
@@ -2226,11 +2257,18 @@ export default function AdminView({
       const normalizedType =
         cleanCategory.toLowerCase().includes('necta') || cleanCategory.toLowerCase().includes('past paper')
           ? 'NECTA'
+          : cleanCategory.toLowerCase().includes('pre-necta')
+          ? 'Mock'
           : cleanCategory.toLowerCase().includes('mock')
           ? 'Mock'
           : cleanCategory.toLowerCase().includes('terminal')
           ? 'Terminal'
           : cleanCategory;
+      const resolvedResourceType = inferResourceType({
+        documentType: cleanCategory as DocumentMetadata['documentType'],
+        type: normalizedType,
+        category: cleanCategory,
+      });
 
       const payload: Partial<DocumentMetadata> = {
         title: cleanTitle,
@@ -2258,6 +2296,7 @@ export default function AdminView({
         classOrForm: docClassLevel,
         subject: docSubject,
         documentType: cleanCategory,
+        resourceType: resolvedResourceType,
         region: docRegion,
         thumbnailUrl: resolveDirectImageUrl(docThumbnailUrl.trim()),
         type: normalizedType
@@ -3585,6 +3624,39 @@ export default function AdminView({
 
               <UploadGuideWidget />
 
+              {/* Section Separation Tabs (Zote / Notisi / Mitihani / Vitabu / Walimu) */}
+              <div className="flex flex-wrap items-center gap-2">
+                {(['all', 'notisi', 'mitihani', 'vitabu', 'walimu'] as const).map((sec) => {
+                  const count =
+                    sec === 'all'
+                      ? allDocs.length
+                      : allDocs.filter((item) => getDocumentSection(item) === sec).length;
+                  const active = adminDocSectionFilter === sec;
+                  const label = sec === 'all' ? 'Zote' : getDocumentSectionLabel(sec);
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={() => setAdminDocSectionFilter(sec)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                          active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {/* Filtering and search */}
               <div className="relative">
                 <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
@@ -3606,7 +3678,7 @@ export default function AdminView({
                     <tr>
                       <th scope="col" className="px-4 py-3.5">Kichwa na Habari</th>
                       <th scope="col" className="px-4 py-3.5">Somo & Kidato</th>
-                      <th scope="col" className="px-4 py-3.5">Category</th>
+                      <th scope="col" className="px-4 py-3.5">Sehemu / Category</th>
                       <th scope="col" className="px-4 py-3.5">Uandishi</th>
                       <th scope="col" className="px-4 py-3.5">Views</th>
                       <th scope="col" className="px-4 py-3.5">Hali</th>
@@ -3614,12 +3686,32 @@ export default function AdminView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {allDocs.filter(d => 
-                      d.title.toLowerCase().includes(adminDocSearch.toLowerCase()) ||
-                      (d.description || '').toLowerCase().includes(adminDocSearch.toLowerCase()) ||
-                      (d.category || '').toLowerCase().includes(adminDocSearch.toLowerCase()) ||
-                      ((d as any).subject || '').toLowerCase().includes(adminDocSearch.toLowerCase())
-                    ).map((doc) => (
+                    {allDocs.filter(d => {
+                      if (adminDocSectionFilter !== 'all' && getDocumentSection(d) !== adminDocSectionFilter) {
+                        return false;
+                      }
+                      const q = adminDocSearch.toLowerCase();
+                      if (!q) return true;
+                      return (
+                        d.title.toLowerCase().includes(q) ||
+                        (d.description || '').toLowerCase().includes(q) ||
+                        (d.category || '').toLowerCase().includes(q) ||
+                        (d.resourceType || '').toLowerCase().includes(q) ||
+                        ((d as any).subject || '').toLowerCase().includes(q)
+                      );
+                    }).map((doc) => {
+                      const docSection = getDocumentSection(doc);
+                      const sectionBadgeStyle =
+                        docSection === 'mitihani'
+                          ? 'text-purple-700 bg-purple-50 border-purple-200'
+                          : docSection === 'notisi'
+                          ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                          : docSection === 'vitabu'
+                          ? 'text-amber-700 bg-amber-50 border-amber-200'
+                          : docSection === 'walimu'
+                          ? 'text-cyan-700 bg-cyan-50 border-cyan-200'
+                          : 'text-slate-700 bg-slate-50 border-slate-200';
+                      return (
                       <tr key={doc.id} className="hover:bg-gray-50/50 transition-colors">
                         <td className="px-4 py-4">
                           <div className="flex flex-col cursor-pointer" onClick={() => onNavigate('reader', doc.id)}>
@@ -3634,9 +3726,14 @@ export default function AdminView({
                           </div>
                         </td>
                         <td className="px-4 py-4">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
-                            {doc.category}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={`text-[10px] font-extrabold uppercase tracking-wider border rounded-md px-2 py-0.5 ${sectionBadgeStyle}`}>
+                              {getDocumentSectionLabel(docSection)}
+                            </span>
+                            <span className="text-[10px] font-semibold text-gray-500">
+                              {doc.resourceType || doc.category}
+                            </span>
+                          </div>
                         </td>
                         <td className="px-4 py-4 text-xs font-semibold text-gray-600">{doc.uploadedByName}</td>
                         <td className="px-4 py-4 text-xs font-bold text-gray-700">{doc.views.toLocaleString()}</td>
@@ -3691,7 +3788,8 @@ export default function AdminView({
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -4444,19 +4542,9 @@ export default function AdminView({
               setExamFormFeedback(null);
             };
 
-            // Get filtered list of registered exams (NECTA, Mock, Pre-NECTA, Terminal, Marking Schemes)
+            // Get filtered list of registered exams (strictly NECTA, Mock, Pre-NECTA, Terminal, Marking Schemes)
             const filteredExams = allDocs.filter(docItem => {
-              const combinedMeta = `${docItem.type || ''} ${docItem.category || ''} ${docItem.resourceType || ''} ${docItem.documentType || ''} ${(docItem.tags || []).join(' ')}`.toLowerCase();
-              const isExamDoc =
-                combinedMeta.includes('necta') ||
-                combinedMeta.includes('past paper') ||
-                combinedMeta.includes('mock') ||
-                combinedMeta.includes('terminal') ||
-                combinedMeta.includes('exam') ||
-                combinedMeta.includes('mtihani') ||
-                combinedMeta.includes('marking') ||
-                combinedMeta.includes('majaribio');
-              if (!isExamDoc) return false;
+              if (!isPastPaperDocument(docItem)) return false;
 
               if (examSearch) {
                 const term = examSearch.toLowerCase();

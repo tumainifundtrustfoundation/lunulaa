@@ -31,6 +31,7 @@ import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
 import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
+import { getDocumentSection, inferResourceType } from '../utils/pdfUpload';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
 interface LibraryViewProps {
@@ -371,10 +372,41 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
       return false;
     }
 
-    // Document Type Filter
-    const docType = (doc as any).documentType || doc.type || '';
-    if (selectedDocType !== 'All' && docType.toLowerCase() !== selectedDocType.toLowerCase()) {
-      return false;
+    // Document Type Filter (strictly separated using unified section & resourceType classifier)
+    if (selectedDocType !== 'All') {
+      const sel = selectedDocType.toLowerCase().trim();
+      const docSection = getDocumentSection(doc);
+      const inferredRes = inferResourceType(doc).toLowerCase();
+      const rawDocType = ((doc as any).documentType || doc.type || '').toLowerCase().trim();
+      const rawCat = (doc.category || '').toLowerCase().trim();
+
+      let matchesDocType = false;
+      if (sel === 'notes' || sel === 'notisi' || sel === 'lesson notes' || sel === 'syllabus') {
+        matchesDocType = docSection === 'notisi' && (sel === 'notes' || sel === 'notisi' || rawCat === sel || rawDocType === sel || inferredRes.includes(sel));
+      } else if (sel === 'books' || sel === 'book' || sel === 'textbooks') {
+        matchesDocType = docSection === 'vitabu';
+      } else if (sel === 'past papers' || sel === 'exams' || sel === 'mitihani') {
+        matchesDocType = docSection === 'mitihani';
+      } else if (sel === 'necta') {
+        matchesDocType = docSection === 'mitihani' && inferredRes === 'necta past papers';
+      } else if (sel === 'mock exams' || sel === 'mock') {
+        matchesDocType = docSection === 'mitihani' && inferredRes === 'regional mock examinations';
+      } else if (sel === 'pre-necta') {
+        matchesDocType = docSection === 'mitihani' && inferredRes === 'pre-necta examinations';
+      } else if (sel === 'marking schemes') {
+        matchesDocType = docSection === 'mitihani' && inferredRes === 'marking schemes';
+      } else if (sel === 'practicals') {
+        matchesDocType = docSection === 'walimu' && inferredRes === 'practical guides';
+      } else {
+        matchesDocType =
+          rawDocType === sel ||
+          rawCat === sel ||
+          inferredRes === sel;
+      }
+
+      if (!matchesDocType) {
+        return false;
+      }
     }
 
     // Year Filter

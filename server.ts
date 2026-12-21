@@ -631,6 +631,73 @@ async function callGeminiWithRetry(fn: () => Promise<any>, retries = 3, delay = 
   }
 }
 
+// Optional Groq chat helper (reads process.env.GROQ_API_KEY dynamically, never hardcoded)
+function isKeyConfigured(value: string | undefined, placeholder?: string): boolean {
+  return Boolean(value && value.trim() !== '' && (!placeholder || value !== placeholder));
+}
+
+async function callGroqChat(
+  systemPrompt: string,
+  messages: any[],
+  preferredModel?: string
+): Promise<string> {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  if (!groqKey) {
+    throw new Error('GROQ_API_KEY not configured');
+  }
+
+  const groqMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    { role: 'system', content: systemPrompt }
+  ];
+
+  for (const m of messages) {
+    const role: 'user' | 'assistant' = m?.role === 'assistant' ? 'assistant' : 'user';
+    const text = typeof m?.content === 'string' && m.content.trim() !== '' ? m.content.trim() : 'Habari';
+    groqMessages.push({ role, content: text });
+  }
+
+  const modelsToTry = preferredModel === 'lite'
+    ? ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']
+    : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+
+  let lastError = 'Groq request failed';
+  for (const model of modelsToTry) {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${groqKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: groqMessages,
+        temperature: 0.7,
+      }),
+    });
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      lastError = `Groq HTTP ${response.status}: ${errText.slice(0, 300)}`;
+      if (response.status === 401 || response.status === 403) {
+        const authErr = new Error(lastError) as Error & { status?: number };
+        authErr.status = response.status;
+        throw authErr;
+      }
+      continue;
+    }
+
+    const data = await response.json() as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const reply = data?.choices?.[0]?.message?.content;
+    if (typeof reply === 'string' && reply.trim() !== '') {
+      return reply;
+    }
+  }
+
+  throw new Error(lastError);
+}
+
 // Fisi Maji AI / Lupanulla AI endpoint (compatible with client request to /api/claude.php)
 app.post('/api/claude.php', async (req, res) => {
   try {
@@ -641,15 +708,30 @@ app.post('/api/claude.php', async (req, res) => {
       return;
     }
 
-    // Check if API Key is missing or default placeholder before attempting call
-    const key = process.env.GEMINI_API_KEY;
-    const isApiKeyMissing = !key || key === 'MY_GEMINI_API_KEY' || key.trim() === '';
+    // Check which server-side AI provider key is configured
+    const hasGemini = isKeyConfigured(process.env.GEMINI_API_KEY, 'MY_GEMINI_API_KEY');
+    const hasGroq = isKeyConfigured(process.env.GROQ_API_KEY);
     
-    if (isApiKeyMissing) {
-      return res.status(401).json({
-        error: 'Authentication Error',
-        message: 'Samahani! Ufunguo wa Gemini AI (`GEMINI_API_KEY`) haujasanidiwa kwenye mfumo. Tafadhali nenda kwenye jopo la **Settings > Secrets** (upande wa juu kulia wa AI Studio) na uongeze siri mpya inayoitwa **GEMINI_API_KEY** kisha uweke ufunguo wako halali wa Gemini API ili kuwezesha huduma hii ya AI.'
+    if (!hasGemini && !hasGroq) {
+      return res.status(503).json({
+        error: 'AI Unavailable',
+        code: 'AI_NOT_CONFIGURED',
+        message: 'Samahani! Huduma ya Lupanulla AI haijawashwa kwa sasa. Tafadhali wasiliana na msimamizi wa mfumo au jaribu tena baadaye.'
       });
+    }
+
+    const defaultSystem = system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Fisi Maji AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.';
+
+    if (!hasGemini && hasGroq) {
+      const hasAttachment = messages.some((m: any) => Array.isArray(m?.attachments) && m.attachments.length > 0);
+      if (hasAttachment) {
+        return res.status(400).json({
+          error: 'Attachments not supported with current text-only AI provider',
+          message: 'Kwa sasa Lupanulla AI inajibu maswali ya maandishi pekee. Tafadhali tuma swali lako kwa maandishi.'
+        });
+      }
+      const reply = await callGroqChat(defaultSystem, messages, modelChoice);
+      return res.json({ reply });
     }
 
     // Map roles & build multimodal/parts structure
@@ -811,7 +893,7 @@ app.post('/api/claude.php', async (req, res) => {
 
     let friendlyMessage = '';
     if (isAuthError) {
-      friendlyMessage = 'Samahani! Ufunguo wa Gemini AI (`GEMINI_API_KEY`) haujasanidiwa vizuri au hauko sahihi. Tafadhali nenda kwenye jopo la **Settings > Secrets** (upande wa juu kulia wa AI Studio) na uhakikishe siri ya **GEMINI_API_KEY** ina ufunguo wako halali wa Gemini API.';
+      friendlyMessage = 'Samahani! Huduma ya Lupanulla AI haipatikani kwa sasa kutokana na hitilafu ya usanidi wa seva. Tafadhali wasiliana na msimamizi wa mfumo.';
     } else if (isHighDemand) {
       friendlyMessage = 'Fisi Maji AI kwa sasa anakabiliwa na idadi kubwa sana ya wanafunzi wanaojifunza. Tafadhali subiri kidogo kisha ujaribu tena hivi punde (sekunde chache).';
     } else {
@@ -913,7 +995,7 @@ app.post('/api/ai/generate-image', async (req, res) => {
         console.error('All image generation models failed:', fallbackError);
         return res.status(429).json({
           error: 'Quota Exceeded',
-          message: 'Huduma ya picha imezidi kikomo cha bure cha matumizi (Quota Exceeded). Ili kutengeneza picha bila kikomo na kwa ubora wa juu wa HD Studio, tafadhali nenda kwenye jopo la **Settings > Secrets** (upande wa juu kulia wa AI Studio) na uongeze ufunguo wako wa **GEMINI_API_KEY** au jaribu tena baada ya muda mfupi.'
+          message: 'Huduma ya kutengeneza picha imefikia kikomo cha matumizi kwa sasa. Tafadhali jaribu tena baada ya muda mfupi.'
         });
       }
     }
@@ -1572,15 +1654,24 @@ app.post('/api/chat', async (req, res) => {
   try {
     const { system, messages } = req.body;
 
-    // Check if API Key is missing or default placeholder before attempting call
-    const key = process.env.GEMINI_API_KEY;
-    const isApiKeyMissing = !key || key === 'MY_GEMINI_API_KEY' || key.trim() === '';
+    // Check which server-side AI provider key is configured
+    const hasGemini = isKeyConfigured(process.env.GEMINI_API_KEY, 'MY_GEMINI_API_KEY');
+    const hasGroq = isKeyConfigured(process.env.GROQ_API_KEY);
     
-    if (isApiKeyMissing) {
-      return res.status(401).json({
-        error: 'Authentication Error',
-        message: 'Samahani! Ufunguo wa Gemini AI (`GEMINI_API_KEY`) haujasanidiwa kwenye mfumo. Tafadhali nenda kwenye jopo la **Settings > Secrets** (upande wa juu kulia wa AI Studio) na uongeze siri mpya inayoitwa **GEMINI_API_KEY** kisha uweke ufunguo wako halali wa Gemini API ili kuwezesha huduma hii ya AI.'
+    if (!hasGemini && !hasGroq) {
+      return res.status(503).json({
+        error: 'AI Unavailable',
+        code: 'AI_NOT_CONFIGURED',
+        message: 'Samahani! Huduma ya Lupanulla AI haijawashwa kwa sasa. Tafadhali wasiliana na msimamizi wa mfumo au jaribu tena baadaye.'
       });
+    }
+
+    if (!hasGemini && hasGroq) {
+      const reply = await callGroqChat(
+        system || 'Wewe ni msaidizi wa masomo Tanzania wa Lupanulla Elimu Hub.',
+        Array.isArray(messages) ? messages : []
+      );
+      return res.json({ reply });
     }
 
     const rawContents = messages.map((m: any) => ({
@@ -1651,7 +1742,7 @@ app.post('/api/chat', async (req, res) => {
 
     let friendlyMessage = '';
     if (isAuthError) {
-      friendlyMessage = 'Samahani! Ufunguo wa Gemini AI (`GEMINI_API_KEY`) haujasanidiwa vizuri au hauko sahihi. Tafadhali nenda kwenye jopo la **Settings > Secrets** (upande wa juu kulia wa AI Studio) na uhakikishe siri ya **GEMINI_API_KEY** ina ufunguo wako halali wa Gemini API.';
+      friendlyMessage = 'Samahani! Huduma ya Lupanulla AI haipatikani kwa sasa kutokana na hitilafu ya usanidi wa seva. Tafadhali wasiliana na msimamizi wa mfumo.';
     } else if (isHighDemand) {
       friendlyMessage = 'Mfumo wa AI kwa sasa una shughuli nyingi sana. Tafadhali subiri kidogo kisha ubonyeze tena.';
     } else {

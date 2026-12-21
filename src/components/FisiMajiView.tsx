@@ -324,6 +324,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
       if (!res.ok) {
         let errMsg = `Hitilafu ya seva (Seva imerudisha: ${res.status})`;
+        let errCode: string | undefined;
         try {
           const errData = await res.json();
           if (errData && errData.message) {
@@ -331,7 +332,12 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
           } else if (errData && errData.error) {
             errMsg = errData.error;
           }
+          errCode = errData?.code;
         } catch (_) {}
+        if (res.status === 503 || errCode === 'AI_NOT_CONFIGURED') {
+          setError(errMsg);
+          return;
+        }
         throw new Error(errMsg);
       }
 

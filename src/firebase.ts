@@ -100,10 +100,13 @@ async function checkFirestoreRestReachable(): Promise<'reachable' | 'config_erro
   const databaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)';
   if (!projectId || !apiKey) return 'config_error';
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
+
   try {
     const res = await fetch(
       `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/test/connection?key=${encodeURIComponent(apiKey)}`,
-      { method: 'GET' }
+      { method: 'GET', ...(controller ? { signal: controller.signal } : {}) }
     );
     // 200 (found) or 403 PERMISSION_DENIED prove the project, database, and API key are valid and reachable.
     if (res.ok || res.status === 403) {
@@ -115,16 +118,13 @@ async function checkFirestoreRestReachable(): Promise<'reachable' | 'config_erro
     return 'network_error';
   } catch {
     return 'network_error';
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
-async function testConnection(hasRetried = false): Promise<void> {
+async function testConnection(): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    if (typeof window !== 'undefined' && !hasRetried) {
-      window.addEventListener('online', () => {
-        void testConnection(true);
-      }, { once: true });
-    }
     return;
   }
 
@@ -133,26 +133,21 @@ async function testConnection(hasRetried = false): Promise<void> {
   } catch (error) {
     if (isOfflineConnectivityError(error)) {
       const restStatus = await checkFirestoreRestReachable();
-      if (restStatus === 'reachable' && !hasRetried) {
-        try {
-          await enableNetwork(db);
-        } catch {
-          // ignore
-        }
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        await testConnection(true);
-        return;
-      }
       if (restStatus === 'config_error') {
         console.error('Please check your Firebase configuration.');
       } else if (restStatus === 'network_error' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
         console.warn('Firestore backend unreachable right now; operating with offline fallback.');
       }
+      // If REST is reachable, let Firestore's built-in backoff reconnect silently without
+      // triggering a second 10s getDocFromServer timeout warning.
     }
   }
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    enableNetwork(db).catch(() => {});
+  });
   setTimeout(() => {
     void testConnection();
   }, 500);

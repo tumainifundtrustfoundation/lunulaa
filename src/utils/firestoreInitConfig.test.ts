@@ -35,6 +35,7 @@ test('getResilientFirestoreSettings uses auto-detect long polling with a cycle u
   assert.equal(settings.experimentalAutoDetectLongPolling, true);
   assert.equal('experimentalForceLongPolling' in settings, false);
   assert.equal(settings.experimentalLongPollingOptions?.timeoutSeconds, 8);
+  assert.equal(settings.useFetchStreams, true);
 });
 
 test('isOfflineConnectivityError detects Firestore offline and backend timeout errors', () => {

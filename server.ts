@@ -631,17 +631,120 @@ async function callGeminiWithRetry(fn: () => Promise<any>, retries = 3, delay = 
   }
 }
 
-// Optional Groq chat helper (reads process.env.GROQ_API_KEY dynamically, never hardcoded)
+// Optional AI key helpers (read process.env dynamically, never hardcoded or logged)
 function isKeyConfigured(value: string | undefined, placeholder?: string): boolean {
   return Boolean(value && value.trim() !== '' && (!placeholder || value !== placeholder));
+}
+
+function getResolvedAiKeys(): { geminiKey: string | null; groqKey: string | null } {
+  const rawGemini = process.env.GEMINI_API_KEY?.trim() || '';
+  const rawGroq = process.env.GROQ_API_KEY?.trim() || '';
+
+  const validGemini = isKeyConfigured(rawGemini, 'MY_GEMINI_API_KEY') ? rawGemini : '';
+  const validGroq = isKeyConfigured(rawGroq) ? rawGroq : '';
+
+  // If a Groq key (gsk_...) was saved under GEMINI_API_KEY, route it to Groq safely
+  if (validGemini.startsWith('gsk_')) {
+    return {
+      geminiKey: null,
+      groqKey: validGroq || validGemini,
+    };
+  }
+
+  return {
+    geminiKey: validGemini || null,
+    groqKey: validGroq || null,
+  };
+}
+
+function getGeminiClient(): GoogleGenAI {
+  const { geminiKey } = getResolvedAiKeys();
+  return new GoogleGenAI({
+    apiKey: geminiKey || process.env.GEMINI_API_KEY,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      }
+    }
+  });
+}
+
+let cachedGroqModels: { models: string[]; fetchedAt: number } | null = null;
+const GROQ_MODELS_CACHE_TTL_MS = 10 * 60 * 1000;
+const GROQ_EXCLUDED_MODEL_PATTERN = /(whisper|orpheus|tts|playai|guard|safeguard|prompt-guard|embed|rerank|moderation|distil-whisper|compound)/i;
+const GROQ_PREFERRED_MODEL_ORDER = [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'llama-3.3-70b-versatile',
+  'qwen/qwen3.8-27b',
+  'llama-3.1-8b-instant',
+];
+
+async function getGroqChatModels(groqKey: string, preferredModel?: string): Promise<string[]> {
+  const fallback = preferredModel === 'lite'
+    ? ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile']
+    : [...GROQ_PREFERRED_MODEL_ORDER];
+
+  const rankModels = (ids: string[]) => {
+    const unique = Array.from(new Set(ids.filter((id) => id && !GROQ_EXCLUDED_MODEL_PATTERN.test(id))));
+    const priority = preferredModel === 'lite'
+      ? ['openai/gpt-oss-20b', 'llama-3.1-8b-instant', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile']
+      : GROQ_PREFERRED_MODEL_ORDER;
+    return unique.sort((a, b) => {
+      const ia = priority.indexOf(a);
+      const ib = priority.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
+  };
+
+  if (cachedGroqModels && Date.now() - cachedGroqModels.fetchedAt < GROQ_MODELS_CACHE_TTL_MS && cachedGroqModels.models.length > 0) {
+    return rankModels(cachedGroqModels.models);
+  }
+
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${groqKey}`,
+      },
+    });
+
+    if (res.status === 401 || res.status === 403) {
+      const authErr = new Error('GROQ_AUTH_FAILED') as Error & { status?: number; provider?: string };
+      authErr.status = res.status;
+      authErr.provider = 'groq';
+      throw authErr;
+    }
+
+    if (res.ok) {
+      const json = await res.json() as { data?: { id?: string; active?: boolean }[] };
+      const ids = (json.data || [])
+        .filter((m) => typeof m?.id === 'string' && m.active !== false)
+        .map((m) => m.id as string);
+      const ranked = rankModels(ids);
+      if (ranked.length > 0) {
+        cachedGroqModels = { models: ranked, fetchedAt: Date.now() };
+        return ranked;
+      }
+    }
+  } catch (err: any) {
+    if (err?.provider === 'groq') throw err;
+    console.warn('Could not fetch live Groq model list; using fallback list.');
+  }
+
+  return fallback;
 }
 
 async function callGroqChat(
   systemPrompt: string,
   messages: any[],
-  preferredModel?: string
+  preferredModel?: string,
+  explicitKey?: string
 ): Promise<string> {
-  const groqKey = process.env.GROQ_API_KEY?.trim();
+  const groqKey = explicitKey || getResolvedAiKeys().groqKey;
   if (!groqKey) {
     throw new Error('GROQ_API_KEY not configured');
   }
@@ -656,12 +759,10 @@ async function callGroqChat(
     groqMessages.push({ role, content: text });
   }
 
-  const modelsToTry = preferredModel === 'lite'
-    ? ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']
-    : ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+  const modelsToTry = await getGroqChatModels(groqKey, preferredModel);
 
   let lastError = 'Groq request failed';
-  for (const model of modelsToTry) {
+  for (const model of modelsToTry.slice(0, 6)) {
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -679,9 +780,14 @@ async function callGroqChat(
       const errText = await response.text().catch(() => '');
       lastError = `Groq HTTP ${response.status}: ${errText.slice(0, 300)}`;
       if (response.status === 401 || response.status === 403) {
-        const authErr = new Error(lastError) as Error & { status?: number };
+        const authErr = new Error('GROQ_AUTH_FAILED') as Error & { status?: number; provider?: string };
         authErr.status = response.status;
+        authErr.provider = 'groq';
         throw authErr;
+      }
+      if (response.status === 404) {
+        // Invalidate cache if a previously listed model is no longer available
+        cachedGroqModels = null;
       }
       continue;
     }
@@ -709,8 +815,9 @@ app.post('/api/claude.php', async (req, res) => {
     }
 
     // Check which server-side AI provider key is configured
-    const hasGemini = isKeyConfigured(process.env.GEMINI_API_KEY, 'MY_GEMINI_API_KEY');
-    const hasGroq = isKeyConfigured(process.env.GROQ_API_KEY);
+    const { geminiKey, groqKey } = getResolvedAiKeys();
+    const hasGemini = Boolean(geminiKey);
+    const hasGroq = Boolean(groqKey);
     
     if (!hasGemini && !hasGroq) {
       return res.status(503).json({
@@ -721,16 +828,16 @@ app.post('/api/claude.php', async (req, res) => {
     }
 
     const defaultSystem = system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Fisi Maji AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.';
+    const hasAnyAttachment = messages.some((m: any) => Array.isArray(m?.attachments) && m.attachments.length > 0);
 
     if (!hasGemini && hasGroq) {
-      const hasAttachment = messages.some((m: any) => Array.isArray(m?.attachments) && m.attachments.length > 0);
-      if (hasAttachment) {
+      if (hasAnyAttachment) {
         return res.status(400).json({
           error: 'Attachments not supported with current text-only AI provider',
           message: 'Kwa sasa Lupanulla AI inajibu maswali ya maandishi pekee. Tafadhali tuma swali lako kwa maandishi.'
         });
       }
-      const reply = await callGroqChat(defaultSystem, messages, modelChoice);
+      const reply = await callGroqChat(defaultSystem, messages, modelChoice, groqKey || undefined);
       return res.json({ reply });
     }
 
@@ -846,30 +953,39 @@ app.post('/api/claude.php', async (req, res) => {
       // Do not set maxOutputTokens as per instructions
     }
 
-    // Call Gemini API with automatic fallback to gemini-3.1-flash-lite
+    // Call Gemini API with automatic fallback to gemini-3.1-flash-lite, then Groq if configured
+    const geminiClient = getGeminiClient();
     let response;
     try {
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
         model: selectedModel,
         contents: contents,
         config: config
       }));
     } catch (primaryError: any) {
       console.warn(`Primary model ${selectedModel} failed. Falling back to gemini-3.1-flash-lite... Error:`, primaryError.message || primaryError);
-      if (selectedModel !== 'gemini-3.1-flash-lite') {
-        const fallbackConfig = { ...config };
-        delete fallbackConfig.thinkingConfig;
-        if (fallbackConfig.tools) {
-          // gemini-3.1-flash-lite doesn't support search/maps tools under some free-tier quotas, remove if fallback
-          delete fallbackConfig.tools;
+      try {
+        if (selectedModel !== 'gemini-3.1-flash-lite') {
+          const fallbackConfig = { ...config };
+          delete fallbackConfig.thinkingConfig;
+          if (fallbackConfig.tools) {
+            delete fallbackConfig.tools;
+          }
+          response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
+            model: 'gemini-3.1-flash-lite',
+            contents: contents,
+            config: fallbackConfig
+          }));
+        } else {
+          throw primaryError;
         }
-        response = await callGeminiWithRetry(() => ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents: contents,
-          config: fallbackConfig
-        }));
-      } else {
-        throw primaryError;
+      } catch (geminiErr) {
+        if (hasGroq && !hasAnyAttachment) {
+          console.warn('Gemini failed; falling back to Groq chat.');
+          const groqReply = await callGroqChat(defaultSystem, messages, modelChoice, groqKey || undefined);
+          return res.json({ reply: groqReply });
+        }
+        throw geminiErr;
       }
     }
 
@@ -900,8 +1016,19 @@ app.post('/api/claude.php', async (req, res) => {
       friendlyMessage = errStr;
     }
 
+    const reason = error?.provider === 'groq'
+      ? 'GROQ_AUTH_FAILED'
+      : errStr.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED')
+      ? 'GEMINI_INVALID_TOKEN_TYPE'
+      : isAuthError
+      ? 'AI_AUTH_FAILED'
+      : isHighDemand
+      ? 'AI_RATE_LIMITED'
+      : 'AI_ERROR';
+
     res.status(isAuthError ? 401 : (isHighDemand ? 503 : 500)).json({ 
       error: 'Failed to process AI request', 
+      code: reason,
       message: friendlyMessage 
     });
   }
@@ -1655,8 +1782,9 @@ app.post('/api/chat', async (req, res) => {
     const { system, messages } = req.body;
 
     // Check which server-side AI provider key is configured
-    const hasGemini = isKeyConfigured(process.env.GEMINI_API_KEY, 'MY_GEMINI_API_KEY');
-    const hasGroq = isKeyConfigured(process.env.GROQ_API_KEY);
+    const { geminiKey, groqKey } = getResolvedAiKeys();
+    const hasGemini = Boolean(geminiKey);
+    const hasGroq = Boolean(groqKey);
     
     if (!hasGemini && !hasGroq) {
       return res.status(503).json({
@@ -1669,7 +1797,9 @@ app.post('/api/chat', async (req, res) => {
     if (!hasGemini && hasGroq) {
       const reply = await callGroqChat(
         system || 'Wewe ni msaidizi wa masomo Tanzania wa Lupanulla Elimu Hub.',
-        Array.isArray(messages) ? messages : []
+        Array.isArray(messages) ? messages : [],
+        undefined,
+        groqKey || undefined
       );
       return res.json({ reply });
     }
@@ -1700,10 +1830,11 @@ app.post('/api/chat', async (req, res) => {
       contents.push({ role: 'user', parts: [{ text: "Habari" }] });
     }
 
-    // Use gemini-3.5-flash for general multi-turn chat with fallback to gemini-3.1-flash-lite
+    // Use gemini-3.5-flash for general multi-turn chat with fallback to gemini-3.1-flash-lite, then Groq
+    const geminiClient = getGeminiClient();
     let response;
     try {
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
         model: 'gemini-3.5-flash',
         contents: contents,
         config: {
@@ -1713,14 +1844,27 @@ app.post('/api/chat', async (req, res) => {
       }));
     } catch (primaryError: any) {
       console.warn('Primary chat model gemini-3.5-flash failed, falling back to gemini-3.1-flash-lite:', primaryError.message || primaryError);
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: contents,
-        config: {
-          systemInstruction: system,
-          temperature: 0.7,
+      try {
+        response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: contents,
+          config: {
+            systemInstruction: system,
+            temperature: 0.7,
+          }
+        }));
+      } catch (geminiErr) {
+        if (hasGroq) {
+          const groqReply = await callGroqChat(
+            system || 'Wewe ni msaidizi wa masomo Tanzania wa Lupanulla Elimu Hub.',
+            Array.isArray(messages) ? messages : [],
+            undefined,
+            groqKey || undefined
+          );
+          return res.json({ reply: groqReply });
         }
-      }));
+        throw geminiErr;
+      }
     }
 
     res.json({ reply: response.text || '' });
@@ -1749,8 +1893,19 @@ app.post('/api/chat', async (req, res) => {
       friendlyMessage = errStr;
     }
 
+    const reason = error?.provider === 'groq'
+      ? 'GROQ_AUTH_FAILED'
+      : errStr.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED')
+      ? 'GEMINI_INVALID_TOKEN_TYPE'
+      : isAuthError
+      ? 'AI_AUTH_FAILED'
+      : isHighDemand
+      ? 'AI_RATE_LIMITED'
+      : 'AI_ERROR';
+
     res.status(isAuthError ? 401 : (isHighDemand ? 503 : 500)).json({ 
       error: 'Failed to process AI request',
+      code: reason,
       message: friendlyMessage 
     });
   }

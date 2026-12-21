@@ -82,7 +82,7 @@ try {
   const firestoreSettings = {
     ...getResilientFirestoreSettings(),
     localCache: memoryLocalCache(),
-  };
+  } as Parameters<typeof initializeFirestore>[1];
   dbInstance = dbId
     ? initializeFirestore(app, firestoreSettings, dbId)
     : initializeFirestore(app, firestoreSettings);

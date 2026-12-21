@@ -3,6 +3,7 @@ export interface FirestoreClientSettings {
   experimentalLongPollingOptions?: {
     timeoutSeconds: number;
   };
+  useFetchStreams?: boolean;
 }
 
 export function resolveFirestoreDatabaseId(configuredId?: string | null): string | undefined {
@@ -15,12 +16,13 @@ export function resolveFirestoreDatabaseId(configuredId?: string | null): string
 
 export function getResilientFirestoreSettings(): FirestoreClientSettings {
   return {
-    // Use standard WebChannel streaming with automatic fallback to bounded 8s HTTP long-polling
-    // (staying under Firestore's 10s online-state timeout) instead of forcing legacy XHR long-polling.
+    // Use Fetch API streaming (avoids legacy XHR buffering in iframes/proxies) with
+    // automatic fallback to bounded 8s HTTP long-polling under Firestore's 10s timeout.
     experimentalAutoDetectLongPolling: true,
     experimentalLongPollingOptions: {
       timeoutSeconds: 8,
     },
+    useFetchStreams: true,
   };
 }
 

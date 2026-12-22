@@ -406,7 +406,45 @@ function resolveTeacherResourceTypeFromText(text: string): ResourceType {
  * 3. Title keywords (checking Notes/Teacher/Book phrases before loose exam abbreviations)
  */
 export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType {
+  const titleLower = (doc.title || '').toLowerCase();
+  const hasExplicitExamTitle =
+    titleLower.includes('marking scheme') ||
+    titleLower.includes('pre-necta') ||
+    titleLower.includes('prenecta') ||
+    titleLower.includes('mock') ||
+    titleLower.includes('past paper') ||
+    titleLower.includes('mtihani') ||
+    titleLower.includes('mitihani') ||
+    titleLower.includes('terminal') ||
+    titleLower.includes('majaribio') ||
+    titleLower.includes('annual') ||
+    titleLower.includes('midterm') ||
+    /\bpaper\s*[1-3]\b/.test(titleLower) ||
+    /\bexam(ination)?s?\b/.test(titleLower);
+
+  const hasStrongNotesOrSyllabusTitle =
+    titleLower.includes('notisi') ||
+    titleLower.includes('study notes') ||
+    titleLower.includes('lesson notes') ||
+    titleLower.includes('revision notes') ||
+    titleLower.includes('summary notes') ||
+    titleLower.includes('tie notes') ||
+    titleLower.includes('notes slides') ||
+    titleLower.includes('syllabus') ||
+    titleLower.includes('syllubus') ||
+    titleLower.includes('muhtasari') ||
+    /\bnotes\b/.test(titleLower);
+
   const rawResType = (doc.resourceType || '').trim();
+  const isMislabeledExamRecord =
+    hasStrongNotesOrSyllabusTitle &&
+    !hasExplicitExamTitle &&
+    (!rawResType || EXAM_RESOURCE_TYPES.has(rawResType.toLowerCase()));
+
+  if (isMislabeledExamRecord) {
+    return 'Study Notes';
+  }
+
   if (rawResType && VALID_RESOURCE_TYPES.has(rawResType)) {
     return rawResType as ResourceType;
   }
@@ -417,6 +455,12 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
     (doc.category || '').toLowerCase().trim(),
   ].filter(Boolean);
 
+  // Guard against legacy uploads accidentally saved under "Past Papers" when the
+  // document itself is clearly Study Notes or a Syllabus (and not an exam/marking scheme).
+  if (hasStrongNotesOrSyllabusTitle && !hasExplicitExamTitle) {
+    return 'Study Notes';
+  }
+
   // Check explicit structured metadata first (strictly ordered)
   for (const field of structuredFields) {
     if (matchesAnyExactOrPhrase(field, EXPLICIT_BOOK_VALUES)) return 'Textbooks';
@@ -426,17 +470,6 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
   }
 
   // Fallback to title keywords (check notes / teacher / book phrases BEFORE exam terms)
-  const titleLower = (doc.title || '').toLowerCase();
-  if (
-    titleLower.includes('notisi') ||
-    titleLower.includes('study notes') ||
-    titleLower.includes('lesson notes') ||
-    titleLower.includes('revision notes') ||
-    titleLower.includes('summary notes') ||
-    /\bnotes\b/.test(titleLower)
-  ) {
-    return 'Study Notes';
-  }
   if (
     titleLower.includes('lesson plan') ||
     titleLower.includes('scheme of work') ||
@@ -452,18 +485,8 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
     return 'Textbooks';
   }
   if (
-    titleLower.includes('marking scheme') ||
-    titleLower.includes('pre-necta') ||
-    titleLower.includes('prenecta') ||
-    titleLower.includes('mock') ||
-    titleLower.includes('past paper') ||
-    titleLower.includes('mtihani') ||
-    titleLower.includes('mitihani') ||
-    titleLower.includes('terminal') ||
-    titleLower.includes('majaribio') ||
-    /\b(necta|csee|acsee|ftna|ftsee|psle|sfna)\b/.test(titleLower) ||
-    /\bpaper\s*[1-3]\b/.test(titleLower) ||
-    /\bexam(ination)?s?\b/.test(titleLower)
+    hasExplicitExamTitle ||
+    /\b(necta|csee|acsee|ftna|ftsee|psle|sfna)\b/.test(titleLower)
   ) {
     return resolveExamResourceTypeFromText(titleLower);
   }

@@ -780,7 +780,8 @@ export default function MitihaniView({
       setLoading(true);
       setError(null);
       const fetched = await fetchDocuments({ status: 'approved' });
-      setDocuments(fetched || []);
+      const pastPapersOnly = (fetched || []).filter((doc) => isPastPaperDocument(doc));
+      setDocuments(pastPapersOnly);
     } catch (e) {
       console.error(e);
       setError('Imeshindwa kupakia nyaraka za mitihani kwa sasa. Tafadhali jaribu tena.');
@@ -1145,6 +1146,7 @@ export default function MitihaniView({
   // Find matching verified document in the system
   const parsedYear = parseInt(nectaWizardYear, 10);
   const matchingDoc = documents.find(d => {
+    if (!isPastPaperDocument(d)) return false;
     const matchesYear = Number(d.year) === parsedYear;
     const dTags = Array.isArray(d.tags) ? d.tags : [];
     const combinedType = `${d.type || ''} ${d.category || ''} ${d.resourceType || ''} ${dTags.join(' ')}`.toLowerCase();
@@ -1191,9 +1193,10 @@ export default function MitihaniView({
     }, 1000);
   };
 
-  // Popular Trending Carousel subset
+  // Popular Trending Carousel subset (strictly Past Papers & Exams)
   const trendingPapers = [...documents]
-    .sort((a, b) => b.views - a.views)
+    .filter((doc) => isPastPaperDocument(doc))
+    .sort((a, b) => (b.views || 0) - (a.views || 0))
     .slice(0, 3);
 
   return (

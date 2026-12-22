@@ -292,4 +292,26 @@ test('isNotisiDocument and isBookDocument cleanly separate Notisi from Past Pape
   assert.equal(isPastPaperDocument(markingScheme), true);
   assert.equal(isTeacherResourceDocument(markingScheme), false);
   assert.equal(isNotisiDocument(markingScheme), false);
+
+  // Legacy mislabeled Syllabus / Notes saved under Past Papers must route to Notisi
+  const mislabeledSyllabus = {
+    title: 'BUSINESS STUDIES, FORM TWO NEW SYLLUBUS',
+    resourceType: 'NECTA Past Papers',
+    documentType: 'Past Papers' as const,
+    type: 'NECTA',
+    category: 'Past Papers',
+  };
+  assert.equal(getDocumentSection(mislabeledSyllabus), 'notisi');
+  assert.equal(isNotisiDocument(mislabeledSyllabus), true);
+  assert.equal(isPastPaperDocument(mislabeledSyllabus), false);
+
+  const mislabeledNotes = {
+    title: 'CHEMISTRY FORM 3 TIE NOTES',
+    resourceType: 'NECTA Past Papers',
+    documentType: 'Past Papers' as const,
+    type: 'NECTA',
+  };
+  assert.equal(getDocumentSection(mislabeledNotes), 'notisi');
+  assert.equal(isNotisiDocument(mislabeledNotes), true);
+  assert.equal(isPastPaperDocument(mislabeledNotes), false);
 });

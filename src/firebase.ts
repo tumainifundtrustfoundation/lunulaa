@@ -564,6 +564,7 @@ export const saveDocumentMetadata = async (
   const fullDoc = sanitizeFirestoreValue(raw) as DocumentMetadata;
   try {
     await setDoc(docRef, fullDoc);
+    invalidateDocumentsCache();
     triggerSitemapRefresh();
     return docRef.id;
   } catch (err: any) {
@@ -659,6 +660,7 @@ export const updateDocument = async (id: string, updates: Partial<DocumentMetada
   try {
     const docRef = doc(db, 'documents', id);
     await updateDoc(docRef, cleanedUpdates);
+    invalidateDocumentsCache();
     triggerSitemapRefresh();
   } catch (err: any) {
     console.error(`updateDocument error for ${id}:`, err?.message || err);
@@ -678,14 +680,36 @@ export const deleteDocumentMetadata = async (id: string): Promise<void> => {
   try {
     const docRef = doc(db, 'documents', id);
     await deleteDoc(docRef);
+    invalidateDocumentsCache();
     triggerSitemapRefresh();
   } catch (err: any) {
     console.warn(`deleteDocumentMetadata error for ${id} (likely offline):`, err.message || err);
   }
 };
 
+const DOCUMENTS_CACHE_TTL_MS = 60 * 1000;
+const documentsCache = new Map<string, { data: DocumentMetadata[]; fetchedAt: number }>();
+const documentsInFlight = new Map<string, Promise<DocumentMetadata[]>>();
+
+function getDocumentsCacheKey(filters?: {
+  category?: string;
+  uploadedBy?: string;
+  status?: DocumentStatus;
+}): string {
+  return JSON.stringify({
+    category: filters?.category || '',
+    uploadedBy: filters?.uploadedBy || '',
+    status: filters?.status || '',
+  });
+}
+
+export function invalidateDocumentsCache(): void {
+  documentsCache.clear();
+  documentsInFlight.clear();
+}
+
 /**
- * Fetch list of documents with filters
+ * Fetch list of documents with filters (deduplicated & briefly cached in memory)
  */
 export const fetchDocuments = async (filters?: {
   category?: string;
@@ -693,56 +717,76 @@ export const fetchDocuments = async (filters?: {
   status?: DocumentStatus;
 }): Promise<DocumentMetadata[]> => {
   const path = 'documents';
-  try {
-    const colRef = collection(db, path);
-    let q = query(colRef);
-    
-    if (filters?.category) {
-      q = query(q, where('category', '==', filters.category));
-    }
-    if (filters?.uploadedBy) {
-      q = query(q, where('uploadedBy', '==', filters.uploadedBy));
-    }
-    if (filters?.status) {
-      q = query(q, where('status', '==', filters.status));
-    }
-    
-    // Note: We avoid adding orderBy('createdAt', 'desc') here to prevent "missing index" errors
-    // unless the developer has specifically created the composite indexes in Firebase Console.
-    // Sorting is handled in-memory in the components for better reliability.
-    
-    const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
-  } catch (err: any) {
-    if (err.code === 'permission-denied') {
-      console.warn('fetchDocuments: Permission denied. Access restricted or user not signed in.');
-      return [];
-    }
-    
-    // If it's a missing index error, don't throw, just log and return empty to trigger local seeds
-    if (err.code === 'failed-precondition' || (err.message && err.message.includes('index'))) {
-      console.warn('Firestore index missing for complex query, falling back to simple query or memory sort.');
-      // Simple fallback query
-      try {
-        const simpleQ = query(collection(db, path), where('status', '==', 'approved'));
-        const snap = await getDocs(simpleQ);
-        return snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
-      } catch (innerErr) {
+  const cacheKey = getDocumentsCacheKey(filters);
+  const cached = documentsCache.get(cacheKey);
+  if (cached && Date.now() - cached.fetchedAt < DOCUMENTS_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const existingRequest = documentsInFlight.get(cacheKey);
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const request = (async (): Promise<DocumentMetadata[]> => {
+    try {
+      const colRef = collection(db, path);
+      let q = query(colRef);
+
+      if (filters?.category) {
+        q = query(q, where('category', '==', filters.category));
+      }
+      if (filters?.uploadedBy) {
+        q = query(q, where('uploadedBy', '==', filters.uploadedBy));
+      }
+      if (filters?.status) {
+        q = query(q, where('status', '==', filters.status));
+      }
+
+      // Note: We avoid adding orderBy('createdAt', 'desc') here to prevent "missing index" errors
+      // unless the developer has specifically created the composite indexes in Firebase Console.
+      // Sorting is handled in-memory in the components for better reliability.
+
+      const snap = await getDocs(q);
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
+      documentsCache.set(cacheKey, { data: list, fetchedAt: Date.now() });
+      return list;
+    } catch (err: any) {
+      if (err.code === 'permission-denied') {
+        console.warn('fetchDocuments: Permission denied. Access restricted or user not signed in.');
         return [];
       }
-    }
 
-    if (isOfflineConnectivityError(err)) {
-      return [];
-    }
+      // If it's a missing index error, don't throw, just log and return empty to trigger local seeds
+      if (err.code === 'failed-precondition' || (err.message && err.message.includes('index'))) {
+        console.warn('Firestore index missing for complex query, falling back to simple query or memory sort.');
+        // Simple fallback query
+        try {
+          const simpleQ = query(collection(db, path), where('status', '==', 'approved'));
+          const snap = await getDocs(simpleQ);
+          return snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
+        } catch {
+          return cached?.data || [];
+        }
+      }
 
-    try {
-      handleFirestoreError(err, OperationType.LIST, path);
-    } catch (e) {
-      // Just log and return empty to avoid crashing UI
+      if (isOfflineConnectivityError(err)) {
+        return cached?.data || [];
+      }
+
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch {
+        // Just log and return empty to avoid crashing UI
+      }
+      return cached?.data || [];
+    } finally {
+      documentsInFlight.delete(cacheKey);
     }
-    return [];
-  }
+  })();
+
+  documentsInFlight.set(cacheKey, request);
+  return request;
 };
 
 /**

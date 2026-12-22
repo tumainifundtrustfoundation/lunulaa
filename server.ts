@@ -1080,17 +1080,22 @@ app.post('/api/ai/generate-image', async (req, res) => {
       return res.status(400).json({ error: 'Missing prompt' });
     }
 
-    const key = process.env.GEMINI_API_KEY;
-    if (!key || key === 'MY_GEMINI_API_KEY' || key.trim() === '') {
-      return res.status(401).json({ error: 'API key not configured' });
+    const { geminiKey, groqKey } = getResolvedAiKeys();
+    if (!geminiKey) {
+      return res.status(503).json({
+        code: 'IMAGE_AI_NOT_CONFIGURED',
+        error: groqKey
+          ? 'Huduma ya kutengeneza picha inahitaji GEMINI_API_KEY yenye billing (Groq inashughulikia mazungumzo ya maandishi tu, haitengenezi picha).'
+          : 'Huduma ya kutengeneza picha haijasanidiwa. Tafadhali weka GEMINI_API_KEY yenye billing ili kuwezesha kipengele hiki.',
+      });
     }
 
-    // Use gemini-3.1-flash-image and gemini-3-pro-image as modern image models
+    const geminiClient = getGeminiClient();
     const selectedModel = quality === 'studio' ? 'gemini-3-pro-image' : 'gemini-3.1-flash-image';
 
     let response;
     try {
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
         model: selectedModel,
         contents: {
           parts: [{ text: prompt }]
@@ -1104,9 +1109,9 @@ app.post('/api/ai/generate-image', async (req, res) => {
       }));
     } catch (primaryError: any) {
       console.warn(`Primary image generation model ${selectedModel} failed. Trying gemini-2.5-flash-image fallback... Error:`, primaryError.message || primaryError);
-      
+
       try {
-        response = await callGeminiWithRetry(() => ai.models.generateContent({
+        response = await callGeminiWithRetry(() => geminiClient.models.generateContent({
           model: 'gemini-2.5-flash-image',
           contents: {
             parts: [{ text: prompt }]
@@ -1119,10 +1124,14 @@ app.post('/api/ai/generate-image', async (req, res) => {
           }
         }));
       } catch (fallbackError: any) {
+        const msg = String(fallbackError?.message || '');
+        const status = fallbackError?.status || (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : msg.includes('403') || msg.includes('PERMISSION_DENIED') ? 403 : 502);
         console.error('All image generation models failed:', fallbackError);
-        return res.status(429).json({
-          error: 'Quota Exceeded',
-          message: 'Huduma ya kutengeneza picha imefikia kikomo cha matumizi kwa sasa. Tafadhali jaribu tena baada ya muda mfupi.'
+        return res.status(status).json({
+          code: status === 429 ? 'IMAGE_QUOTA_EXCEEDED' : 'IMAGE_GENERATION_FAILED',
+          error: status === 429
+            ? 'Huduma ya kutengeneza picha imefikia kikomo cha matumizi au inahitaji akaunti yenye billing ya Gemini.'
+            : 'Imeshindikana kutengeneza picha. Hakikisha GEMINI_API_KEY inaruhusu kutengeneza picha na jaribu tena.',
         });
       }
     }
@@ -1137,7 +1146,9 @@ app.post('/api/ai/generate-image', async (req, res) => {
     }
 
     if (!base64Data) {
-      throw new Error('No image was returned by the generation model.');
+      return res.status(502).json({
+        error: 'Model haikurudisha picha. Tafadhali badilisha maelezo ya picha na jaribu tena.',
+      });
     }
 
     const imageUrl = `data:image/png;base64,${base64Data}`;

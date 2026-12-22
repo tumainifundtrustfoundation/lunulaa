@@ -48,6 +48,9 @@ interface FisiMajiViewProps {
   userProfile: any;
 }
 
+// Hidden while Lupanulla AI runs on Groq (text/study chat only, no text-to-image API)
+const SHOW_IMAGE_GENERATOR = false;
+
 export default function FisiMajiView({ onNavigate, userProfile }: FisiMajiViewProps) {
   const [activeTab, setActiveTab] = useState<'chat' | 'image-generator'>('chat');
   
@@ -405,10 +408,14 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
       });
 
       if (!res.ok) {
-        let errMsg = 'Mchakato wa kutengeneza picha umeshindikana.';
+        let errMsg = res.status === 404
+          ? 'Huduma ya kutengeneza picha haipatikani kwenye seva hii kwa sasa. Inahitaji backend ya kutengeneza picha yenye GEMINI_API_KEY.'
+          : 'Mchakato wa kutengeneza picha umeshindikana.';
         try {
           const errData = await res.json();
-          if (errData && errData.error) errMsg = errData.error;
+          if (errData && (errData.message || errData.error)) {
+            errMsg = errData.message || errData.error;
+          }
         } catch (_) {}
         throw new Error(errMsg);
       }
@@ -442,26 +449,30 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
               <span className="bg-purple-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-widest animate-pulse">SMART TUTOR</span>
             </div>
             <p className="text-slate-300 text-[10px] sm:text-xs">
-              Msaidizi binafsi wa masomo na Mchora picha za elimu aliyezoezwa mtaala wa NECTA &amp; TIE.
+              {SHOW_IMAGE_GENERATOR
+                ? 'Msaidizi binafsi wa masomo na Mchora picha za elimu aliyezoezwa mtaala wa NECTA & TIE.'
+                : 'Msaidizi binafsi wa masomo aliyezoezwa mtaala wa NECTA & TIE.'}
             </p>
           </div>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800/80">
-          <button 
-            onClick={() => setActiveTab('chat')}
-            className={`px-4 py-1.5 text-xs font-bold rounded-xl transition-all uppercase flex items-center gap-2 ${activeTab === 'chat' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
-          >
-            <Bot size={14} /> Msaidizi wa Masomo
-          </button>
-          <button 
-            onClick={() => setActiveTab('image-generator')}
-            className={`px-4 py-1.5 text-xs font-bold rounded-xl transition-all uppercase flex items-center gap-2 ${activeTab === 'image-generator' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
-          >
-            <Sparkles size={14} /> Mchora Picha AI
-          </button>
-        </div>
+        {SHOW_IMAGE_GENERATOR && (
+          <div className="flex bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800/80">
+            <button 
+              onClick={() => setActiveTab('chat')}
+              className={`px-4 py-1.5 text-xs font-bold rounded-xl transition-all uppercase flex items-center gap-2 ${activeTab === 'chat' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+            >
+              <Bot size={14} /> Msaidizi wa Masomo
+            </button>
+            <button 
+              onClick={() => setActiveTab('image-generator')}
+              className={`px-4 py-1.5 text-xs font-bold rounded-xl transition-all uppercase flex items-center gap-2 ${activeTab === 'image-generator' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+            >
+              <Sparkles size={14} /> Mchora Picha AI
+            </button>
+          </div>
+        )}
 
         {/* Level Filter and Premium status configuration tabs */}
         <div className="flex flex-wrap items-center gap-3">
@@ -483,7 +494,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
       </section>
 
       <>
-        {activeTab === 'chat' ? (
+        {(!SHOW_IMAGE_GENERATOR || activeTab === 'chat') ? (
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 min-h-0">
             
             {/* Left Column: Chat log */}
@@ -672,7 +683,9 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                         Lupanulla Premium Inahitajika 🚀
                       </h4>
                       <p className="text-[11px] sm:text-xs text-amber-900/90 font-bold leading-relaxed">
-                        Umefikia kikomo cha maswali ya bure (maswali 5). Jiunge na Premium sasa upate majibu yasiyo na kikomo, uchoraji picha kwa AI, na mbinu zote za ufaulu wa NECTA!
+                        {SHOW_IMAGE_GENERATOR
+                          ? 'Umefikia kikomo cha maswali ya bure (maswali 5). Jiunge na Premium sasa upate majibu yasiyo na kikomo, uchoraji picha kwa AI, na mbinu zote za ufaulu wa NECTA!'
+                          : 'Umefikia kikomo cha maswali ya bure (maswali 5). Jiunge na Premium sasa upate majibu yasiyo na kikomo na mbinu zote za ufaulu wa NECTA!'}
                       </p>
                     </div>
                   </div>

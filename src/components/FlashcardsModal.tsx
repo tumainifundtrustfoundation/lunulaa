@@ -110,7 +110,7 @@ Mfano wa muundo:
   { "term": "Dhana Kuu", "definition": "Maelezo ya kina ya dhana husika..." }
 ]`;
 
-      const response = await fetch('/api/claude.php', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

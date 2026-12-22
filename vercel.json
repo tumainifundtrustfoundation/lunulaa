@@ -76,6 +76,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/claude.php",
+      "destination": "/api/chat"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },

@@ -224,10 +224,10 @@ export const SEO_ROUTES: Record<string, SeoRouteMeta> = {
   fisimaji: {
     view: 'fisimaji',
     path: '/fisimaji',
-    title: 'Fisi Maji AI — Msaidizi wa Masomo Tanzania | Lupanulla Elimu Hub',
+    title: 'Lupanulla AI — Msaidizi wa Masomo Tanzania | Lupanulla Elimu Hub',
     description:
       'Uliza maswali ya Hisabati, Fizikia, Kemia, Biolojia, Kiswahili na Kiingereza na upate maelezo ya hatua kwa hatua kutoka kwa mwalimu wa AI.',
-    h1: 'Fisi Maji AI — Msaidizi wa Masomo Tanzania',
+    h1: 'Lupanulla AI — Msaidizi wa Masomo Tanzania',
     intro:
       'Pata ufafanuzi wa haraka wa mada ngumu, mifano ya maswali ya NECTA na msaada wa mazoezi kwa Kiswahili au Kiingereza.',
     changefreq: 'monthly',

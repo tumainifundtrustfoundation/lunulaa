@@ -308,7 +308,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
       systemPrompt += `\nUnapaswa kuwa mkarimu, kutoa majibu kwa kutumia markdown (kama orodha, vichwa vya habari, maandishi ya herufi nzito) ili kusaidia wanafunzi kusoma kwa urahisi. Kamwe usiongee kuhusu OpenAI au makampuni mengine, sema unatokana na Lupanulla Foundation. Jibu kwa Swahili safi ikiwezekana, au Kiingereza kwa mada za kiufundi (kama Sayansi/Hisabati). Toa miongozo na formula kila mwanafunzi anapoomba hesabu.`;
 
-      const res = await fetch('/api/claude.php', {
+      const res = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

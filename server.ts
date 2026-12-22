@@ -804,7 +804,7 @@ async function callGroqChat(
   throw new Error(lastError);
 }
 
-// Fisi Maji AI / Lupanulla AI endpoint (compatible with client request to /api/claude.php)
+// Lupanulla AI endpoint (compatible with client request to /api/claude.php)
 app.post('/api/claude.php', async (req, res) => {
   try {
     const { system, messages, modelChoice, thinking, grounding } = req.body;
@@ -827,7 +827,7 @@ app.post('/api/claude.php', async (req, res) => {
       });
     }
 
-    const defaultSystem = system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Fisi Maji AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.';
+    const defaultSystem = system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Lupanulla AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.';
     const hasAnyAttachment = messages.some((m: any) => Array.isArray(m?.attachments) && m.attachments.length > 0);
 
     if (!hasGemini && hasGroq) {
@@ -912,7 +912,7 @@ app.post('/api/claude.php', async (req, res) => {
     }
 
     const config: any = {
-      systemInstruction: system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Fisi Maji AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.',
+      systemInstruction: system || 'Wewe ni msaidizi wa masomo Tanzania unayeitwa Lupanulla AI. Unawasaidia wanafunzi wa Lupanulla kufaulu mitihani yao kwa kutoa notisi, maelezo, na majibu ya maswali ya kitaaluma.',
       temperature: 0.7,
     };
 
@@ -1011,7 +1011,7 @@ app.post('/api/claude.php', async (req, res) => {
     if (isAuthError) {
       friendlyMessage = 'Samahani! Huduma ya Lupanulla AI haipatikani kwa sasa kutokana na hitilafu ya usanidi wa seva. Tafadhali wasiliana na msimamizi wa mfumo.';
     } else if (isHighDemand) {
-      friendlyMessage = 'Fisi Maji AI kwa sasa anakabiliwa na idadi kubwa sana ya wanafunzi wanaojifunza. Tafadhali subiri kidogo kisha ujaribu tena hivi punde (sekunde chache).';
+      friendlyMessage = 'Lupanulla AI kwa sasa anakabiliwa na idadi kubwa sana ya wanafunzi wanaojifunza. Tafadhali subiri kidogo kisha ujaribu tena hivi punde (sekunde chache).';
     } else {
       friendlyMessage = errStr;
     }

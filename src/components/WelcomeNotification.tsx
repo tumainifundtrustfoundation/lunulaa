@@ -67,7 +67,7 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
     },
     {
       icon: <Bot className="text-purple-500 shrink-0" size={20} />,
-      title: "Lupa+ AI (Msaidizi FisiMaji)",
+      title: "Lupanulla AI (Msaidizi wa Masomo)",
       description: "Msaidizi wako binafsi wa akili mnemba wa kukusaidia kutatua hesabu magumu, kutafsiri, kufanya muhtasari, na kutoa mwongozo wa masomo saa 24/7."
     },
     {

@@ -325,7 +325,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
     try {
       setIsGeneratingDef(true);
-      const response = await fetch('/api/claude.php', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -446,7 +446,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
     try {
       setLoadingSmartNotes(true);
-      const response = await fetch('/api/claude.php', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

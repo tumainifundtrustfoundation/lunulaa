@@ -6,7 +6,7 @@ export const PAYMENT_PHONE = '+25568458632';
 export const PAYMENT_PHONE_FORMATTED = '+25568458632';
 export const PAYMENT_PHONE_INTL = '+25568458632';
 export const PAYMENT_WHATSAPP_DIGITS = '25568458632';
-export const PAYMENT_ACCOUNT_NAME = 'LUPANULLA ELIMU HUB';
+export const PAYMENT_ACCOUNT_NAME = 'YOHANA BAHATI';
 
 export function getPaymentWhatsAppUrl(message?: string): string {
   if (!message) {

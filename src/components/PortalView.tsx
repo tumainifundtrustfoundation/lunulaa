@@ -244,36 +244,66 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         aria-label="Tangazo la Matokeo ya NECTA 2026"
         className="rounded-2xl bg-[#0F3D75] text-white border border-[#1E5394] shadow-sm overflow-hidden -mb-10"
       >
-        <div className="px-5 py-4 sm:px-7 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="px-5 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE047] flex items-center gap-2">
               <CalendarClock size={14} className="shrink-0" />
-              <span>Tangazo Rasmi la NECTA · 23 Desemba 2026, Saa 5:00 Asubuhi</span>
+              <span>Matokeo Rasmi ya NECTA 2026 · Yamefunguliwa</span>
             </p>
             <h2 className="font-display font-extrabold text-base sm:text-lg leading-snug text-white">
-              Matokeo ya Darasa la Nne (SFNA) &amp; Kidato cha Pili (FTNA) 2026
+              Matokeo ya Kidato cha Pili (FTNA 2026) &amp; Darasa la Nne (SFNA 2026)
             </h2>
-            <p className="text-xs text-slate-200 leading-relaxed">
-              Mkutano wa Katibu Mtendaji wa NECTA (Prof. Said A. Mohamed), Ofisi za NECTA Dar es Salaam &amp; mubashara YouTube <strong>Necta online</strong>.
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+              <a
+                href={getViewHref('matokeo-kidato-cha-pili-2026')}
+                onClick={(e) => handleAnchorClick(e, 'matokeo-kidato-cha-pili-2026')}
+                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+              >
+                Mwongozo FTNA 2026
+              </a>
+              <a
+                href={getViewHref('matokeo-darasa-la-nne-2026')}
+                onClick={(e) => handleAnchorClick(e, 'matokeo-darasa-la-nne-2026')}
+                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+              >
+                Mwongozo SFNA 2026
+              </a>
+              <a
+                href={getViewHref('matokeo-kidato-cha-nne-2026')}
+                onClick={(e) => handleAnchorClick(e, 'matokeo-kidato-cha-nne-2026')}
+                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+              >
+                Kidato cha Nne (CSEE)
+              </a>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <a
-              href={getViewHref('results')}
-              onClick={(e) => handleAnchorClick(e, 'results')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap"
-            >
-              <span>Angalia Matokeo 2026</span>
-              <ArrowRight size={15} />
-            </a>
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent('📢 Matokeo ya NECTA 2026 (Darasa la 4 SFNA & Kidato cha 2 FTNA) — 23 Desemba 2026, saa 5:00 asubuhi. Angalia link rasmi hapa: https://www.lupanulla.co.tz/results')}`}
+              href="https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-extrabold transition-colors whitespace-nowrap"
             >
-              <span>Share WhatsApp</span>
+              <span>FTNA 2026</span>
               <ExternalLink size={13} />
+            </a>
+            <a
+              href="https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F3D75] text-xs font-extrabold transition-colors whitespace-nowrap"
+            >
+              <span>SFNA 2026</span>
+              <ExternalLink size={13} />
+            </a>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent('📢 Angalia Matokeo ya NECTA 2026 (Kidato cha Pili FTNA & Darasa la Nne SFNA) moja kwa moja hapa: https://www.lupanulla.co.tz/results')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors whitespace-nowrap"
+            >
+              <span>WhatsApp</span>
+              <ExternalLink size={12} />
             </a>
           </div>
         </div>

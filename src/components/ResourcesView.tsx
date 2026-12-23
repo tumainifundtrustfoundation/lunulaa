@@ -1642,7 +1642,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
             </div>
             <a
-              href="https://necta.go.tz/results/view/ftna"
+              href="https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
@@ -1704,7 +1704,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
             </div>
             <a
-              href="https://necta.go.tz/results/view/sfna"
+              href="https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"

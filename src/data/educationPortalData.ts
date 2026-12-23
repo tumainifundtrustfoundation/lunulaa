@@ -289,11 +289,11 @@ export const RESULTS_DIRECTORY: ResultPortalItem[] = [
     authority: 'NECTA (Baraza la Mitihani la Tanzania)',
     latestYear: '2025 / 2026',
     description: 'Check official Standard Four national assessment grades by region, district council, and primary school centre number.',
-    officialUrl: 'https://matokeo.necta.go.tz/',
+    officialUrl: 'https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm',
     steps: [
-      'Open the official NECTA Results Portal (matokeo.necta.go.tz).',
-      'Select SFNA and choose the examination year.',
-      'Select your Region, District Council, and Primary School name to view candidate grades.',
+      'Open the direct official NECTA SFNA 2026 Results link (matokeo.necta.go.tz/results/2026/sfna/sfna.htm).',
+      'Select your Region and District Council.',
+      'Click your Primary School name to view candidate grades.',
     ],
   },
   {
@@ -319,9 +319,9 @@ export const RESULTS_DIRECTORY: ResultPortalItem[] = [
     authority: 'NECTA',
     latestYear: '2025 / 2026',
     description: 'View Form Two National Assessment results, Division & GPA standing, and school performance statistics.',
-    officialUrl: 'https://matokeo.necta.go.tz/',
+    officialUrl: 'https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm',
     steps: [
-      'Navigate to NECTA FTNA results index.',
+      'Open the direct official NECTA FTNA 2026 Results link (matokeo.necta.go.tz/results/2026/ftna/ftna.htm).',
       'Search alphabetically by your secondary school name or centre number (Sxxxx).',
       'Locate your candidate index number to view subject grades and Division.',
     ],

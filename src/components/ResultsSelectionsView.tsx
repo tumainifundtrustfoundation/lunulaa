@@ -10,11 +10,17 @@ import {
   CheckCircle2,
   ArrowRight,
   Megaphone,
+  HelpCircle,
 } from 'lucide-react';
 import {
   RESULTS_DIRECTORY,
   SELECTIONS_DIRECTORY,
 } from '../data/educationPortalData';
+import {
+  NECTA_2026_GUIDE_LIST,
+  NECTA_RESULTS_HUB_FAQS,
+} from '../data/necta2026Guides';
+import { getViewHref } from '../utils/seoRoutes';
 import { fetchExamResults } from '../firebase';
 import { ExamResult } from '../types';
 
@@ -92,12 +98,12 @@ export default function ResultsSelectionsView({
           </p>
           <h1 className="font-display font-extrabold text-3xl text-[#0F3D75]">
             {activeTab === 'results'
-              ? 'NECTA Examination Results Centre'
+              ? 'Matokeo NECTA 2026 — Examination Results Centre'
               : 'Selections, Universities & Scholarships'}
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
             {activeTab === 'results'
-              ? 'Direct verified access to Standard Four (SFNA), Standard Seven (PSLE), Form Two (FTNA), Form Four (CSEE), and Form Six (ACSEE) examination results alongside school mock records.'
+              ? 'Viungo rasmi vya matokeo.necta.go.tz na www.necta.go.tz kwa Darasa la Nne (SFNA 2026), Kidato cha Pili (FTNA 2026), Kidato cha Nne (CSEE 2026/2027), PSLE na ACSEE.'
               : 'Check official Form One and Form Five selections, university and college admissions, HESLB higher education loans, Samia Scholarships, and Ministry announcements.'}
           </p>
         </div>
@@ -131,6 +137,56 @@ export default function ResultsSelectionsView({
 
       {activeTab === 'results' ? (
         <div className="space-y-10">
+          {/* 2026 NECTA Dedicated Guides & Direct Links */}
+          <section className="space-y-4">
+            <h2 className="font-display font-bold text-xl text-[#0F3D75]">
+              Mwongozo wa Matokeo ya NECTA 2026 (FTNA, SFNA &amp; CSEE)
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {NECTA_2026_GUIDE_LIST.map((guide) => (
+                <article
+                  key={guide.slug}
+                  className="bg-[#FFFDF7] rounded-xl border border-[#EFE2A6] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold text-[#16803C] tabular-nums">
+                      {guide.code} · {guide.yearLabel}
+                    </span>
+                    <h3 className="font-display font-bold text-base text-[#0F3D75] leading-snug">
+                      {guide.h1}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      {guide.intro}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE2A6]/70">
+                    <a
+                      href={getViewHref(guide.view)}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        onNavigate(guide.view);
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                    >
+                      <span>Soma Mwongozo</span>
+                      <ArrowRight size={13} />
+                    </a>
+                    <a
+                      href={guide.officialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-[#0F3D75] text-xs font-semibold transition-colors whitespace-nowrap"
+                    >
+                      <span>NECTA</span>
+                      <ExternalLink size={12} />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
           {/* Official NECTA Portals Grid */}
           <section className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -260,6 +316,24 @@ export default function ResultsSelectionsView({
                 </table>
               </div>
             )}
+          </section>
+
+          {/* Bilingual FAQ matching FAQPage JSON-LD */}
+          <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
+            <h2 className="font-display font-bold text-xl text-[#0F3D75] flex items-center gap-2">
+              <HelpCircle size={19} className="text-[#16803C] shrink-0" />
+              <span>Maswali Yanayoulizwa Mara kwa Mara — Matokeo NECTA 2026</span>
+            </h2>
+            <div className="divide-y divide-slate-100">
+              {NECTA_RESULTS_HUB_FAQS.map((faq, idx) => (
+                <article key={idx} className="py-4 first:pt-0 last:pb-0 space-y-1.5">
+                  <h3 className="font-display font-bold text-sm sm:text-base text-slate-900">
+                    {faq.question}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+                </article>
+              ))}
+            </div>
           </section>
         </div>
       ) : (

@@ -86,6 +86,7 @@ const NectaProgressView = lazyWithRetry(() => import('./components/NectaProgress
 const CategoryPageView = lazyWithRetry(() => import('./components/CategoryPageView'));
 const ResourceLibraryView = lazyWithRetry(() => import('./components/ResourceLibraryView'));
 const ResultsSelectionsView = lazyWithRetry(() => import('./components/ResultsSelectionsView'));
+const NectaResultGuideView = lazyWithRetry(() => import('./components/NectaResultGuideView'));
 const StudyTimetableView = lazyWithRetry(() => import('./components/StudyTimetableView'));
 const AboutUsView = lazyWithRetry(() => import('./components/AboutUsView'));
 const LegalPagesView = lazyWithRetry(() => import('./components/LegalPagesView'));
@@ -1106,6 +1107,27 @@ export default function App() {
               />
             )}
 
+            {activeView === 'matokeo-kidato-cha-pili-2026' && (
+              <NectaResultGuideView
+                guideSlug="ftna"
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'matokeo-darasa-la-nne-2026' && (
+              <NectaResultGuideView
+                guideSlug="sfna"
+                onNavigate={navigateTo}
+              />
+            )}
+
+            {activeView === 'matokeo-kidato-cha-nne-2026' && (
+              <NectaResultGuideView
+                guideSlug="csee"
+                onNavigate={navigateTo}
+              />
+            )}
+
             {activeView === 'selections' && (
               <ResultsSelectionsView
                 initialTab="selections"
@@ -1419,7 +1441,10 @@ export default function App() {
               <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="hover:text-white transition-colors cursor-pointer">Home</a></li>
               <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="hover:text-white transition-colors cursor-pointer">Notisi</a></li>
               <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</a></li>
-              <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results</a></li>
+              <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results 2026</a></li>
+              <li><a href={getViewHref('matokeo-kidato-cha-pili-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-pili-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Kidato cha Pili 2026</a></li>
+              <li><a href={getViewHref('matokeo-darasa-la-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-darasa-la-nne-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Darasa la Nne 2026</a></li>
+              <li><a href={getViewHref('matokeo-kidato-cha-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-nne-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Kidato cha Nne 2026</a></li>
               <li><a href={getViewHref('selections')} onClick={(e) => handleFooterAnchorClick(e, 'selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</a></li>
               <li><a href={getViewHref('scholarships')} onClick={(e) => handleFooterAnchorClick(e, 'scholarships')} className="hover:text-white transition-colors cursor-pointer">Global Scholarships (240+)</a></li>
               <li><a href={getViewHref('library')} onClick={(e) => handleFooterAnchorClick(e, 'library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</a></li>

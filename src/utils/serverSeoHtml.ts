@@ -6,6 +6,18 @@ import {
   getViewHref,
   resolveRouteFromLocation,
 } from './seoRoutes';
+import {
+  NECTA_2026_GUIDES,
+  NECTA_2026_GUIDE_LIST,
+  NECTA_RESULTS_HUB_FAQS,
+  type Necta2026Guide,
+} from '../data/necta2026Guides';
+
+const GUIDE_BY_VIEW: Record<string, Necta2026Guide> = {
+  'matokeo-kidato-cha-pili-2026': NECTA_2026_GUIDES.ftna,
+  'matokeo-darasa-la-nne-2026': NECTA_2026_GUIDES.sfna,
+  'matokeo-kidato-cha-nne-2026': NECTA_2026_GUIDES.csee,
+};
 
 export interface ServerSeoFirebaseConfig {
   projectId?: string;
@@ -138,6 +150,57 @@ function buildSemanticRootFallback(params: {
           .join('\n          ')}\n        </ul>`
       : '';
 
+  const guide = GUIDE_BY_VIEW[params.activeView];
+  let extraSectionsHtml = '';
+
+  if (guide) {
+    const stepsHtml = guide.steps
+      .map((step) => `<li>${escapeHtml(step)}</li>`)
+      .join('\n          ');
+    const faqsHtml = guide.faqs
+      .map(
+        (faq) =>
+          `<div style="margin-bottom:12px;"><h3 style="font-size:15px;font-weight:700;margin:0 0 4px 0;">${escapeHtml(
+            faq.question
+          )}</h3><p style="margin:0;color:#334155;">${escapeHtml(faq.answer)}</p></div>`
+      )
+      .join('\n          ');
+    extraSectionsHtml = `
+        <section style="margin-top:20px;">
+          <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">${escapeHtml(guide.stepsTitle)}</h2>
+          <ol style="padding-left:20px;margin:0 0 12px 0;">
+            ${stepsHtml}
+          </ol>
+          <p><a href="${escapeHtml(guide.officialUrl)}" rel="noopener noreferrer">${escapeHtml(guide.officialPortalLabel)}</a> · <a href="${escapeHtml(guide.officialHomeUrl)}" rel="noopener noreferrer">www.necta.go.tz</a></p>
+        </section>
+        <section style="margin-top:20px;">
+          <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">Maswali Yanayoulizwa Mara kwa Mara (FAQ)</h2>
+          ${faqsHtml}
+        </section>`;
+  } else if (params.activeView === 'results') {
+    const guideLinksHtml = NECTA_2026_GUIDE_LIST.map(
+      (g) => `<li><a href="${escapeHtml(g.path)}">${escapeHtml(g.h1)}</a></li>`
+    ).join('\n          ');
+    const faqsHtml = NECTA_RESULTS_HUB_FAQS.map(
+      (faq) =>
+        `<div style="margin-bottom:12px;"><h3 style="font-size:15px;font-weight:700;margin:0 0 4px 0;">${escapeHtml(
+          faq.question
+        )}</h3><p style="margin:0;color:#334155;">${escapeHtml(faq.answer)}</p></div>`
+    ).join('\n          ');
+    extraSectionsHtml = `
+        <section style="margin-top:20px;">
+          <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">Mwongozo wa Matokeo ya NECTA 2026</h2>
+          <ul>
+            ${guideLinksHtml}
+          </ul>
+          <p>Tovuti rasmi za NECTA: <a href="https://matokeo.necta.go.tz/" rel="noopener noreferrer">matokeo.necta.go.tz</a> na <a href="https://www.necta.go.tz/" rel="noopener noreferrer">www.necta.go.tz</a></p>
+        </section>
+        <section style="margin-top:20px;">
+          <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">Maswali Yanayoulizwa Mara kwa Mara (FAQ)</h2>
+          ${faqsHtml}
+        </section>`;
+  }
+
   return `<div id="root">
       <main style="max-width:960px;margin:0 auto;padding:32px 20px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;line-height:1.6;">
         <header style="margin-bottom:24px;">
@@ -151,6 +214,7 @@ function buildSemanticRootFallback(params: {
             params.intro
           )}</p>
           ${highlightsHtml}
+          ${extraSectionsHtml}
         </article>
         <nav aria-label="Kurasa kuu za Lupanulla Elimu Hub" style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;">
           <h2 style="font-size:16px;font-weight:700;color:#0F3D75;margin:0 0 10px 0;">Kurasa Muhimu za Elimu</h2>
@@ -222,7 +286,56 @@ function buildRouteJsonLd(params: {
     });
   }
 
-  if (params.view === 'portal' || params.view === 'mitihani' || params.view === 'results' || params.view === 'selections' || params.view === 'combinations') {
+  const nectaGuide = GUIDE_BY_VIEW[params.view];
+  if (nectaGuide) {
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: nectaGuide.stepsTitle,
+      description: params.description,
+      step: nectaGuide.steps.map((text, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        text,
+      })),
+    });
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: nectaGuide.faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  } else if (params.view === 'results') {
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Matokeo ya NECTA 2026 Tanzania',
+      itemListElement: NECTA_2026_GUIDE_LIST.map((g, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: g.h1,
+        url: `${cleanBase}${g.path}`,
+      })),
+    });
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: NECTA_RESULTS_HUB_FAQS.map((faq) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
+    });
+  } else if (params.view === 'portal' || params.view === 'mitihani' || params.view === 'selections' || params.view === 'combinations') {
     graph.push({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
@@ -240,7 +353,7 @@ function buildRouteJsonLd(params: {
           name: 'How do I check NECTA results and TAMISEMI Form One or Form Five selections?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Visit the Results and Selections pages on Lupanulla Elimu Hub for direct verified links to NECTA examination results, PO-RALG TAMISEMI Selform selections, TCU, NACTVET, and HESLB portals.',
+            text: 'Visit the Results and Selections pages on Lupanulla Elimu Hub for direct verified links to matokeo.necta.go.tz, www.necta.go.tz, PO-RALG TAMISEMI Selform selections, TCU, NACTVET, and HESLB portals.',
           },
         },
         {

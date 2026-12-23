@@ -128,12 +128,69 @@ export const SEO_ROUTES: Record<string, SeoRouteMeta> = {
   results: {
     view: 'results',
     path: '/results',
-    title: 'Matokeo ya Darasa la Nne 2026 (SFNA) & Kidato cha Pili 2026 (FTNA) — NECTA | Lupanulla Elimu Hub',
+    title: 'Matokeo NECTA 2026 (SFNA, FTNA, CSEE) | Lupanulla Elimu Hub',
     description:
-      'Angalia matokeo rasmi ya NECTA 2026: Darasa la Nne (SFNA 2026) na Kidato cha Pili (FTNA 2026) pamoja na PSLE, CSEE na ACSEE — link rasmi za matokeo.necta.go.tz na mwongozo wa madaraja.',
-    h1: 'Matokeo ya NECTA 2026 — Darasa la Nne (SFNA) & Kidato cha Pili (FTNA)',
+      'Angalia matokeo NECTA 2026 Tanzania: Darasa la Nne (SFNA), Kidato cha Pili (FTNA), na Kidato cha Nne (CSEE) — link rasmi za matokeo.necta.go.tz na www.necta.go.tz.',
+    h1: 'Matokeo NECTA 2026 Tanzania — SFNA, FTNA, PSLE, CSEE & ACSEE',
     intro:
-      'Fuata tangazo rasmi la matokeo ya NECTA (23 Desemba 2026, saa 5:00 asubuhi) pamoja na viungo rasmi vya kukagua matokeo ya SFNA, FTNA, PSLE, CSEE na ACSEE.',
+      'Kituo cha mwongozo na viungo rasmi vya kuangalia matokeo ya NECTA 2026 kupitia matokeo.necta.go.tz na www.necta.go.tz — Darasa la Nne (SFNA), Kidato cha Pili (FTNA), Kidato cha Nne (CSEE), PSLE na ACSEE.',
+    highlights: [
+      'Matokeo ya Kidato cha Pili 2026 (FTNA) — Form Two Results mikoa yote Tanzania',
+      'Matokeo ya Darasa la Nne 2026 (SFNA) — Standard Four National Assessment',
+      'Matokeo ya Kidato cha Nne 2026/2027 (CSEE) — Ratiba na jinsi ya kuangalia',
+      'Link rasmi za matokeo.necta.go.tz na Kikokotoo cha Division ya NECTA',
+    ],
+    changefreq: 'daily',
+    priority: '0.95',
+  },
+  'matokeo-kidato-cha-pili-2026': {
+    view: 'matokeo-kidato-cha-pili-2026',
+    path: '/matokeo-kidato-cha-pili-2026',
+    title: 'Matokeo ya Kidato cha Pili 2026 (FTNA) | Lupanulla Elimu Hub',
+    description:
+      'Angalia matokeo ya Kidato cha Pili 2026/2027 (NECTA FTNA Results 2026) kwa mikoa yote Tanzania na jinsi ya kuyaangalia kupitia matokeo.necta.go.tz.',
+    h1: 'Matokeo ya Kidato cha Pili 2026 (FTNA) — Form Two Results',
+    intro:
+      'Mwongozo kamili na link rasmi za matokeo ya Kidato cha Pili 2026 (Form Two National Assessment 2026 results) kwa shule zote na mikoa yote Tanzania kupitia matokeo.necta.go.tz.',
+    highlights: [
+      'Tangazo rasmi la NECTA: 23 Desemba 2026, saa 5:00 asubuhi (Prof. Said A. Mohamed)',
+      'Jinsi ya kuangalia matokeo ya Kidato cha Pili 2026 kwa simu au kompyuta',
+      'Matokeo ya Form Two 2026 mikoa yote ya Tanzania Bara na Zanzibar',
+    ],
+    changefreq: 'daily',
+    priority: '0.95',
+  },
+  'matokeo-darasa-la-nne-2026': {
+    view: 'matokeo-darasa-la-nne-2026',
+    path: '/matokeo-darasa-la-nne-2026',
+    title: 'Matokeo ya Darasa la Nne 2026 (SFNA) | Lupanulla Elimu Hub',
+    description:
+      'Pata matokeo ya Darasa la Nne 2026/2027 (NECTA SFNA Results 2026) — Standard Four National Assessment kupitia link rasmi matokeo.necta.go.tz.',
+    h1: 'Matokeo ya Darasa la Nne 2026 (SFNA) — Standard Four Results',
+    intro:
+      'Angalia matokeo ya upimaji wa kitaifa Darasa la Nne 2026 (Standard Four National Assessment 2026 results) kwa mikoa, halmashauri na shule zote za msingi Tanzania.',
+    highlights: [
+      'Tangazo rasmi la NECTA: 23 Desemba 2026, saa 5:00 asubuhi (YouTube Necta online)',
+      'Link rasmi ya matokeo.necta.go.tz na www.necta.go.tz kwa shule zote',
+      'Viwango vya alama vya SFNA (A–E) na mwongozo kwa wazazi na walimu',
+    ],
+    changefreq: 'daily',
+    priority: '0.95',
+  },
+  'matokeo-kidato-cha-nne-2026': {
+    view: 'matokeo-kidato-cha-nne-2026',
+    path: '/matokeo-kidato-cha-nne-2026',
+    title: 'Matokeo ya Kidato cha Nne 2026 (CSEE) | Lupanulla Elimu Hub',
+    description:
+      'Jua matokeo ya Kidato cha Nne 2026/2027 (NECTA CSEE Results 2026) yanatoka lini na jinsi ya kuyaangalia kupitia matokeo.necta.go.tz na www.necta.go.tz.',
+    h1: 'Matokeo ya Kidato cha Nne 2026 (CSEE) — Form Four Results',
+    intro:
+      'Taarifa sahihi kuhusu matokeo ya Kidato cha Nne 2026/2027 yanatoka lini, link rasmi ya matokeo.necta.go.tz na www.necta.go.tz, pamoja na mgawanyo wa Division I–IV na 0.',
+    highlights: [
+      'Jibu la swali: Matokeo ya Kidato cha Nne 2026 yanatoka lini?',
+      'Mwongozo kwa watahiniwa wa shule (Sxxxx) na wa kujitegemea (Pxxxx)',
+      'Kikokotoo cha Division ya NECTA (CSEE) na mwongozo wa Combinations za A-Level',
+    ],
     changefreq: 'daily',
     priority: '0.95',
   },

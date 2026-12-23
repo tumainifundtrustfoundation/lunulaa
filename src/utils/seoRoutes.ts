@@ -116,14 +116,19 @@ export const SEO_ROUTES: Record<string, SeoRouteMeta> = {
   matangazo: {
     view: 'matangazo',
     path: '/matangazo',
-    title: 'Habari na Matangazo ya Elimu Tanzania | Lupanulla Elimu Hub',
+    title: 'Shule 50 Bora Kitaifa FTNA 2026 & Habari za Elimu | Lupanulla Elimu Hub',
     description:
-      'Taarifa mpya za NECTA, TAMISEMI, TCU, NACTVET, HESLB, ratiba za mitihani na fursa za elimu Tanzania.',
-    h1: 'Habari na Matangazo ya Elimu Tanzania',
+      'Uchambuzi wa kina wa shule 50 bora kitaifa matokeo ya Kidato cha Pili (FTNA 2026) NECTA: Top 10, Top 50, GPA rasmi, shule za serikali na matangazo ya elimu Tanzania.',
+    h1: 'Habari za Elimu & Uchambuzi wa Shule 50 Bora FTNA 2026',
     intro:
-      'Pata habari rasmi na matangazo ya hivi karibuni kuhusu mitihani ya NECTA, mitaala ya TIE, mikopo ya HESLB, udahili wa vyuo na fursa mbalimbali za elimu.',
+      'Soma uchambuzi uliothibitishwa wa matokeo ya Kidato cha Pili (FTNA) 2026 — Top 10 hadi Top 50, GPA rasmi kutoka NECTA, mchango wa shule za serikali (Kibaha, Ilboru, Mzumbe, Msalato, Kilakala) pamoja na matangazo ya NECTA, TAMISEMI, TCU na HESLB.',
+    highlights: [
+      'Shule #1 Kitaifa FTNA 2026: St. Francis Girls\' (S0239, Mbeya) — GPA 1.0435',
+      'Mikoa kinara kwenye Top 50: Dar es Salaam (10) na Pwani (10)',
+      'Shule 5 za Serikali kwenye Top 50: Kibaha (#25), Ilboru (#34), Mzumbe (#35), Msalato (#41) na Kilakala (#45)',
+    ],
     changefreq: 'daily',
-    priority: '0.85',
+    priority: '0.9',
   },
   results: {
     view: 'results',

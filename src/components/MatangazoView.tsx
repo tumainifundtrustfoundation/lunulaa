@@ -29,6 +29,8 @@ import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import { PAYMENT_PHONE, getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
+import Ftna2026AnalysisCard from './Ftna2026AnalysisCard';
+import { FTNA_2026_ANALYSIS_META } from '../data/ftna2026Top50';
 
 /**
  * MhuniWalking Component
@@ -198,7 +200,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
     setTimeout(() => setShareToast(null), 2500);
   };
 
-  const latestHeadline = announcements[0]?.title || news[0]?.title || null;
+  const latestHeadline = announcements[0]?.title || news[0]?.title || FTNA_2026_ANALYSIS_META.title;
 
   return (
     <div id="matangazo-view" className="space-y-8 animate-fade-in text-slate-800 dark:text-slate-200 max-w-5xl mx-auto px-1">
@@ -269,7 +271,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               }`}
             >
               <Globe size={14} className={activeTab === 'news' ? "animate-pulse text-cyan-500" : ""} />
-              Habari Tanzania ({news.length})
+              Habari Tanzania ({news.length + 1})
             </button>
             <button
               onClick={() => setActiveTab('announcements')}
@@ -302,11 +304,8 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               }}
               className="space-y-6"
             >
-              {news.length === 0 ? (
-                <div className="bg-slate-50 dark:bg-slate-900/40 rounded-3xl p-10 text-center text-xs text-slate-400 font-medium border-2 border-dashed border-slate-200 dark:border-slate-800">
-                  Hakuna habari mpya zilizothibitishwa kwa sasa. Tafadhali wasiliana na admin au subiri kidogo.
-                </div>
-              ) : (
+              <Ftna2026AnalysisCard />
+              {news.length === 0 ? null : (
                 news.map((item, idx) => (
                   <motion.div
                     key={item.id}

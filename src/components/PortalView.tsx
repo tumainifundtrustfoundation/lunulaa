@@ -275,6 +275,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               >
                 Kidato cha Nne (CSEE)
               </a>
+              <a
+                href={getViewHref('matangazo')}
+                onClick={(e) => handleAnchorClick(e, 'matangazo')}
+                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+              >
+                Top 50 FTNA 2026
+              </a>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">

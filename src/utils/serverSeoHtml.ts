@@ -12,6 +12,7 @@ import {
   NECTA_RESULTS_HUB_FAQS,
   type Necta2026Guide,
 } from '../data/necta2026Guides';
+import { FTNA_2026_TOP_50, FTNA_2026_ANALYSIS_META } from '../data/ftna2026Top50';
 
 const GUIDE_BY_VIEW: Record<string, Necta2026Guide> = {
   'matokeo-kidato-cha-pili-2026': NECTA_2026_GUIDES.ftna,
@@ -198,6 +199,32 @@ function buildSemanticRootFallback(params: {
         <section style="margin-top:20px;">
           <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">Maswali Yanayoulizwa Mara kwa Mara (FAQ)</h2>
           ${faqsHtml}
+        </section>`;
+  } else if (params.activeView === 'matangazo') {
+    const top10Rows = FTNA_2026_TOP_50.slice(0, 10)
+      .map(
+        (s) =>
+          `<tr><td style="padding:6px 8px;border:1px solid #cbd5e1;">${s.pos}</td><td style="padding:6px 8px;border:1px solid #cbd5e1;"><a href="${escapeHtml(
+            s.url
+          )}" rel="noopener noreferrer">${escapeHtml(s.name)}</a></td><td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(
+            s.code
+          )}</td><td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(
+            s.region
+          )}</td><td style="padding:6px 8px;border:1px solid #cbd5e1;">${escapeHtml(s.gpa)}</td></tr>`
+      )
+      .join('\n            ');
+    extraSectionsHtml = `
+        <section style="margin-top:20px;">
+          <h2 style="font-size:18px;font-weight:700;color:#0F3D75;margin:0 0 8px 0;">${escapeHtml(
+            FTNA_2026_ANALYSIS_META.title
+          )}</h2>
+          <p>Top 10 Bora Kitaifa (NECTA FTNA 2026) — Jumla ya watahiniwa Top 50: ${FTNA_2026_ANALYSIS_META.totalCandidates}, Division I: ${FTNA_2026_ANALYSIS_META.totalDiv1} (${FTNA_2026_ANALYSIS_META.div1Percent}).</p>
+          <table style="border-collapse:collapse;width:100%;font-size:14px;">
+            <thead><tr><th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">#</th><th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">Shule</th><th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">Namba</th><th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">Mkoa</th><th style="padding:6px 8px;border:1px solid #cbd5e1;text-align:left;">GPA</th></tr></thead>
+            <tbody>
+            ${top10Rows}
+            </tbody>
+          </table>
         </section>`;
   }
 

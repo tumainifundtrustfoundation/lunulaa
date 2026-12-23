@@ -72,9 +72,9 @@ if (typeof window !== 'undefined') {
     });
 }
 
-// Initialize Firestore using standard WebChannel streaming with automatic long-polling fallback
-// and in-memory cache so sandboxed iframes never deadlock on IndexedDB multi-tab leases
-// or stall on forced legacy XHR long-polling.
+// Initialize Firestore with browser-only forced long-polling (empty defaults in Node.js)
+// and in-memory cache so sandboxed iframes/proxies never stall on WebChannel streaming
+// or deadlock on IndexedDB multi-tab leases.
 const dbId = resolveFirestoreDatabaseId((firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId);
 
 let dbInstance: Firestore;

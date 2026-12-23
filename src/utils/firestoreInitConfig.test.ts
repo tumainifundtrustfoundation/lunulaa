@@ -30,12 +30,16 @@ test('active firebase-applet-config.json is configured for lupanulla-elimu-hub-2
   assert.equal(resolveFirestoreDatabaseId(config.firestoreDatabaseId), undefined);
 });
 
-test('getResilientFirestoreSettings uses auto-detect long polling with a cycle under 10s', () => {
-  const settings = getResilientFirestoreSettings();
-  assert.equal(settings.experimentalAutoDetectLongPolling, true);
-  assert.equal('experimentalForceLongPolling' in settings, false);
-  assert.equal(settings.experimentalLongPollingOptions?.timeoutSeconds, 8);
-  assert.equal(settings.useFetchStreams, true);
+test('getResilientFirestoreSettings uses forced long polling in browsers and empty defaults in Node.js', () => {
+  const browserSettings = getResilientFirestoreSettings(true);
+  assert.equal(browserSettings.experimentalForceLongPolling, true);
+  assert.equal('experimentalAutoDetectLongPolling' in browserSettings, false);
+  assert.equal('useFetchStreams' in browserSettings, false);
+  assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 8);
+
+  const nodeSettings = getResilientFirestoreSettings(false);
+  assert.equal('experimentalForceLongPolling' in nodeSettings, false);
+  assert.deepEqual(nodeSettings, {});
 });
 
 test('isOfflineConnectivityError detects Firestore offline and backend timeout errors', () => {

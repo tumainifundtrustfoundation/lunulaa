@@ -1,9 +1,9 @@
 export interface FirestoreClientSettings {
-  experimentalAutoDetectLongPolling: boolean;
+  experimentalForceLongPolling?: boolean;
+  experimentalAutoDetectLongPolling?: boolean;
   experimentalLongPollingOptions?: {
     timeoutSeconds: number;
   };
-  useFetchStreams?: boolean;
 }
 
 export function resolveFirestoreDatabaseId(configuredId?: string | null): string | undefined {
@@ -14,15 +14,21 @@ export function resolveFirestoreDatabaseId(configuredId?: string | null): string
   return trimmed;
 }
 
-export function getResilientFirestoreSettings(): FirestoreClientSettings {
+export function getResilientFirestoreSettings(
+  isBrowser: boolean = typeof window !== 'undefined'
+): FirestoreClientSettings {
+  // experimentalForceLongPolling is browser-only (unsupported in Node.js).
+  // It closes each WebChannel response promptly after data is sent so proxies,
+  // sandboxed preview iframes, and antivirus/ISP middleboxes cannot buffer streams
+  // indefinitely and trigger the 10-second offline backend timeout.
+  if (!isBrowser) {
+    return {};
+  }
   return {
-    // Use Fetch API streaming (avoids legacy XHR buffering in iframes/proxies) with
-    // automatic fallback to bounded 8s HTTP long-polling under Firestore's 10s timeout.
-    experimentalAutoDetectLongPolling: true,
+    experimentalForceLongPolling: true,
     experimentalLongPollingOptions: {
       timeoutSeconds: 8,
     },
-    useFetchStreams: true,
   };
 }
 

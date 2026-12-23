@@ -239,6 +239,46 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
   return (
     <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12">
+      {/* ── NECTA SFNA & FTNA 2026 ANNOUNCEMENT BANNER ── */}
+      <section
+        aria-label="Tangazo la Matokeo ya NECTA 2026"
+        className="rounded-2xl bg-[#0F3D75] text-white border border-[#1E5394] shadow-sm overflow-hidden -mb-10"
+      >
+        <div className="px-5 py-4 sm:px-7 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE047] flex items-center gap-2">
+              <CalendarClock size={14} className="shrink-0" />
+              <span>Tangazo Rasmi la NECTA · 23 Desemba 2026, Saa 5:00 Asubuhi</span>
+            </p>
+            <h2 className="font-display font-extrabold text-base sm:text-lg leading-snug text-white">
+              Matokeo ya Darasa la Nne (SFNA) &amp; Kidato cha Pili (FTNA) 2026
+            </h2>
+            <p className="text-xs text-slate-200 leading-relaxed">
+              Mkutano wa Katibu Mtendaji wa NECTA (Prof. Said A. Mohamed), Ofisi za NECTA Dar es Salaam &amp; mubashara YouTube <strong>Necta online</strong>.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <a
+              href={getViewHref('results')}
+              onClick={(e) => handleAnchorClick(e, 'results')}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs sm:text-sm font-extrabold transition-colors whitespace-nowrap"
+            >
+              <span>Angalia Matokeo 2026</span>
+              <ArrowRight size={15} />
+            </a>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent('📢 Matokeo ya NECTA 2026 (Darasa la 4 SFNA & Kidato cha 2 FTNA) — 23 Desemba 2026, saa 5:00 asubuhi. Angalia link rasmi hapa: https://www.lupanulla.co.tz/results')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors whitespace-nowrap"
+            >
+              <span>Share WhatsApp</span>
+              <ExternalLink size={13} />
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* ── 1. HERO SECTION ── */}
       <section className="bg-[#FFFDF7] rounded-2xl border border-[#EFE2A6] shadow-sm overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">

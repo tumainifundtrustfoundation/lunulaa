@@ -176,7 +176,7 @@ async function buildDynamicSitemapXml(baseUrl, fbConfig) {
     { loc: `${cleanBase}/masomo`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
     { loc: `${cleanBase}/mwalimu-hub`, lastmod: latestContentDate, changefreq: 'weekly', priority: '0.85' },
     { loc: `${cleanBase}/matangazo`, lastmod: latestNewsDate, changefreq: 'daily', priority: '0.85' },
-    { loc: `${cleanBase}/results`, lastmod: today, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${cleanBase}/results`, lastmod: today, changefreq: 'daily', priority: '0.95' },
     { loc: `${cleanBase}/selections`, lastmod: today, changefreq: 'weekly', priority: '0.8' },
     { loc: `${cleanBase}/kamusi`, lastmod: today, changefreq: 'monthly', priority: '0.8' },
     { loc: `${cleanBase}/videos`, lastmod: latestVideoDate, changefreq: 'weekly', priority: '0.75' },

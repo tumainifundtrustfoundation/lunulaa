@@ -128,14 +128,14 @@ export const SEO_ROUTES: Record<string, SeoRouteMeta> = {
   results: {
     view: 'results',
     path: '/results',
-    title: 'Matokeo ya Mitihani ya NECTA (PSLE, FTNA, CSEE, ACSEE) | Lupanulla Elimu Hub',
+    title: 'Matokeo ya Darasa la Nne 2026 (SFNA) & Kidato cha Pili 2026 (FTNA) — NECTA | Lupanulla Elimu Hub',
     description:
-      'Angalia na kuchambua matokeo rasmi ya mitihani ya taifa ya NECTA: Darasa la Nne (SFNA), Darasa la Saba (PSLE), Kidato cha Pili (FTNA), Kidato cha Nne (CSEE) na Kidato cha Sita (ACSEE).',
-    h1: 'Matokeo ya Mitihani ya Taifa ya NECTA',
+      'Angalia matokeo rasmi ya NECTA 2026: Darasa la Nne (SFNA 2026) na Kidato cha Pili (FTNA 2026) pamoja na PSLE, CSEE na ACSEE — link rasmi za matokeo.necta.go.tz na mwongozo wa madaraja.',
+    h1: 'Matokeo ya NECTA 2026 — Darasa la Nne (SFNA) & Kidato cha Pili (FTNA)',
     intro:
-      'Viungo rasmi na zana za kukagua matokeo ya mitihani ya NECTA (SFNA, PSLE, FTNA, CSEE, ACSEE) pamoja na mwongozo wa alama na madaraja.',
-    changefreq: 'weekly',
-    priority: '0.85',
+      'Fuata tangazo rasmi la matokeo ya NECTA (23 Desemba 2026, saa 5:00 asubuhi) pamoja na viungo rasmi vya kukagua matokeo ya SFNA, FTNA, PSLE, CSEE na ACSEE.',
+    changefreq: 'daily',
+    priority: '0.95',
   },
   selections: {
     view: 'selections',

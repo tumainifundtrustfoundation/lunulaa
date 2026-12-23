@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useScroll, useSpring } from 'motion/react';
 import {
   BookOpen,
   FileText,
@@ -88,6 +88,12 @@ export default function Navbar({
 
   const navRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const { scrollYProgress } = useScroll();
+  const scrollScaleX = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     setLocalSearch(searchQuery);
@@ -273,7 +279,11 @@ export default function Navbar({
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute left-0 right-0 -bottom-[17px] h-[2.5px] bg-[#16803C] rounded-full" />
+                    <motion.span
+                      layoutId="navbar-active-indicator"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute left-0 right-0 -bottom-[17px] h-[2.5px] bg-[#16803C] rounded-full"
+                    />
                   )}
                 </a>
               );
@@ -308,8 +318,15 @@ export default function Navbar({
                 <ChevronDown size={14} className={`transition-transform ${extraToolsOpen ? 'rotate-180' : ''}`} />
               </button>
 
+              <AnimatePresence>
               {extraToolsOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 max-h-[420px] overflow-y-auto">
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 max-h-[420px] overflow-y-auto origin-top-right"
+                >
                   <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100 mb-1">
                     Learning &amp; Community Tools
                   </div>
@@ -331,8 +348,9 @@ export default function Navbar({
                       </a>
                     );
                   })}
-                </div>
+                </motion.div>
               )}
+              </AnimatePresence>
             </div>
 
             {/* Compact Language Toggle */}
@@ -696,6 +714,13 @@ export default function Navbar({
           </div>
         </div>
       </div>
+
+      {/* Subtle Scroll Progress Hairline */}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: scrollScaleX }}
+        className="h-[2px] w-full bg-gradient-to-r from-[#0F3D75] via-[#16803C] to-[#FDE047] origin-left pointer-events-none"
+      />
 
       {/* Global Search Modal */}
       <AnimatePresence>

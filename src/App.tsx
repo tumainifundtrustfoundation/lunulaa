@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { 
   onAuthStateChanged, 
@@ -962,6 +962,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div id="lupanulla-app" className={`min-h-screen flex flex-col overflow-x-clip font-sans bg-[#FEF9D9] text-[#0F172A] selection:bg-[#FDE68A] selection:text-[#0F3D75] ${theme}`}>
       
       {/* Email Link Verifying Overlay */}
@@ -1081,6 +1082,12 @@ export default function App() {
               <RotatingBanner onNavigate={navigateTo} />
             )}
 
+            <motion.div
+              key={activeView === 'reader' ? `reader-${activeDocumentId || ''}` : activeView}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
             {activeView === 'portal' && (
               <PortalView 
                 onNavigate={navigateTo} 
@@ -1386,6 +1393,7 @@ export default function App() {
                 initialTab={activeAdminTab || 'approvals'}
               />
             )}
+            </motion.div>
           </Suspense>
         )}
 
@@ -1991,10 +1999,15 @@ export default function App() {
       </AnimatePresence>
 
       {/* Cookie Consent Banner */}
+      <AnimatePresence>
       {showCookieConsent && (
-        <div 
+        <motion.div 
           id="cookie-consent-banner"
-          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-[420px] bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/80 shadow-2xl p-5 sm:p-6 z-50 flex flex-col gap-4 animate-fade-in transition-all duration-300"
+          initial={{ opacity: 0, y: 24, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 20, scale: 0.98 }}
+          transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-[420px] bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/80 shadow-2xl p-5 sm:p-6 z-50 flex flex-col gap-4"
         >
           <div className="flex items-start gap-3">
             <div className="p-2.5 bg-amber-50 text-amber-500 rounded-2xl shrink-0">
@@ -2021,14 +2034,16 @@ export default function App() {
             </button>
             <button
               onClick={handleAcceptCookies}
-              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-[11px] tracking-tight rounded-xl cursor-pointer shadow-md shadow-slate-950/10 transition-all duration-200"
+              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-[11px] tracking-tight rounded-xl cursor-pointer shadow-md shadow-slate-950/10 transition-all duration-200 btn-press"
             >
               {language === 'sw' ? 'Nimeelewa na Kukubali' : 'I Accept'}
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
     </div>
+    </MotionConfig>
   );
 }

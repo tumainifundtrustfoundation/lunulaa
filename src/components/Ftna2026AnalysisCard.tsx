@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Award,
   BarChart3,
   ChevronDown,
-  ChevronUp,
   Clock,
   ExternalLink,
   Lightbulb,
@@ -33,8 +33,11 @@ export default function Ftna2026AnalysisCard() {
   );
 
   return (
-    <article
+    <motion.article
       id="ftna-2026-top50-analysis"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
       className="bg-white dark:bg-slate-950 border-2 border-[#0F3D75]/20 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm text-left"
     >
       {/* Top Accent Header */}
@@ -68,7 +71,7 @@ export default function Ftna2026AnalysisCard() {
             href={FTNA_2026_ANALYSIS_META.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-extrabold transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-extrabold transition-colors btn-press"
           >
             <span>Fungua NECTA FTNA 2026</span>
             <ExternalLink size={13} />
@@ -77,7 +80,7 @@ export default function Ftna2026AnalysisCard() {
             href={`https://wa.me/?text=${shareText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors btn-press"
           >
             <Share2 size={13} />
             <span>Sambaza WhatsApp</span>
@@ -156,15 +159,19 @@ export default function Ftna2026AnalysisCard() {
               <span>Idadi ya Shule kwenye Top 50 kwa Mkoa</span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-              {FTNA_2026_REGION_STATS.map((item) => (
+              {FTNA_2026_REGION_STATS.map((item, idx) => (
                 <div key={item.region} className="flex items-center gap-2 text-xs">
                   <span className="w-28 truncate font-medium text-slate-700 dark:text-slate-300">
                     {item.region}
                   </span>
                   <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#0F3D75] dark:bg-cyan-500 rounded-full"
+                    <motion.div
+                      className="h-full bg-[#0F3D75] dark:bg-cyan-500 rounded-full origin-left"
                       style={{ width: `${Math.round((item.count / maxRegionCount) * 100)}%` }}
+                      initial={{ scaleX: 0 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.5, delay: Math.min(idx * 0.03, 0.35), ease: [0.16, 1, 0.3, 1] }}
                     />
                   </div>
                   <span className="w-6 text-right font-bold tabular-nums text-slate-700 dark:text-slate-200">
@@ -269,15 +276,23 @@ export default function Ftna2026AnalysisCard() {
                         {group.summary}
                       </p>
                     </div>
-                    {isOpen ? (
-                      <ChevronUp size={16} className="text-slate-500 shrink-0" />
-                    ) : (
-                      <ChevronDown size={16} className="text-slate-500 shrink-0" />
-                    )}
+                    <ChevronDown
+                      size={16}
+                      className={`text-slate-500 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
 
+                  <AnimatePresence initial={false}>
                   {isOpen && (
-                    <div className="p-3 sm:p-4 space-y-3 bg-white dark:bg-slate-950">
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                      className="p-3 sm:p-4 space-y-3 bg-white dark:bg-slate-950"
+                    >
                       <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-900/40 rounded-lg px-3 py-2">
                         {group.highlight}
                       </p>
@@ -329,8 +344,9 @@ export default function Ftna2026AnalysisCard() {
                           </tbody>
                         </table>
                       </div>
-                    </div>
+                    </motion.div>
                   )}
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -457,6 +473,6 @@ export default function Ftna2026AnalysisCard() {
           </div>
         </section>
       </div>
-    </article>
+    </motion.article>
   );
 }

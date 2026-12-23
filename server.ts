@@ -593,15 +593,8 @@ app.get('/api/study-materials', (req, res) => {
   });
 });
 
-// Initialize Gemini Client with standard User-Agent header
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
-  }
-});
+// Gemini client is initialized lazily via getGeminiClient() so server startup stays clean
+// when only GROQ_API_KEY is configured.
 
 // Retry helper for handling transient Gemini API errors (like 503 UNAVAILABLE or 429 Rate Limit)
 async function callGeminiWithRetry(fn: () => Promise<any>, retries = 3, delay = 1500) {
@@ -1052,7 +1045,7 @@ app.post('/api/ai/transcribe', async (req, res) => {
       cleanBase64 = cleanBase64.split(';base64,')[1];
     }
 
-    const response = await callGeminiWithRetry(() => ai.models.generateContent({
+    const response = await callGeminiWithRetry(() => getGeminiClient().models.generateContent({
       model: 'gemini-3.1-flash-lite',
       contents: [
         {
@@ -1170,7 +1163,7 @@ app.post('/api/ai/crawl-news', async (req, res) => {
     // Use gemini-3.5-flash for Search Grounding as requested
     let response;
     try {
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => getGeminiClient().models.generateContent({
         model: 'gemini-3.5-flash',
         contents: 'Tafuta habari mpya, za kuaminika na za hivi karibuni (ndani ya miezi michache iliyopita) zinazohusu sekta ya elimu Tanzania, ratiba au matangazo ya NECTA (Baraza la Mitihani la Tanzania), mtaala mpya wa TIE (Taasisi ya Elimu Tanzania), bodi ya mikopo HESLB, au habari zozote za kielimu zinazohusu Lupanulla Hub. Lengo letu ni kukusanya habari hizi na kuziweka hadharani kwa wanafunzi na walimu kwenye Lupanulla Elimu Hub. Tafadhali andika habari hizi zote kwa lugha ya Kiswahili fasaha na yenye kuvutia sana.',
         config: {
@@ -1210,7 +1203,7 @@ app.post('/api/ai/crawl-news', async (req, res) => {
       }));
     } catch (primaryError: any) {
       console.warn('Primary news crawler with search grounding failed, falling back to gemini-3.1-flash-lite without tools:', primaryError.message || primaryError);
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => getGeminiClient().models.generateContent({
         model: 'gemini-3.1-flash-lite',
         contents: 'Tafuta habari mpya, za kuaminika na za hivi karibuni (ndani ya miezi michache iliyopita) zinazohusu sekta ya elimu Tanzania, ratiba au matangazo ya NECTA, mtaala mpya wa TIE, bodi ya mikopo HESLB, au habari za kielimu nchini Tanzania. Tafadhali andika habari hizi zote kwa lugha ya Kiswahili fasaha.',
         config: {
@@ -1267,7 +1260,7 @@ app.post('/api/ai/crawl-jobs', async (req, res) => {
     // Use gemini-3.5-flash for Search Grounding as requested
     let response;
     try {
-      response = await callGeminiWithRetry(() => ai.models.generateContent({
+      response = await callGeminiWithRetry(() => getGeminiClient().models.generateContent({
         model: 'gemini-3.5-flash',
         contents: 'Tafuta nafasi za hivi karibuni kabisa za kazi za walimu (teaching jobs) na nafasi zingine za sekta ya elimu nchini Tanzania zilizopo kwenye Google Jobs, zoomtanzania, brightermonday, ajirayako, mabumbe, au tovuti za serikali. Lengo letu ni kupata kazi halisi na mpya (ndani ya siku au wiki chache zilizopita) ili walimu na wasomi wa Kitanzania wanaotumia Lupanulla Hub wapate fursa hizi moja kwa moja. Tafadhali rudisha orodha ya nafasi hizi kwa Kiswahili fasaha katika muundo wa JSON uliopitishwa.',
         config: {
@@ -1716,7 +1709,7 @@ Tafadhali rudisha matokeo kwa lugha ya Kiswahili fasaha katika muundo wa JSON uf
 
     if (!isApiKeyMissing) {
       try {
-        response = await callGeminiWithRetry(() => ai.models.generateContent({
+        response = await callGeminiWithRetry(() => getGeminiClient().models.generateContent({
           model: 'gemini-3.5-flash',
           contents: prompt,
           config: {

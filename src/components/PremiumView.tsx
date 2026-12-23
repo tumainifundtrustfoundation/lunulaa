@@ -308,12 +308,14 @@ export default function PremiumView({
                   </div>
                 </div>
 
-                <button 
-                  onClick={() => onNavigate('fisimaji')}
-                  className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <Sparkles size={12} className="text-amber-950 animate-pulse" /> Jaribu Lupanulla AI sasa
-                </button>
+                {userProfile && (
+                  <button 
+                    onClick={() => onNavigate('fisimaji')}
+                    className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles size={12} className="text-amber-950 animate-pulse" /> Jaribu Lupanulla AI sasa
+                  </button>
+                )}
               </div>
             </div>
           </div>

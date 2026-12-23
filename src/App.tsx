@@ -985,7 +985,10 @@ export default function App() {
       />
 
       {/* Welcome & Benefits Notification */}
-      <WelcomeNotification onNavigate={navigateTo} />
+      <WelcomeNotification
+        onNavigate={navigateTo}
+        isLoggedIn={Boolean(user && !user.isAnonymous && userProfile)}
+      />
 
       {/* Download Progress Toast */}
       <DownloadProgressToast />
@@ -1196,10 +1199,40 @@ export default function App() {
             )}
 
             {activeView === 'fisimaji' && (
-              <FisiMajiView 
-                onNavigate={navigateTo} 
-                userProfile={userProfile} 
-              />
+              user && !user.isAnonymous && userProfile ? (
+                <FisiMajiView 
+                  onNavigate={navigateTo} 
+                  userProfile={userProfile} 
+                />
+              ) : (
+                <div className="max-w-lg mx-auto my-12 bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-sm space-y-5">
+                  <h2 className="font-display font-extrabold text-xl text-[#0F3D75]">
+                    Ingia au Jisajili Kwanza
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Ukurasa huu unapatikana kwa watumiaji walioingia kwenye akaunti pekee. Tafadhali ingia au fungua akaunti bure ili kuendelea.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError(null);
+                        setShowSignInModal(true);
+                      }}
+                      className="px-6 py-2.5 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D59] text-white text-sm font-bold transition-colors cursor-pointer"
+                    >
+                      Ingia / Jisajili
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('portal')}
+                      className="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      Rudi Mwanzo
+                    </button>
+                  </div>
+                </div>
+              )
             )}
 
             {activeView === 'videos' && (

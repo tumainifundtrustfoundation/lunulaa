@@ -1191,12 +1191,16 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 view: 'videos',
                 icon: Play,
               },
-              {
-                title: 'Educational AI Tutor',
-                desc: 'Ask curriculum questions in English or Kiswahili and get step-by-step explanations.',
-                view: 'fisimaji',
-                icon: Bot,
-              },
+              ...(userProfile
+                ? [
+                    {
+                      title: 'Educational AI Tutor',
+                      desc: 'Ask curriculum questions in English or Kiswahili and get step-by-step explanations.',
+                      view: 'fisimaji',
+                      icon: Bot,
+                    },
+                  ]
+                : []),
               {
                 title: 'Study Timetable Generator',
                 desc: 'Build a personalized weekly revision schedule focused on your priority subjects.',

@@ -19,9 +19,10 @@ interface WelcomeNotificationProps {
   onNavigate: (view: string, id?: string) => void;
   isOpenExternal?: boolean;
   onCloseExternal?: () => void;
+  isLoggedIn?: boolean;
 }
 
-export default function WelcomeNotification({ onNavigate, isOpenExternal, onCloseExternal }: WelcomeNotificationProps) {
+export default function WelcomeNotification({ onNavigate, isOpenExternal, onCloseExternal, isLoggedIn = false }: WelcomeNotificationProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasDismissed, setHasDismissed] = useState(false);
 
@@ -65,11 +66,15 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
       title: "Kuwaunganisha Walimu, Wanafunzi na Wadau",
       description: "Lupanulla ni jukwaa bunifu linalowakutanisha walimu na wanafunzi ili kubadilishana maarifa, uzoefu, maswali, na fursa mbalimbali za kitaaluma."
     },
-    {
-      icon: <Bot className="text-purple-500 shrink-0" size={20} />,
-      title: "Lupanulla AI (Msaidizi wa Masomo)",
-      description: "Msaidizi wako binafsi wa akili mnemba wa kukusaidia kutatua hesabu magumu, kutafsiri, kufanya muhtasari, na kutoa mwongozo wa masomo saa 24/7."
-    },
+    ...(isLoggedIn
+      ? [
+          {
+            icon: <Bot className="text-purple-500 shrink-0" size={20} />,
+            title: "Lupanulla AI (Msaidizi wa Masomo)",
+            description: "Msaidizi wako binafsi wa akili mnemba wa kukusaidia kutatua hesabu magumu, kutafsiri, kufanya muhtasari, na kutoa mwongozo wa masomo saa 24/7."
+          },
+        ]
+      : []),
     {
       icon: <FileText className="text-red-500 shrink-0" size={20} />,
       title: "Past Papers & NECTA Mocks",

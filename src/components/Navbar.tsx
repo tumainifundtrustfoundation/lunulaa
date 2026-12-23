@@ -201,7 +201,7 @@ export default function Navbar({
   const toolsMenuItems = [
     { id: 'timetable', label: 'Study Timetable Generator', icon: CalendarClock },
     { id: 'calculator', label: 'GPA & Division Calculator', icon: Calculator },
-    { id: 'fisimaji', label: 'Educational AI Tutor', icon: Bot },
+    ...(userProfile ? [{ id: 'fisimaji', label: 'Educational AI Tutor', icon: Bot }] : []),
     { id: 'videos', label: 'Video Lessons', icon: Play },
     { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
     { id: 'necta-progress', label: 'NECTA Progress Tracker', icon: CheckCircle2 },
@@ -675,13 +675,15 @@ export default function Navbar({
             >
               GPA Calculator
             </a>
-            <a
-              href={getViewHref('fisimaji')}
-              onClick={(e) => handleAnchorClick(e, 'fisimaji')}
-              className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
-            >
-              AI Tutor
-            </a>
+            {userProfile && (
+              <a
+                href={getViewHref('fisimaji')}
+                onClick={(e) => handleAnchorClick(e, 'fisimaji')}
+                className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                AI Tutor
+              </a>
+            )}
             <a
               href="https://portal.lupanulla.co.tz"
               target="_blank"

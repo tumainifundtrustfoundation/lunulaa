@@ -34,19 +34,34 @@ import {
   ArrowRight,
   School,
   ExternalLink,
+  BellRing,
+  BellOff,
 } from 'lucide-react';
+import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { UserProfile, AppNotification, AppTheme } from '../types';
 import {
+  db,
   subscribeNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   fetchDocuments,
 } from '../firebase';
+import {
+  getDeviceNotificationPermission,
+  hasSeenNotificationId,
+  isDeviceNotificationEnabled,
+  markNotificationIdSeen,
+  requestDeviceNotificationPermission,
+  setDeviceNotificationPreference,
+  showDeviceNotification,
+  DeviceNotificationPermission,
+} from '../utils/deviceNotifications';
 import { EDUCATION_CATEGORIES, PortalResource } from '../data/educationPortalData';
 import { filterPortalResources } from '../utils/portalSearch';
 import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { getViewHref } from '../utils/seoRoutes';
 import Logo from './Logo';
+import PWAInstallButton from './PWAInstallButton';
 
 interface NavbarProps {
   activeView: string;
@@ -85,9 +100,20 @@ export default function Navbar({
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState<PortalResource[]>([]);
   const [searchCatalogLoaded, setSearchCatalogLoaded] = useState(false);
+  const [notifPermission, setNotifPermission] = useState<DeviceNotificationPermission>(() =>
+    getDeviceNotificationPermission()
+  );
+  const [deviceNotifsOn, setDeviceNotifsOn] = useState<boolean>(() => isDeviceNotificationEnabled());
+  const [notifStatusMsg, setNotifStatusMsg] = useState<string>('');
+  const [publicUpdates, setPublicUpdates] = useState<
+    Array<{ id: string; title: string; message: string; link: string }>
+  >([]);
 
   const navRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const userNotifsHydratedRef = useRef<boolean>(false);
+  const newsHydratedRef = useRef<boolean>(false);
+  const docsHydratedRef = useRef<boolean>(false);
   const { scrollYProgress } = useScroll();
   const scrollScaleX = useSpring(scrollYProgress, {
     stiffness: 280,
@@ -145,17 +171,193 @@ export default function Navbar({
   }, []);
 
   useEffect(() => {
+    userNotifsHydratedRef.current = false;
     if (!userProfile?.uid) {
       setNotifications([]);
       return;
     }
     const unsubscribe = subscribeNotifications(userProfile.uid, (list) => {
+      if (!userNotifsHydratedRef.current) {
+        list.forEach((n) => markNotificationIdSeen(`notif-${n.id}`));
+        userNotifsHydratedRef.current = true;
+      } else {
+        list
+          .filter((n) => !n.read && !hasSeenNotificationId(`notif-${n.id}`))
+          .slice(0, 2)
+          .forEach((n) => {
+            markNotificationIdSeen(`notif-${n.id}`);
+            void showDeviceNotification({
+              title: n.title || 'Lupanulla Elimu Hub',
+              body: n.message || 'Una arifa mpya kwenye akaunti yako.',
+              url: n.link ? getViewHref(n.link) : '/',
+              tag: `notif-${n.id}`,
+            });
+          });
+      }
       setNotifications(list);
     });
     return () => {
       if (unsubscribe) unsubscribe();
     };
   }, [userProfile?.uid]);
+
+  // Live public updates listener (website_news & approved documents) for ALL visitors & devices
+  useEffect(() => {
+    let latestNews: Array<{ id: string; title: string; message: string; link: string; ts: number }> = [];
+    let latestDocs: Array<{ id: string; title: string; message: string; link: string; ts: number }> = [];
+
+    const syncPublicList = () => {
+      const merged = [...latestNews, ...latestDocs]
+        .sort((a, b) => b.ts - a.ts)
+        .slice(0, 6)
+        .map(({ id, title, message, link }) => ({ id, title, message, link }));
+      setPublicUpdates(merged);
+    };
+
+    const unsubNews = onSnapshot(
+      query(collection(db, 'website_news'), where('status', '==', 'approved'), limit(10)),
+      (snap) => {
+        const items = snap.docs
+          .map((d) => {
+            const data = d.data() as { title?: string; content?: string; createdAt?: number };
+            return {
+              id: `news-${d.id}`,
+              title: data.title || 'Habari Mpya ya Elimu',
+              message: (data.content || 'Tangazo jipya limewekwa kwenye Lupanulla Elimu Hub.').slice(0, 120),
+              link: 'matangazo',
+              ts: Number(data.createdAt || 0),
+            };
+          })
+          .sort((a, b) => b.ts - a.ts)
+          .slice(0, 3);
+
+        if (!newsHydratedRef.current) {
+          items.forEach((it) => markNotificationIdSeen(it.id));
+          newsHydratedRef.current = true;
+        } else {
+          items
+            .filter((it) => !hasSeenNotificationId(it.id))
+            .slice(0, 1)
+            .forEach((it) => {
+              markNotificationIdSeen(it.id);
+              void showDeviceNotification({
+                title: `Habari Mpya · Lupanulla Elimu Hub`,
+                body: it.title,
+                url: getViewHref('matangazo'),
+                tag: it.id,
+              });
+            });
+        }
+        latestNews = items;
+        syncPublicList();
+      },
+      () => {
+        // Ignore transient offline/rule errors silently
+      }
+    );
+
+    const unsubDocs = onSnapshot(
+      query(collection(db, 'documents'), where('status', '==', 'approved'), limit(10)),
+      (snap) => {
+        const items = snap.docs
+          .map((d) => {
+            const data = d.data() as { title?: string; subject?: string; uploadDate?: number; createdAt?: number };
+            return {
+              id: `doc-${d.id}`,
+              title: data.title || 'Nyaraka Mpya',
+              message: data.subject ? `Somo: ${data.subject}` : 'Nyaraka mpya imewekwa kwenye maktaba.',
+              link: 'library',
+              ts: Number(data.uploadDate || data.createdAt || 0),
+            };
+          })
+          .sort((a, b) => b.ts - a.ts)
+          .slice(0, 3);
+
+        if (!docsHydratedRef.current) {
+          items.forEach((it) => markNotificationIdSeen(it.id));
+          docsHydratedRef.current = true;
+        } else {
+          items
+            .filter((it) => !hasSeenNotificationId(it.id))
+            .slice(0, 1)
+            .forEach((it) => {
+              markNotificationIdSeen(it.id);
+              void showDeviceNotification({
+                title: `Nyaraka Mpya · Lupanulla Elimu Hub`,
+                body: it.title,
+                url: getViewHref('library'),
+                tag: it.id,
+              });
+            });
+        }
+        latestDocs = items;
+        syncPublicList();
+      },
+      () => {
+        // Ignore transient offline/rule errors silently
+      }
+    );
+
+    return () => {
+      unsubNews();
+      unsubDocs();
+    };
+  }, []);
+
+  const handleToggleDeviceNotifications = async () => {
+    setNotifStatusMsg('');
+    const currentPerm = getDeviceNotificationPermission();
+    setNotifPermission(currentPerm);
+
+    if (currentPerm === 'unsupported') {
+      setNotifStatusMsg('Kivinjari hiki hakiungi mkono arifa za kifaa. Tumia Chrome au weka app.');
+      return;
+    }
+
+    if (currentPerm === 'denied') {
+      setNotifStatusMsg('Arifa zimezuiwa kwenye mipangilio ya kivinjari/simu. Ruhusu kwenye Settings.');
+      return;
+    }
+
+    if (currentPerm === 'granted' && deviceNotifsOn) {
+      setDeviceNotificationPreference(false);
+      setDeviceNotifsOn(false);
+      setNotifStatusMsg('Arifa za kifaa zimezimwa kwenye kifaa hiki.');
+      return;
+    }
+
+    const perm = currentPerm === 'granted' ? 'granted' : await requestDeviceNotificationPermission();
+    setNotifPermission(perm);
+
+    if (perm === 'granted') {
+      setDeviceNotificationPreference(true);
+      setDeviceNotifsOn(true);
+      setNotifStatusMsg('Arifa zimewashwa! Utapata taarifa kila kunapokuwa na kipya.');
+      await showDeviceNotification({
+        title: 'Lupanulla Elimu Hub',
+        body: 'Hongera! Arifa za kifaa zimewashwa kikamilifu.',
+        url: '/',
+        tag: 'lupanulla-welcome-alert',
+      });
+    } else if (perm === 'denied') {
+      setDeviceNotifsOn(false);
+      setNotifStatusMsg('Ruhusa imekataliwa. Unaweza kuruhusu baadaye kwenye mipangilio ya simu/kivinjari.');
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    const sent = await showDeviceNotification({
+      title: 'Jaribio · Lupanulla Elimu Hub',
+      body: 'Arifa zinafanya kazi vizuri kwenye kifaa chako!',
+      url: '/matangazo',
+      tag: `lupanulla-test-${Date.now()}`,
+    });
+    setNotifStatusMsg(
+      sent
+        ? 'Arifa ya majaribio imetumwa kwenye kifaa chako.'
+        : 'Washa ruhusa ya arifa kwanza ili ujaribu.'
+    );
+  };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -247,12 +449,12 @@ export default function Navbar({
             onClick={(e) => handleAnchorClick(e, 'portal')}
             className="flex items-center gap-2 sm:gap-3 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
           >
-            <Logo size="sm" className="sm:h-12 sm:w-12" />
+            <Logo size="sm" className="sm:h-11 sm:w-11 shrink-0" />
             <div className="leading-tight min-w-0">
-              <span className="font-display font-extrabold text-[15px] sm:text-[19px] tracking-tight text-[#0F3D75] truncate block">
-                Lupanulla Elimu
+              <span className="font-display font-extrabold text-[13.5px] sm:text-[17px] tracking-tight text-[#0F3D75] whitespace-nowrap block truncate">
+                Lupanulla Elimu Hub
               </span>
-              <span className="font-hand text-[15px] leading-none font-bold text-[#16803C] hidden sm:block">
+              <span className="font-hand text-[14px] leading-none font-bold text-[#16803C] hidden sm:block">
                 Kitovu cha Elimu Tanzania
               </span>
             </div>
@@ -261,7 +463,7 @@ export default function Navbar({
           {/* Zone 2: Clean Single-Line Primary Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex items-center gap-5 min-w-0"
+            className="hidden xl:flex items-center gap-3 2xl:gap-5 min-w-0"
           >
             {primaryLinks.map((item) => {
               const isActive = activeView === item.id;
@@ -271,7 +473,7 @@ export default function Navbar({
                   href={getViewHref(item.id)}
                   onClick={(e) => handleAnchorClick(e, item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative py-2 text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`relative py-2 text-[13px] 2xl:text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
                       ? 'text-[#0F3D75]'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -403,70 +605,153 @@ export default function Navbar({
               )}
             </div>
 
-            {/* Notifications (Signed-in Users) */}
-            {userProfile && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotifDropdownOpen(!notifDropdownOpen)}
-                  aria-label="Notifications"
-                  className="p-1.5 sm:p-2 text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 rounded-lg relative transition-colors cursor-pointer"
-                >
+            {/* Notifications (All Visitors & Signed-in Users — Real Device Alerts) */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifDropdownOpen(!notifDropdownOpen);
+                  setExtraToolsOpen(false);
+                  setThemeDropdownOpen(false);
+                  setDropdownOpen(false);
+                }}
+                aria-label="Notifications"
+                className="p-1.5 sm:p-2 text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 rounded-lg relative transition-colors cursor-pointer"
+              >
+                {deviceNotifsOn ? (
+                  <BellRing size={17} className="text-[#16803C]" />
+                ) : (
                   <Bell size={17} />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#16803C] text-[10px] font-bold text-white rounded-full flex items-center justify-center">
-                      {unreadCount}
-                    </span>
-                  )}
-                </button>
-                <AnimatePresence>
-                  {notifDropdownOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[68px] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-3 z-50 text-slate-800 max-h-[75dvh] sm:max-h-[420px] flex flex-col"
-                    >
-                      <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
-                        <h3 className="text-xs font-bold text-[#0F3D75]">Notifications</h3>
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
-                            className="text-xs font-semibold text-[#16803C] hover:underline cursor-pointer"
-                          >
-                            Mark all read
-                          </button>
-                        )}
+                )}
+                {unreadCount > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#16803C] text-[10px] font-bold text-white rounded-full flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              <AnimatePresence>
+                {notifDropdownOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[68px] sm:top-auto sm:mt-2 w-auto sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl py-3 z-50 text-slate-800 max-h-[75dvh] sm:max-h-[460px] flex flex-col"
+                  >
+                    <div className="px-4 pb-2 border-b border-slate-100 flex items-center justify-between">
+                      <h3 className="text-xs font-bold text-[#0F3D75]">
+                        {language === 'sw' ? 'Arifa za Lupanulla Elimu Hub' : 'Notifications'}
+                      </h3>
+                      {userProfile && unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
+                          className="text-xs font-semibold text-[#16803C] hover:underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Device Notification Toggle Box */}
+                    <div className="px-4 py-2.5 bg-[#FFFDF7] border-b border-[#EFE2A6] space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-[#0F3D75]">
+                            {deviceNotifsOn
+                              ? 'Arifa za kifaa: ZIMEWASHWA'
+                              : notifPermission === 'denied'
+                              ? 'Arifa za kifaa: Zimezuiwa'
+                              : 'Pata arifa kwenye kifaa chako'}
+                          </p>
+                          <p className="text-[10px] text-slate-600 leading-snug">
+                            Habari mpya, mitihani, matokeo &amp; nyaraka mara zinapowekwa.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleToggleDeviceNotifications}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                            deviceNotifsOn
+                              ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                              : 'bg-[#16803C] hover:bg-[#146C33] text-white'
+                          }`}
+                        >
+                          {deviceNotifsOn ? (
+                            <span className="inline-flex items-center gap-1">
+                              <BellOff size={12} /> Zima
+                            </span>
+                          ) : (
+                            'Washa'
+                          )}
+                        </button>
                       </div>
-                      <div className="overflow-y-auto divide-y divide-slate-100">
-                        {notifications.length === 0 ? (
-                          <p className="py-8 text-center text-xs text-slate-500">No new notifications</p>
-                        ) : (
-                          notifications.map((notif) => (
+                      {deviceNotifsOn && (
+                        <button
+                          type="button"
+                          onClick={handleSendTestNotification}
+                          className="text-[10px] font-bold text-[#0F3D75] hover:underline cursor-pointer"
+                        >
+                          Jaribu arifa kwenye kifaa hiki →
+                        </button>
+                      )}
+                      {notifStatusMsg && (
+                        <p className="text-[10px] font-medium text-[#16803C] leading-snug">
+                          {notifStatusMsg}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="overflow-y-auto divide-y divide-slate-100">
+                      {userProfile && notifications.length > 0 && (
+                        notifications.map((notif) => (
+                          <button
+                            key={notif.id}
+                            type="button"
+                            onClick={async () => {
+                              await markNotificationAsRead(notif.id);
+                              if (notif.link) handleNavClick(notif.link);
+                              setNotifDropdownOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${
+                              !notif.read ? 'bg-[#EDF4FC]/60' : ''
+                            }`}
+                          >
+                            <p className="text-xs font-semibold text-slate-900">{notif.title}</p>
+                            <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{notif.message}</p>
+                          </button>
+                        ))
+                      )}
+                      {publicUpdates.length > 0 && (
+                        <>
+                          <div className="px-4 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500">
+                            Taarifa za Hivi Punde
+                          </div>
+                          {publicUpdates.map((item) => (
                             <button
-                              key={notif.id}
+                              key={item.id}
                               type="button"
-                              onClick={async () => {
-                                await markNotificationAsRead(notif.id);
-                                if (notif.link) handleNavClick(notif.link);
+                              onClick={() => {
+                                handleNavClick(item.link);
                                 setNotifDropdownOpen(false);
                               }}
-                              className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer ${
-                                !notif.read ? 'bg-[#EDF4FC]/60' : ''
-                              }`}
+                              className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
-                              <p className="text-xs font-semibold text-slate-900">{notif.title}</p>
-                              <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{notif.message}</p>
+                              <p className="text-xs font-semibold text-slate-900 line-clamp-1">{item.title}</p>
+                              <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{item.message}</p>
                             </button>
-                          ))
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
+                          ))}
+                        </>
+                      )}
+                      {(!userProfile || notifications.length === 0) && publicUpdates.length === 0 && (
+                        <p className="py-8 text-center text-xs text-slate-500">
+                          {language === 'sw' ? 'Hakuna arifa mpya kwa sasa.' : 'No new notifications'}
+                        </p>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             {/* Direct Admin Button (Signed-in Admins Only) */}
             {userProfile && (userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
@@ -974,6 +1259,25 @@ export default function Navbar({
               </div>
 
               <div className="p-4 border-t border-slate-200 bg-[#F6F8FA] space-y-2.5">
+                {/* Mobile & Tablet Device Alerts + PWA Install */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleDeviceNotifications}
+                    className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                      deviceNotifsOn
+                        ? 'bg-[#ECFDF3] border border-[#16803C]/30 text-[#16803C]'
+                        : 'bg-[#0F3D75] hover:bg-[#0B2D57] text-white'
+                    }`}
+                  >
+                    {deviceNotifsOn ? <BellRing size={14} /> : <Bell size={14} />}
+                    <span>{deviceNotifsOn ? 'Arifa Zimewashwa' : 'Washa Arifa'}</span>
+                  </button>
+                  <PWAInstallButton
+                    compact
+                    className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#16803C]/30 bg-white hover:bg-[#ECFDF3] text-[#16803C] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  />
+                </div>
                 {/* Mobile & Tablet Language + Theme Controls */}
                 <div className="grid grid-cols-2 gap-2">
                   <button

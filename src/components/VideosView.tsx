@@ -59,7 +59,7 @@ interface VideosViewProps {
   userProfile: any;
 }
 
-export default function VideosView({ userProfile }: VideosViewProps) {
+export default function VideosView({ onNavigate, userProfile }: VideosViewProps) {
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -711,11 +711,50 @@ export default function VideosView({ userProfile }: VideosViewProps) {
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pt-1">{activeVideo.description}</p>
               )}
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 pt-2">
-                <span>Mwalimu: {activeVideo.teacher || 'Mwalimu'}</span>
+                <span>Mwalimu / Chanzo: {activeVideo.teacher || 'Chanzo cha YouTube'}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">Muda: {activeVideo.duration || '15:00'}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">Walioona: {activeVideo.views || 0}</span>
+              </div>
+
+              {/* Copyright & Creator Attribution Notice */}
+              <div className="mt-4 pt-4 border-t border-slate-800 space-y-2.5 text-xs text-slate-300">
+                <p className="leading-relaxed">
+                  {activePlayback.kind === 'youtube' || activeVideo.youtubeId ? (
+                    <>
+                      <strong className="text-amber-300">Haki Miliki:</strong> Video hii inachezwa moja kwa moja kutoka <strong>YouTube</strong> kupitia Player rasmi (embedded). Lupanulla Elimu Hub haihifadhi nakala ya video hii; haki zote za miliki, maoni, na mapato ya kutazamwa hubaki kwa mmiliki/chaneli husika ya YouTube.
+                    </>
+                  ) : (
+                    <>
+                      <strong className="text-amber-300">Haki Miliki:</strong> Video hii inatumika kwa madhumuni ya kielimu pekee. Kama wewe ni mmiliki wa haki miliki na ungependa itajwe chanzo au iondolewe, tafadhali wasiliana nasi.
+                    </>
+                  )}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  {activeVideo.youtubeId && (
+                    <a
+                      href={`https://www.youtube.com/watch?v=${encodeURIComponent(activeVideo.youtubeId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold transition-colors"
+                    >
+                      <span>Tazama kwenye YouTube</span>
+                    </a>
+                  )}
+                  <a
+                    href="/dmca"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      setActiveVideo(null);
+                      onNavigate?.('dmca');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-amber-400 text-slate-200 hover:text-amber-300 font-semibold transition-colors"
+                  >
+                    <span>Ripoti / Dai Hati Miliki (DMCA)</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

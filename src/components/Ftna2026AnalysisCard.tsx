@@ -169,9 +169,8 @@ export default function Ftna2026AnalysisCard() {
                       className="h-full bg-[#0F3D75] dark:bg-cyan-500 rounded-full origin-left"
                       style={{ width: `${Math.round((item.count / maxRegionCount) * 100)}%` }}
                       initial={{ scaleX: 0 }}
-                      whileInView={{ scaleX: 1 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.5, delay: Math.min(idx * 0.03, 0.35), ease: [0.16, 1, 0.3, 1] }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: 0.45, delay: Math.min(idx * 0.025, 0.3), ease: [0.16, 1, 0.3, 1] }}
                     />
                   </div>
                   <span className="w-6 text-right font-bold tabular-nums text-slate-700 dark:text-slate-200">

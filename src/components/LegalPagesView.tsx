@@ -234,7 +234,7 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
                   1. Respect for Intellectual Property Rights
                 </h2>
                 <p>
-                  We deeply respect the intellectual property rights of authors, publishers, examination councils (including NECTA, TIE, TAMISEMI, and regional academic bodies), teachers, and content creators. <strong>Lupanulla Elimu Hub does not claim ownership over third-party exam papers, textbooks, or external study resources</strong> indexed, referenced, or hosted for revision and educational guidance. Where known, original authors, institutions, and sources are duly credited.
+                  We deeply respect the intellectual property rights of authors, publishers, examination councils (including NECTA, TIE, TAMISEMI, and regional academic bodies), teachers, and content creators. <strong>Lupanulla Elimu Hub does not claim ownership over third-party exam papers, textbooks, embedded videos (such as YouTube), or external study resources</strong> indexed, referenced, or linked for revision and educational guidance. Embedded videos remain hosted on their original platforms (e.g., YouTube) with playback, views, and credit directed to the original creator&rsquo;s channel. Where known, original authors, institutions, and sources are duly credited.
                 </p>
               </section>
 
@@ -243,7 +243,7 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
                   2. Official Copyright Takedown Procedure (24&ndash;48 Hours)
                 </h2>
                 <p>
-                  If you are a copyright owner, publisher, or authorized legal representative and believe that any document, past paper, note, or link appearing on Lupanulla Elimu Hub infringes upon your copyright or lacks proper attribution, please follow our official takedown procedure below:
+                  If you are a copyright owner, publisher, video creator, or authorized legal representative and believe that any document, past paper, note, embedded video, or link appearing on Lupanulla Elimu Hub infringes upon your copyright or lacks proper attribution, please follow our official takedown procedure below:
                 </p>
                 <ol className="list-decimal pl-5 space-y-2 text-slate-700">
                   <li>

@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "Lupanulla Elimu Hub",
   "short_name": "Lupanulla",
-  "description": "Kitovu cha Elimu Tanzania - Notisi, Mitihani, na Msaidizi wa AI",
+  "description": "Kitovu cha Elimu Tanzania - Notisi, Mitihani ya NECTA, Matokeo, Video na Rasilimali za Elimu",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FEF9D9",
   "theme_color": "#0F3D75",
@@ -12,23 +14,14 @@
       "src": "/favicon.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
-  "categories": ["education", "books"],
-  "screenshots": [
-    {
-      "src": "/logo.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "form_factor": "wide",
-      "label": "Lupanulla Dashboard"
-    }
-  ]
+  "categories": ["education", "books"]
 }

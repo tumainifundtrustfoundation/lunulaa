@@ -55,7 +55,6 @@ import FeedbackModal from './components/FeedbackModal';
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
-import BauvalAdWidget from './components/BauvalAdWidget';
 import type { ContactSubjectOption } from './components/ContactUsView';
 
 const AdminView = lazyWithRetry(() => import('./components/AdminView'));
@@ -1082,11 +1081,9 @@ export default function App() {
               <RotatingBanner onNavigate={navigateTo} />
             )}
 
-            <motion.div
+            <div
               key={activeView === 'reader' ? `reader-${activeDocumentId || ''}` : activeView}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="animate-view-enter"
             >
             {activeView === 'portal' && (
               <PortalView 
@@ -1393,11 +1390,9 @@ export default function App() {
                 initialTab={activeAdminTab || 'approvals'}
               />
             )}
-            </motion.div>
+            </div>
           </Suspense>
         )}
-
-        <BauvalAdWidget />
 
       </main>
 

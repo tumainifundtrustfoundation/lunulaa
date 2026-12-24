@@ -518,14 +518,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
       )}
 
       {/* ── 2. EDUCATION CATEGORIES (ALL 8 LEVELS) ── */}
-      <motion.section
-        aria-labelledby="categories-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-6"
-      >
+      <section aria-labelledby="categories-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
@@ -546,19 +539,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {EDUCATION_CATEGORIES.map((category, idx) => {
+          {EDUCATION_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category.slug];
             const isGreen = category.accentTone === 'green';
             const categoryView = `category-${category.slug}`;
             return (
-              <motion.a
+              <a
                 key={category.slug}
                 href={getViewHref(categoryView)}
                 onClick={(e) => handleAnchorClick(e, categoryView)}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.08 }}
-                transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.24), ease: [0.16, 1, 0.3, 1] }}
                 className="group card-lift text-left bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-md p-5 flex flex-col justify-between gap-4 cursor-pointer"
               >
                 <div className="space-y-3">
@@ -594,21 +583,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     Open Page <ArrowRight size={13} />
                   </span>
                 </div>
-              </motion.a>
+              </a>
             );
           })}
         </div>
-      </motion.section>
+      </section>
 
       {/* ── 3. EDUCATIONAL RESOURCE LIBRARY SHOWCASE ── */}
-      <motion.section
-        aria-labelledby="resource-library-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-6"
-      >
+      <section aria-labelledby="resource-library-heading" className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
@@ -645,17 +627,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 onClick={() => setActiveResourceFilter(type)}
                 className={`relative px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'text-white'
+                    ? 'text-white bg-[#0F3D75]'
                     : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="portal-resource-filter"
-                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-lg bg-[#0F3D75] -z-0"
-                  />
-                )}
                 <span className="relative z-10">{type === 'Study Notes' ? 'Notisi' : type}</span>
               </button>
             );
@@ -863,20 +838,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ))}
           </div>
         )}
-      </motion.section>
+      </section>
 
       {/* ── Google AdSense Responsive Unit ── */}
       <AdSenseWidget slotId="1377068250" className="my-2" />
 
       {/* ── 4. RESULTS, SELECTIONS & OPPORTUNITIES ── */}
-      <motion.section
-        aria-labelledby="results-selections-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-      >
+      <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* NECTA Examination Results Box */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
@@ -985,18 +953,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </a>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* ── 5. LATEST UPDATES & EDUCATION NEWS ── */}
-      <motion.section
-        id="latest-updates-section"
-        aria-labelledby="latest-updates-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-6"
-      >
+      <section id="latest-updates-section" aria-labelledby="latest-updates-heading" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-1">
             <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
@@ -1177,17 +1137,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ))}
           </div>
         )}
-      </motion.section>
+      </section>
 
       {/* ── 6. TEACHERS' RESOURCE CENTRE & STUDENT LEARNING TOOLS ── */}
-      <motion.section
-        aria-labelledby="tools-and-teachers-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6"
-      >
+      <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Teachers' Resource Centre */}
         <div className="lg:col-span-5 bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
@@ -1323,15 +1276,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             })}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* ── 6B. MULTI-SCHOOL MANAGEMENT SYSTEM (SCHOOL PORTAL) ── */}
-      <motion.section
+      <section
         aria-labelledby="school-portal-heading"
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
         className="bg-[#042954] text-white rounded-2xl border border-[#0F3D75] p-6 sm:p-10 shadow-sm"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
@@ -1388,16 +1337,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </a>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* ── 7. NEWSLETTER SUBSCRIPTION ── */}
-      <motion.section
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.08 }}
-        transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
-      >
+      <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-xl">
           <p className="text-xs font-semibold text-[#16803C]">Academic Alerts</p>
           <h2 className="font-display font-bold text-2xl text-slate-900">
@@ -1435,7 +1378,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </p>
           )}
         </div>
-      </motion.section>
+      </section>
 
       {/* Resource Preview Modal */}
       <ResourcePreviewModal

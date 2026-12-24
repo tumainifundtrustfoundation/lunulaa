@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.theme-night-mode, .theme-night-mode *, .theme-high-contrast, .theme-high-contrast *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -56,6 +57,7 @@
   .animate-fade-in-up,
   .animate-slide-in-right,
   .animate-scale-in,
+  .animate-view-enter,
   .hero-image-settle,
   .lupanulla-new-badge,
   .lupanulla-new-badge-glow {
@@ -347,19 +349,24 @@ body.theme-transitioning *::after {
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Opacity-only route entrance so position: fixed modals & PDF readers are never trapped */
+.animate-view-enter {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-image-settle {

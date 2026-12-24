@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 import { getAnalytics, isSupported as isAnalyticsSupported, Analytics } from 'firebase/analytics';
 import {
   getAuth,
@@ -56,6 +57,34 @@ import {
 
 // Initialize Firebase
 export const app = initializeApp(firebaseConfig);
+
+// Initialize Firebase App Check (reCAPTCHA Enterprise) exactly once in browsers,
+// immediately after initializeApp and before accessing any Firebase services.
+export let appCheck: AppCheck | null = null;
+const appCheckSiteKey =
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as { env?: Record<string, string | undefined> }).env
+      ?.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY?.trim()) ||
+  (firebaseConfig as { recaptchaSiteKey?: string }).recaptchaSiteKey?.trim() ||
+  '';
+
+if (typeof window !== 'undefined' && appCheckSiteKey) {
+  const globalScope = globalThis as typeof globalThis & { __lupanullaAppCheck?: AppCheck };
+  if (globalScope.__lupanullaAppCheck) {
+    appCheck = globalScope.__lupanullaAppCheck;
+  } else {
+    try {
+      appCheck = initializeAppCheck(app, {
+        provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
+        isTokenAutoRefreshEnabled: true,
+      });
+      globalScope.__lupanullaAppCheck = appCheck;
+    } catch (error) {
+      console.warn('Firebase App Check initialization skipped:', error);
+    }
+  }
+}
+
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

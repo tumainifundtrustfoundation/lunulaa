@@ -5,7 +5,7 @@
  * while strictly bypassing live Firebase/Google endpoints, config files, and Vite dev modules.
  */
 
-const CACHE_NAME = 'lupanulla-academic-cache-v5';
+const CACHE_NAME = 'lupanulla-academic-cache-v6';
 const PRECACHE_ASSETS = [
   '/logo.jpg',
   '/images/lupanulla-brand-logo.jpg',
@@ -194,6 +194,61 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+// 6. Push Notifications (supports future server-side Web Push / FCM payloads)
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Lupanulla Elimu Hub',
+    body: 'Kuna taarifa mpya kwenye Lupanulla Elimu Hub.',
+    url: '/',
+    tag: 'lupanulla-push',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = {
+        title: parsed.title || parsed.notification?.title || payload.title,
+        body: parsed.body || parsed.notification?.body || payload.body,
+        url: parsed.url || parsed.data?.url || '/',
+        tag: parsed.tag || payload.tag,
+      };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/favicon.png',
+      badge: '/favicon-32.png',
+      tag: payload.tag,
+      data: { url: payload.url },
+    })
+  );
+});
+
+// 7. Clicking a device notification focuses an open tab or opens the target page
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client && client.url.startsWith(self.location.origin)) {
+          if (typeof client.navigate === 'function' && targetUrl !== '/') {
+            client.navigate(targetUrl).catch(() => {});
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
+  );
 });
 
 // 5. Handle messages from client for proactive caching and syncing of favorite subjects/topics

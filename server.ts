@@ -2378,7 +2378,7 @@ function isHtmlPageRequest(req: express.Request): boolean {
   ) {
     return false;
   }
-  const hasFileExt = /\.[a-z0-9]{1,8}$/i.test(reqPath) && !reqPath.endsWith('.html');
+  const hasFileExt = /\.[a-z0-9]{1,16}$/i.test(reqPath) && !reqPath.endsWith('.html');
   if (hasFileExt) return false;
   const accept = (req.headers.accept || '*/*').toLowerCase();
   return accept.includes('text/html') || accept.includes('*/*');

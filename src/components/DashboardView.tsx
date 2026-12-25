@@ -191,7 +191,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
   const averageMinutes = activeDaysCount > 0 ? Math.round(totalMinutes / activeDaysCount) : 0;
 
   return (
-    <div id="dashboard-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50">
+    <div id="dashboard-view" className="space-y-8 animate-fade-in text-slate-800">
       {/* ── Welcome Banner with Floating Ambient Particles ── */}
       <section className="relative rounded-3xl overflow-hidden bg-slate-950 border border-slate-800 p-6 sm:p-10 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-8">
         {/* Floating Stars Particle Effect Simulation */}

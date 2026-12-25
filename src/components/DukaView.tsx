@@ -328,7 +328,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
   const categories = Array.from(new Set(products.map(p => p.category)));
 
   return (
-    <div id="duka-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50">
+    <div id="duka-view" className="space-y-8 animate-fade-in text-slate-800">
       
       {/* Header and Cart summary indicator */}
       <section className="bg-gradient-to-r from-cyan-600 via-cyan-800 to-indigo-950 p-6 sm:p-10 rounded-3xl text-white shadow-lg relative overflow-hidden border border-cyan-500/10">

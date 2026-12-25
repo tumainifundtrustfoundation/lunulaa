@@ -566,12 +566,41 @@ export default function App() {
     checkEmailLink();
   }, []);
 
-  // Sync Auth State
+  const refreshInFlightRef = React.useRef<string | null>(null);
+
+  const buildOptimisticProfile = (currentUser: FirebaseUser, fallbackName?: string, extra?: Partial<UserProfile>): UserProfile => {
+    const authEmailLower = currentUser.email?.toLowerCase() || '';
+    const isSuperAdmin =
+      currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+      currentUser.uid === '2kxE0xjceygcSpgWjkaWNYlcqWE3' ||
+      authEmailLower === 'lupanulla.co.tz@gmail.com' ||
+      authEmailLower === 'tumainifundtrustfoundation@gmail.com';
+    return {
+      uid: currentUser.uid,
+      name: fallbackName || currentUser.displayName || currentUser.email?.split('@')[0] || 'Mwanafunzi Lupanulla',
+      email: currentUser.email || '',
+      role: isSuperAdmin ? 'super_admin' : 'student',
+      subscription: isSuperAdmin ? 'premium' : 'free',
+      createdAt: Date.now(),
+      emailVerified: currentUser.emailVerified || currentUser.isAnonymous || true,
+      xp: 0,
+      studyTime: 0,
+      ...extra,
+    };
+  };
+
+  // Sync Auth State (hydrate immediately from Auth user, sync Firestore in background)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
-        await refreshProfile(currentUser.uid, currentUser.displayName || 'Mwanafunzi Lupanulla');
+        setUserProfile((prev) =>
+          prev?.uid === currentUser.uid
+            ? prev
+            : buildOptimisticProfile(currentUser, currentUser.displayName || 'Mwanafunzi Lupanulla')
+        );
+        setProfileLoading(false);
+        void refreshProfile(currentUser.uid, currentUser.displayName || 'Mwanafunzi Lupanulla');
       } else {
         setUserProfile(null);
         setProfileLoading(false);
@@ -702,7 +731,10 @@ export default function App() {
   };
 
   const refreshProfile = async (uid: string, fallbackName?: string) => {
-    setProfileLoading(true);
+    if (refreshInFlightRef.current === uid) {
+      return;
+    }
+    refreshInFlightRef.current = uid;
     try {
       let profile = await fetchUserProfile(uid);
       if (profile && auth.currentUser) {
@@ -711,44 +743,36 @@ export default function App() {
         const profileEmailLower = profile.email?.toLowerCase() || '';
         const isSuperAdmin =
           auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
+          auth.currentUser.uid === '2kxE0xjceygcSpgWjkaWNYlcqWE3' ||
           authEmailLower === 'lupanulla.co.tz@gmail.com' ||
           authEmailLower === 'tumainifundtrustfoundation@gmail.com' ||
           profileEmailLower === 'lupanulla.co.tz@gmail.com' ||
           profileEmailLower === 'tumainifundtrustfoundation@gmail.com';
         if (isSuperAdmin && profile.role !== 'super_admin') {
           profile.role = 'super_admin';
-          // Ensure it's updated in Firestore as well
-          try {
-            await ensureUserProfile(auth.currentUser, profile.name);
-          } catch (e) {
+          void ensureUserProfile(auth.currentUser, profile.name).catch((e) => {
             console.warn('Failed to background update super admin role:', e);
-          }
+          });
         }
       }
       if (!profile && auth.currentUser) {
         profile = await ensureUserProfile(auth.currentUser, fallbackName || auth.currentUser.email?.split('@')[0] || 'User');
       }
-      setUserProfile(profile);
+      if (profile) {
+        setUserProfile(profile);
+      }
     } catch (err) {
       console.error('Error loading user profile:', err);
       // Fallback to local profile based on auth state if Firestore is offline or fails
       if (auth.currentUser) {
-        const authEmailLower = auth.currentUser.email?.toLowerCase() || '';
-        const isSuperAdmin =
-          auth.currentUser.uid === 'a9wJ0DcKpkN9I9iyO2yQzcI7VlT2' ||
-          authEmailLower === 'lupanulla.co.tz@gmail.com' ||
-          authEmailLower === 'tumainifundtrustfoundation@gmail.com';
-        const fallbackProfile: UserProfile = {
-          uid: uid,
-          name: fallbackName || auth.currentUser.displayName || auth.currentUser.email?.split('@')[0] || 'Mwanafunzi Lupanulla',
-          email: auth.currentUser.email || '',
-          role: isSuperAdmin ? 'super_admin' : 'student',
-          subscription: 'premium',
-          createdAt: Date.now()
-        };
-        setUserProfile(fallbackProfile);
+        setUserProfile((prev) =>
+          prev?.uid === uid ? prev : buildOptimisticProfile(auth.currentUser!, fallbackName)
+        );
       }
     } finally {
+      if (refreshInFlightRef.current === uid) {
+        refreshInFlightRef.current = null;
+      }
       setProfileLoading(false);
     }
   };
@@ -788,9 +812,14 @@ export default function App() {
     try {
       const result = await signInWithGoogle();
       if (result) {
-        await refreshProfile(result.user.uid, result.user.displayName || 'Mwanafunzi Lupanulla');
+        setUserProfile((prev) =>
+          prev?.uid === result.user.uid
+            ? prev
+            : buildOptimisticProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla')
+        );
         setShowSignInModal(false);
         if (activeView === 'portal') navigateTo('dashboard');
+        void refreshProfile(result.user.uid, result.user.displayName || 'Mwanafunzi Lupanulla');
       }
     } catch (err: any) {
       console.warn('Google authorization error:', err);
@@ -806,9 +835,10 @@ export default function App() {
     try {
       const guestUser = await signInAsGuest();
       if (guestUser) {
-        await refreshProfile(guestUser.uid, 'Mgeni Lupanulla');
+        setUserProfile(buildOptimisticProfile(guestUser, 'Mgeni Lupanulla'));
         setShowSignInModal(false);
         if (activeView === 'portal') navigateTo('dashboard');
+        void refreshProfile(guestUser.uid, 'Mgeni Lupanulla');
       } else {
         // Fallback: create a local guest profile so user is NEVER blocked from entering
         const guestUid = 'guest_' + Date.now();
@@ -858,47 +888,69 @@ export default function App() {
     try {
       if (authTab === 'login') {
         const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
-        const profile = await fetchUserProfile(userCredential.user.uid);
-        
-        // Auto-verify on login to prevent any OTP lockout
-        if (profile && profile.emailVerified === false) {
-          try {
-            await updateUserProfile(userCredential.user.uid, { emailVerified: true });
-          } catch (updateErr) {
-            console.warn('Failed to background update emailVerified status:', updateErr);
-          }
-        }
-        
-        await refreshProfile(userCredential.user.uid);
+        const signedInUser = userCredential.user;
+        setUserProfile((prev) =>
+          prev?.uid === signedInUser.uid
+            ? prev
+            : buildOptimisticProfile(signedInUser)
+        );
         setShowSignInModal(false);
         if (activeView === 'portal') navigateTo('dashboard');
         setEmail('');
         setPassword('');
         setFullName('');
         setPhone('');
+        // Sync Firestore profile & emailVerified flag in the background without blocking login
+        void (async () => {
+          try {
+            const profile = await fetchUserProfile(signedInUser.uid);
+            if (profile && profile.emailVerified === false) {
+              await updateUserProfile(signedInUser.uid, { emailVerified: true }).catch(() => {});
+            }
+          } catch {
+            // Non-blocking background sync
+          }
+          void refreshProfile(signedInUser.uid);
+        })();
       } else {
-        if (!fullName.trim()) {
+        const trimmedName = fullName.trim();
+        const trimmedPhone = phone.trim();
+        if (!trimmedName) {
           setAuthError('Tafadhali jaza jina lako kamili kuanza.');
           setAuthLoading(false);
           return;
         }
         const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await updateProfile(userCredential.user, { displayName: fullName.trim() });
-        
-        // Mark as pre-verified to avoid any OTP hurdles and store optional student phone number
-        await ensureUserProfile(userCredential.user, fullName.trim(), {
-          emailVerified: true,
-          ...(phone.trim() ? { phone: phone.trim() } : {}),
-        });
-        
-        // Keep them logged in and refresh the profile
-        await refreshProfile(userCredential.user.uid, fullName.trim());
+        const newUser = userCredential.user;
+        setUserProfile(
+          buildOptimisticProfile(newUser, trimmedName, {
+            emailVerified: true,
+            ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+          })
+        );
         setShowSignInModal(false);
         if (activeView === 'portal') navigateTo('dashboard');
         setEmail('');
         setPassword('');
         setFullName('');
         setPhone('');
+        // Persist display name and Firestore profile in the background
+        void (async () => {
+          try {
+            await updateProfile(newUser, { displayName: trimmedName });
+          } catch {
+            // Ignore display name sync failure
+          }
+          try {
+            await ensureUserProfile(newUser, trimmedName, {
+              emailVerified: true,
+              ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+            });
+          } catch {
+            // Ignore background sync failure
+          }
+          void refreshProfile(newUser.uid, trimmedName);
+        })();
       }
     } catch (err: any) {
       console.error('Email Authentication Error:', err);

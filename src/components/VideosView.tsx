@@ -460,7 +460,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
   const linkPreview = uploadMode === 'link' && newUrl.trim() ? parseExternalVideoLink(newUrl) : null;
 
   return (
-    <div id="videos-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50">
+    <div id="videos-view" className="space-y-8 animate-fade-in text-slate-800">
       {/* Header section */}
       <section className="bg-gradient-to-r from-red-600 via-red-800 to-indigo-950 p-6 sm:p-10 rounded-3xl text-white shadow-lg relative overflow-hidden border border-red-500/10">
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">

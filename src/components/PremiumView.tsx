@@ -115,7 +115,7 @@ export default function PremiumView({
   const activePlanDetails = plans[selectedPlan];
 
   return (
-    <div id="premium-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50 max-w-4xl mx-auto">
+    <div id="premium-view" className="space-y-8 animate-fade-in text-slate-800 max-w-4xl mx-auto">
       
       {/* Premium Header Banner */}
       <section className="bg-gradient-to-r from-amber-500 via-amber-600 to-indigo-950 p-6 sm:p-10 rounded-3xl text-white shadow-lg relative overflow-hidden border border-amber-500/10 text-center sm:text-left">

@@ -152,10 +152,16 @@ async function checkFirestoreRestReachable(): Promise<'reachable' | 'config_erro
   }
 }
 
+let connectionCheckStarted = false;
+
 async function testConnection(): Promise<void> {
+  if (connectionCheckStarted) {
+    return;
+  }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
+  connectionCheckStarted = true;
 
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -166,9 +172,10 @@ async function testConnection(): Promise<void> {
         console.error('Please check your Firebase configuration.');
       } else if (restStatus === 'network_error' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
         console.warn('Firestore backend unreachable right now; operating with offline fallback.');
+      } else if (restStatus === 'reachable') {
+        // REST confirmed Firestore is online; ensure client networking stays active
+        enableNetwork(db).catch(() => {});
       }
-      // If REST is reachable, let Firestore's built-in backoff reconnect silently without
-      // triggering a second 10s getDocFromServer timeout warning.
     }
   }
 }
@@ -179,9 +186,7 @@ if (typeof window !== 'undefined') {
   });
   setTimeout(() => {
     void testConnection();
-  }, 500);
-} else {
-  void testConnection();
+  }, 2500);
 }
 
 // --- Firestore Error Handling (Skill Requirement) ---
@@ -254,8 +259,8 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
     const token = credential?.accessToken || '';
     cachedAccessToken = token || null;
 
-    // Auto-create or fetch user profile
-    await ensureUserProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla');
+    // Sync user profile in the background so login never stalls waiting on Firestore
+    void ensureUserProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla').catch(() => {});
 
     return { user: result.user, accessToken: token };
   } catch (err: any) {
@@ -283,12 +288,8 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
 export const signInAsGuest = async (): Promise<User | null> => {
   try {
     const result = await signInAnonymously(auth);
-    try {
-      await updateProfile(result.user, { displayName: 'Mgeni Lupanulla' });
-    } catch (pErr) {
-      console.warn('Could not update guest profile name:', pErr);
-    }
-    await ensureUserProfile(result.user, 'Mgeni Lupanulla');
+    void updateProfile(result.user, { displayName: 'Mgeni Lupanulla' }).catch(() => {});
+    void ensureUserProfile(result.user, 'Mgeni Lupanulla').catch(() => {});
     return result.user;
   } catch (err: any) {
     if (err.code === 'auth/admin-restricted-operation' || err.code === 'auth/operation-not-allowed') {

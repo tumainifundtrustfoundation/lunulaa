@@ -378,7 +378,7 @@ export default function CalculatorView() {
   };
 
   return (
-    <div id="calculator-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="calculator-view" className="space-y-8 animate-fade-in text-slate-800 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       
       {/* Dynamic Jumbotron Header */}
       <section className="bg-gradient-to-r from-cyan-600 via-indigo-900 to-slate-900 p-6 sm:p-8 rounded-3xl text-white shadow-xl relative overflow-hidden border border-cyan-500/10">

@@ -388,7 +388,7 @@ export default function Navbar({
     { id: 'masomo', label: 'Notisi' },
     { id: 'mitihani', label: 'Mitihani' },
     { id: 'results', label: 'Matokeo' },
-    { id: 'matangazo', label: 'Habari' },
+    { id: 'matangazo', label: 'Matangazo' },
     { id: 'about', label: 'Kuhusu' },
   ];
 
@@ -408,6 +408,7 @@ export default function Navbar({
     { id: 'masomo', label: 'Notisi' },
     { id: 'mitihani', label: 'Mitihani' },
     { id: 'results', label: 'Matokeo' },
+    { id: 'matangazo', label: 'Matangazo' },
     { id: 'selections', label: 'Uchaguzi' },
     { id: 'library', label: 'Maktaba' },
     { id: 'videos', label: 'Video' },

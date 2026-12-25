@@ -324,7 +324,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.32, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-white rounded-2xl border border-slate-200 overflow-hidden"
+        className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] overflow-hidden"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-6">
@@ -538,7 +538,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 2. NGAZI ZA ELIMU (ZOTE 8) ── */}
       <section aria-labelledby="categories-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Ngazi za Elimu
@@ -566,7 +566,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 key={category.slug}
                 href={getViewHref(categoryView)}
                 onClick={(e) => handleAnchorClick(e, categoryView)}
-                className="group text-left bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex flex-col justify-between gap-4 transition-colors cursor-pointer"
+                className="group card-lift text-left bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 cursor-pointer"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -598,7 +598,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 3. MAKTABA YA RASILIMALI ── */}
       <section aria-labelledby="resource-library-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Maktaba ya Rasilimali
@@ -765,7 +765,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   key={track.title}
                   href={getViewHref(track.view)}
                   onClick={(e) => handleAnchorClick(e, track.view)}
-                  className="group bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex flex-col justify-between gap-4 transition-colors"
+                  className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
                     <p className="text-xs text-slate-500">{track.badge}</p>
@@ -790,7 +790,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             {showcasedResources.map((resource, idx) => (
               <article
                 key={resource.id}
-                className="bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75]/50 p-5 flex flex-col justify-between gap-4 transition-colors"
+                className="card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75]/50 hover:shadow-sm p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -867,7 +867,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 4. MATOKEO, UCHAGUZI NA FURSA ── */}
       <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -911,7 +911,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -977,7 +977,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 5. HABARI NA MATANGAZO YA HIVI PUNDE ── */}
       <section id="latest-updates-section" aria-labelledby="latest-updates-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Habari na Matangazo ya Elimu
@@ -1054,7 +1054,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ].map((guide) => (
               <article
                 key={guide.id}
-                className="group bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:border-[#0F3D75]/50 transition-colors"
+                className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:border-[#0F3D75]/50 hover:shadow-md"
               >
                 <div>
                   <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
@@ -1101,7 +1101,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             {displayedNewsUpdates.map((post, idx) => (
               <article
                 key={post.id}
-                className="group card-lift bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md"
+                className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:shadow-md"
               >
                 <div>
                   <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
@@ -1221,7 +1221,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
+        <div className="lg:col-span-7 bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 space-y-5">
           <div>
             <p className="text-xs text-slate-500">Kujisomea na maandalizi</p>
             <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
@@ -1359,7 +1359,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
       </section>
 
       {/* ── 7. JARIDA LA TAARIFA ── */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+      <section className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-1.5 max-w-xl">
           <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
             Pokea matokeo, uchaguzi na mitihani mipya kwa barua pepe

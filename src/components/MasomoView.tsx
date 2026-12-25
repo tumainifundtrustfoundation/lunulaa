@@ -1137,7 +1137,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
   };
 
   return (
-    <div id="masomo-view" className="space-y-6 animate-fade-in text-slate-800 bg-slate-50 min-h-screen pb-12">
+    <div id="masomo-view" className="space-y-5 animate-fade-in text-slate-800 min-h-screen pb-12">
       
       {/* Dynamic Feedback Notification Bar */}
       <AnimatePresence>
@@ -1166,7 +1166,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       </AnimatePresence>
 
       {/* Kichwa cha Ukurasa (safi na kifupi) */}
-      <section className="bg-white border border-slate-200 rounded-xl px-5 py-4 sm:px-6 sm:py-5">
+      <section className="animate-fade-in-up bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl px-5 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <h1 className="text-xl sm:text-2xl font-display font-bold text-[#0F3D75] leading-tight">
@@ -1199,7 +1199,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       {/* ── Omnipresent Advanced Search Bar & Filter Options ── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Search Input */}
-        <div className="md:col-span-2 relative bg-white border border-slate-200 rounded-2xl p-2.5 shadow-sm flex items-center gap-2">
+        <div className="md:col-span-2 relative bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl p-2.5 flex items-center gap-2">
           <Search className="w-5 h-5 text-slate-400 ml-2" />
           <input 
             type="text" 
@@ -1251,7 +1251,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         </div>
 
         {/* Stopwatch & Study Focus Widget */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-3">
+        <div className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl p-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className={`p-2.5 rounded-xl ${isTimerActive ? 'bg-rose-50 text-rose-500 animate-pulse' : 'bg-slate-50 text-slate-500'}`}>
               <Timer size={18} />
@@ -1289,7 +1289,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       </div>
 
       {/* Upau mwembamba wa Vichujio (bila rundo la vitufe vikubwa) */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 space-y-3">
+      <div className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl px-4 py-3 space-y-3">
         {/* Vichupo vya mistari (Ngazi) */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-4 overflow-x-auto">
@@ -1423,7 +1423,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       <AdSenseWidget slotId="1377068250" className="my-2" />
 
       {/* ── Notisi Zilizopakiwa (PDF) ── */}
-      <section id="uploaded-notisi-section" className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section id="uploaded-notisi-section" className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200">
           <div>
             <h2 className="font-display font-bold text-base text-slate-900">
@@ -1528,7 +1528,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         e.stopPropagation();
                         handleOpenNotisiDoc(doc);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-medium transition-colors cursor-pointer"
+                      className="btn-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-medium cursor-pointer"
                     >
                       <Eye size={13} />
                       <span>Soma</span>
@@ -1536,7 +1536,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                     <button
                       type="button"
                       onClick={(e) => handleDownloadNotisiDoc(doc, e)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-medium transition-colors cursor-pointer"
+                      className="btn-press inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-medium cursor-pointer"
                     >
                       <Download size={13} />
                       <span>PDF</span>
@@ -1679,7 +1679,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                     initial={{ opacity: 0, scale: 0.98 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.3 }}
-                    className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden"
+                    className="bg-[#FFFDF7] border border-[#EFE2A6] rounded-xl overflow-hidden"
                   >
                     <div className="w-full flex justify-between items-center p-3.5 text-left font-extrabold text-xs uppercase bg-slate-50 border-b border-slate-100 text-slate-500">
                       <span className="flex items-center gap-2">
@@ -1786,7 +1786,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         {/* Right Side: Topic Reader Workspace */}
         <div className="lg:col-span-2">
           {selectedTopic ? (
-            <div id="masomo-reader-top" className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-sm space-y-6">
+            <div id="masomo-reader-top" className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl p-5 sm:p-6 space-y-6">
               
               {/* Reader Header */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-100 pb-5">
@@ -2512,7 +2512,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
             </div>
           ) : (
             // No Topic Selected Fallback Screen
-            <div className="bg-white border border-slate-200 rounded-3xl p-10 shadow-sm flex flex-col items-center justify-center text-center gap-4 min-h-[450px]">
+            <div className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl p-10 flex flex-col items-center justify-center text-center gap-4 min-h-[400px]">
               <div className="w-16 h-16 bg-cyan-50 text-cyan-600 rounded-full flex items-center justify-center mb-2">
                 <BookOpen size={30} className="stroke-[1.5]" />
               </div>

@@ -435,7 +435,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
   };
 
   return (
-    <div id="fisimaji-view" className="space-y-6 animate-fade-in text-slate-800 bg-slate-50 flex flex-col h-[calc(100vh-140px)] min-h-[600px]">
+    <div id="fisimaji-view" className="space-y-6 animate-fade-in text-slate-800 flex flex-col h-[calc(100vh-140px)] min-h-[600px]">
       
       {/* Top Banner and Navigation Tabs */}
       <section className="bg-gradient-to-r from-cyan-600 via-cyan-800 to-indigo-950 p-4 sm:p-5 rounded-3xl text-white shadow-md flex flex-col md:flex-row justify-between items-center gap-4 border border-cyan-500/10 flex-shrink-0">

@@ -1200,7 +1200,7 @@ export default function MitihaniView({
     .slice(0, 3);
 
   return (
-    <div id="mitihani-view" className="space-y-8 animate-fade-in text-slate-800 bg-slate-50 relative">
+    <div id="mitihani-view" className="space-y-8 animate-fade-in text-slate-800 relative">
       {examActionToast && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-2">

@@ -201,11 +201,31 @@ export default function App() {
   const [activePolicyDoc, setActivePolicyDoc] = useState<'privacy' | 'terms' | null>(null);
   const [contactInitialSubject, setContactInitialSubject] = useState<ContactSubjectOption>('General Inquiry');
   
-  // Cookie Consent State (kept non-intrusive; policies linked directly in footer)
-  const [showCookieConsent, setShowCookieConsent] = useState<boolean>(false);
+  // Cookie Consent State (shows once until user accepts or declines)
+  const [showCookieConsent, setShowCookieConsent] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('lupanulla-cookie-consent');
+      return saved !== 'accepted' && saved !== 'declined';
+    } catch {
+      return false;
+    }
+  });
 
   const handleAcceptCookies = () => {
-    localStorage.setItem('lupanulla-cookie-consent', 'accepted');
+    try {
+      localStorage.setItem('lupanulla-cookie-consent', 'accepted');
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+    setShowCookieConsent(false);
+  };
+
+  const handleDeclineCookies = () => {
+    try {
+      localStorage.setItem('lupanulla-cookie-consent', 'declined');
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
     setShowCookieConsent(false);
   };
   
@@ -2054,37 +2074,48 @@ export default function App() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.98 }}
           transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-[420px] bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/80 shadow-2xl p-5 sm:p-6 z-50 flex flex-col gap-4"
+          className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:bottom-6 md:w-[400px] bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] shadow-lg p-4 sm:p-5 z-50 flex flex-col gap-3"
         >
           <div className="flex items-start gap-3">
-            <div className="p-2.5 bg-amber-50 text-amber-500 rounded-2xl shrink-0">
-              <Cookie size={20} />
+            <div className="p-2 bg-[#FBF4C8] text-[#0F3D75] rounded-lg shrink-0">
+              <Cookie size={18} />
             </div>
             <div className="space-y-1">
-              <h4 className="font-display font-black text-slate-950 text-sm tracking-tight">
-                {language === 'sw' ? 'Taarifa Kuhusu Vidakuzi (Cookies)' : 'Cookie Consent Notice'}
+              <h4 className="font-display font-bold text-slate-900 text-sm">
+                {language === 'sw' ? 'Taarifa ya Vidakuzi (Cookies)' : 'Cookie Consent Notice'}
               </h4>
-              <p className="text-slate-500 text-xs leading-relaxed">
-                {language === 'sw' 
-                  ? 'Lupanulla Elimu Hub inatumia vidakuzi (cookies) kuboresha uzoefu wako wa kusoma, usalama wa akaunti yako, na kuonyesha matangazo yanayokufaa ya Google AdSense.'
-                  : 'Lupanulla Elimu Hub uses cookies to enhance your learning experience, ensure account security, and deliver personalized Google AdSense ads.'}
+              <p className="text-slate-600 text-xs leading-relaxed">
+                {language === 'sw'
+                  ? 'Lupanulla Elimu Hub inatumia vidakuzi (cookies) kuboresha usomaji, usalama wa akaunti, na matangazo ya Google AdSense.'
+                  : 'Lupanulla Elimu Hub uses cookies to enhance learning, account security, and Google AdSense ads.'}
               </p>
             </div>
           </div>
-          
-          <div className="flex items-center justify-end gap-2.5 pt-1.5 border-t border-slate-100/80">
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EAD98B]/60">
             <button
+              type="button"
               onClick={() => setActivePolicyDoc('privacy')}
-              className="px-3.5 py-2 text-[11px] font-bold text-slate-500 hover:text-slate-900 transition-colors"
+              className="text-xs font-medium text-[#0F3D75] hover:underline cursor-pointer"
             >
               {language === 'sw' ? 'Sera ya Faragha' : 'Privacy Policy'}
             </button>
-            <button
-              onClick={handleAcceptCookies}
-              className="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-[11px] tracking-tight rounded-xl cursor-pointer shadow-md shadow-slate-950/10 transition-all duration-200 btn-press"
-            >
-              {language === 'sw' ? 'Nimeelewa na Kukubali' : 'I Accept'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDeclineCookies}
+                className="btn-press px-3 py-1.5 rounded-md border border-[#EAD98B] bg-white hover:bg-[#FBF4C8]/50 text-slate-700 text-xs font-medium cursor-pointer"
+              >
+                {language === 'sw' ? 'Kataa' : 'Decline'}
+              </button>
+              <button
+                type="button"
+                onClick={handleAcceptCookies}
+                className="btn-press px-3.5 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+              >
+                {language === 'sw' ? 'Kubali' : 'Accept'}
+              </button>
+            </div>
           </div>
         </motion.div>
       )}

@@ -217,10 +217,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         message: `Newsletter Alert Subscription: ${cleaned}`,
         type: 'other',
       });
-      setNewsletterStatus('Your email has been saved for upcoming Lupanulla education alerts.');
+      setNewsletterStatus('Barua pepe yako imehifadhiwa kwa ajili ya taarifa mpya za elimu.');
       setNewsletterEmail('');
     } catch {
-      setNewsletterStatus('Could not save your alert request right now. Please try again shortly.');
+      setNewsletterStatus('Imeshindikana kuhifadhi barua pepe kwa sasa. Tafadhali jaribu tena baadaye.');
     } finally {
       setNewsletterSubmitting(false);
     }
@@ -240,49 +240,48 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
   return (
     <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12">
-      {/* ── NECTA SFNA & FTNA 2026 ANNOUNCEMENT BANNER ── */}
+      {/* ── Tangazo la Matokeo ya NECTA 2026 (fupi na safi) ── */}
       <motion.section
         aria-label="Tangazo la Matokeo ya NECTA 2026"
-        initial={{ opacity: 0, y: -8 }}
+        initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-2xl bg-[#0F3D75] text-white border border-[#1E5394] shadow-sm overflow-hidden -mb-10"
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        className="rounded-xl bg-[#0F3D75] text-white -mb-10"
       >
-        <div className="px-5 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE047] flex items-center gap-2">
-              <CalendarClock size={14} className="shrink-0" />
-              <span>Matokeo Rasmi ya NECTA 2026 · Yamefunguliwa</span>
-            </p>
-            <h2 className="font-display font-extrabold text-base sm:text-lg leading-snug text-white">
-              Matokeo ya Kidato cha Pili (FTNA 2026) &amp; Darasa la Nne (SFNA 2026)
+        <div className="px-5 py-3.5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="font-display font-bold text-sm sm:text-base leading-snug text-white">
+              Matokeo ya NECTA 2026: Kidato cha Pili (FTNA) na Darasa la Nne (SFNA)
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-blue-100">
               <a
                 href={getViewHref('matokeo-kidato-cha-pili-2026')}
                 onClick={(e) => handleAnchorClick(e, 'matokeo-kidato-cha-pili-2026')}
-                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+                className="hover:text-white underline underline-offset-2 decoration-blue-300/60"
               >
                 Mwongozo FTNA 2026
               </a>
+              <span aria-hidden="true" className="text-blue-300/50">·</span>
               <a
                 href={getViewHref('matokeo-darasa-la-nne-2026')}
                 onClick={(e) => handleAnchorClick(e, 'matokeo-darasa-la-nne-2026')}
-                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+                className="hover:text-white underline underline-offset-2 decoration-blue-300/60"
               >
                 Mwongozo SFNA 2026
               </a>
+              <span aria-hidden="true" className="text-blue-300/50">·</span>
               <a
                 href={getViewHref('matokeo-kidato-cha-nne-2026')}
                 onClick={(e) => handleAnchorClick(e, 'matokeo-kidato-cha-nne-2026')}
-                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+                className="hover:text-white underline underline-offset-2 decoration-blue-300/60"
               >
                 Kidato cha Nne (CSEE)
               </a>
+              <span aria-hidden="true" className="text-blue-300/50">·</span>
               <a
                 href={getViewHref('matangazo')}
                 onClick={(e) => handleAnchorClick(e, 'matangazo')}
-                className="underline decoration-[#FDE047]/70 hover:text-[#FDE047] font-semibold"
+                className="hover:text-white underline underline-offset-2 decoration-blue-300/60"
               >
                 Top 50 FTNA 2026
               </a>
@@ -293,81 +292,96 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               href="https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-extrabold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-bold transition-colors whitespace-nowrap"
             >
               <span>FTNA 2026</span>
-              <ExternalLink size={13} />
+              <ExternalLink size={12} />
             </a>
             <a
               href="https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F3D75] text-xs font-extrabold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 text-[#0F3D75] text-xs font-bold transition-colors whitespace-nowrap"
             >
               <span>SFNA 2026</span>
-              <ExternalLink size={13} />
+              <ExternalLink size={12} />
             </a>
             <a
               href={`https://wa.me/?text=${encodeURIComponent('📢 Angalia Matokeo ya NECTA 2026 (Kidato cha Pili FTNA & Darasa la Nne SFNA) moja kwa moja hapa: https://www.lupanulla.co.tz/results')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#16803C] hover:bg-[#15803D] text-white text-xs font-bold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors whitespace-nowrap"
             >
-              <span>WhatsApp</span>
+              <span>Tuma WhatsApp</span>
               <ExternalLink size={12} />
             </a>
           </div>
         </div>
       </motion.section>
 
-      {/* ── 1. HERO SECTION ── */}
+      {/* ── 1. SEHEMU KUU (HERO) ── */}
       <motion.section
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.36, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-        className="bg-[#FFFDF7] rounded-2xl border border-[#EFE2A6] shadow-sm overflow-hidden"
+        transition={{ duration: 0.32, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+        className="bg-white rounded-2xl border border-slate-200 overflow-hidden"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* Left Content Column */}
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-6">
             <div className="space-y-3">
-              <p className="text-xs font-semibold tracking-wide text-[#16803C]">
-                Tanzania National Academic Portal · Nursery to University
+              <p className="text-xs font-medium text-slate-500">
+                Lupanulla Elimu Hub · Awali hadi Chuo Kikuu
               </p>
-              <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-[2.65rem] text-[#0F3D75] leading-[1.12] tracking-tight text-balance">
-                Your Complete Education Resource Centre
+              <h1 className="font-display font-bold text-3xl sm:text-4xl lg:text-[2.6rem] text-[#0F3D75] leading-[1.14] tracking-tight text-balance">
+                Notisi, mitihani na matokeo ya Tanzania sehemu moja.
               </h1>
-              <p className="text-slate-600 text-base leading-relaxed max-w-xl">
-                Access educational materials, examination papers, results, academic opportunities and learning resources in one place.
+              <p className="text-slate-600 text-[15px] leading-relaxed max-w-xl">
+                Pata notisi za mtaala, mitihani iliyopita ya NECTA, matokeo, uchaguzi wa shule na nyaraka za walimu bila usumbufu.
               </p>
             </div>
 
-            {/* Functional Multi-Criteria Search Bar */}
+            {/* Utafutaji mkuu */}
             <form
               onSubmit={handleHeroSearch}
-              className="bg-[#FEF9D9] p-2 rounded-xl border border-[#EFE2A6] flex flex-col sm:flex-row gap-2"
+              className="flex flex-col sm:flex-row gap-2"
             >
-              <div className="flex items-center gap-2.5 flex-1 bg-white rounded-lg border border-[#E8D994] px-3.5 py-2.5 focus-within:border-[#0F3D75] focus-within:ring-2 focus-within:ring-[#0F3D75]/15">
+              <div className="flex items-center gap-2.5 flex-1 bg-[#F8FAFC] rounded-lg border border-slate-300 px-3.5 py-2.5 focus-within:border-[#0F3D75] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0F3D75]/10">
                 <Search size={17} className="text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={heroQuery}
                   onChange={(e) => setHeroQuery(e.target.value)}
-                  placeholder="Search class, form, subject, school, year..."
-                  aria-label="Search educational resources"
+                  placeholder="Tafuta kidato, somo, shule au mwaka..."
+                  aria-label="Tafuta rasilimali za elimu"
                   className="w-full text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                 />
               </div>
               <select
                 value={heroType}
                 onChange={(e) => setHeroType(e.target.value)}
-                aria-label="Filter by resource type"
-                className="sm:w-44 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#0F3D75]"
+                aria-label="Chuja kwa aina ya nyaraka"
+                className="sm:w-44 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#0F3D75]"
               >
-                <option value="All">All Resource Types</option>
+                <option value="All">Aina zote</option>
                 {RESOURCE_TYPES.map((type) => (
                   <option key={type} value={type}>
-                    {type === 'Study Notes' ? 'Notisi' : type}
+                    {type === 'Study Notes'
+                      ? 'Notisi'
+                      : type === 'NECTA Past Papers'
+                      ? 'Mitihani ya NECTA'
+                      : type === 'Regional Mock Examinations'
+                      ? 'Mitihani ya Mkoa'
+                      : type === 'Marking Schemes'
+                      ? 'Mwongozo wa Usahihishaji'
+                      : type === 'Textbooks'
+                      ? 'Vitabu'
+                      : type === 'Lesson Plans'
+                      ? 'Maandalio ya Somo'
+                      : type === 'Schemes of Work'
+                      ? 'Maudhui ya Mwaka'
+                      : type === 'Practical Guides'
+                      ? 'Miongozo ya Vitendo'
+                      : type}
                   </option>
                 ))}
               </select>
@@ -375,71 +389,76 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 type="submit"
                 className="px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer btn-press"
               >
-                Search
+                Tafuta
               </button>
             </form>
 
-            {/* Quick-Access Popular Keyword Chips */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-slate-500 font-medium mr-0.5">Popular:</span>
+            {/* Viungo vya haraka vilivyoandikwa kama maandishi safi */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-600">
+              <span className="text-slate-400 font-medium">Maarufu:</span>
               <button
                 type="button"
                 onClick={() => {
                   if (onSearchSubmit) onSearchSubmit('CSEE', 'NECTA Past Papers');
                   else onNavigate('mitihani');
                 }}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors cursor-pointer"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300 cursor-pointer"
               >
-                CSEE Past Papers
+                Mitihani ya CSEE
               </button>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <a
                 href={getViewHref('selections')}
                 onClick={(e) => handleAnchorClick(e, 'selections')}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300"
               >
-                Form Five Selection 2026
+                Uchaguzi Kidato cha 5
               </a>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <button
                 type="button"
                 onClick={() => {
                   if (onSearchSubmit) onSearchSubmit('TIE', 'Textbooks');
                   else onNavigate('masomo');
                 }}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors cursor-pointer"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300 cursor-pointer"
               >
-                TIE Books
+                Vitabu vya TIE
               </button>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <a
                 href={getViewHref('selections')}
                 onClick={(e) => handleAnchorClick(e, 'selections')}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300"
               >
-                HESLB Loan
+                Mkopo HESLB
               </a>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <a
                 href={getViewHref('calculator')}
                 onClick={(e) => handleAnchorClick(e, 'calculator')}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300"
               >
-                GPA Calculator
+                Kikokotoo GPA
               </a>
+              <span aria-hidden="true" className="text-slate-300">·</span>
               <a
                 href={getViewHref('scholarships')}
                 onClick={(e) => handleAnchorClick(e, 'scholarships')}
-                className="px-2.5 py-1 rounded-lg border border-[#E8D994] bg-white hover:border-[#0F3D75] hover:text-[#0F3D75] text-slate-700 font-medium transition-colors"
+                className="hover:text-[#0F3D75] underline underline-offset-2 decoration-slate-300"
               >
-                Global Scholarships
+                Udhamini
               </a>
             </div>
 
-            {/* Primary & Secondary Action Buttons */}
+            {/* Vitufe vikuu */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <a
                 href={getViewHref('library')}
                 onClick={(e) => handleAnchorClick(e, 'library')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold transition-colors cursor-pointer btn-press"
               >
-                <span>Explore Resources</span>
+                <span>Fungua Maktaba</span>
                 <ArrowRight size={16} />
               </a>
               <a
@@ -454,46 +473,46 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     onNavigate('matangazo');
                   }
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#16803C] bg-white hover:bg-[#ECFDF3] text-[#16803C] text-sm font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-[#0F3D75] text-slate-800 hover:text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
               >
-                <span>Latest Education Updates</span>
+                <span>Habari za Hivi Punde</span>
               </a>
               <a
                 href="https://portal.lupanulla.co.tz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-[#0F3D75] bg-white hover:bg-[#EDF4FC] text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2 py-2.5 text-[#0F3D75] hover:underline text-sm font-semibold transition-colors cursor-pointer"
               >
-                <span>School Portal</span>
-                <ExternalLink size={15} />
+                <span>Mfumo wa Shule</span>
+                <ExternalLink size={14} />
               </a>
             </div>
 
-            {/* Clean Unboxed Academic Scope Summary */}
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600 tabular-nums">
+            {/* Muhtasari mfupi bila viboksi */}
+            <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500 tabular-nums">
               <span>
-                <strong className="text-slate-900 font-bold">
+                <strong className="text-slate-900 font-semibold">
                   {liveResources.length > 0 ? liveResources.length.toLocaleString() : '56+'}
                 </strong>{' '}
-                {liveResources.length > 0 ? 'Published Resources' : 'Verified Portals & Guides'}
+                {liveResources.length > 0 ? 'nyaraka zilizochapishwa' : 'vyanzo na miongozo'}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span>
-                <strong className="text-slate-900 font-bold">8</strong> Education Tracks
+                <strong className="text-slate-900 font-semibold">8</strong> ngazi za elimu
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span>
-                <strong className="text-slate-900 font-bold">26</strong> Tanzania Regions Covered
+                <strong className="text-slate-900 font-semibold">26</strong> mikoa ya Tanzania
               </span>
             </div>
           </div>
 
-          {/* Right Editorial Photography Column */}
-          <div className="lg:col-span-5 relative min-h-[280px] lg:min-h-full bg-[#EDF4FC] overflow-hidden">
+          {/* Picha ya kulia */}
+          <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#EDF4FC] overflow-hidden">
             {!heroImgFailed ? (
               <img
                 src="/images/portal-hero.jpg"
-                alt="Tanzanian students studying together with textbooks and laptops in a sunlit library"
+                alt="Wanafunzi wa Tanzania wakisoma pamoja maktabani"
                 width={1200}
                 height={800}
                 fetchPriority="high"
@@ -503,9 +522,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 className="w-full h-full object-cover hero-image-settle"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-[#0F3D75] to-[#16803C] text-white">
-                <GraduationCap size={48} className="mb-3" />
-                <p className="font-display font-bold text-lg">Tanzania Education Resource Centre</p>
+              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-[#0F3D75] text-white">
+                <GraduationCap size={44} className="mb-3" />
+                <p className="font-display font-bold text-lg">Kituo cha Rasilimali za Elimu Tanzania</p>
               </div>
             )}
           </div>
@@ -517,15 +536,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         <LoggedInMemberHub userProfile={userProfile} onNavigate={onNavigate} compact />
       )}
 
-      {/* ── 2. EDUCATION CATEGORIES (ALL 8 LEVELS) ── */}
+      {/* ── 2. NGAZI ZA ELIMU (ZOTE 8) ── */}
       <section aria-labelledby="categories-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
-            <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
-              Education Categories
+            <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+              Ngazi za Elimu
             </h2>
             <p className="text-sm text-slate-600">
-              Select an academic level to open its dedicated syllabus notes, examinations, and official guides.
+              Chagua ngazi yako kupata notisi, mitihani na miongozo inayohusika.
             </p>
           </div>
           <a
@@ -533,38 +552,28 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             onClick={(e) => handleAnchorClick(e, 'library')}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
-            <span>Browse All Resources</span>
+            <span>Tazama yote</span>
             <ArrowRight size={15} />
           </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {EDUCATION_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category.slug];
-            const isGreen = category.accentTone === 'green';
             const categoryView = `category-${category.slug}`;
             return (
               <a
                 key={category.slug}
                 href={getViewHref(categoryView)}
                 onClick={(e) => handleAnchorClick(e, categoryView)}
-                className="group card-lift text-left bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-md p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                className="group text-left bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex flex-col justify-between gap-4 transition-colors cursor-pointer"
               >
-                <div className="space-y-3">
-                  <div
-                    className={`w-10 h-10 rounded-lg flex items-center justify-center transition-transform duration-200 group-hover:scale-105 ${
-                      isGreen
-                        ? 'bg-[#ECFDF3] text-[#16803C]'
-                        : 'bg-[#FEF3B3] text-[#0F3D75]'
-                    }`}
-                  >
-                    <Icon size={20} />
-                  </div>
-                  <div>
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] transition-colors">
-                      {category.title}
+                      {category.swahiliTitle}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{category.swahiliTitle}</p>
+                    <Icon size={18} className="text-slate-400 group-hover:text-[#0F3D75] shrink-0 transition-colors" />
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {category.shortDesc}
@@ -574,13 +583,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
                   <span className="text-slate-500 tabular-nums">
                     {(categoryCounts[category.slug] || 0) > 0
-                      ? `${categoryCounts[category.slug].toLocaleString()} ${
-                          categoryCounts[category.slug] === 1 ? 'resource' : 'resources'
-                        }`
-                      : `${category.classes.length} levels · ${category.officialBody}`}
+                      ? `${categoryCounts[category.slug].toLocaleString()} nyaraka`
+                      : `Ngazi ${category.classes.length} · ${category.officialBody}`}
                   </span>
-                  <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    Open Page <ArrowRight size={13} />
+                  <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1">
+                    Fungua <ArrowRight size={13} />
                   </span>
                 </div>
               </a>
@@ -589,35 +596,53 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         </div>
       </section>
 
-      {/* ── 3. EDUCATIONAL RESOURCE LIBRARY SHOWCASE ── */}
+      {/* ── 3. MAKTABA YA RASILIMALI ── */}
       <section aria-labelledby="resource-library-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
-            <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
-              Educational Resource Library
+            <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+              Maktaba ya Rasilimali
             </h2>
             <p className="text-sm text-slate-600">
-              Study notes, NECTA past papers, regional mocks, marking schemes, textbooks, lesson plans, and practical guides.
+              Notisi, mitihani ya NECTA, mitihani ya mikoa, vitabu na maandalio ya somo.
             </p>
           </div>
           <a
             href={getViewHref('library')}
             onClick={(e) => handleAnchorClick(e, 'library')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>Open Full Searchable Library</span>
+            <span>Fungua maktaba kamili</span>
             <ArrowRight size={14} />
           </a>
         </div>
 
-        {/* Interactive Resource Type Filter Bar */}
+        {/* Vichujio vya aina ya rasilimali */}
         <div
           role="tablist"
-          aria-label="Filter resources by type"
+          aria-label="Chuja rasilimali kwa aina"
           className="flex items-center gap-1.5 overflow-x-auto pb-1"
         >
           {quickResourceTypes.map((type) => {
             const active = activeResourceFilter === type;
+            const swLabel =
+              type === 'All'
+                ? 'Zote'
+                : type === 'Study Notes'
+                ? 'Notisi'
+                : type === 'NECTA Past Papers'
+                ? 'Mitihani ya NECTA'
+                : type === 'Regional Mock Examinations'
+                ? 'Mitihani ya Mkoa'
+                : type === 'Marking Schemes'
+                ? 'Usahihishaji'
+                : type === 'Lesson Plans'
+                ? 'Maandalio'
+                : type === 'Schemes of Work'
+                ? 'Maudhui ya Mwaka'
+                : type === 'Practical Guides'
+                ? 'Vitendo'
+                : type;
             return (
               <button
                 key={type}
@@ -631,7 +656,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                <span className="relative z-10">{type === 'Study Notes' ? 'Notisi' : type}</span>
+                <span className="relative z-10">{swLabel}</span>
               </button>
             );
           })}
@@ -660,13 +685,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         ) : showcasedResources.length === 0 ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF7] border border-[#EFE2A6] rounded-xl px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
                 <h3 className="font-display font-bold text-base text-[#0F3D75]">
-                  Featured &amp; Verified Curriculum Guides &amp; Popular Study Tracks
+                  Miongozo Muhimu ya Mtaala
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Instant access to TIE syllabus study notes, NECTA past papers, A-Level combinations, and 56+ verified portals.
+                  Ingia moja kwa moja kwenye notisi za TIE, mitihani ya NECTA, tahasusi na vyanzo rasmi.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -676,74 +701,74 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     onClick={() => setActiveResourceFilter('All')}
                     className="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
                   >
-                    Show All Types
+                    Onyesha zote
                   </button>
                 )}
                 {isAdmin && (
                   <button
                     type="button"
                     onClick={() => onNavigate('upload')}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
                   >
-                    Upload Resource (PDF)
+                    Pakia Nyaraka (PDF)
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 {
-                  badge: 'NECTA Past Papers · PSLE, FTNA, CSEE & ACSEE',
-                  title: 'National Examination Past Papers & Timed Practice',
-                  desc: 'Prepare effectively with O-Level, A-Level, and Primary national examination past papers and interactive timed mock tests.',
+                  badge: 'NECTA · PSLE, FTNA, CSEE na ACSEE',
+                  title: 'Mitihani Iliyopita na Mazoezi',
+                  desc: 'Jiandae na mitihani ya taifa ya shule ya msingi, O-Level na A-Level pamoja na mitihani ya kujipima.',
                   view: 'mitihani',
-                  cta: 'Open Past Papers',
+                  cta: 'Fungua Mitihani',
                 },
                 {
-                  badge: 'TIE Syllabus Notisi · Form I–VI & Standard I–VII',
-                  title: 'Curriculum Notisi, Flashcards & Exam Tips',
-                  desc: 'Structured Notisi across Physics, Chemistry, Biology, Mathematics, Kiswahili, English, Geography, History, and Civics.',
+                  badge: 'Mtaala wa TIE · Darasa I–VII na Kidato I–VI',
+                  title: 'Notisi za Masomo na Vidokezo',
+                  desc: 'Notisi zilizopangwa kwa masomo ya Fizikia, Kemia, Biolojia, Hisabati, Kiswahili, Kiingereza, Jiografia na Historia.',
                   view: 'masomo',
-                  cta: 'Browse Notisi',
+                  cta: 'Soma Notisi',
                 },
                 {
-                  badge: 'A-Level Combinations · PCM, PCB, EGM, HGL, HKL',
-                  title: 'Form Five Combinations & University Career Guide',
-                  desc: 'Compare science, business, and arts subject combinations alongside TCU degree pathways and career prospects.',
+                  badge: 'Tahasusi · PCM, PCB, EGM, HGL, HKL',
+                  title: 'Tahasusi za Kidato cha 5 na Vyuo',
+                  desc: 'Linganisha tahasusi za sayansi, biashara na sanaa pamoja na kozi zinazokubalika vyuoni.',
                   view: 'combinations',
-                  cta: 'Explore Combinations',
+                  cta: 'Angalia Tahasusi',
                 },
                 {
-                  badge: 'Official Portals · NECTA & TAMISEMI Selform',
-                  title: 'Examination Results & Form 1 / Form 5 Selections',
-                  desc: 'Direct verified links to NECTA SFNA, PSLE, FTNA, CSEE, and ACSEE results plus PO-RALG TAMISEMI and TCU portals.',
+                  badge: 'Tovuti Rasmi · NECTA na TAMISEMI',
+                  title: 'Matokeo na Uchaguzi wa Shule',
+                  desc: 'Viungo vya moja kwa moja kwenda matokeo ya SFNA, PSLE, FTNA, CSEE, ACSEE pamoja na TAMISEMI na TCU.',
                   view: 'results',
-                  cta: 'Check Official Portals',
+                  cta: 'Angalia Matokeo',
                 },
                 {
-                  badge: 'For Tanzanian Teachers · Competence-Based',
-                  title: 'Lesson Plans, Schemes of Work & Report Templates',
-                  desc: 'Ready-to-use classroom planning guides, schemes of work, assessment tools, and academic report generators.',
+                  badge: 'Kwa Walimu wa Tanzania',
+                  title: 'Maandalio ya Somo na Ripoti',
+                  desc: 'Maandalio ya somo, maudhui ya mwaka, zana za tathmini na fomu za ripoti za wanafunzi.',
                   view: 'mwalimu-hub',
-                  cta: 'Open Teachers Hub',
+                  cta: 'Fungua Sehemu ya Walimu',
                 },
                 {
-                  badge: 'Global Funding · 240+ Verified Databases',
-                  title: 'Tanzanian & International Scholarships Directory',
-                  desc: 'Discover fully funded undergraduate, master’s, and PhD scholarships alongside HESLB student loan guidelines.',
+                  badge: 'Udhamini · Tovuti 240+',
+                  title: 'Udhamini wa Ndani na Nje ya Nchi',
+                  desc: 'Pata orodha ya fursa za ufadhili wa shahada ya kwanza, uzamili na uzamivu pamoja na miongozo ya HESLB.',
                   view: 'scholarships',
-                  cta: 'Browse Scholarships',
+                  cta: 'Tazama Udhamini',
                 },
               ].map((track) => (
                 <a
                   key={track.title}
                   href={getViewHref(track.view)}
                   onClick={(e) => handleAnchorClick(e, track.view)}
-                  className="group card-lift bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-md p-5 flex flex-col justify-between gap-4"
+                  className="group bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex flex-col justify-between gap-4 transition-colors"
                 >
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-[#16803C]">{track.badge}</p>
+                    <p className="text-xs text-slate-500">{track.badge}</p>
                     <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] leading-snug">
                       {track.title}
                     </h3>
@@ -751,9 +776,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       {track.desc}
                     </p>
                   </div>
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0F3D75]">
-                    <span>Verified Track</span>
-                    <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-xs font-semibold text-[#0F3D75]">
+                    <span className="inline-flex items-center gap-1">
                       {track.cta} <ArrowRight size={13} />
                     </span>
                   </div>
@@ -762,15 +786,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {showcasedResources.map((resource, idx) => (
               <article
                 key={resource.id}
-                className="card-lift bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75]/40 hover:shadow-md p-5 flex flex-col justify-between gap-4 animate-fade-in-up"
+                className="bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75]/50 p-5 flex flex-col justify-between gap-4 transition-colors"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-[#16803C]">
+                    <p className="text-xs text-slate-500">
                       {resource.resourceType === 'Study Notes' ? 'Notisi' : resource.resourceType} · {resource.classOrForm}
                     </p>
                     {isRecentlyPosted(resource.uploadDate, idx) && (
@@ -802,8 +826,6 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     <span>{resource.educationLevel}</span>
                     <span aria-hidden="true">·</span>
                     <span>{resource.year}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Uploaded {resource.uploadDate}</span>
                   </div>
                 </div>
 
@@ -816,7 +838,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <Eye size={13} />
-                      View
+                      Soma
                     </button>
                     <button
                       type="button"
@@ -827,10 +849,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                           }
                         })
                       }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <Download size={13} />
-                      Download
+                      Pakua
                     </button>
                   </div>
                 </div>
@@ -843,16 +865,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
       {/* ── Google AdSense Responsive Unit ── */}
       <AdSenseWidget slotId="1377068250" className="my-2" />
 
-      {/* ── 4. RESULTS, SELECTIONS & OPPORTUNITIES ── */}
+      {/* ── 4. MATOKEO, UCHAGUZI NA FURSA ── */}
       <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* NECTA Examination Results Box */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-[#0F3D75]">Verified Official Portals</p>
+                <p className="text-xs text-slate-500">Tovuti rasmi za NECTA</p>
                 <h2 id="results-selections-heading" className="font-display font-bold text-2xl text-slate-900 mt-0.5">
-                  NECTA Examination Results
+                  Matokeo ya Mitihani
                 </h2>
               </div>
               <a
@@ -860,11 +881,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 onClick={(e) => handleAnchorClick(e, 'results')}
                 className="text-xs font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
               >
-                View All Results →
+                Tazama yote →
               </a>
             </div>
             <p className="text-sm text-slate-600">
-              Direct verified links to Standard Four, Standard Seven, Form Two, Form Four, and Form Six national examination results.
+              Viungo vya moja kwa moja vya matokeo ya Darasa la Nne, Saba, Kidato cha Pili, Nne na Sita.
             </p>
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {RESULTS_DIRECTORY.map((item) => (
@@ -879,9 +900,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     href={item.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EDF4FC] hover:bg-[#0F3D75] text-[#0F3D75] hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
-                    Check {item.code}
+                    {item.code}
                     <ExternalLink size={12} />
                   </a>
                 </div>
@@ -890,26 +911,25 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         </div>
 
-        {/* Selections, Universities & Scholarships Box */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold text-[#16803C]">TAMISEMI · TCU · NACTVET · HESLB</p>
+                <p className="text-xs text-slate-500">TAMISEMI · TCU · NACTVET · HESLB</p>
                 <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
-                  Selections &amp; Academic Opportunities
+                  Uchaguzi na Fursa
                 </h2>
               </div>
               <a
                 href={getViewHref('selections')}
                 onClick={(e) => handleAnchorClick(e, 'selections')}
-                className="text-xs font-semibold text-[#16803C] hover:underline whitespace-nowrap cursor-pointer"
+                className="text-xs font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
               >
-                Explore All →
+                Tazama yote →
               </a>
             </div>
             <p className="text-sm text-slate-600">
-              Form One &amp; Form Five selections, university and college admissions, HESLB student loans, and national scholarships.
+              Uchaguzi wa Kidato cha 1 na cha 5, udahili wa vyuo, mikopo ya HESLB na ufadhili wa masomo.
             </p>
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {SELECTIONS_DIRECTORY.slice(0, 5).map((item) => (
@@ -924,9 +944,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                     href={item.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#ECFDF3] hover:bg-[#16803C] text-[#16803C] hover:text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
-                    Portal
+                    Fungua
                     <ExternalLink size={12} />
                   </a>
                 </div>
@@ -934,13 +954,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-[#0F3D75]">
-                Global Scholarships Directory (240+ Websites)
+              <p className="text-xs font-bold text-slate-900">
+                Orodha ya Udhamini wa Masomo (Tovuti 240+)
               </p>
               <p className="text-[11px] text-slate-500">
-                Full funding across UK, Europe, USA, Canada, Asia, Australia &amp; Africa.
+                Ufadhili wa Ulaya, Marekani, Kanada, Asia, Australia na Afrika.
               </p>
             </div>
             <a
@@ -948,22 +968,22 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               onClick={(e) => handleAnchorClick(e, 'scholarships')}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>Browse 240+ Scholarships</span>
+              <span>Angalia Udhamini</span>
               <ArrowRight size={13} />
             </a>
           </div>
         </div>
       </section>
 
-      {/* ── 5. LATEST UPDATES & EDUCATION NEWS ── */}
+      {/* ── 5. HABARI NA MATANGAZO YA HIVI PUNDE ── */}
       <section id="latest-updates-section" aria-labelledby="latest-updates-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-4">
           <div className="space-y-1">
-            <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-3xl text-slate-900">
-              Latest Education Updates
+            <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+              Habari na Matangazo ya Elimu
             </h2>
             <p className="text-sm text-slate-600">
-              Education news, newly added examination papers, study notes, selection announcements, and official dates.
+              Taarifa mpya za mitihani, notisi zilizoongezwa, uchaguzi na tarehe muhimu.
             </p>
           </div>
           <a
@@ -971,13 +991,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             onClick={(e) => handleAnchorClick(e, 'matangazo')}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
-            <span>All News &amp; Announcements</span>
+            <span>Habari zote</span>
             <ArrowRight size={15} />
           </a>
         </div>
 
         {loadingNews ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" aria-busy="true">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-busy="true">
             {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
@@ -993,48 +1013,48 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ))}
           </div>
         ) : displayedNewsUpdates.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
               {
                 id: 'guide-necta',
-                category: 'NECTA Calendar',
-                date: '2026 Academic Cycle',
-                title: 'NECTA Examination Results & Past Papers Guide (PSLE, FTNA, CSEE, ACSEE)',
-                excerpt: 'Verify national exam dates, grading divisions, and official NECTA results portals directly from one directory.',
+                category: 'Kalenda ya NECTA',
+                date: '2026',
+                title: 'Mwongozo wa Matokeo na Mitihani ya NECTA (PSLE, FTNA, CSEE, ACSEE)',
+                excerpt: 'Angalia tarehe za mitihani, madaraja na viungo rasmi vya matokeo ya NECTA.',
                 image: '/images/news-necta.jpg',
                 view: 'results',
               },
               {
                 id: 'guide-tamisemi',
-                category: 'TAMISEMI Selection',
-                date: '2026 Admissions',
-                title: 'Form One & Form Five Selection Portal & Subject Combinations',
-                excerpt: 'Track PO-RALG Selform placement lists and compare Form V–VI academic combinations before choosing schools.',
+                category: 'Uchaguzi TAMISEMI',
+                date: '2026',
+                title: 'Uchaguzi wa Kidato cha Kwanza na Tano pamoja na Tahasusi',
+                excerpt: 'Fuatilia majina ya waliochaguliwa kupitia Selform na linganisha tahasusi za Kidato cha 5–6.',
                 image: '/images/news-campus.jpg',
                 view: 'selections',
               },
               {
                 id: 'guide-tie',
-                category: 'TIE Curriculum',
-                date: 'Official Syllabus',
-                title: 'Competence-Based Textbooks, Notisi & Teachers’ Planning Tools',
-                excerpt: 'Explore structured TIE curriculum topics, schemes of work, and lesson plans prepared for Tanzanian schools.',
+                category: 'Mtaala wa TIE',
+                date: 'Mwongozo rasmi',
+                title: 'Vitabu, Notisi na Zana za Maandalio kwa Walimu',
+                excerpt: 'Pata mada za mtaala wa TIE, maudhui ya mwaka na maandalio ya somo.',
                 image: '/images/news-teachers.jpg',
                 view: 'mwalimu-hub',
               },
               {
                 id: 'guide-heslb',
-                category: 'Higher Learning',
+                category: 'Elimu ya Juu',
                 date: 'TCU · NACTVET · HESLB',
-                title: 'University Admissions, Student Loans & 240+ Global Scholarships',
-                excerpt: 'Prepare university applications and explore fully funded scholarships open to Tanzanian students and graduates.',
+                title: 'Udahili wa Vyuo, Mikopo na Udhamini wa Masomo (240+)',
+                excerpt: 'Jiandae kuomba vyuo vikuu na ufadhili wa masomo ndani na nje ya Tanzania.',
                 image: '/images/news-lab.jpg',
                 view: 'scholarships',
               },
             ].map((guide) => (
               <article
                 key={guide.id}
-                className="group card-lift bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:shadow-md"
+                className="group bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col justify-between hover:border-[#0F3D75]/50 transition-colors"
               >
                 <div>
                   <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
@@ -1046,12 +1066,12 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       loading="lazy"
                       decoding="async"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                      className="w-full h-full object-cover"
                     />
                   </div>
-                  <div className="p-5 space-y-2.5">
+                  <div className="p-5 space-y-2">
                     <p className="text-xs text-slate-500">
-                      <span className="font-semibold text-[#0F3D75]">{guide.category}</span>
+                      <span>{guide.category}</span>
                       <span aria-hidden="true"> · </span>
                       <span>{guide.date}</span>
                     </p>
@@ -1067,9 +1087,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   <a
                     href={getViewHref(guide.view)}
                     onClick={(e) => handleAnchorClick(e, guide.view)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#16803C] hover:text-[#146C33] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
                   >
-                    <span>Explore Guide</span>
+                    <span>Soma mwongozo</span>
                     <ArrowRight size={13} />
                   </a>
                 </div>
@@ -1124,14 +1144,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   </div>
                 </div>
                 <div className="px-5 pb-5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedArticle(post)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#16803C] hover:text-[#146C33] hover:underline cursor-pointer"
-                  >
-                    <span>Read More</span>
-                    <ArrowRight size={13} />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedArticle(post)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+                    >
+                      <span>Soma zaidi</span>
+                      <ArrowRight size={13} />
+                    </button>
                 </div>
               </article>
             ))}
@@ -1139,43 +1159,42 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         )}
       </section>
 
-      {/* ── 6. TEACHERS' RESOURCE CENTRE & STUDENT LEARNING TOOLS ── */}
+      {/* ── 6. KITUO CHA WALIMU NA ZANA ZA WANAFUNZI ── */}
       <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Teachers' Resource Centre */}
         <div className="lg:col-span-5 bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
-            <p className="text-xs font-semibold text-[#86EFAC]">For Tanzanian Educators</p>
+            <p className="text-xs text-blue-200">Kwa walimu wa Tanzania</p>
             <h2 id="tools-and-teachers-heading" className="font-display font-bold text-2xl text-white">
-              Teachers&rsquo; Resource Centre
+              Kituo cha Walimu
             </h2>
             <p className="text-sm text-blue-100 leading-relaxed">
-              Save preparation time with competence-based classroom documents, automated school results processing, and assessment templates.
+              Okoa muda wa maandalizi kwa nyaraka za mtaala, fomu za tathmini na miongozo ya ripoti za wanafunzi.
             </p>
 
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-blue-50">
               <li className="flex items-center gap-2">
-                <FileText size={15} className="text-[#86EFAC] shrink-0" />
-                Lesson Plans
+                <FileText size={14} className="text-blue-200 shrink-0" />
+                Maandalio ya Somo
               </li>
               <li className="flex items-center gap-2">
-                <ClipboardList size={15} className="text-[#86EFAC] shrink-0" />
-                Schemes of Work
+                <ClipboardList size={14} className="text-blue-200 shrink-0" />
+                Maudhui ya Mwaka
               </li>
               <li className="flex items-center gap-2">
-                <FileSpreadsheet size={15} className="text-[#86EFAC] shrink-0" />
-                Academic Reports
+                <FileSpreadsheet size={14} className="text-blue-200 shrink-0" />
+                Ripoti za Taaluma
               </li>
               <li className="flex items-center gap-2">
-                <BookOpen size={15} className="text-[#86EFAC] shrink-0" />
-                Teaching Materials
+                <BookOpen size={14} className="text-blue-200 shrink-0" />
+                Zana za Kufundishia
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-[#86EFAC] shrink-0" />
-                Assessment Tools
+                <CheckCircle2 size={14} className="text-blue-200 shrink-0" />
+                Vipimo vya Tathmini
               </li>
               <li className="flex items-center gap-2">
-                <Award size={15} className="text-[#86EFAC] shrink-0" />
-                Examination Templates
+                <Award size={14} className="text-blue-200 shrink-0" />
+                Violezo vya Mitihani
               </li>
             </ul>
           </div>
@@ -1184,9 +1203,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <a
               href={getViewHref('mwalimu-hub')}
               onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-slate-100 text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
             >
-              <span>Open Teachers&rsquo; Centre</span>
+              <span>Fungua Sehemu ya Walimu</span>
               <ArrowRight size={15} />
             </a>
             <button
@@ -1195,61 +1214,60 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 if (onSearchSubmit) onSearchSubmit('', 'Lesson Plans');
                 else onNavigate('library');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-medium transition-colors cursor-pointer"
             >
-              Browse Templates
+              Angalia violezo
             </button>
           </div>
         </div>
 
-        {/* Student Learning Tools (All 6 Requested Tools) */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
           <div>
-            <p className="text-xs font-semibold text-[#16803C]">Interactive Study Suite</p>
+            <p className="text-xs text-slate-500">Kujisomea na maandalizi</p>
             <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
-              Student Learning Tools
+              Zana za Wanafunzi
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="divide-y divide-slate-100 border-t border-slate-100">
             {[
               {
-                title: 'GPA & Division Calculator',
-                desc: 'Compute O-Level & A-Level NECTA Division points and University GPA accurately.',
+                title: 'Kikokotoo cha GPA na Divisheni',
+                desc: 'Kokotoa alama za NECTA (O-Level na A-Level) pamoja na GPA ya chuo kikuu.',
                 view: 'calculator',
                 icon: Calculator,
               },
               {
-                title: 'Online Practice Tests',
-                desc: 'Timed exam simulations and past paper quizzes with instant feedback.',
+                title: 'Mitihani ya Kujipima Mtandaoni',
+                desc: 'Fanya mazoezi ya mitihani kwa muda uliopangwa na upate majibu papo hapo.',
                 view: 'mitihani',
                 icon: FileText,
               },
               {
-                title: 'Subject Revision',
-                desc: 'Structured TIE syllabus topics, flashcards, and key examination tips.',
+                title: 'Marejeleo ya Masomo',
+                desc: 'Mada za mtaala wa TIE, muhtasari na vidokezo muhimu vya mitihani.',
                 view: 'masomo',
                 icon: BookOpen,
               },
               {
-                title: 'Video Lessons',
-                desc: 'Topic-by-topic video explanations for Science, Mathematics, and Humanities.',
+                title: 'Video za Masomo',
+                desc: 'Maelezo ya mada kwa mada kwenye masomo ya Sayansi, Hisabati na Sanaa.',
                 view: 'videos',
                 icon: Play,
               },
               ...(userProfile
                 ? [
                     {
-                      title: 'Educational AI Tutor',
-                      desc: 'Ask curriculum questions in English or Kiswahili and get step-by-step explanations.',
+                      title: 'Msaidizi wa Masomo (AI)',
+                      desc: 'Uliza maswali ya mtaala kwa Kiswahili au Kiingereza upate maelezo hatua kwa hatua.',
                       view: 'fisimaji',
                       icon: Bot,
                     },
                   ]
                 : []),
               {
-                title: 'Study Timetable Generator',
-                desc: 'Build a personalized weekly revision schedule focused on your priority subjects.',
+                title: 'Ratiba ya Kusoma',
+                desc: 'Panga ratiba yako ya wiki kulingana na masomo unayotaka kuyapa kipaumbele.',
                 view: 'timetable',
                 icon: CalendarClock,
               },
@@ -1260,17 +1278,18 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   key={tool.title}
                   href={getViewHref(tool.view)}
                   onClick={(e) => handleAnchorClick(e, tool.view)}
-                  className="group card-lift text-left p-4 rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:bg-[#F6F8FA] flex items-start gap-3.5 cursor-pointer"
+                  className="group py-3.5 flex items-center justify-between gap-4 hover:bg-slate-50/70 px-2 -mx-2 rounded-lg transition-colors cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-[#EDF4FC] text-[#0F3D75] group-hover:bg-[#0F3D75] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                    <ToolIcon size={18} />
+                  <div className="flex items-start gap-3 min-w-0">
+                    <ToolIcon size={17} className="text-[#0F3D75] shrink-0 mt-0.5" />
+                    <div className="space-y-0.5 min-w-0">
+                      <h3 className="text-sm font-semibold text-slate-900 group-hover:text-[#0F3D75]">
+                        {tool.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{tool.desc}</p>
+                    </div>
                   </div>
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#0F3D75]">
-                      {tool.title}
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">{tool.desc}</p>
-                  </div>
+                  <ArrowRight size={15} className="text-slate-300 group-hover:text-[#0F3D75] shrink-0 transition-colors" />
                 </a>
               );
             })}
@@ -1278,76 +1297,75 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
         </div>
       </section>
 
-      {/* ── 6B. MULTI-SCHOOL MANAGEMENT SYSTEM (SCHOOL PORTAL) ── */}
+      {/* ── 6B. MFUMO WA USIMAMIZI WA SHULE (portal.lupanulla.co.tz) ── */}
       <section
         aria-labelledby="school-portal-heading"
-        className="bg-[#042954] text-white rounded-2xl border border-[#0F3D75] p-6 sm:p-10 shadow-sm"
+        className="bg-[#042954] text-white rounded-2xl p-6 sm:p-10"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-3 max-w-2xl">
-            <p className="text-xs font-semibold tracking-wide text-[#FFA901]">
-              portal.lupanulla.co.tz · Multi-School Management System
+          <div className="space-y-4 max-w-2xl">
+            <p className="text-xs text-blue-200">
+              portal.lupanulla.co.tz · Mfumo wa usimamizi wa shule
             </p>
             <h2
               id="school-portal-heading"
-              className="font-display font-extrabold text-2xl sm:text-3xl text-white tracking-tight leading-tight"
+              className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-tight"
             >
-              Lupanulla School Portal for Schools, Parents &amp; Students
+              Lupanulla School Portal kwa shule, wazazi na wanafunzi
             </h2>
-            <p className="text-sm text-blue-100/90 leading-relaxed">
-              Manage Nursery, Primary, O-Level, and A-Level schools in one unified platform with academic records, NECTA examination grading, finance, library, transport, hostel management, and dedicated parent/student portals.
+            <p className="text-sm text-blue-100 leading-relaxed">
+              Simamia shule za Awali, Msingi, O-Level na A-Level kwenye mfumo mmoja wenye rekodi za taaluma, alama za NECTA, fedha, maktaba, usafiri, bweni na akaunti za wazazi.
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs text-blue-50">
-              <div className="border-l-2 border-[#FFA901] pl-3">
-                <p className="font-bold text-white">Academics &amp; NECTA</p>
-                <p className="text-blue-200/80 text-[11px]">Nursery to A-Level grading</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/15 text-xs text-blue-50">
+              <div>
+                <p className="font-semibold text-white">Taaluma na NECTA</p>
+                <p className="text-blue-200/85 mt-0.5">Awali hadi Kidato cha 6</p>
               </div>
-              <div className="border-l-2 border-[#FFA901] pl-3">
-                <p className="font-bold text-white">Finance &amp; Library</p>
-                <p className="text-blue-200/80 text-[11px]">Fees, accounts &amp; books</p>
+              <div>
+                <p className="font-semibold text-white">Fedha na Maktaba</p>
+                <p className="text-blue-200/85 mt-0.5">Ada, hesabu na vitabu</p>
               </div>
-              <div className="border-l-2 border-[#FFA901] pl-3">
-                <p className="font-bold text-white">Transport &amp; Hostel</p>
-                <p className="text-blue-200/80 text-[11px]">Routes &amp; boarding records</p>
+              <div>
+                <p className="font-semibold text-white">Usafiri na Bweni</p>
+                <p className="text-blue-200/85 mt-0.5">Njia na rekodi za wanafunzi</p>
               </div>
-              <div className="border-l-2 border-[#FFA901] pl-3">
-                <p className="font-bold text-white">Parent &amp; Student</p>
-                <p className="text-blue-200/80 text-[11px]">Dedicated self-service portals</p>
+              <div>
+                <p className="font-semibold text-white">Wazazi na Wanafunzi</p>
+                <p className="text-blue-200/85 mt-0.5">Akaunti zao binafsi</p>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-64">
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-60">
             <a
               href="https://portal.lupanulla.co.tz"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FFA901] hover:bg-[#e69700] text-[#042954] text-sm font-bold transition-colors whitespace-nowrap"
             >
-              <span>Open School Portal</span>
-              <ExternalLink size={16} />
+              <span>Fungua School Portal</span>
+              <ExternalLink size={15} />
             </a>
             <a
               href={getViewHref('mwalimu-hub')}
               onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors whitespace-nowrap"
             >
-              <span>Teachers&rsquo; Resources</span>
+              <span>Nyaraka za Walimu</span>
               <ArrowRight size={14} />
             </a>
           </div>
         </div>
       </section>
 
-      {/* ── 7. NEWSLETTER SUBSCRIPTION ── */}
+      {/* ── 7. JARIDA LA TAARIFA ── */}
       <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-xl">
-          <p className="text-xs font-semibold text-[#16803C]">Academic Alerts</p>
-          <h2 className="font-display font-bold text-2xl text-slate-900">
-            Receive NECTA Results, Selections &amp; New Papers by Email
+        <div className="space-y-1.5 max-w-xl">
+          <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
+            Pokea matokeo, uchaguzi na mitihani mipya kwa barua pepe
           </h2>
           <p className="text-sm text-slate-600">
-            Stay notified whenever new examination papers, TAMISEMI selections, HESLB guidelines, or curriculum notes are published.
+            Tutakutumia taarifa kila mitihani mipya, majina ya TAMISEMI, miongozo ya HESLB au notisi zinapowekwa.
           </p>
         </div>
 
@@ -1358,9 +1376,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               required
               value={newsletterEmail}
               onChange={(e) => setNewsletterEmail(e.target.value)}
-              placeholder="Enter your email address..."
-              aria-label="Email address for education alerts"
-              className="flex-1 rounded-lg border border-slate-300 bg-[#F6F8FA] px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D75] focus:bg-white"
+              placeholder="Weka barua pepe yako..."
+              aria-label="Barua pepe ya kupokea taarifa za elimu"
+              className="flex-1 rounded-lg border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D75] focus:bg-white"
             />
             <button
               type="submit"
@@ -1368,7 +1386,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
             >
               <Mail size={15} />
-              {newsletterSubmitting ? 'Saving...' : 'Subscribe'}
+              {newsletterSubmitting ? 'Inahifadhi...' : 'Jiunge'}
             </button>
           </form>
           {newsletterStatus && (
@@ -1465,7 +1483,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
               >
-                <span>Open Related Resources</span>
+                <span>Fungua rasilimali zinazohusiana</span>
                 <ArrowRight size={14} />
               </button>
               {selectedArticle.officialUrl && (
@@ -1473,9 +1491,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   href={selectedArticle.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#16803C] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
                 >
-                  Visit Official Authority Portal
+                  Tembelea tovuti rasmi
                   <ExternalLink size={13} />
                 </a>
               )}

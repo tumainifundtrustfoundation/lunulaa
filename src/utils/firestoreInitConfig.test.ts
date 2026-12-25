@@ -22,7 +22,7 @@ test('active firebase-applet-config.json is configured for lupanulla-elimu-hub-2
   const raw = readFileSync(resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
   const config = JSON.parse(raw) as Record<string, string>;
   assert.equal(config.projectId, 'lupanulla-elimu-hub-2026');
-  assert.equal(config.authDomain, 'lupanulla-elimu-hub-2026.firebaseapp.com');
+  assert.equal(config.authDomain, 'lupanulla.co.tz');
   assert.equal(config.storageBucket, 'lupanulla-elimu-hub-2026.firebasestorage.app');
   assert.equal(config.messagingSenderId, '536062080668');
   assert.equal(config.appId, '1:536062080668:web:653208ad22e5b8bb26df59');

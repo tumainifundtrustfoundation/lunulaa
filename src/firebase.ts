@@ -1434,7 +1434,7 @@ export const fetchEducationalResources = async (): Promise<EducationalResource[]
   const path = 'educational_resources';
   try {
     const colRef = collection(db, path);
-    const q = query(colRef, orderBy('createdAt', 'desc'));
+    const q = query(colRef, orderBy('createdAt', 'desc'), limit(200));
     const snap = await getDocs(q);
     return snap.docs.map(d => {
       const data = d.data();
@@ -1459,6 +1459,9 @@ export const fetchEducationalResources = async (): Promise<EducationalResource[]
       } as EducationalResource;
     });
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
     return [];
   }

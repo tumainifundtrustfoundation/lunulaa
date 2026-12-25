@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="sw">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0F3D75" />
+    <title>Uko Nje ya Mtandao | Lupanulla Elimu Hub</title>
+    <style>
+      :root {
+        --bg: #fef9d9;
+        --card: #ffffff;
+        --navy: #0f3d75;
+        --navy-dark: #0a2a52;
+        --ink: #0f172a;
+        --muted: #475569;
+        --amber: #f59e0b;
+        --amber-soft: #fef3c7;
+        --border: #e2e8f0;
+        --green: #059669;
+        --green-soft: #d1fae5;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: radial-gradient(circle at top right, #fde68a 0%, #fef9d9 48%, #f1f5f9 100%);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 36px 28px 30px;
+        text-align: center;
+        box-shadow: 0 24px 55px -20px rgba(15, 61, 117, 0.2);
+      }
+
+      .icon-wrap {
+        width: 84px;
+        height: 84px;
+        margin: 0 auto 20px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, var(--navy) 0%, #1d4ed8 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 12px 26px -10px rgba(15, 61, 117, 0.45);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--amber-soft);
+        color: #92400e;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        margin-bottom: 16px;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .status-pill.online {
+        background: var(--green-soft);
+        color: #065f46;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--amber);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+
+      .status-pill.online .dot {
+        background: var(--green);
+        animation: none;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+
+      h1 {
+        font-size: 24px;
+        line-height: 1.25;
+        font-weight: 800;
+        color: var(--navy);
+        margin-bottom: 10px;
+      }
+
+      p {
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+
+      .tips {
+        text-align: left;
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 14px 16px;
+        margin-bottom: 22px;
+      }
+
+      .tips h2 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--navy);
+        margin-bottom: 8px;
+        font-weight: 800;
+      }
+
+      .tips ul {
+        list-style: none;
+        display: grid;
+        gap: 6px;
+        font-size: 13.5px;
+        color: var(--muted);
+      }
+
+      .tips li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .tips li span {
+        color: var(--navy);
+        font-weight: 800;
+        line-height: 1.35;
+      }
+
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      button,
+      .secondary-link {
+        width: 100%;
+        border: none;
+        border-radius: 14px;
+        padding: 14px 18px;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: transform 0.12s ease, background 0.15s ease;
+      }
+
+      button:active,
+      .secondary-link:active {
+        transform: scale(0.985);
+      }
+
+      .primary-btn {
+        background: var(--navy);
+        color: #ffffff;
+        box-shadow: 0 10px 20px -10px rgba(15, 61, 117, 0.55);
+      }
+
+      .primary-btn:hover {
+        background: var(--navy-dark);
+      }
+
+      .secondary-link {
+        background: #f1f5f9;
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+
+      .secondary-link:hover {
+        background: #e2e8f0;
+      }
+
+      .brand-footer {
+        margin-top: 20px;
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 600;
+      }
+
+      @media (min-width: 440px) {
+        .actions {
+          flex-direction: row;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="icon-wrap" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="2" y1="2" x2="22" y2="22" />
+          <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+          <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+          <path d="M5 13a10 10 0 0 1 5.24-2.76" />
+          <circle cx="12" cy="20" r="0.8" fill="#ffffff" />
+        </svg>
+      </div>
+
+      <div id="status-pill" class="status-pill" aria-live="polite">
+        <span class="dot"></span>
+        <span id="status-text">Huna Muunganisho wa Intaneti</span>
+      </div>
+
+      <h1>Uko Nje ya Mtandao</h1>
+      <p>
+        Ukurasa huu haujaweza kupakiwa kwa sababu mtandao haupatikani au uko polepole sana kwa sasa.
+        Ukurasa utafunguka moja kwa moja mara tu mtandao utakaporudi.
+      </p>
+
+      <section class="tips" aria-label="Vidokezo vya haraka">
+        <h2>Jaribu hatua hizi:</h2>
+        <ul>
+          <li><span>&bull;</span> Hakikisha Data ya simu au Wi-Fi imewashwa.</li>
+          <li><span>&bull;</span> Zima Airplane Mode kisha subiri sekunde chache.</li>
+          <li><span>&bull;</span> Kurasa ulizozitembelea awali bado zinaweza kufunguka offline.</li>
+        </ul>
+      </section>
+
+      <div class="actions">
+        <button id="retry-btn" class="primary-btn" type="button">
+          Jaribu Tena
+        </button>
+        <a class="secondary-link" href="/">
+          Rudi Mwanzo
+        </a>
+      </div>
+
+      <div class="brand-footer">Lupanulla Elimu Hub &middot; Kitovu cha Elimu Tanzania</div>
+    </main>
+
+    <script>
+      (function () {
+        var retryBtn = document.getElementById('retry-btn');
+        var statusPill = document.getElementById('status-pill');
+        var statusText = document.getElementById('status-text');
+
+        function reloadPage() {
+          window.location.reload();
+        }
+
+        function handleOnline() {
+          if (statusPill && statusText) {
+            statusPill.classList.add('online');
+            statusText.textContent = 'Umeunganishwa! Inapakia upya...';
+          }
+          setTimeout(reloadPage, 500);
+        }
+
+        if (retryBtn) {
+          retryBtn.addEventListener('click', reloadPage);
+        }
+
+        window.addEventListener('online', handleOnline);
+
+        if (navigator.onLine) {
+          handleOnline();
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -1165,59 +1165,33 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         )}
       </AnimatePresence>
 
-      {/* Header section with Tanzanian colors */}
-      <section className="bg-gradient-to-r from-cyan-600 via-cyan-800 to-indigo-950 p-6 sm:p-10 rounded-3xl text-white shadow-lg relative overflow-hidden border border-cyan-500/10">
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
-        
-        {/* Tanzanian flag corner ribbons */}
-        <div className="absolute top-0 right-0 w-40 h-2.5 flex">
-          <div className="flex-1 bg-[#1e7c1e]"></div>
-          <div className="w-2.5 bg-[#fcd116]"></div>
-          <div className="w-8 bg-[#000000]"></div>
-          <div className="w-2.5 bg-[#fcd116]"></div>
-          <div className="flex-1 bg-[#00a3dd]"></div>
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 bg-white/10 text-cyan-200 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider border border-white/10">
-              <BookMarked size={12} className="text-amber-400" />
-              Notisi Zilizopakiwa (PDF) &amp; Mtaala wa TIE
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-display font-black uppercase leading-tight tracking-tight">Notisi za Masomo</h1>
-            <p className="text-slate-200 text-xs sm:text-sm leading-relaxed font-medium">
-              Soma na pakua Notisi za PDF zilizopakiwa na Admin, pamoja na mada za mtaala wa TIE, sauti ya kusoma, mazoezi na flashcards!
+      {/* Kichwa cha Ukurasa (safi na kifupi) */}
+      <section className="bg-white border border-slate-200 rounded-xl px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-2xl">
+            <h1 className="text-xl sm:text-2xl font-display font-bold text-[#0F3D75] leading-tight">
+              Notisi za Masomo
+            </h1>
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+              Soma na pakua notisi za PDF, mada za mtaala wa TIE, sauti ya kusoma, mazoezi na flashcards.
             </p>
-            {isAdmin && (
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('upload')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-md transition-colors cursor-pointer"
-                >
-                  <Upload size={14} />
-                  <span>Pakia Notisi Mpya (Admin)</span>
-                </button>
-              </div>
-            )}
           </div>
 
-          {/* Quick Active Stats Card */}
-          <div className="bg-white/10 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white/15 text-white min-w-[200px] space-y-3 shrink-0 shadow-inner">
-            <div className="flex items-center gap-2 text-cyan-200">
-              <Award size={18} className="text-amber-400 shrink-0" />
-              <span className="text-[10px] uppercase font-black tracking-widest">Maendeleo Yako</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="bg-black/20 p-2 rounded-xl border border-white/5">
-                <span className="block text-lg font-black text-amber-300">{userProfile?.xp || 0}</span>
-                <span className="text-[9px] uppercase font-bold text-slate-300">Jumla XP</span>
-              </div>
-              <div className="bg-black/20 p-2 rounded-xl border border-white/5">
-                <span className="block text-lg font-black text-cyan-300">{userProfile?.studyTime || 0}</span>
-                <span className="text-[9px] uppercase font-bold text-slate-300">Dakika</span>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <span className="text-xs text-slate-500 font-medium tabular-nums">
+              XP: <strong className="text-slate-800">{userProfile?.xp || 0}</strong> · Dakika:{' '}
+              <strong className="text-slate-800">{userProfile?.studyTime || 0}</strong>
+            </span>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onNavigate('upload')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Upload size={13} />
+                <span>Pakia Notisi</span>
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -1314,195 +1288,153 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         </div>
       </div>
 
-      {/* ── Level & Quick Filter Navigation Tabs ── */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
-        <div className="flex flex-col gap-4">
-          
-          {/* Main Level Tabs */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-            <div className="space-y-1">
-              <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                <BookOpen size={12} className="text-cyan-600" />
-                Ngazi ya Shule
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { id: 'all', name: 'Zote' },
-                  { id: 'msingi', name: 'Shule ya Msingi' },
-                  { id: 'olevel', name: 'Kidato 1-4 (O-Level)' },
-                  { id: 'alevel', name: 'Kidato 5-6 (A-Level)' },
-                  { id: 'favorites', name: 'Zilizopendwa ★' }
-                ].map((tab) => (
-                  <motion.button
-                    key={tab.id}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => {
-                      setActiveLevelTab(tab.id as any);
-                      setActiveFormFilter('all');
-                      setOpenSubject(null);
-                      setSelectedTopic(null);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all ${
-                      activeLevelTab === tab.id 
-                        ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20' 
-                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-100'
-                    }`}
-                  >
-                    {tab.name}
-                  </motion.button>
-                ))}
-              </div>
-            </div>
+      {/* Upau mwembamba wa Vichujio (bila rundo la vitufe vikubwa) */}
+      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 space-y-3">
+        {/* Vichupo vya mistari (Ngazi) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
+          <div className="flex items-center gap-4 overflow-x-auto">
+            {[
+              { id: 'all', name: 'Zote' },
+              { id: 'msingi', name: 'Msingi' },
+              { id: 'olevel', name: 'Kidato 1–4' },
+              { id: 'alevel', name: 'Kidato 5–6' },
+              { id: 'favorites', name: 'Zilizopendwa' }
+            ].map((tab) => {
+              const isActive = activeLevelTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveLevelTab(tab.id as any);
+                    setActiveFormFilter('all');
+                    setOpenSubject(null);
+                    setSelectedTopic(null);
+                  }}
+                  className={`pb-1 text-xs whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+                    isActive
+                      ? 'border-[#0F3D75] text-[#0F3D75] font-semibold'
+                      : 'border-transparent text-slate-500 hover:text-slate-800 font-medium'
+                  }`}
+                >
+                  {tab.name}
+                </button>
+              );
+            })}
+          </div>
 
-            {activeLevelTab === 'alevel' && (
-              <motion.div 
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="space-y-1"
+          {(searchQuery || activeLevelTab !== 'all' || activeFormFilter !== 'all' || activeSubjectFilter !== 'all' || activeStreamTab !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setActiveLevelTab('all');
+                setActiveFormFilter('all');
+                setActiveSubjectFilter('all');
+                setActiveStreamTab('all');
+              }}
+              className="text-xs text-[#0F3D75] hover:underline font-medium whitespace-nowrap cursor-pointer"
+            >
+              Ondoa vichujio
+            </button>
+          )}
+        </div>
+
+        {/* Vichujio vya dropdown (Kidato, Somo, Mchepuo) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+            <span className="font-medium text-slate-500">Kidato:</span>
+            <select
+              value={activeFormFilter}
+              onChange={(e) => {
+                const val = e.target.value;
+                setActiveFormFilter(val as any);
+                if (['form1', 'form2', 'form3', 'form4'].includes(val)) {
+                  setActiveLevelTab('olevel');
+                } else if (['form5', 'form6'].includes(val)) {
+                  setActiveLevelTab('alevel');
+                } else if (val === 'msingi') {
+                  setActiveLevelTab('msingi');
+                } else {
+                  setActiveLevelTab('all');
+                }
+                setOpenSubject(null);
+                setSelectedTopic(null);
+              }}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0F3D75]"
+            >
+              <option value="all">Yote</option>
+              <option value="msingi">Darasa 5–7 (Msingi)</option>
+              <option value="form1">Kidato cha 1</option>
+              <option value="form2">Kidato cha 2</option>
+              <option value="form3">Kidato cha 3</option>
+              <option value="form4">Kidato cha 4</option>
+              <option value="form5">Kidato cha 5</option>
+              <option value="form6">Kidato cha 6</option>
+            </select>
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+            <span className="font-medium text-slate-500">Somo:</span>
+            <select
+              value={activeSubjectFilter}
+              onChange={(e) => {
+                setActiveSubjectFilter(e.target.value);
+                setOpenSubject(null);
+                setSelectedTopic(null);
+              }}
+              className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0F3D75]"
+            >
+              <option value="all">Masomo Yote</option>
+              <option value="math">Hisabati / Math</option>
+              <option value="physics">Physics</option>
+              <option value="chemistry">Chemistry</option>
+              <option value="biology">Biology</option>
+              <option value="history">History</option>
+              <option value="geography">Geography</option>
+              <option value="civics">Civics</option>
+              <option value="economics">Economics / GS</option>
+            </select>
+          </label>
+
+          {activeLevelTab === 'alevel' && (
+            <label className="inline-flex items-center gap-2 text-xs text-slate-600">
+              <span className="font-medium text-slate-500">Mchepuo:</span>
+              <select
+                value={activeStreamTab}
+                onChange={(e) => {
+                  setActiveStreamTab(e.target.value as any);
+                  setOpenSubject(null);
+                  setSelectedTopic(null);
+                }}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-[#0F3D75]"
               >
-                <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Mchepuo (Stream)</h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    { id: 'all', name: 'Zote' },
-                    { id: 'PCB', name: 'PCB' },
-                    { id: 'HGE', name: 'HGE' },
-                    { id: 'EGM', name: 'EGM' }
-                  ].map((tab) => (
-                    <motion.button
-                      key={tab.id}
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() => {
-                        setActiveStreamTab(tab.id as any);
-                        setOpenSubject(null);
-                        setSelectedTopic(null);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all ${
-                        activeStreamTab === tab.id 
-                          ? 'bg-amber-400 text-amber-950 shadow-md shadow-amber-400/20' 
-                          : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-100'
-                      }`}
-                    >
-                      {tab.name}
-                    </motion.button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </div>
-
-          {/* Quick Form/Kidato Filter Bar */}
-          <div className="space-y-1.5">
-            <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-              <Sparkles size={12} className="text-amber-500" />
-              Kichujio cha Haraka cha Kidato (Form Filter)
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { id: 'all', label: 'Kidato Zote' },
-                { id: 'msingi', label: 'Darasa 5-7 (Msingi)' },
-                { id: 'form1', label: 'Kidato cha 1 (Form I)' },
-                { id: 'form2', label: 'Kidato cha 2 (Form II)' },
-                { id: 'form3', label: 'Kidato cha 3 (Form III)' },
-                { id: 'form4', label: 'Kidato cha 4 (Form IV)' },
-                { id: 'form5', label: 'Kidato cha 5 (Form V)' },
-                { id: 'form6', label: 'Kidato cha 6 (Form VI)' }
-              ].map((form) => {
-                const isActive = activeFormFilter === form.id;
-                return (
-                  <button
-                    key={form.id}
-                    onClick={() => {
-                      setActiveFormFilter(form.id as any);
-                      if (['form1', 'form2', 'form3', 'form4'].includes(form.id)) {
-                        setActiveLevelTab('olevel');
-                      } else if (['form5', 'form6'].includes(form.id)) {
-                        setActiveLevelTab('alevel');
-                      } else if (form.id === 'msingi') {
-                        setActiveLevelTab('msingi');
-                      } else {
-                        setActiveLevelTab('all');
-                      }
-                      setOpenSubject(null);
-                      setSelectedTopic(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-all border ${
-                      isActive 
-                        ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-sm' 
-                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border-slate-200'
-                    }`}
-                  >
-                    {form.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Subject Pills Filter Bar */}
-          <div className="space-y-1.5 pt-1">
-            <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-              <BookMarked size={12} className="text-emerald-500" />
-              Chagua Somo kwa Haraka
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { id: 'all', label: 'Masomo Yote' },
-                { id: 'math', label: '📐 Hisabati / Math' },
-                { id: 'physics', label: '⚡ Physics' },
-                { id: 'chemistry', label: '🧪 Chemistry' },
-                { id: 'biology', label: '🔬 Biology' },
-                { id: 'history', label: '📜 History' },
-                { id: 'geography', label: '🌍 Geography' },
-                { id: 'civics', label: '🏛️ Civics' },
-                { id: 'economics', label: '📈 Economics / GS' }
-              ].map((subj) => {
-                const isActive = activeSubjectFilter === subj.id;
-                return (
-                  <button
-                    key={subj.id}
-                    onClick={() => {
-                      setActiveSubjectFilter(subj.id);
-                      setOpenSubject(null);
-                      setSelectedTopic(null);
-                    }}
-                    className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all border ${
-                      isActive 
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' 
-                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border-slate-200'
-                    }`}
-                  >
-                    {subj.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
+                <option value="all">Zote</option>
+                <option value="PCB">PCB</option>
+                <option value="HGE">HGE</option>
+                <option value="EGM">EGM</option>
+              </select>
+            </label>
+          )}
         </div>
       </div>
 
       {/* ── Google AdSense Responsive Ad Unit (Masomo-top) ── */}
       <AdSenseWidget slotId="1377068250" className="my-2" />
 
-      {/* ── Notisi Zilizopakiwa (PDF) na Admin ── */}
-      <section id="uploaded-notisi-section" className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-              <FileText size={11} />
-              Notisi za PDF Kutoka Maktaba
-            </span>
-            <h2 className="font-display font-black text-lg sm:text-xl text-slate-950 uppercase tracking-tight">
+      {/* ── Notisi Zilizopakiwa (PDF) ── */}
+      <section id="uploaded-notisi-section" className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 border-b border-slate-200">
+          <div>
+            <h2 className="font-display font-bold text-base text-slate-900">
               Notisi Zilizopakiwa ({filteredUploadedNotisi.length})
             </h2>
-            <p className="text-xs text-slate-500 font-medium">
-              Soma mtandaoni au pakua Notisi za masomo katika mfumo wa PDF bure.
+            <p className="text-xs text-slate-500">
+              Soma mtandaoni au pakua notisi za masomo katika mfumo wa PDF.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-3 shrink-0">
             {(searchQuery || activeLevelTab !== 'all' || activeFormFilter !== 'all' || activeSubjectFilter !== 'all') && (
               <button
                 type="button"
@@ -1512,75 +1444,71 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                   setActiveFormFilter('all');
                   setActiveSubjectFilter('all');
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                className="text-xs font-medium text-[#0F3D75] hover:underline cursor-pointer"
               >
-                Onyesha Notisi Zote
+                Onyesha zote
               </button>
             )}
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => onNavigate('upload')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 hover:border-[#0F3D75] text-xs font-medium text-[#0F3D75] cursor-pointer"
               >
-                <Upload size={14} />
-                <span>Pakia Notisi (Admin)</span>
+                <Upload size={13} />
+                <span>Pakia</span>
               </button>
             )}
           </div>
         </div>
 
         {loadingUploadedNotisi ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="divide-y divide-slate-100">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="rounded-2xl border border-slate-200 p-4 space-y-3 animate-pulse">
-                <div className="h-4 w-24 bg-slate-200 rounded" />
-                <div className="h-5 w-4/5 bg-slate-200 rounded" />
-                <div className="h-10 w-full bg-slate-100 rounded" />
-                <div className="h-8 w-full bg-slate-200 rounded-xl" />
+              <div key={idx} className="px-5 py-3.5 flex items-center justify-between gap-4 animate-pulse">
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-2/3 bg-slate-200 rounded" />
+                  <div className="h-3 w-1/3 bg-slate-100 rounded" />
+                </div>
+                <div className="h-7 w-28 bg-slate-200 rounded-md shrink-0" />
               </div>
             ))}
           </div>
         ) : filteredUploadedNotisi.length === 0 ? (
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center space-y-2">
-            <p className="text-sm font-bold text-slate-800">
+          <div className="px-5 py-8 text-center space-y-1.5">
+            <p className="text-sm font-semibold text-slate-800">
               {uploadedNotisiDocs.length === 0
-                ? 'Bado hakuna Notisi ya PDF iliyopakiwa kwa sasa.'
-                : 'Hakuna Notisi iliyopatikana kwa vichujio ulivyochagua.'}
+                ? 'Bado hakuna notisi ya PDF iliyoonekana kwa sasa.'
+                : 'Hakuna notisi iliyopatikana kwa vichujio ulivyochagua.'}
             </p>
             <p className="text-xs text-slate-500">
               {uploadedNotisiDocs.length === 0
-                ? 'Notisi zitakazopakiwa na Admin zitaonekana hapa moja kwa moja. Kwa sasa unaweza pia kusoma mada za mtaala wa TIE hapa chini.'
-                : 'Jaribu kufuta kichujio au utafute kwa neno lingine.'}
+                ? 'Unaweza kuendelea kusoma mada za mtaala wa TIE hapa chini.'
+                : 'Jaribu kubadilisha kidato, somo au neno la kutafuta.'}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="divide-y divide-slate-100">
             {filteredUploadedNotisi.map((doc, idx) => {
               const showNew = isRecentlyPosted(doc.createdAt, idx);
+              const metaParts = [
+                doc.subject,
+                doc.classOrForm || doc.classLevel || doc.educationLevel,
+                doc.isForSale ? `TSh ${(doc.price || 0).toLocaleString()}` : 'Bure',
+                `${doc.views || 0} waliosoma`,
+              ].filter(Boolean);
               return (
                 <article
                   key={doc.id}
                   onClick={() => handleOpenNotisiDoc(doc)}
-                  className="group bg-[#FFFDF7] hover:bg-white border border-slate-200 hover:border-cyan-400 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3 cursor-pointer"
+                  className="px-5 py-3.5 hover:bg-slate-50/80 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="bg-cyan-50 text-cyan-800 border border-cyan-200 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
-                          Notisi
-                        </span>
-                        {doc.subject && (
-                          <span className="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-md">
-                            {doc.subject}
-                          </span>
-                        )}
-                        {(doc.classOrForm || doc.classLevel || doc.educationLevel) && (
-                          <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-md">
-                            {doc.classOrForm || doc.classLevel || doc.educationLevel}
-                          </span>
-                        )}
-                      </div>
+                  <div className="min-w-0 space-y-0.5 flex-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText size={15} className="text-[#0F3D75] shrink-0" />
+                      <h3 className="text-sm font-semibold text-slate-900 truncate">
+                        {doc.title}
+                      </h3>
                       {showNew && (
                         <NewPostBadge
                           onClick={() => handleOpenNotisiDoc(doc)}
@@ -1588,47 +1516,31 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         />
                       )}
                     </div>
-
-                    <h3 className="font-display font-bold text-sm sm:text-base text-slate-950 group-hover:text-cyan-700 leading-snug line-clamp-2">
-                      {doc.title}
-                    </h3>
-
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                      {doc.documentExcerpt || doc.description || `Notisi ya ${doc.subject || 'Masomo'} tayari kwa kusoma na kupakua.`}
+                    <p className="text-xs text-slate-500 pl-6 truncate">
+                      {metaParts.join(' · ')}
                     </p>
                   </div>
 
-                  <div className="space-y-2.5 pt-2 border-t border-slate-200/70">
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
-                      <span>{doc.views || 0} waliosoma · {doc.downloadsCount || 0} pakua</span>
-                      {doc.isForSale ? (
-                        <span className="text-amber-700 font-extrabold">TSh {(doc.price || 0).toLocaleString()}</span>
-                      ) : (
-                        <span className="text-emerald-700 font-extrabold">BURE</span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenNotisiDoc(doc);
-                        }}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <Eye size={13} />
-                        <span>Soma Notisi</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDownloadNotisiDoc(doc, e)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        <Download size={13} />
-                        <span>Pakua PDF</span>
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-2 pl-6 sm:pl-0 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenNotisiDoc(doc);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <Eye size={13} />
+                      <span>Soma</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDownloadNotisiDoc(doc, e)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <Download size={13} />
+                      <span>PDF</span>
+                    </button>
                   </div>
                 </article>
               );
@@ -1642,10 +1554,10 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
         
         {/* Left Side: Levels and Subjects Accordion */}
         <div className="lg:col-span-1 space-y-4">
-          <h2 className="font-display font-black text-base text-slate-900 uppercase tracking-wide">
-            {activeLevelTab === 'all' ? 'Mada zote za Kusoma' : 
+          <h2 className="font-display font-bold text-sm text-slate-800">
+            {activeLevelTab === 'all' ? 'Mada za Mtaala wa TIE' : 
              activeLevelTab === 'favorites' ? 'Mada Unazozipenda' :
-             activeLevelTab === 'alevel' && activeStreamTab !== 'all' ? `Masomo ya ${activeStreamTab}` : 'Mada Yilizochujwa'}
+             activeLevelTab === 'alevel' && activeStreamTab !== 'all' ? `Masomo ya ${activeStreamTab}` : 'Mada Zilizochujwa'}
           </h2>
           
           <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
@@ -1781,23 +1693,22 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         const isSubjOpen = openSubject === subj.name;
                         return (
                           <div key={subj.name} className="rounded-xl overflow-hidden">
-                            <motion.button 
-                              whileHover={{ scale: 1.01, x: 2 }}
-                              whileTap={{ scale: 0.98 }}
+                            <button
+                              type="button"
                               onClick={() => handleSubjectToggle(subj.name)}
-                              className={`w-full flex justify-between items-center px-3.5 py-2.5 text-xs text-left font-bold transition-all rounded-xl ${
+                              className={`w-full flex justify-between items-center px-3 py-2 text-xs text-left font-medium transition-colors rounded-lg cursor-pointer ${
                                 isSubjOpen 
-                                  ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/15' 
+                                  ? 'bg-[#0F3D75] text-white' 
                                   : 'text-slate-700 hover:bg-slate-100'
                               }`}
                             >
                               <span className="truncate">{subj.name}</span>
-                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md ${
-                                isSubjOpen ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                              <span className={`text-[11px] tabular-nums ${
+                                isSubjOpen ? 'text-white/80' : 'text-slate-400'
                               }`}>
-                                {subj.topics.length} Mada
+                                {subj.topics.length}
                               </span>
-                            </motion.button>
+                            </button>
 
                             <AnimatePresence>
                               {isSubjOpen && (
@@ -1893,34 +1804,36 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                   </div>
                 </div>
                 
-                {/* PDF and Audio Playback Bar */}
+                {/* Vitufe vidogo vya Sauti na PDF */}
                 <div className="flex flex-wrap gap-2 shrink-0">
-                  <button 
+                  <button
+                    type="button"
                     onClick={handleToggleSpeech}
-                    className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 border cursor-pointer ${
                       isSpeaking 
-                        ? 'bg-rose-500 text-white shadow-rose-500/10 animate-pulse' 
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        ? 'bg-rose-600 border-rose-600 text-white' 
+                        : 'bg-white border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75]'
                     }`}
                   >
-                    {isSpeaking ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                    {isSpeaking ? <VolumeX size={13} /> : <Volume2 size={13} />}
                     <span>{isSpeaking ? 'Acha Sauti' : 'Soma Sauti'}</span>
                   </button>
 
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => handleGeneratePdf(selectedTopic, openSubject || 'Somo')}
                     disabled={pdfGenerating}
-                    className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition-all shadow-md shadow-cyan-500/10 flex items-center gap-1.5 uppercase tracking-wide"
+                    className="bg-[#0F3D75] hover:bg-[#0B2D57] text-white font-medium text-xs px-3 py-1.5 rounded-md transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {pdfGenerating ? (
                       <>
-                        <div className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></div>
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                         <span>Inapakua...</span>
                       </>
                     ) : (
                       <>
                         <Download size={13} />
-                        <span>Notisi (PDF)</span>
+                        <span>Pakua PDF</span>
                       </>
                     )}
                   </button>

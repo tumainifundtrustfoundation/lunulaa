@@ -382,50 +382,79 @@ export default function Navbar({
     handleNavClick(view, id);
   };
 
-  // Top primary navigation bar items (Row 1 — clean single-line text links)
+  // Menyu kuu (mstari wa juu — viungo 6 vifupi na wazi)
   const primaryLinks = [
-    { id: 'portal', label: 'Home' },
+    { id: 'portal', label: 'Mwanzo' },
     { id: 'masomo', label: 'Notisi' },
-    { id: 'mitihani', label: 'Past Papers' },
-    { id: 'results', label: 'Results' },
-    { id: 'selections', label: 'Selections' },
-    { id: 'matangazo', label: 'Education News' },
-    { id: 'about', label: 'About Us' },
+    { id: 'mitihani', label: 'Mitihani' },
+    { id: 'results', label: 'Matokeo' },
+    { id: 'matangazo', label: 'Habari' },
+    { id: 'about', label: 'Kuhusu' },
   ];
 
-  // Academic level & resource bar items (Row 2 — Deep Professional Blue institutional bar)
+  // Mstari wa pili wa ngazi za elimu (bila kurudia viungo vya juu)
   const academicTrackLinks = [
-    { id: 'category-primary', label: 'Primary Education' },
-    { id: 'category-secondary', label: 'Secondary Education' },
-    { id: 'category-advanced', label: 'Advanced Education' },
-    { id: 'category-universities', label: 'University & Colleges' },
-    { id: 'library', label: 'Books & Downloads' },
-    { id: 'mwalimu-hub', label: "Teachers' Resources" },
+    { id: 'category-primary', label: 'Msingi' },
+    { id: 'category-secondary', label: 'Sekondari' },
+    { id: 'category-advanced', label: 'Kidato cha 5–6' },
+    { id: 'category-universities', label: 'Vyuo Vikuu' },
+    { id: 'library', label: 'Maktaba' },
+    { id: 'mwalimu-hub', label: 'Kwa Walimu' },
+  ];
+
+  // Orodha moja thabiti ya simu kwa watumiaji wote
+  const mobileQuickLinks = [
+    { id: 'portal', label: 'Mwanzo' },
+    { id: 'masomo', label: 'Notisi' },
+    { id: 'mitihani', label: 'Mitihani' },
+    { id: 'results', label: 'Matokeo' },
+    { id: 'selections', label: 'Uchaguzi' },
+    { id: 'library', label: 'Maktaba' },
+    { id: 'videos', label: 'Video' },
+    { id: 'mwalimu-hub', label: 'Walimu' },
+    { id: 'duka', label: 'Duka' },
+    { id: 'scholarships', label: 'Udhamini' },
   ];
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
 
-  // Student & Community tools (preserving 100% of existing working views)
-  const toolsMenuItems = [
-    { id: 'timetable', label: 'Study Timetable Generator', icon: CalendarClock },
-    { id: 'calculator', label: 'GPA & Division Calculator', icon: Calculator },
-    ...(userProfile ? [{ id: 'fisimaji', label: 'Educational AI Tutor', icon: Bot }] : []),
-    { id: 'videos', label: 'Video Lessons', icon: Play },
-    { id: 'dashboard', label: 'Student Dashboard', icon: LayoutDashboard },
-    { id: 'necta-progress', label: 'NECTA Progress Tracker', icon: CheckCircle2 },
-    { id: 'combinations', label: 'A-Level Combinations', icon: Award },
-    { id: 'duka', label: 'Bookstore (Duka)', icon: Store },
-    { id: 'kamusi', label: 'Education Dictionary (Kamusi)', icon: BookOpen },
-    { id: 'mikoa', label: 'School Rankings (Mikoa)', icon: Trophy },
-    { id: 'ajira', label: 'Teaching Opportunities', icon: Briefcase },
-    { id: 'workspace', label: 'Google Workspace', icon: Globe },
-    { id: 'forum', label: 'Community Forum', icon: MessageSquare },
-    { id: 'live', label: 'Live Classes', icon: Video },
-    { id: 'certificates', label: 'Certificates', icon: Award },
-    { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
-    { id: 'resources', label: 'Verified External Hub', icon: School },
-    { id: 'scholarships', label: 'Global Scholarships (240+)', icon: GraduationCap },
-    ...(isAdmin ? [{ id: 'upload', label: 'Upload Resource (Admin)', icon: Upload }] : []),
+  // Zana na huduma zote zimepangwa kwa makundi (hakuna kilichofutwa)
+  const toolsMenuGroups = [
+    {
+      heading: 'Masomo na Zana',
+      items: [
+        { id: 'dashboard', label: 'Dashibodi Yangu', icon: LayoutDashboard },
+        { id: 'videos', label: 'Video za Masomo', icon: Play },
+        { id: 'timetable', label: 'Ratiba ya Kusoma', icon: CalendarClock },
+        { id: 'calculator', label: 'Kikokotoo cha GPA na Divisheni', icon: Calculator },
+        { id: 'kamusi', label: 'Kamusi ya Elimu', icon: BookOpen },
+        { id: 'necta-progress', label: 'Ufuatiliaji wa NECTA', icon: CheckCircle2 },
+        { id: 'combinations', label: 'Tahasusi za Kidato cha 5', icon: Award },
+        ...(userProfile ? [{ id: 'fisimaji', label: 'Msaidizi wa Masomo (AI)', icon: Bot }] : []),
+      ],
+    },
+    {
+      heading: 'Fursa na Matokeo',
+      items: [
+        { id: 'selections', label: 'Uchaguzi wa Shule na Vyuo', icon: GraduationCap },
+        { id: 'scholarships', label: 'Udhamini wa Masomo (240+)', icon: GraduationCap },
+        { id: 'ajira', label: 'Nafasi za Kazi na Ualimu', icon: Briefcase },
+        { id: 'mikoa', label: 'Orodha ya Ubora wa Shule', icon: Trophy },
+        { id: 'resources', label: 'Vyanzo Rasmi vya Nje', icon: School },
+      ],
+    },
+    {
+      heading: 'Jamii na Huduma',
+      items: [
+        { id: 'duka', label: 'Duka la Vitabu', icon: Store },
+        { id: 'forum', label: 'Jukwaa la Majadiliano', icon: MessageSquare },
+        { id: 'live', label: 'Madarasa ya Moja kwa Moja', icon: Video },
+        { id: 'certificates', label: 'Vyeti', icon: Award },
+        { id: 'leaderboard', label: 'Orodha ya Wafanya Vizuri', icon: Trophy },
+        { id: 'workspace', label: 'Google Workspace', icon: Globe },
+        ...(isAdmin ? [{ id: 'upload', label: 'Pakia Nyaraka (Msimamizi)', icon: Upload }] : []),
+      ],
+    },
   ];
 
   const liveSearchResults = localSearch.trim()
@@ -494,18 +523,18 @@ export default function Navbar({
 
           {/* Zone 3: Prominent Search Button, Tools Dropdown, Login & Mobile Menu */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {/* Prominent Search Trigger */}
+            {/* Kitufe cha Kutafuta */}
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}
-              aria-label="Search resources"
-              className="min-h-[36px] sm:min-h-[40px] inline-flex items-center gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-[#E7D893] bg-[#FEF9D9] hover:bg-[#FEF3B3] text-slate-800 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Tafuta rasilimali"
+              className="min-h-[36px] sm:min-h-[40px] inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Search size={15} className="text-[#0F3D75] shrink-0" />
-              <span className="hidden sm:inline">Search</span>
+              <span className="hidden sm:inline">Tafuta</span>
             </button>
 
-            {/* Tools Dropdown (Desktop) */}
+            {/* Menyu ya Zana Zilizopangwa (Desktop) */}
             <div className="relative hidden md:block">
               <button
                 type="button"
@@ -514,9 +543,9 @@ export default function Navbar({
                   setDropdownOpen(false);
                   setThemeDropdownOpen(false);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>Tools</span>
+                <span>Zana</span>
                 <ChevronDown size={14} className={`transition-transform ${extraToolsOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -527,45 +556,49 @@ export default function Navbar({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                  className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 max-h-[420px] overflow-y-auto origin-top-right"
+                  className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-lg py-2.5 z-50 max-h-[75vh] overflow-y-auto origin-top-right divide-y divide-slate-100"
                 >
-                  <div className="px-3.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-slate-100 mb-1">
-                    Learning &amp; Community Tools
-                  </div>
-                  {toolsMenuItems.map((tool) => {
-                    const ToolIcon = tool.icon;
-                    return (
-                      <a
-                        key={tool.id}
-                        href={getViewHref(tool.id)}
-                        onClick={(e) => handleAnchorClick(e, tool.id)}
-                        className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
-                          activeView === tool.id
-                            ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
-                            : 'text-slate-700 hover:bg-slate-50 hover:text-[#0F3D75]'
-                        }`}
-                      >
-                        <ToolIcon size={14} className="text-[#16803C] shrink-0" />
-                        <span className="truncate">{tool.label}</span>
-                      </a>
-                    );
-                  })}
+                  {toolsMenuGroups.map((group) => (
+                    <div key={group.heading} className="py-1.5 first:pt-0 last:pb-0">
+                      <p className="px-4 py-1 text-[11px] font-semibold text-slate-400">
+                        {group.heading}
+                      </p>
+                      {group.items.map((tool) => {
+                        const ToolIcon = tool.icon;
+                        return (
+                          <a
+                            key={tool.id}
+                            href={getViewHref(tool.id)}
+                            onClick={(e) => handleAnchorClick(e, tool.id)}
+                            className={`w-full text-left px-4 py-2 text-xs font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
+                              activeView === tool.id
+                                ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
+                                : 'text-slate-700 hover:bg-slate-50 hover:text-[#0F3D75]'
+                            }`}
+                          >
+                            <ToolIcon size={14} className="text-slate-400 shrink-0" />
+                            <span className="truncate">{tool.label}</span>
+                          </a>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </motion.div>
               )}
               </AnimatePresence>
             </div>
 
-            {/* Compact Language Toggle */}
+            {/* Kibadilishi cha Lugha */}
             <button
               type="button"
               onClick={() => onChangeLanguage(language === 'sw' ? 'en' : 'sw')}
-              title={language === 'sw' ? 'Switch to English' : 'Badili kwenda Kiswahili'}
-              className="hidden sm:inline-flex items-center px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title={language === 'sw' ? 'Badili kwenda Kiingereza' : 'Switch to Kiswahili'}
+              className="hidden sm:inline-flex items-center px-2 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {language === 'sw' ? 'SW' : 'EN'}
             </button>
 
-            {/* Theme Switcher */}
+            {/* Mandhari (Theme) */}
             <div className="relative hidden md:block">
               <button
                 type="button"
@@ -573,17 +606,17 @@ export default function Navbar({
                   setThemeDropdownOpen(!themeDropdownOpen);
                   setExtraToolsOpen(false);
                 }}
-                aria-label="Change theme"
+                aria-label="Badili mandhari"
                 className="p-2 rounded-lg text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <Palette size={16} />
               </button>
               {themeDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50">
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
                   {[
-                    { id: 'theme-tanzania-forest', label: 'Pale Yellow (Default)' },
-                    { id: 'theme-night-mode', label: 'Night Reading Mode' },
-                    { id: 'theme-high-contrast', label: 'High Contrast' },
+                    { id: 'theme-tanzania-forest', label: 'Mwanga (Kawaida)' },
+                    { id: 'theme-night-mode', label: 'Usiku (Kusoma)' },
+                    { id: 'theme-high-contrast', label: 'Utofauti Mkubwa' },
                   ].map((t) => (
                     <button
                       key={t.id}
@@ -647,7 +680,7 @@ export default function Navbar({
                           onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
                           className="text-xs font-semibold text-[#16803C] hover:underline cursor-pointer"
                         >
-                          Mark all read
+                          Zote zimesomwa
                         </button>
                       )}
                     </div>
@@ -771,7 +804,7 @@ export default function Navbar({
               </a>
             )}
 
-            {/* Login Button or User Menu */}
+            {/* Kitufe cha Kuingia au Menyu ya Mtumiaji */}
             {userProfile ? (
               <div className="relative">
                 <button
@@ -788,9 +821,9 @@ export default function Navbar({
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50">
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50">
                     <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-[11px] text-slate-500">Signed in as</p>
+                      <p className="text-[11px] text-slate-500">Umeingia kama</p>
                       <p className="text-xs font-bold text-slate-900 truncate">{userProfile.email}</p>
                     </div>
                     <a
@@ -798,8 +831,8 @@ export default function Navbar({
                       onClick={(e) => handleAnchorClick(e, 'dashboard')}
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
-                      <LayoutDashboard size={14} className="text-[#0F3D75]" />
-                      <span>Student Dashboard</span>
+                      <LayoutDashboard size={14} className="text-slate-400" />
+                      <span>Dashibodi Yangu</span>
                     </a>
                     {isAdmin && (
                       <a
@@ -807,8 +840,8 @@ export default function Navbar({
                         onClick={(e) => handleAnchorClick(e, 'upload')}
                         className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                       >
-                        <Upload size={14} className="text-[#16803C]" />
-                        <span>Upload Document (Admin)</span>
+                        <Upload size={14} className="text-slate-400" />
+                        <span>Pakia Nyaraka</span>
                       </a>
                     )}
                     <a
@@ -817,7 +850,7 @@ export default function Navbar({
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <Crown size={14} className="text-amber-600" />
-                      <span>Premium Access</span>
+                      <span>Uanachama wa Premium</span>
                     </a>
                     {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
                       <a
@@ -826,7 +859,7 @@ export default function Navbar({
                         className="w-full text-left px-4 py-2 text-xs font-semibold text-[#0F3D75] hover:bg-[#EDF4FC] flex items-center gap-2.5 cursor-pointer"
                       >
                         <ShieldAlert size={14} />
-                        <span>Admin Dashboard</span>
+                        <span>Jopo la Msimamizi</span>
                       </a>
                     )}
                     <hr className="my-1 border-slate-100" />
@@ -839,7 +872,7 @@ export default function Navbar({
                       className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LogOut size={14} />
-                      <span>Sign Out</span>
+                      <span>Ondoka</span>
                     </button>
                   </div>
                 )}
@@ -848,18 +881,18 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={onSignInClick}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <LogIn size={14} className="shrink-0" />
-                <span>Login</span>
+                <span>Ingia</span>
               </button>
             )}
 
-            {/* Mobile Hamburger Button */}
+            {/* Kitufe cha Menyu ya Simu */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label="Fungua menyu"
               className="xl:hidden p-1.5 sm:p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -868,37 +901,13 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Row 2B: Mobile & Tablet Quick Navigation Bar (< xl) */}
-      <div className="xl:hidden bg-[#FDEFA4] border-b border-[#E8D57A] text-[#0F294A]">
+      {/* Mstari wa 2B: Menyu Fupi ya Simu (moja thabiti kwa watumiaji wote) */}
+      <div className="xl:hidden bg-[#FBF4C8] border-b border-[#EAD98B] text-[#0F294A]">
         <nav
-          aria-label="Mobile and tablet quick navigation"
-          className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-4 overflow-x-auto h-11"
+          aria-label="Menyu ya haraka ya simu"
+          className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-5 overflow-x-auto h-11"
         >
-          {(userProfile
-            ? [
-                { id: 'dashboard', label: 'Dashboard (1–4 Hub)' },
-                { id: 'videos', label: '1. Videos' },
-                { id: 'duka', label: '3. Vitabu (Duka)' },
-                { id: 'mwalimu-hub', label: '4. Walimu' },
-                { id: 'masomo', label: 'Notisi' },
-                { id: 'mitihani', label: 'Past Papers' },
-                { id: 'scholarships', label: 'Scholarships (240+)' },
-                { id: 'library', label: 'Library' },
-                { id: 'results', label: 'Results' },
-              ]
-            : [
-                { id: 'portal', label: 'Home' },
-                { id: 'masomo', label: 'Notisi' },
-                { id: 'mitihani', label: 'Past Papers' },
-                { id: 'scholarships', label: 'Scholarships (240+)' },
-                { id: 'videos', label: 'Videos' },
-                { id: 'duka', label: 'Duka (Vitabu)' },
-                { id: 'mwalimu-hub', label: "Teachers' Docs" },
-                { id: 'library', label: 'Library' },
-                { id: 'results', label: 'Results' },
-                { id: 'selections', label: 'Selections' },
-              ]
-          ).map((item) => {
+          {mobileQuickLinks.map((item) => {
             const isActive = activeView === item.id;
             return (
               <a
@@ -908,7 +917,7 @@ export default function Navbar({
                 aria-current={isActive ? 'page' : undefined}
                 className={`min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center ${
                   isActive
-                    ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
+                    ? 'text-[#0F3D75] font-bold underline underline-offset-4 decoration-[#0F3D75] decoration-2'
                     : 'text-[#1E3A5F] hover:text-[#0F3D75]'
                 }`}
               >
@@ -920,18 +929,18 @@ export default function Navbar({
             href="https://portal.lupanulla.co.tz"
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[40px] py-2 text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 text-[#0F3D75] hover:underline"
+            className="min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 text-[#0F3D75] hover:underline"
           >
-            <span>School Portal</span>
+            <span>Mfumo wa Shule</span>
             <ExternalLink size={12} className="shrink-0" />
           </a>
         </nav>
       </div>
 
-      {/* Row 2: Pale Yellow Academic Levels & Resource Bar (Desktop) */}
-      <div className="hidden xl:block bg-[#FDEFA4] border-b border-[#E8D57A] text-[#0F294A]">
+      {/* Mstari wa 2: Ngazi za Elimu na Fursa (Desktop) */}
+      <div className="hidden xl:block bg-[#FBF4C8] border-b border-[#EAD98B] text-[#0F294A]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-6">
-          <nav aria-label="Education levels and resources" className="flex items-center gap-6">
+          <nav aria-label="Ngazi za elimu" className="flex items-center gap-6">
             {academicTrackLinks.map((item) => {
               const isActive = activeView === item.id;
               return (
@@ -942,7 +951,7 @@ export default function Navbar({
                   aria-current={isActive ? 'page' : undefined}
                   className={`text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer py-1 ${
                     isActive
-                      ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
+                      ? 'text-[#0F3D75] font-bold underline underline-offset-4 decoration-[#0F3D75] decoration-2'
                       : 'text-[#1E3A5F] hover:text-[#0F3D75]'
                   }`}
                 >
@@ -954,57 +963,41 @@ export default function Navbar({
 
           <div className="flex items-center gap-5 text-xs font-semibold text-[#1E3A5F] shrink-0">
             <a
-              href={getViewHref('scholarships')}
-              onClick={(e) => handleAnchorClick(e, 'scholarships')}
-              className={`transition-colors whitespace-nowrap cursor-pointer ${
-                activeView === 'scholarships'
-                  ? 'text-[#0F3D75] font-extrabold underline underline-offset-4 decoration-[#16803C] decoration-2'
-                  : 'text-[#0F3D75] font-bold hover:underline'
+              href={getViewHref('selections')}
+              onClick={(e) => handleAnchorClick(e, 'selections')}
+              className={`hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer ${
+                activeView === 'selections' ? 'text-[#0F3D75] underline underline-offset-4 decoration-2' : ''
               }`}
             >
-              Scholarships (240+)
+              Uchaguzi
             </a>
             <a
-              href={getViewHref('timetable')}
-              onClick={(e) => handleAnchorClick(e, 'timetable')}
-              className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
+              href={getViewHref('scholarships')}
+              onClick={(e) => handleAnchorClick(e, 'scholarships')}
+              className={`hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer ${
+                activeView === 'scholarships' ? 'text-[#0F3D75] underline underline-offset-4 decoration-2' : ''
+              }`}
             >
-              Timetable Generator
+              Udhamini (240+)
             </a>
-            <a
-              href={getViewHref('calculator')}
-              onClick={(e) => handleAnchorClick(e, 'calculator')}
-              className="hover:text-[#0F3D75] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              GPA Calculator
-            </a>
-            {userProfile && (
-              <a
-                href={getViewHref('fisimaji')}
-                onClick={(e) => handleAnchorClick(e, 'fisimaji')}
-                className="text-[#16803C] hover:text-[#0F3D75] font-bold transition-colors whitespace-nowrap cursor-pointer"
-              >
-                AI Tutor
-              </a>
-            )}
             <a
               href="https://portal.lupanulla.co.tz"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[#0F3D75] hover:text-[#16803C] font-bold transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline font-semibold transition-colors whitespace-nowrap cursor-pointer"
             >
-              <span>School Portal</span>
+              <span>Mfumo wa Shule</span>
               <ExternalLink size={12} className="shrink-0" />
             </a>
           </div>
         </div>
       </div>
 
-      {/* Subtle Scroll Progress Hairline */}
+      {/* Mstari mwembamba wa maendeleo ya kusoma */}
       <motion.div
         aria-hidden="true"
         style={{ scaleX: scrollScaleX }}
-        className="h-[2px] w-full bg-gradient-to-r from-[#0F3D75] via-[#16803C] to-[#FDE047] origin-left pointer-events-none"
+        className="h-[2px] w-full bg-[#0F3D75] origin-left pointer-events-none"
       />
 
       {/* Global Search Modal */}
@@ -1032,7 +1025,7 @@ export default function Navbar({
                   type="text"
                   value={localSearch}
                   onChange={(e) => setLocalSearch(e.target.value)}
-                  placeholder="Search by class, form, subject, school, year, or resource type..."
+                  placeholder="Tafuta darasa, kidato, somo, shule, mwaka au aina ya nyaraka..."
                   className="flex-1 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
                 />
                 {localSearch && (
@@ -1048,7 +1041,7 @@ export default function Navbar({
                   type="submit"
                   className="px-4 py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
                 >
-                  Search Library
+                  Tafuta Maktabani
                 </button>
               </form>
 
@@ -1057,7 +1050,7 @@ export default function Navbar({
                   liveSearchResults.length > 0 ? (
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold text-slate-500 px-2">
-                        Matching Resources ({liveSearchResults.length})
+                        Matokeo yaliyopatikana ({liveSearchResults.length})
                       </p>
                       {liveSearchResults.map((res) => (
                         <button
@@ -1081,12 +1074,12 @@ export default function Navbar({
                     </div>
                   ) : (
                     <p className="text-sm text-slate-500 text-center py-6">
-                      No direct catalog matches for &ldquo;{localSearch}&rdquo;. Press Search Library to query live uploaded documents.
+                      Hakuna kilichopatikana moja kwa moja kwa &ldquo;{localSearch}&rdquo;. Bonyeza Tafuta Maktabani kuangalia nyaraka zote.
                     </p>
                   )
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold text-slate-500 px-1">Quick Browse by Education Level</p>
+                    <p className="text-xs font-semibold text-slate-500 px-1">Chagua Ngazi ya Elimu</p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {EDUCATION_CATEGORIES.map((cat) => {
                         const targetView = `category-${cat.slug}`;
@@ -1097,8 +1090,8 @@ export default function Navbar({
                             onClick={(e) => handleAnchorClick(e, targetView)}
                             className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer block"
                           >
-                            <p className="text-xs font-semibold text-slate-900">{cat.title}</p>
-                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.swahiliTitle}</p>
+                            <p className="text-xs font-semibold text-slate-900">{cat.swahiliTitle}</p>
+                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.title}</p>
                           </a>
                         );
                       })}
@@ -1152,48 +1145,9 @@ export default function Navbar({
               </div>
 
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-                {/* Logged-In Quick Member Shortcuts */}
-                {userProfile && (
-                  <div className="space-y-1.5 bg-[#FEF9D9] border border-[#EFE2A6] rounded-xl p-3">
-                    <p className="px-1 text-[11px] font-bold text-[#16803C] uppercase tracking-wider">
-                      Kituo cha Mwanachama (1–4)
-                    </p>
-                    <a
-                      href={getViewHref('dashboard')}
-                      onClick={(e) => handleAnchorClick(e, 'dashboard')}
-                      className="block w-full text-left px-3 py-2 rounded-lg text-xs font-bold text-[#0F3D75] hover:bg-white cursor-pointer"
-                    >
-                      Dashboard: Videos, Mficho, Vitabu &amp; Walimu
-                    </a>
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
-                      <a
-                        href={getViewHref('videos')}
-                        onClick={(e) => handleAnchorClick(e, 'videos')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer block"
-                      >
-                        1. Videos
-                      </a>
-                      <a
-                        href={getViewHref('duka')}
-                        onClick={(e) => handleAnchorClick(e, 'duka')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer block"
-                      >
-                        3. Vitabu (Duka)
-                      </a>
-                      <a
-                        href={getViewHref('mwalimu-hub')}
-                        onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
-                        className="text-left px-2.5 py-2 rounded-lg bg-white text-xs font-semibold text-slate-800 hover:text-[#0F3D75] cursor-pointer col-span-2 block"
-                      >
-                        4. Nyaraka za Mwalimu
-                      </a>
-                    </div>
-                  </div>
-                )}
-
-                {/* Primary Links */}
+                {/* Menyu Kuu */}
                 <div className="space-y-1">
-                  <p className="px-3 text-[11px] font-semibold text-slate-400">Main Menu</p>
+                  <p className="px-3 text-[11px] font-semibold text-slate-400">Menyu Kuu</p>
                   {primaryLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1212,16 +1166,16 @@ export default function Navbar({
                     href="https://portal.lupanulla.co.tz"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#0F3D75] bg-[#EDF4FC]/60 hover:bg-[#EDF4FC] transition-colors cursor-pointer"
+                    className="flex items-center justify-between w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-[#0F3D75] hover:bg-slate-50 transition-colors cursor-pointer"
                   >
-                    <span>School Portal</span>
+                    <span>Mfumo wa Shule</span>
                     <ExternalLink size={15} className="shrink-0" />
                   </a>
                 </div>
 
-                {/* Education Levels & Core Portals */}
-                <div className="space-y-1 pt-2 border-t border-slate-100">
-                  <p className="px-3 text-[11px] font-semibold text-slate-400">Education Levels &amp; Resources</p>
+                {/* Ngazi za Elimu */}
+                <div className="space-y-1 pt-3 border-t border-slate-100">
+                  <p className="px-3 text-[11px] font-semibold text-slate-400">Ngazi za Elimu</p>
                   {academicTrackLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1229,7 +1183,7 @@ export default function Navbar({
                       onClick={(e) => handleAnchorClick(e, item.id)}
                       className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                         activeView === item.id
-                          ? 'bg-[#ECFDF3] text-[#16803C] font-semibold'
+                          ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
                           : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
@@ -1238,24 +1192,26 @@ export default function Navbar({
                   ))}
                 </div>
 
-                {/* Learning Tools */}
-                <div className="space-y-1 pt-2 border-t border-slate-100">
-                  <p className="px-3 text-[11px] font-semibold text-slate-400">Student &amp; Teacher Tools</p>
-                  {toolsMenuItems.map((tool) => {
-                    const ToolIcon = tool.icon;
-                    return (
-                      <a
-                        key={tool.id}
-                        href={getViewHref(tool.id)}
-                        onClick={(e) => handleAnchorClick(e, tool.id)}
-                        className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
-                      >
-                        <ToolIcon size={15} className="text-[#0F3D75]" />
-                        <span>{tool.label}</span>
-                      </a>
-                    );
-                  })}
-                </div>
+                {/* Zana na Huduma zote kwa makundi */}
+                {toolsMenuGroups.map((group) => (
+                  <div key={group.heading} className="space-y-1 pt-3 border-t border-slate-100">
+                    <p className="px-3 text-[11px] font-semibold text-slate-400">{group.heading}</p>
+                    {group.items.map((tool) => {
+                      const ToolIcon = tool.icon;
+                      return (
+                        <a
+                          key={tool.id}
+                          href={getViewHref(tool.id)}
+                          onClick={(e) => handleAnchorClick(e, tool.id)}
+                          className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <ToolIcon size={15} className="text-slate-400 shrink-0" />
+                          <span>{tool.label}</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
 
               <div className="p-4 border-t border-slate-200 bg-[#F6F8FA] space-y-2.5">
@@ -1313,7 +1269,7 @@ export default function Navbar({
                           onClick={(e) => handleAnchorClick(e, 'admin')}
                           className="text-[#0F3D75] font-semibold hover:underline cursor-pointer"
                         >
-                          Admin Panel
+                          Msimamizi
                         </a>
                       )}
                     </div>
@@ -1325,7 +1281,7 @@ export default function Navbar({
                       }}
                       className="w-full py-2.5 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-semibold cursor-pointer"
                     >
-                      Sign Out
+                      Ondoka
                     </button>
                   </div>
                 ) : (
@@ -1337,7 +1293,7 @@ export default function Navbar({
                     }}
                     className="w-full py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
                   >
-                    Login / Create Account
+                    Ingia / Fungua Akaunti
                   </button>
                 )}
               </div>

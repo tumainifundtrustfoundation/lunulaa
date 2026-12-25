@@ -2374,7 +2374,9 @@ function isHtmlPageRequest(req: express.Request): boolean {
     reqPath.startsWith('/src/') ||
     reqPath.startsWith('/node_modules/') ||
     reqPath === '/sitemap.xml' ||
-    reqPath === '/robots.txt'
+    reqPath === '/robots.txt' ||
+    reqPath === '/offline.html' ||
+    reqPath === '/picker.html'
   ) {
     return false;
   }
@@ -2462,7 +2464,9 @@ async function startServer() {
       express.static(distPath, {
         index: false,
         setHeaders: (res, filePath) => {
-          if (/\.(js|css|png|jpg|jpeg|svg|webp|ico|woff2)$/i.test(filePath)) {
+          if (/[/\\]sw\.js$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          } else if (/\.(js|css|png|jpg|jpeg|svg|webp|ico|woff2)$/i.test(filePath)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           }
         },

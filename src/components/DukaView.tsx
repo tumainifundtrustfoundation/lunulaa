@@ -108,7 +108,12 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
     try {
       setLoading(true);
       // 1. Fetch physical/e-book products from products collection
-      const fetched = await fetchProducts();
+      let fetched: Product[] = [];
+      try {
+        fetched = await fetchProducts();
+      } catch (err) {
+        console.warn('Failed to load store products:', err);
+      }
 
       // 2. Fetch digital documents (Books or Notes) that are for sale from documents collection
       let digitalProducts: Product[] = [];

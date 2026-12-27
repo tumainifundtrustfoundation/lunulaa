@@ -112,9 +112,9 @@ if (typeof window !== 'undefined') {
     });
 }
 
-// Initialize Firestore with browser-only forced long-polling (empty defaults in Node.js)
-// and in-memory cache so sandboxed iframes/proxies never stall on WebChannel streaming
-// or deadlock on IndexedDB multi-tab leases.
+// Initialize Firestore with browser-only auto-detect long-polling (empty defaults in Node.js)
+// and in-memory cache so normal networks get fast WebChannel streaming while sandboxed
+// iframes/proxies automatically fall back to long-polling without IndexedDB deadlocks.
 const dbId = resolveFirestoreDatabaseId((firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId);
 
 let dbInstance: Firestore;

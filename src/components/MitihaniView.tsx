@@ -102,6 +102,7 @@ export default function MitihaniView({
   const [quickViewGoogleViewer, setQuickViewGoogleViewer] = useState(false);
   const [liveQuickViewExcerpt, setLiveQuickViewExcerpt] = useState<string>('');
   const [loadingQuickViewExcerpt, setLoadingQuickViewExcerpt] = useState(false);
+  const [failedCoverUrls, setFailedCoverUrls] = useState<Record<string, boolean>>({});
 
   // Purchase states for Paid Documents
   const [purchasingDoc, setPurchasingDoc] = useState<DocumentMetadata | null>(null);
@@ -1044,6 +1045,11 @@ export default function MitihaniView({
     };
   };
 
+  const hasVisibleCustomCover = (doc: DocumentMetadata): boolean => {
+    const customUrl = resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage);
+    return Boolean(customUrl) && !failedCoverUrls[customUrl];
+  };
+
   const renderBookCover = (doc: DocumentMetadata, variant: 'card' | 'modal' = 'card') => {
     const subject = getDocSubject(doc);
     const theme = getSubjectTheme(subject);
@@ -1052,11 +1058,37 @@ export default function MitihaniView({
     const year = doc.year || 2024;
     const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
     const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
-    const imageUrl =
-      resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage) ||
-      theme.image ||
-      null;
+    const customImageUrl = resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage);
+    const showCustomCover = Boolean(customImageUrl) && !failedCoverUrls[customImageUrl];
 
+    // Real uploaded cover artwork: show the full image cleanly without cropping or overlaid badges
+    if (showCustomCover) {
+      const customMaxWidth =
+        variant === 'modal'
+          ? 'max-w-[148px] sm:max-w-[184px]'
+          : 'max-w-[122px] sm:max-w-[138px]';
+      const customImgMaxHeight = variant === 'modal' ? 'max-h-[240px]' : 'max-h-[168px]';
+
+      return (
+        <div
+          className={`relative w-fit ${customMaxWidth} rounded-xl overflow-hidden shadow-sm flex-shrink-0 self-center bg-[#FFFDF5] border border-[#EAD98B]/80 flex items-center justify-center group-hover:shadow-md transition-all duration-300`}
+        >
+          <img
+            src={customImageUrl}
+            alt={doc.title || subject}
+            className={`block w-auto h-auto max-w-full ${customImgMaxHeight} object-contain object-center group-hover:scale-[1.02] transition-transform duration-300 pointer-events-none`}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              setFailedCoverUrls((prev) =>
+                prev[customImageUrl] ? prev : { ...prev, [customImageUrl]: true }
+              );
+            }}
+          />
+        </div>
+      );
+    }
+
+    const fallbackImageUrl = theme.image || null;
     const sizeClass =
       variant === 'modal'
         ? 'w-[126px] h-[176px] sm:w-[144px] sm:h-[200px]'
@@ -1064,10 +1096,10 @@ export default function MitihaniView({
 
     return (
       <div className={`relative ${sizeClass} rounded-2xl overflow-hidden shadow-lg flex-shrink-0 bg-gradient-to-br ${theme.gradient} flex flex-col justify-between p-2.5 text-white select-none group-hover:scale-[1.03] transition-transform duration-300 border border-white/15`}>
-        {/* Subject Background Image rendered vividly and clearly */}
-        {imageUrl ? (
+        {/* Subject fallback photo */}
+        {fallbackImageUrl ? (
           <img 
-            src={imageUrl} 
+            src={fallbackImageUrl} 
             alt={doc.title || subject} 
             className="absolute inset-0 w-full h-full object-cover object-center opacity-100 group-hover:scale-105 transition-transform duration-500 pointer-events-none" 
             referrerPolicy="no-referrer"
@@ -1529,6 +1561,11 @@ export default function MitihaniView({
                                       BURE
                                     </span>
                                   )}
+                                  {hasVisibleCustomCover(doc) && (
+                                    <span className="bg-slate-100 text-slate-600 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md">
+                                      {typeLabel}{doc.year ? ` · ${doc.year}` : ''}
+                                    </span>
+                                  )}
                                 </div>
                                 
                                 <div className="flex items-center gap-1.5 shrink-0">
@@ -1648,6 +1685,11 @@ export default function MitihaniView({
                             ) : (
                               <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-md">
                                 BURE
+                              </span>
+                            )}
+                            {hasVisibleCustomCover(doc) && (
+                              <span className="bg-slate-100 text-slate-600 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md">
+                                {typeLabel}{doc.year ? ` · ${doc.year}` : ''}
                               </span>
                             )}
                           </div>
@@ -2148,7 +2190,7 @@ export default function MitihaniView({
                         <img
                           src={resolveDirectImageUrl(examThumbnailUrl.trim())}
                           alt="Hakiki ya picha ya kifuniko"
-                          className="w-12 h-16 object-cover rounded-lg border border-slate-200 bg-white shrink-0"
+                          className="w-20 h-16 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0"
                           referrerPolicy="no-referrer"
                           onError={(e) => {
                             e.currentTarget.style.opacity = '0.25';

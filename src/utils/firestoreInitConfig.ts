@@ -17,17 +17,18 @@ export function resolveFirestoreDatabaseId(configuredId?: string | null): string
 export function getResilientFirestoreSettings(
   isBrowser: boolean = typeof window !== 'undefined'
 ): FirestoreClientSettings {
-  // experimentalForceLongPolling is browser-only (unsupported in Node.js).
-  // It avoids indefinite HTTP streaming buffers in proxies/iframes. Keeping
-  // timeoutSeconds at 25 (within Firestore's 5–30s range) prevents premature
-  // channel teardown and reconnect churn on slower mobile connections.
+  // experimentalAutoDetectLongPolling is browser-only (unsupported in Node.js).
+  // It lets modern browsers use fast WebChannel streaming first (avoiding slow
+  // forced XHR long-poll handshakes that can trip Firestore's 10s OnlineState
+  // timeout), while automatically falling back to long-polling behind
+  // buffering proxies or sandboxed iframes.
   if (!isBrowser) {
     return {};
   }
   return {
-    experimentalForceLongPolling: true,
+    experimentalAutoDetectLongPolling: true,
     experimentalLongPollingOptions: {
-      timeoutSeconds: 25,
+      timeoutSeconds: 15,
     },
   };
 }

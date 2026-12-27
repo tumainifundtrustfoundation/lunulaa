@@ -31,14 +31,15 @@ test('active firebase-applet-config.json is configured for lupanulla-elimu-hub-2
   assert.equal(resolveFirestoreDatabaseId(config.firestoreDatabaseId), undefined);
 });
 
-test('getResilientFirestoreSettings uses forced long polling in browsers and empty defaults in Node.js', () => {
+test('getResilientFirestoreSettings uses auto-detect long polling in browsers and empty defaults in Node.js', () => {
   const browserSettings = getResilientFirestoreSettings(true);
-  assert.equal(browserSettings.experimentalForceLongPolling, true);
-  assert.equal('experimentalAutoDetectLongPolling' in browserSettings, false);
+  assert.equal(browserSettings.experimentalAutoDetectLongPolling, true);
+  assert.equal('experimentalForceLongPolling' in browserSettings, false);
   assert.equal('useFetchStreams' in browserSettings, false);
-  assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 25);
+  assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 15);
 
   const nodeSettings = getResilientFirestoreSettings(false);
+  assert.equal('experimentalAutoDetectLongPolling' in nodeSettings, false);
   assert.equal('experimentalForceLongPolling' in nodeSettings, false);
   assert.deepEqual(nodeSettings, {});
 });

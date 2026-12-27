@@ -54,6 +54,7 @@ import {
   getResilientFirestoreSettings,
   isOfflineConnectivityError,
   resolveFirestoreDatabaseId,
+  shouldActivateAppCheck,
 } from './utils/firestoreInitConfig';
 
 // Initialize Firebase
@@ -69,7 +70,16 @@ const appCheckSiteKey =
   (firebaseConfig as { recaptchaSiteKey?: string }).recaptchaSiteKey?.trim() ||
   '';
 
-if (typeof window !== 'undefined' && appCheckSiteKey) {
+const forceAppCheckInDev =
+  typeof import.meta !== 'undefined' &&
+  (import.meta as { env?: Record<string, string | undefined> }).env
+    ?.VITE_ENABLE_APP_CHECK_IN_DEV === 'true';
+
+if (
+  typeof window !== 'undefined' &&
+  appCheckSiteKey &&
+  shouldActivateAppCheck(window.location.hostname, forceAppCheckInDev)
+) {
   const globalScope = globalThis as typeof globalThis & { __lupanullaAppCheck?: AppCheck };
   if (globalScope.__lupanullaAppCheck) {
     appCheck = globalScope.__lupanullaAppCheck;

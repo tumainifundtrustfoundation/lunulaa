@@ -44,3 +44,35 @@ export function isOfflineConnectivityError(error: unknown): boolean {
     message.includes('Failed to get document because the client is offline')
   );
 }
+
+/**
+ * Determines whether Firebase App Check (reCAPTCHA Enterprise) should activate
+ * for the current browser hostname. Production domains always enable App Check.
+ * Local dev and AI Studio preview iframe hosts (ais-dev-* / ais-pre-*.run.app)
+ * skip it unless explicitly opted in, because reCAPTCHA Enterprise cannot attest
+ * inside nested preview iframes and blocks Firestore's initial Listen stream.
+ */
+export function shouldActivateAppCheck(
+  hostname?: string | null,
+  forceEnableInDev: boolean = false
+): boolean {
+  if (forceEnableInDev) {
+    return true;
+  }
+  const host = (hostname || '').trim().toLowerCase();
+  if (!host) {
+    return false;
+  }
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '[::1]' ||
+    host.endsWith('.localhost')
+  ) {
+    return false;
+  }
+  if (/^ais-(dev|pre)-[^.]+\.[^.]+\.run\.app$/.test(host)) {
+    return false;
+  }
+  return true;
+}

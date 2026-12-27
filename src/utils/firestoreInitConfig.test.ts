@@ -6,6 +6,7 @@ import {
   getResilientFirestoreSettings,
   isOfflineConnectivityError,
   resolveFirestoreDatabaseId,
+  shouldActivateAppCheck,
 } from './firestoreInitConfig';
 
 test('resolveFirestoreDatabaseId preserves named database IDs and normalizes default', () => {
@@ -59,4 +60,22 @@ test('isOfflineConnectivityError detects Firestore offline and backend timeout e
     isOfflineConnectivityError({ code: 'permission-denied', message: 'Missing or insufficient permissions.' }),
     false
   );
+});
+
+test('shouldActivateAppCheck enables App Check on production domains and skips local/preview iframe hosts', () => {
+  assert.equal(shouldActivateAppCheck('www.lupanulla.co.tz'), true);
+  assert.equal(shouldActivateAppCheck('lupanulla.co.tz'), true);
+  assert.equal(shouldActivateAppCheck('custom-prod.run.app'), true);
+  assert.equal(shouldActivateAppCheck('localhost'), false);
+  assert.equal(shouldActivateAppCheck('127.0.0.1'), false);
+  assert.equal(
+    shouldActivateAppCheck('ais-dev-3wostg4cjlumhmukrdmpkw-679911410874.europe-west2.run.app'),
+    false
+  );
+  assert.equal(
+    shouldActivateAppCheck('ais-pre-3wostg4cjlumhmukrdmpkw-679911410874.europe-west2.run.app'),
+    false
+  );
+  assert.equal(shouldActivateAppCheck('localhost', true), true);
+  assert.equal(shouldActivateAppCheck('', false), false);
 });

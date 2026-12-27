@@ -998,7 +998,7 @@ export default function Navbar({
       <motion.div
         aria-hidden="true"
         style={{ scaleX: scrollScaleX }}
-        className="h-[2px] w-full bg-[#0F3D75] origin-left pointer-events-none"
+        className="h-[3px] w-full bg-gradient-to-r from-[#0F3D75] via-[#1B5EA6] to-[#D4A017] origin-left pointer-events-none"
       />
 
       {/* Global Search Modal */}

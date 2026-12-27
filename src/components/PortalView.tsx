@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'motion/react';
 import {
   Search,
   ArrowRight,
@@ -45,6 +45,8 @@ import AdSenseWidget from './AdSenseWidget';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import LoggedInMemberHub from './LoggedInMemberHub';
+import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from './ScrollReveal';
+import { getParallaxRange } from '../utils/scrollMotion';
 import {
   fetchDocuments,
   fetchSiteContent,
@@ -100,6 +102,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
   const [loadingNews, setLoadingNews] = useState(!initialCachedNews);
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroParallaxRange = useMemo(() => getParallaxRange(34), []);
+  const heroImageY = useTransform(heroScrollProgress, [0, 1], heroParallaxRange);
+  const heroImageScale = useTransform(heroScrollProgress, [0, 1], [1.04, 1.1]);
 
   useEffect(() => {
     let active = true;
@@ -239,7 +249,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
   };
 
   return (
-    <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12">
+    <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12 overflow-x-clip">
       {/* ── Tangazo la Matokeo ya NECTA 2026 (fupi na safi) ── */}
       <motion.section
         aria-label="Tangazo la Matokeo ya NECTA 2026"
@@ -321,9 +331,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 1. SEHEMU KUU (HERO) ── */}
       <motion.section
+        ref={heroSectionRef}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.32, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.36, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
         className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] overflow-hidden"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
@@ -510,7 +521,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           {/* Picha ya kulia */}
           <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#EDF4FC] overflow-hidden">
             {!heroImgFailed ? (
-              <img
+              <motion.img
                 src="/images/portal-hero.jpg"
                 alt="Wanafunzi wa Tanzania wakisoma pamoja maktabani"
                 width={1200}
@@ -519,7 +530,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setHeroImgFailed(true)}
-                className="w-full h-full object-cover hero-image-settle"
+                style={{ y: heroImageY, scale: heroImageScale }}
+                className="w-full h-full object-cover will-change-transform"
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-[#0F3D75] text-white">
@@ -538,7 +550,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 2. NGAZI ZA ELIMU (ZOTE 8) ── */}
       <section aria-labelledby="categories-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+        <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Ngazi za Elimu
@@ -555,50 +567,51 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <span>Tazama yote</span>
             <ArrowRight size={15} />
           </a>
-        </div>
+        </ScrollReveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" step={0.05}>
           {EDUCATION_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category.slug];
             const categoryView = `category-${category.slug}`;
             return (
-              <a
-                key={category.slug}
-                href={getViewHref(categoryView)}
-                onClick={(e) => handleAnchorClick(e, categoryView)}
-                className="group card-lift text-left bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 cursor-pointer"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] transition-colors">
-                      {category.swahiliTitle}
-                    </h3>
-                    <Icon size={18} className="text-slate-400 group-hover:text-[#0F3D75] shrink-0 transition-colors" />
+              <ScrollStaggerItem key={category.slug} className="h-full">
+                <a
+                  href={getViewHref(categoryView)}
+                  onClick={(e) => handleAnchorClick(e, categoryView)}
+                  className="group card-lift h-full text-left bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] transition-colors">
+                        {category.swahiliTitle}
+                      </h3>
+                      <Icon size={18} className="text-slate-400 group-hover:text-[#0F3D75] shrink-0 transition-colors" />
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {category.shortDesc}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {category.shortDesc}
-                  </p>
-                </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-500 tabular-nums">
-                    {(categoryCounts[category.slug] || 0) > 0
-                      ? `${categoryCounts[category.slug].toLocaleString()} nyaraka`
-                      : `Ngazi ${category.classes.length} · ${category.officialBody}`}
-                  </span>
-                  <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1">
-                    Fungua <ArrowRight size={13} />
-                  </span>
-                </div>
-              </a>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-500 tabular-nums">
+                      {(categoryCounts[category.slug] || 0) > 0
+                        ? `${categoryCounts[category.slug].toLocaleString()} nyaraka`
+                        : `Ngazi ${category.classes.length} · ${category.officialBody}`}
+                    </span>
+                    <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1">
+                      Fungua <ArrowRight size={13} />
+                    </span>
+                  </div>
+                </a>
+              </ScrollStaggerItem>
             );
           })}
-        </div>
+        </ScrollStagger>
       </section>
 
       {/* ── 3. MAKTABA YA RASILIMALI ── */}
       <section aria-labelledby="resource-library-heading" className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+        <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Maktaba ya Rasilimali
@@ -615,7 +628,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <span>Fungua maktaba kamili</span>
             <ArrowRight size={14} />
           </a>
-        </div>
+        </ScrollReveal>
 
         {/* Vichujio vya aina ya rasilimali */}
         <div
@@ -716,7 +729,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ScrollStagger className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" step={0.055}>
               {[
                 {
                   badge: 'NECTA · PSLE, FTNA, CSEE na ACSEE',
@@ -761,104 +774,110 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                   cta: 'Tazama Udhamini',
                 },
               ].map((track) => (
-                <a
-                  key={track.title}
-                  href={getViewHref(track.view)}
-                  onClick={(e) => handleAnchorClick(e, track.view)}
-                  className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-2">
-                    <p className="text-xs text-slate-500">{track.badge}</p>
-                    <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] leading-snug">
-                      {track.title}
-                    </h3>
-                    <p className="font-reading text-xs text-slate-600 leading-relaxed">
-                      {track.desc}
-                    </p>
-                  </div>
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-xs font-semibold text-[#0F3D75]">
-                    <span className="inline-flex items-center gap-1">
-                      {track.cta} <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </a>
+                <ScrollStaggerItem key={track.title} className="h-full">
+                  <a
+                    href={getViewHref(track.view)}
+                    onClick={(e) => handleAnchorClick(e, track.view)}
+                    className="group card-lift h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-2">
+                      <p className="text-xs text-slate-500">{track.badge}</p>
+                      <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] leading-snug">
+                        {track.title}
+                      </h3>
+                      <p className="font-reading text-xs text-slate-600 leading-relaxed">
+                        {track.desc}
+                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-xs font-semibold text-[#0F3D75]">
+                      <span className="inline-flex items-center gap-1">
+                        {track.cta} <ArrowRight size={13} />
+                      </span>
+                    </div>
+                  </a>
+                </ScrollStaggerItem>
               ))}
-            </div>
+            </ScrollStagger>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ScrollStagger
+            key={activeResourceFilter}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            step={0.05}
+          >
             {showcasedResources.map((resource, idx) => (
-              <article
-                key={resource.id}
-                className="card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75]/50 hover:shadow-sm p-5 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-slate-500">
-                      {resource.resourceType === 'Study Notes' ? 'Notisi' : resource.resourceType} · {resource.classOrForm}
+              <ScrollStaggerItem key={resource.id} className="h-full">
+                <article
+                  className="card-lift h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75]/50 hover:shadow-sm p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-slate-500">
+                        {resource.resourceType === 'Study Notes' ? 'Notisi' : resource.resourceType} · {resource.classOrForm}
+                      </p>
+                      {isRecentlyPosted(resource.uploadDate, idx) && (
+                        <NewPostBadge
+                          onClick={() => setPreviewResource(resource)}
+                          title={`Nyaraka mpya: ${resource.title}`}
+                        />
+                      )}
+                    </div>
+                    <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
+                      {resource.documentId ? (
+                        <a
+                          href={getViewHref('reader', resource.documentId)}
+                          onClick={(e) => handleAnchorClick(e, 'reader', resource.documentId)}
+                          className="hover:text-[#0F3D75] hover:underline transition-colors"
+                        >
+                          {resource.title}
+                        </a>
+                      ) : (
+                        resource.title
+                      )}
+                    </h3>
+                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-2">
+                      {resource.summary}
                     </p>
-                    {isRecentlyPosted(resource.uploadDate, idx) && (
-                      <NewPostBadge
-                        onClick={() => setPreviewResource(resource)}
-                        title={`Nyaraka mpya: ${resource.title}`}
-                      />
-                    )}
+                    <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+                      <span>{resource.subject}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{resource.educationLevel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{resource.year}</span>
+                    </div>
                   </div>
-                  <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
-                    {resource.documentId ? (
-                      <a
-                        href={getViewHref('reader', resource.documentId)}
-                        onClick={(e) => handleAnchorClick(e, 'reader', resource.documentId)}
-                        className="hover:text-[#0F3D75] hover:underline transition-colors"
-                      >
-                        {resource.title}
-                      </a>
-                    ) : (
-                      resource.title
-                    )}
-                  </h3>
-                  <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-2">
-                    {resource.summary}
-                  </p>
-                  <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-                    <span>{resource.subject}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{resource.educationLevel}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{resource.year}</span>
-                  </div>
-                </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-500 tabular-nums">{resource.fileSize}</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewResource(resource)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <Eye size={13} />
-                      Soma
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadPortalResourcePdf(resource, async () => {
-                          if (resource.documentId) {
-                            await incrementDocumentDownloads(resource.documentId);
-                          }
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      <Download size={13} />
-                      Pakua
-                    </button>
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <span className="text-xs text-slate-500 tabular-nums">{resource.fileSize}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewResource(resource)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Eye size={13} />
+                        Soma
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadPortalResourcePdf(resource, async () => {
+                            if (resource.documentId) {
+                              await incrementDocumentDownloads(resource.documentId);
+                            }
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Download size={13} />
+                        Pakua
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </ScrollStaggerItem>
             ))}
-          </div>
+          </ScrollStagger>
         )}
       </section>
 
@@ -867,7 +886,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
       {/* ── 4. MATOKEO, UCHAGUZI NA FURSA ── */}
       <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <ScrollReveal direction="up" distance={16} className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -909,9 +928,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               ))}
             </div>
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <ScrollReveal direction="up" distance={16} delay={0.04} className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -972,12 +991,12 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               <ArrowRight size={13} />
             </a>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* ── 5. HABARI NA MATANGAZO YA HIVI PUNDE ── */}
       <section id="latest-updates-section" aria-labelledby="latest-updates-heading" className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+        <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
           <div className="space-y-1">
             <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
               Habari na Matangazo ya Elimu
@@ -994,7 +1013,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <span>Habari zote</span>
             <ArrowRight size={15} />
           </a>
-        </div>
+        </ScrollReveal>
 
         {loadingNews ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-busy="true">
@@ -1013,7 +1032,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             ))}
           </div>
         ) : displayedNewsUpdates.length === 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" step={0.06}>
             {[
               {
                 id: 'guide-necta',
@@ -1052,116 +1071,118 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                 view: 'scholarships',
               },
             ].map((guide) => (
-              <article
-                key={guide.id}
-                className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:border-[#0F3D75]/50 hover:shadow-md"
-              >
-                <div>
-                  <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                    <img
-                      src={guide.image}
-                      alt={guide.title}
-                      width={640}
-                      height={480}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
+              <ScrollStaggerItem key={guide.id} className="h-full">
+                <article
+                  className="group card-lift h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:border-[#0F3D75]/50 hover:shadow-md"
+                >
+                  <div>
+                    <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <img
+                        src={guide.image}
+                        alt={guide.title}
+                        width={640}
+                        height={480}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                      />
+                    </div>
+                    <div className="p-5 space-y-2">
+                      <p className="text-xs text-slate-500">
+                        <span>{guide.category}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{guide.date}</span>
+                      </p>
+                      <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                        {guide.title}
+                      </h3>
+                      <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
+                        {guide.excerpt}
+                      </p>
+                    </div>
                   </div>
-                  <div className="p-5 space-y-2">
-                    <p className="text-xs text-slate-500">
-                      <span>{guide.category}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{guide.date}</span>
-                    </p>
-                    <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
-                      {guide.title}
-                    </h3>
-                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
-                      {guide.excerpt}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 pb-5">
-                  <a
-                    href={getViewHref(guide.view)}
-                    onClick={(e) => handleAnchorClick(e, guide.view)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
-                  >
-                    <span>Soma mwongozo</span>
-                    <ArrowRight size={13} />
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {displayedNewsUpdates.map((post, idx) => (
-              <article
-                key={post.id}
-                className="group card-lift bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:shadow-md"
-              >
-                <div>
-                  <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                    <img
-                      src={post.image}
-                      alt={post.title}
-                      width={640}
-                      height={480}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
-                      onError={(e) => {
-                        if (!e.currentTarget.src.endsWith('/images/news-campus.jpg')) {
-                          e.currentTarget.src = '/images/news-campus.jpg';
-                        }
-                      }}
-                    />
-                    {isRecentlyPosted(post.date, idx) && (
-                      <div className="absolute top-2.5 right-2.5 z-10">
-                        <NewPostBadge
-                          onClick={() => setSelectedArticle(post)}
-                          title={`Habari mpya: ${post.title}`}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-5 space-y-2.5">
-                    <p className="text-xs text-slate-500">
-                      <span className="font-semibold text-[#0F3D75]">{post.category}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{post.date}</span>
-                    </p>
-                    <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
-                      {post.title}
-                    </h3>
-                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
-                      {post.excerpt}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 pb-5">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArticle(post)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+                  <div className="px-5 pb-5">
+                    <a
+                      href={getViewHref(guide.view)}
+                      onClick={(e) => handleAnchorClick(e, guide.view)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
                     >
-                      <span>Soma zaidi</span>
+                      <span>Soma mwongozo</span>
                       <ArrowRight size={13} />
-                    </button>
-                </div>
-              </article>
+                    </a>
+                  </div>
+                </article>
+              </ScrollStaggerItem>
             ))}
-          </div>
+          </ScrollStagger>
+        ) : (
+          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" step={0.06}>
+            {displayedNewsUpdates.map((post, idx) => (
+              <ScrollStaggerItem key={post.id} className="h-full">
+                <article
+                  className="group card-lift h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] overflow-hidden flex flex-col justify-between hover:shadow-md"
+                >
+                  <div>
+                    <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <img
+                        src={post.image}
+                        alt={post.title}
+                        width={640}
+                        height={480}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+                        onError={(e) => {
+                          if (!e.currentTarget.src.endsWith('/images/news-campus.jpg')) {
+                            e.currentTarget.src = '/images/news-campus.jpg';
+                          }
+                        }}
+                      />
+                      {isRecentlyPosted(post.date, idx) && (
+                        <div className="absolute top-2.5 right-2.5 z-10">
+                          <NewPostBadge
+                            onClick={() => setSelectedArticle(post)}
+                            title={`Habari mpya: ${post.title}`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-5 space-y-2.5">
+                      <p className="text-xs text-slate-500">
+                        <span className="font-semibold text-[#0F3D75]">{post.category}</span>
+                        <span aria-hidden="true"> · </span>
+                        <span>{post.date}</span>
+                      </p>
+                      <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                        {post.title}
+                      </h3>
+                      <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
+                        {post.excerpt}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-5 pb-5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedArticle(post)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+                      >
+                        <span>Soma zaidi</span>
+                        <ArrowRight size={13} />
+                      </button>
+                  </div>
+                </article>
+              </ScrollStaggerItem>
+            ))}
+          </ScrollStagger>
         )}
       </section>
 
       {/* ── 6. KITUO CHA WALIMU NA ZANA ZA WANAFUNZI ── */}
       <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <ScrollReveal direction="up" distance={16} className="lg:col-span-5 bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <p className="text-xs text-blue-200">Kwa walimu wa Tanzania</p>
             <h2 id="tools-and-teachers-heading" className="font-display font-bold text-2xl text-white">
@@ -1219,9 +1240,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               Angalia violezo
             </button>
           </div>
-        </div>
+        </ScrollReveal>
 
-        <div className="lg:col-span-7 bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 space-y-5">
+        <ScrollReveal direction="up" distance={16} delay={0.04} className="lg:col-span-7 bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 space-y-5">
           <div>
             <p className="text-xs text-slate-500">Kujisomea na maandalizi</p>
             <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
@@ -1294,11 +1315,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               );
             })}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* ── 6B. MFUMO WA USIMAMIZI WA SHULE (portal.lupanulla.co.tz) ── */}
-      <section
+      <ScrollReveal
+        as="section"
+        distance={16}
         aria-labelledby="school-portal-heading"
         className="bg-[#042954] text-white rounded-2xl p-6 sm:p-10"
       >
@@ -1356,10 +1379,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </a>
           </div>
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* ── 7. JARIDA LA TAARIFA ── */}
-      <section className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+      <ScrollReveal
+        as="section"
+        distance={20}
+        className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
+      >
         <div className="space-y-1.5 max-w-xl">
           <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
             Pokea matokeo, uchaguzi na mitihani mipya kwa barua pepe
@@ -1396,7 +1423,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </p>
           )}
         </div>
-      </section>
+      </ScrollReveal>
 
       {/* Resource Preview Modal */}
       <ResourcePreviewModal

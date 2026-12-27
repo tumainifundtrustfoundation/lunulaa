@@ -10,7 +10,7 @@
  *   analytics/ads, config files, and Vite dev modules.
  */
 
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const SHELL_CACHE = `lupanulla-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `lupanulla-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `lupanulla-runtime-${CACHE_VERSION}`;

@@ -10,14 +10,15 @@
         --bg: #fef9d9;
         --card: #ffffff;
         --navy: #0f3d75;
-        --navy-dark: #0a2a52;
+        --royal: #2563eb;
+        --violet: #6d28d9;
+        --gold: #f59e0b;
+        --border: #efe2a6;
         --ink: #0f172a;
         --muted: #475569;
-        --amber: #f59e0b;
-        --amber-soft: #fef3c7;
-        --border: #e2e8f0;
-        --green: #059669;
-        --green-soft: #d1fae5;
+        --muted-soft: #64748b;
+        --green: #16803c;
+        --green-soft: #ecfdf3;
       }
 
       * {
@@ -26,130 +27,218 @@
         padding: 0;
       }
 
+      html,
+      body {
+        min-height: 100%;
+      }
+
       body {
         min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
-        background: radial-gradient(circle at top right, #fde68a 0%, #fef9d9 48%, #f1f5f9 100%);
+        padding: 24px 18px;
+        background-color: var(--bg);
         color: var(--ink);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
       }
 
-      .card {
-        width: 100%;
-        max-width: 460px;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 28px;
-        padding: 36px 28px 30px;
-        text-align: center;
-        box-shadow: 0 24px 55px -20px rgba(15, 61, 117, 0.2);
+      /* Layered organic corner waves (inspired by clean modern offline UI) */
+      .wave-top-left,
+      .wave-bottom-right {
+        position: fixed;
+        pointer-events: none;
+        z-index: 0;
       }
 
-      .icon-wrap {
-        width: 84px;
-        height: 84px;
-        margin: 0 auto 20px;
-        border-radius: 24px;
-        background: linear-gradient(135deg, var(--navy) 0%, #1d4ed8 100%);
+      .wave-top-left {
+        top: -12px;
+        left: -12px;
+        width: min(360px, 68vw);
+        height: auto;
+        filter: drop-shadow(0 18px 28px rgba(15, 61, 117, 0.22));
+        animation: waveDriftTop 11s ease-in-out infinite alternate;
+      }
+
+      .wave-bottom-right {
+        bottom: -14px;
+        right: -14px;
+        width: min(340px, 66vw);
+        height: auto;
+        filter: drop-shadow(0 -12px 26px rgba(37, 99, 235, 0.22));
+        animation: waveDriftBottom 12s ease-in-out infinite alternate;
+      }
+
+      @keyframes waveDriftTop {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(8px, 6px) scale(1.03); }
+      }
+
+      @keyframes waveDriftBottom {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(-8px, -6px) scale(1.03); }
+      }
+
+      /* Main minimalist card */
+      .offline-card {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 390px;
+        background: var(--card);
+        border: 1px solid rgba(239, 226, 166, 0.9);
+        border-radius: 30px;
+        padding: 36px 28px 28px;
+        box-shadow: 0 26px 60px -22px rgba(15, 61, 117, 0.26), 0 4px 12px rgba(15, 61, 117, 0.06);
+        animation: cardEnter 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @keyframes cardEnter {
+        from { opacity: 0; transform: translateY(18px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      .brand-row {
         display: flex;
         align-items: center;
-        justify-content: center;
-        box-shadow: 0 12px 26px -10px rgba(15, 61, 117, 0.45);
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 22px;
       }
 
-      .status-pill {
+      .brand-tag {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--navy);
+      }
+
+      .status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 6px 14px;
+        gap: 6px;
+        padding: 4px 10px;
         border-radius: 999px;
-        background: var(--amber-soft);
+        background: #fef3c7;
         color: #92400e;
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
-        letter-spacing: 0.02em;
-        margin-bottom: 16px;
-        transition: background 0.2s ease, color 0.2s ease;
+        transition: background-color 0.25s ease, color 0.25s ease;
       }
 
-      .status-pill.online {
+      .status-badge.online {
         background: var(--green-soft);
-        color: #065f46;
+        color: var(--green);
       }
 
-      .dot {
-        width: 8px;
-        height: 8px;
+      .status-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 999px;
-        background: var(--amber);
-        animation: pulse 1.6s ease-in-out infinite;
+        background: var(--gold);
+        animation: dotPulse 1.6s ease-in-out infinite;
       }
 
-      .status-pill.online .dot {
+      .status-badge.online .status-dot {
         background: var(--green);
         animation: none;
       }
 
-      @keyframes pulse {
+      @keyframes dotPulse {
         0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.45; transform: scale(0.85); }
+        50% { opacity: 0.4; transform: scale(0.8); }
+      }
+
+      /* Playful line-art mascot illustration */
+      .illustration {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin-bottom: 18px;
+      }
+
+      .dino-svg {
+        width: 112px;
+        height: 98px;
+        overflow: visible;
+        animation: dinoFloat 3.6s ease-in-out infinite;
+      }
+
+      @keyframes dinoFloat {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+
+      .signal-wave {
+        animation: signalFade 2s ease-in-out infinite;
+        transform-origin: center;
+      }
+
+      .signal-wave-2 {
+        animation-delay: 0.4s;
+      }
+
+      @keyframes signalFade {
+        0%, 100% { opacity: 0.25; }
+        50% { opacity: 0.9; }
       }
 
       h1 {
         font-size: 24px;
         line-height: 1.25;
         font-weight: 800;
-        color: var(--navy);
+        color: var(--ink);
+        letter-spacing: -0.02em;
         margin-bottom: 10px;
       }
 
-      p {
-        font-size: 15px;
-        line-height: 1.55;
+      .try-label {
+        font-size: 13px;
+        font-weight: 700;
         color: var(--muted);
-        margin-bottom: 18px;
-      }
-
-      .tips {
-        text-align: left;
-        background: #f8fafc;
-        border: 1px solid var(--border);
-        border-radius: 18px;
-        padding: 14px 16px;
-        margin-bottom: 22px;
-      }
-
-      .tips h2 {
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--navy);
         margin-bottom: 8px;
-        font-weight: 800;
       }
 
-      .tips ul {
+      .tips-list {
         list-style: none;
         display: grid;
         gap: 6px;
+        margin-bottom: 18px;
+        padding-left: 2px;
         font-size: 13.5px;
+        line-height: 1.45;
         color: var(--muted);
       }
 
-      .tips li {
+      .tips-list li {
         display: flex;
         align-items: flex-start;
         gap: 8px;
       }
 
-      .tips li span {
-        color: var(--navy);
-        font-weight: 800;
-        line-height: 1.35;
+      .tips-list li::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--navy);
+        margin-top: 7px;
+        flex-shrink: 0;
+      }
+
+      .error-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--muted-soft);
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #f1f5f9;
       }
 
       .actions {
@@ -158,135 +247,256 @@
         gap: 10px;
       }
 
-      button,
-      .secondary-link {
+      .primary-btn {
+        position: relative;
+        overflow: hidden;
         width: 100%;
         border: none;
-        border-radius: 14px;
-        padding: 14px 18px;
-        font-size: 15px;
+        border-radius: 12px;
+        padding: 13px 18px;
+        font-size: 14px;
         font-weight: 700;
+        letter-spacing: 0.01em;
+        color: #ffffff;
+        background: linear-gradient(95deg, var(--navy) 0%, #1d4ed8 55%, var(--violet) 100%);
+        box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.55);
         cursor: pointer;
-        text-decoration: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        transition: transform 0.12s ease, background 0.15s ease;
+        transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, opacity 0.2s ease;
       }
 
-      button:active,
-      .secondary-link:active {
-        transform: scale(0.985);
-      }
-
-      .primary-btn {
-        background: var(--navy);
-        color: #ffffff;
-        box-shadow: 0 10px 20px -10px rgba(15, 61, 117, 0.55);
+      .primary-btn::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.26) 50%, transparent 80%);
+        transform: translateX(-120%);
+        transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .primary-btn:hover {
-        background: var(--navy-dark);
+        transform: translateY(-1.5px);
+        box-shadow: 0 16px 28px -10px rgba(37, 99, 235, 0.65);
+      }
+
+      .primary-btn:hover::after {
+        transform: translateX(120%);
+      }
+
+      .primary-btn:active {
+        transform: scale(0.97);
+      }
+
+      .primary-btn:disabled {
+        opacity: 0.72;
+        cursor: wait;
       }
 
       .secondary-link {
-        background: #f1f5f9;
-        color: var(--ink);
+        width: 100%;
+        border-radius: 12px;
+        padding: 11px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--navy);
+        background: var(--bg);
         border: 1px solid var(--border);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: background-color 0.18s ease, transform 0.14s ease;
       }
 
       .secondary-link:hover {
-        background: #e2e8f0;
+        background: #fef3b3;
       }
 
-      .brand-footer {
-        margin-top: 20px;
+      .secondary-link:active {
+        transform: scale(0.98);
+      }
+
+      .footer-note {
+        margin-top: 16px;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--muted-soft);
+      }
+
+      .status-feedback {
+        margin-top: 10px;
+        min-height: 16px;
+        text-align: center;
         font-size: 12px;
-        color: #64748b;
         font-weight: 600;
+        color: var(--muted);
       }
 
-      @media (min-width: 440px) {
-        .actions {
-          flex-direction: row;
+      @media (prefers-reduced-motion: reduce) {
+        .wave-top-left,
+        .wave-bottom-right,
+        .offline-card,
+        .dino-svg,
+        .signal-wave,
+        .status-dot {
+          animation: none !important;
+        }
+        .primary-btn,
+        .primary-btn::after,
+        .secondary-link {
+          transition: none !important;
         }
       }
     </style>
   </head>
   <body>
-    <main class="card" role="main">
-      <div class="icon-wrap" aria-hidden="true">
-        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="2" y1="2" x2="22" y2="22" />
-          <path d="M8.5 16.5a5 5 0 0 1 7 0" />
-          <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
-          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
-          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
-          <path d="M5 13a10 10 0 0 1 5.24-2.76" />
-          <circle cx="12" cy="20" r="0.8" fill="#ffffff" />
+    <!-- Top-left layered organic wave -->
+    <svg class="wave-top-left" viewBox="0 0 380 340" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="tlGrad1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6d28d9" />
+          <stop offset="55%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#0f3d75" />
+        </linearGradient>
+        <linearGradient id="tlGrad2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.55" />
+          <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.25" />
+        </linearGradient>
+      </defs>
+      <path d="M0 0H340C312 68 250 86 205 128C162 168 158 232 96 270C58 293 26 296 0 318V0Z" fill="url(#tlGrad2)" />
+      <path d="M0 0H292C272 58 216 74 176 112C136 150 132 206 78 242C44 265 18 270 0 288V0Z" fill="url(#tlGrad1)" />
+    </svg>
+
+    <!-- Bottom-right layered organic wave -->
+    <svg class="wave-bottom-right" viewBox="0 0 360 280" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="brGrad1" x1="1" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#0f3d75" />
+          <stop offset="50%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#6d28d9" />
+        </linearGradient>
+        <linearGradient id="brGrad2" x1="1" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#2563eb" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.22" />
+        </linearGradient>
+      </defs>
+      <path d="M360 280H18C52 214 114 218 164 170C208 128 216 70 284 36C312 22 338 14 360 6V280Z" fill="url(#brGrad2)" />
+      <path d="M360 280H62C96 226 150 228 192 184C230 144 238 92 298 62C322 50 342 44 360 36V280Z" fill="url(#brGrad1)" />
+    </svg>
+
+    <main class="offline-card" role="main">
+      <div class="brand-row">
+        <span class="brand-tag">Lupanulla Elimu Hub</span>
+        <span id="status-badge" class="status-badge" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="status-label">Offline</span>
+        </span>
+      </div>
+
+      <!-- Clean line-art friendly mascot with disconnected signal waves -->
+      <div class="illustration" aria-hidden="true">
+        <svg class="dino-svg" viewBox="0 0 120 104" fill="none" stroke="#0f3d75" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Disconnected signal arcs -->
+          <path class="signal-wave" d="M88 22C94 18 102 18 108 22" stroke="#6d28d9" stroke-width="2" />
+          <path class="signal-wave signal-wave-2" d="M92 29C96 26.5 100 26.5 104 29" stroke="#2563eb" stroke-width="2" />
+          <line x1="94" y1="35" x2="102" y2="35" stroke="#0f3d75" stroke-width="1.8" stroke-dasharray="2 3" />
+
+          <!-- Friendly study dino outline -->
+          <path d="M62 20C62 13 68 9 76 9H86C91 9 94 13 94 19V25C94 31 89 35 83 35H75V44C75 49 71 53 67 57V69C67 74 63 79 58 82V92H50V84H42V92H34V81C25 78 18 71 13 62C11 58 10 53 10 49C15 51 20 55 26 57C31 59 35 55 39 50C44 43 52 38 62 37V20Z" fill="#f8fafc" />
+          <!-- Back spines -->
+          <path d="M59 24L54 22M58 31L52 30M50 38L46 34M42 44L38 40M34 51L30 47" stroke="#6d28d9" stroke-width="1.8" />
+          <!-- Eye & smile -->
+          <circle cx="72" cy="18" r="1.8" fill="#0f3d75" stroke="none" />
+          <path d="M84 26H93" stroke="#0f3d75" stroke-width="1.8" />
+          <!-- Tiny arm holding pencil / note -->
+          <path d="M67 48L77 50L77 55" stroke="#0f3d75" stroke-width="2" />
+          <rect x="75" y="45" width="12" height="15" rx="2" fill="#fef9d9" stroke="#0f3d75" stroke-width="1.8" />
+          <line x1="78" y1="50" x2="84" y2="50" stroke="#2563eb" stroke-width="1.5" />
+          <line x1="78" y1="54" x2="83" y2="54" stroke="#6d28d9" stroke-width="1.5" />
+          <!-- Ground shadow -->
+          <ellipse cx="48" cy="95" rx="26" ry="3.2" fill="#efe2a6" stroke="none" />
         </svg>
       </div>
 
-      <div id="status-pill" class="status-pill" aria-live="polite">
-        <span class="dot"></span>
-        <span id="status-text">Huna Muunganisho wa Intaneti</span>
-      </div>
+      <h1>Uko nje ya mtandao.</h1>
+      <p class="try-label">Jaribu:</p>
+      <ul class="tips-list">
+        <li>Zima Airplane Mode kisha subiri sekunde chache</li>
+        <li>Washa Data ya simu au Wi-Fi</li>
+        <li>Angalia nguvu ya mtandao kwenye eneo lako</li>
+      </ul>
 
-      <h1>Uko Nje ya Mtandao</h1>
-      <p>
-        Ukurasa huu haujaweza kupakiwa kwa sababu mtandao haupatikani au uko polepole sana kwa sasa.
-        Ukurasa utafunguka moja kwa moja mara tu mtandao utakaporudi.
-      </p>
-
-      <section class="tips" aria-label="Vidokezo vya haraka">
-        <h2>Jaribu hatua hizi:</h2>
-        <ul>
-          <li><span>&bull;</span> Hakikisha Data ya simu au Wi-Fi imewashwa.</li>
-          <li><span>&bull;</span> Zima Airplane Mode kisha subiri sekunde chache.</li>
-          <li><span>&bull;</span> Kurasa ulizozitembelea awali bado zinaweza kufunguka offline.</li>
-        </ul>
-      </section>
+      <p class="error-code">HAKUNA_MTANDAO_KWA_SASA</p>
 
       <div class="actions">
         <button id="retry-btn" class="primary-btn" type="button">
-          Jaribu Tena
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span id="retry-label">Jaribu Tena</span>
         </button>
         <a class="secondary-link" href="/">
           Rudi Mwanzo
         </a>
       </div>
 
-      <div class="brand-footer">Lupanulla Elimu Hub &middot; Kitovu cha Elimu Tanzania</div>
+      <p id="status-feedback" class="status-feedback" aria-live="polite"></p>
+      <p class="footer-note">Kurasa ulizofungua awali zinaendelea kupatikana offline.</p>
     </main>
 
     <script>
       (function () {
         var retryBtn = document.getElementById('retry-btn');
-        var statusPill = document.getElementById('status-pill');
-        var statusText = document.getElementById('status-text');
+        var retryLabel = document.getElementById('retry-label');
+        var statusBadge = document.getElementById('status-badge');
+        var statusLabel = document.getElementById('status-label');
+        var feedback = document.getElementById('status-feedback');
 
-        function reloadPage() {
-          window.location.reload();
+        function setOnlineUI() {
+          if (statusBadge && statusLabel) {
+            statusBadge.classList.add('online');
+            statusLabel.textContent = 'Mtandao Umerudi';
+          }
+          if (feedback) {
+            feedback.textContent = 'Umeunganishwa! Inapakia upya ukurasa...';
+          }
+          setTimeout(function () {
+            window.location.href = '/';
+          }, 550);
         }
 
-        function handleOnline() {
-          if (statusPill && statusText) {
-            statusPill.classList.add('online');
-            statusText.textContent = 'Umeunganishwa! Inapakia upya...';
-          }
-          setTimeout(reloadPage, 500);
+        function checkConnection() {
+          if (!retryBtn || !retryLabel || !feedback) return;
+          retryBtn.disabled = true;
+          retryLabel.textContent = 'Inakagua mtandao...';
+          feedback.textContent = '';
+
+          fetch('/manifest.webmanifest', { method: 'HEAD', cache: 'no-store' })
+            .then(function (res) {
+              if (res && res.ok) {
+                setOnlineUI();
+              } else {
+                throw new Error('Offline');
+              }
+            })
+            .catch(function () {
+              retryBtn.disabled = false;
+              retryLabel.textContent = 'Jaribu Tena';
+              feedback.textContent = 'Bado hakuna muunganisho. Jaribu tena baada ya sekunde chache.';
+            });
         }
 
         if (retryBtn) {
-          retryBtn.addEventListener('click', reloadPage);
+          retryBtn.addEventListener('click', checkConnection);
         }
 
-        window.addEventListener('online', handleOnline);
-
-        if (navigator.onLine) {
-          handleOnline();
-        }
+        window.addEventListener('online', setOnlineUI);
       })();
     </script>
   </body>

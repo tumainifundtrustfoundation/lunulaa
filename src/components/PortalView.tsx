@@ -250,13 +250,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
   return (
     <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12 overflow-x-clip">
+      <div className="space-y-4">
       {/* ── Tangazo la Matokeo ya NECTA 2026 (fupi na safi) ── */}
       <motion.section
         aria-label="Tangazo la Matokeo ya NECTA 2026"
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-xl bg-[#0F3D75] text-white -mb-10"
+        className="rounded-xl bg-[#0F3D75] text-white"
       >
         <div className="px-5 py-3.5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
@@ -542,6 +543,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
           </div>
         </div>
       </motion.section>
+      </div>
 
       {/* ── 1B. LOGGED-IN MEMBER HUB (1. Videos, 2. Hidden Docs, 3. Books for Sale, 4. Teacher Docs) ── */}
       {userProfile && (
@@ -853,10 +855,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                       <button
                         type="button"
                         onClick={() => setPreviewResource(resource)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
+                        className="btn-action-lift btn-eye-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] hover:shadow-sm text-slate-700 hover:text-[#0F3D75] text-xs font-semibold cursor-pointer"
                       >
-                        <Eye size={13} />
-                        Soma
+                        <Eye size={13} className="icon-eye-anim shrink-0" />
+                        <span>Soma</span>
                       </button>
                       <button
                         type="button"
@@ -867,10 +869,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
                             }
                           })
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer"
+                        className="btn-action-lift btn-shimmer btn-dl-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] hover:shadow-md hover:shadow-[#0F3D75]/25 text-white text-xs font-semibold cursor-pointer"
                       >
-                        <Download size={13} />
-                        Pakua
+                        <Download size={13} className="icon-download-anim shrink-0" />
+                        <span>Pakua</span>
                       </button>
                     </div>
                   </div>
@@ -1364,18 +1366,18 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               href="https://portal.lupanulla.co.tz"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FFA901] hover:bg-[#e69700] text-[#042954] text-sm font-bold transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FFA901] hover:bg-[#e69700] text-[#042954] text-sm font-bold transition-colors text-center"
             >
               <span>Fungua School Portal</span>
-              <ExternalLink size={15} />
+              <ExternalLink size={15} className="shrink-0" />
             </a>
             <a
               href={getViewHref('mwalimu-hub')}
               onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors text-center"
             >
               <span>Nyaraka za Walimu</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={14} className="shrink-0" />
             </a>
           </div>
         </div>

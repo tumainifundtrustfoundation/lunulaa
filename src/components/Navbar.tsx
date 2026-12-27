@@ -906,7 +906,7 @@ export default function Navbar({
       <div className="xl:hidden bg-[#FBF4C8] border-b border-[#EAD98B] text-[#0F294A]">
         <nav
           aria-label="Menyu ya haraka ya simu"
-          className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-5 overflow-x-auto h-11"
+          className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-3.5 overflow-x-auto h-11"
         >
           {mobileQuickLinks.map((item) => {
             const isActive = activeView === item.id;

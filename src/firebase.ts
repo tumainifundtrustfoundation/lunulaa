@@ -163,19 +163,26 @@ async function testConnection(): Promise<void> {
   }
   connectionCheckStarted = true;
 
+  const restStatus = await checkFirestoreRestReachable();
+  if (restStatus === 'config_error') {
+    console.error('Please check your Firebase configuration.');
+    return;
+  }
+  if (restStatus === 'network_error') {
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+      console.warn('Firestore backend unreachable right now; operating with offline fallback.');
+    }
+    return;
+  }
+
+  // REST confirmed Firestore is reachable; ensure client networking stays active
+  // before validating the SDK channel with getDocFromServer.
   try {
+    await enableNetwork(db);
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (isOfflineConnectivityError(error)) {
-      const restStatus = await checkFirestoreRestReachable();
-      if (restStatus === 'config_error') {
-        console.error('Please check your Firebase configuration.');
-      } else if (restStatus === 'network_error' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-        console.warn('Firestore backend unreachable right now; operating with offline fallback.');
-      } else if (restStatus === 'reachable') {
-        // REST confirmed Firestore is online; ensure client networking stays active
-        enableNetwork(db).catch(() => {});
-      }
+      enableNetwork(db).catch(() => {});
     }
   }
 }

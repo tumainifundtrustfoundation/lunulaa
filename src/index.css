@@ -72,9 +72,18 @@
   .card-lift,
   .card-lift:hover,
   .btn-press,
-  .btn-press:active {
+  .btn-press:active,
+  .btn-action-lift,
+  .btn-action-lift:hover,
+  .btn-action-lift:active {
     transition: none !important;
     transform: none !important;
+  }
+  .btn-shimmer::after,
+  .icon-download-anim,
+  .icon-eye-anim {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
@@ -403,6 +412,95 @@ body.theme-transitioning *::after {
 
 .btn-press:active {
   transform: scale(0.975);
+}
+
+/* Tactile PDF View / Download button micro-animations (GPU-only) */
+@keyframes iconDownloadBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(2.5px);
+  }
+  70% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes iconEyeFocus {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+.btn-action-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-action-lift:hover {
+    transform: translateY(-1.5px);
+  }
+}
+
+.btn-action-lift:active {
+  transform: scale(0.96);
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-shimmer > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-shimmer:hover::after {
+    transform: translateX(120%);
+  }
+}
+
+.icon-download-anim,
+.icon-eye-anim {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-dl-trigger:hover .icon-download-anim {
+    animation: iconDownloadBounce 0.72s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .btn-eye-trigger:hover .icon-eye-anim {
+    animation: iconEyeFocus 0.55s cubic-bezier(0.16, 1, 0.3, 1) 1;
+    transform: scale(1.1);
+  }
 }
 
 /* Lupanulla Animated NEW Badge — Continuous Breathing / Heartbeat Pulse */

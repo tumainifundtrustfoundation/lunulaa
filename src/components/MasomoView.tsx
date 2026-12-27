@@ -1292,7 +1292,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       <div className="bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl px-4 py-3 space-y-3">
         {/* Vichupo vya mistari (Ngazi) */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
-          <div className="flex items-center gap-4 overflow-x-auto">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
             {[
               { id: 'all', name: 'Zote' },
               { id: 'msingi', name: 'Msingi' },

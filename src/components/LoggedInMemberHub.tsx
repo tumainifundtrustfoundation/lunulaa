@@ -6,6 +6,8 @@ import {
   GraduationCap,
   Eye,
   Download,
+  Check,
+  Loader2,
   ArrowRight,
   Lock,
   BookOpen,
@@ -83,8 +85,26 @@ export default function LoggedInMemberHub({
   const [teacherCmsEntries, setTeacherCmsEntries] = useState<SiteContentEntry[]>([]);
   const [selectedTeacherArticle, setSelectedTeacherArticle] = useState<SiteContentEntry | null>(null);
 
-  // Shared PDF Preview Modal
+  // Shared PDF Preview Modal & button download animation state
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadedId, setDownloadedId] = useState<string | null>(null);
+
+  const handleAnimatedDownload = async (res: PortalResource) => {
+    if (downloadingId === res.id) return;
+    setDownloadingId(res.id);
+    try {
+      await downloadPortalResourcePdf(res, async () => {
+        if (res.documentId) await incrementDocumentDownloads(res.documentId);
+      });
+      setDownloadedId(res.id);
+      window.setTimeout(() => {
+        setDownloadedId((current) => (current === res.id ? null : current));
+      }, 2200);
+    } finally {
+      setDownloadingId((current) => (current === res.id ? null : current));
+    }
+  };
 
   const isAdmin = userProfile.role === 'admin' || userProfile.role === 'super_admin';
   const hasFirebaseSession = Boolean(auth.currentUser);
@@ -393,7 +413,7 @@ export default function LoggedInMemberHub({
                   {hiddenResources.slice(0, maxItems).map((res) => (
                     <article
                       key={res.id}
-                      className="bg-white border border-purple-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs hover:border-purple-400 transition-all"
+                      className="card-lift bg-white border border-purple-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs hover:border-purple-400 hover:shadow-md"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
@@ -411,28 +431,41 @@ export default function LoggedInMemberHub({
                         <p className="font-reading text-xs text-slate-600 line-clamp-2">{res.summary}</p>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] font-mono text-slate-500">{res.fileSize}</span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setPreviewResource(res)}
-                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-purple-700 text-slate-700 hover:text-purple-700 text-xs font-semibold cursor-pointer"
+                            className="btn-action-lift btn-eye-trigger min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-[#FFFDF7] hover:bg-purple-50/70 hover:border-purple-700 hover:shadow-sm text-slate-700 hover:text-purple-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
-                            <Eye size={13} />
+                            <Eye size={13} className="icon-eye-anim shrink-0" />
                             <span>View PDF</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              downloadPortalResourcePdf(res, async () => {
-                                if (res.documentId) await incrementDocumentDownloads(res.documentId);
-                              })
-                            }
-                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold cursor-pointer"
+                            disabled={downloadingId === res.id}
+                            onClick={() => handleAnimatedDownload(res)}
+                            className={`btn-action-lift btn-shimmer btn-dl-trigger min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-white text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                              downloadedId === res.id
+                                ? 'bg-[#16803C] hover:bg-[#146C33] shadow-sm shadow-emerald-700/25'
+                                : 'bg-purple-700 hover:bg-purple-800 hover:shadow-md hover:shadow-purple-700/30'
+                            }`}
                           >
-                            <Download size={13} />
-                            <span>Pakua</span>
+                            {downloadingId === res.id ? (
+                              <Loader2 size={13} className="animate-spin shrink-0" />
+                            ) : downloadedId === res.id ? (
+                              <Check size={13} className="animate-scale-in shrink-0" />
+                            ) : (
+                              <Download size={13} className="icon-download-anim shrink-0" />
+                            )}
+                            <span>
+                              {downloadingId === res.id
+                                ? 'Inapakua...'
+                                : downloadedId === res.id
+                                ? 'Imepakuliwa'
+                                : 'Pakua'}
+                            </span>
                           </button>
                         </div>
                       </div>
@@ -594,7 +627,7 @@ export default function LoggedInMemberHub({
                   {teacherPdfResources.slice(0, maxItems).map((res) => (
                     <article
                       key={res.id}
-                      className="bg-white border border-slate-200 hover:border-[#16803C] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs transition-all"
+                      className="card-lift bg-white border border-slate-200 hover:border-[#16803C] hover:shadow-md rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs"
                     >
                       <div className="space-y-1.5">
                         <p className="text-[11px] font-bold text-[#16803C] uppercase">
@@ -606,28 +639,37 @@ export default function LoggedInMemberHub({
                         <p className="font-reading text-xs text-slate-600 line-clamp-2">{res.summary}</p>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[11px] font-mono text-slate-500">{res.fileSize}</span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setPreviewResource(res)}
-                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold cursor-pointer"
+                            className="btn-action-lift btn-eye-trigger min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-[#FFFDF7] hover:bg-blue-50/70 hover:border-[#0F3D75] hover:shadow-sm text-slate-700 hover:text-[#0F3D75] text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
-                            <Eye size={13} />
+                            <Eye size={13} className="icon-eye-anim shrink-0" />
                             <span>View PDF</span>
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              downloadPortalResourcePdf(res, async () => {
-                                if (res.documentId) await incrementDocumentDownloads(res.documentId);
-                              })
-                            }
-                            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
+                            disabled={downloadingId === res.id}
+                            onClick={() => handleAnimatedDownload(res)}
+                            className="btn-action-lift btn-shimmer btn-dl-trigger min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] hover:shadow-md hover:shadow-emerald-700/25 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                           >
-                            <Download size={13} />
-                            <span>Pakua</span>
+                            {downloadingId === res.id ? (
+                              <Loader2 size={13} className="animate-spin shrink-0" />
+                            ) : downloadedId === res.id ? (
+                              <Check size={13} className="animate-scale-in shrink-0" />
+                            ) : (
+                              <Download size={13} className="icon-download-anim shrink-0" />
+                            )}
+                            <span>
+                              {downloadingId === res.id
+                                ? 'Inapakua...'
+                                : downloadedId === res.id
+                                ? 'Imepakuliwa'
+                                : 'Pakua'}
+                            </span>
                           </button>
                         </div>
                       </div>

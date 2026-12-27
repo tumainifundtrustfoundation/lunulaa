@@ -36,6 +36,7 @@ import {
   memoryLocalCache,
   getDocFromServer,
   enableNetwork,
+  disableNetwork,
   serverTimestamp,
   Firestore
 } from 'firebase/firestore';
@@ -123,39 +124,11 @@ try {
 export const db = dbInstance;
 
 // Validate Connection to Firestore (Skill Requirement)
-async function checkFirestoreRestReachable(): Promise<'reachable' | 'config_error' | 'network_error'> {
-  const projectId = (firebaseConfig as { projectId?: string }).projectId;
-  const apiKey = (firebaseConfig as { apiKey?: string }).apiKey;
-  const databaseId = (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)';
-  if (!projectId || !apiKey) return 'config_error';
-
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
-
-  try {
-    const res = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}/documents/test/connection?key=${encodeURIComponent(apiKey)}`,
-      { method: 'GET', ...(controller ? { signal: controller.signal } : {}) }
-    );
-    // 200 (found) or 403 PERMISSION_DENIED prove the project, database, and API key are valid and reachable.
-    if (res.ok || res.status === 403) {
-      return 'reachable';
-    }
-    if (res.status === 400 || res.status === 404) {
-      return 'config_error';
-    }
-    return 'network_error';
-  } catch {
-    return 'network_error';
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-  }
-}
-
 let connectionCheckStarted = false;
+let connectionCheckCompleted = false;
 
 async function testConnection(): Promise<void> {
-  if (connectionCheckStarted) {
+  if (connectionCheckStarted || connectionCheckCompleted) {
     return;
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -163,37 +136,51 @@ async function testConnection(): Promise<void> {
   }
   connectionCheckStarted = true;
 
-  const restStatus = await checkFirestoreRestReachable();
-  if (restStatus === 'config_error') {
-    console.error('Please check your Firebase configuration.');
-    return;
-  }
-  if (restStatus === 'network_error') {
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-      console.warn('Firestore backend unreachable right now; operating with offline fallback.');
-    }
-    return;
-  }
-
-  // REST confirmed Firestore is reachable; ensure client networking stays active
-  // before validating the SDK channel with getDocFromServer.
   try {
-    await enableNetwork(db);
     await getDocFromServer(doc(db, 'test', 'connection'));
+    connectionCheckCompleted = true;
   } catch (error) {
-    if (isOfflineConnectivityError(error)) {
-      enableNetwork(db).catch(() => {});
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+    // PERMISSION_DENIED proves the backend responded and is reachable.
+    if (code === 'permission-denied') {
+      connectionCheckCompleted = true;
+      return;
     }
+    if (isOfflineConnectivityError(error)) {
+      if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+        console.warn('Firestore backend unreachable right now; operating with offline fallback.');
+      }
+    }
+  } finally {
+    connectionCheckStarted = false;
   }
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', () => {
-    enableNetwork(db).catch(() => {});
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    disableNetwork(db).catch(() => {});
+  }
+
+  window.addEventListener('offline', () => {
+    disableNetwork(db).catch(() => {});
   });
+
+  window.addEventListener('online', () => {
+    enableNetwork(db)
+      .then(() => {
+        if (!connectionCheckCompleted) {
+          void testConnection();
+        }
+      })
+      .catch(() => {});
+  });
+
+  // Defer connection probe slightly so initial app queries can share the first channel cleanly
   setTimeout(() => {
     void testConnection();
-  }, 2500);
+  }, 4000);
 }
 
 // --- Firestore Error Handling (Skill Requirement) ---

@@ -18,16 +18,16 @@ export function getResilientFirestoreSettings(
   isBrowser: boolean = typeof window !== 'undefined'
 ): FirestoreClientSettings {
   // experimentalForceLongPolling is browser-only (unsupported in Node.js).
-  // It closes each WebChannel response promptly after data is sent so proxies,
-  // sandboxed preview iframes, and antivirus/ISP middleboxes cannot buffer streams
-  // indefinitely and trigger the 10-second offline backend timeout.
+  // It avoids indefinite HTTP streaming buffers in proxies/iframes. Keeping
+  // timeoutSeconds at 25 (within Firestore's 5–30s range) prevents premature
+  // channel teardown and reconnect churn on slower mobile connections.
   if (!isBrowser) {
     return {};
   }
   return {
     experimentalForceLongPolling: true,
     experimentalLongPollingOptions: {
-      timeoutSeconds: 8,
+      timeoutSeconds: 25,
     },
   };
 }

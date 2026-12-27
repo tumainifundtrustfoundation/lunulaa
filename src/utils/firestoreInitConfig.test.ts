@@ -35,7 +35,7 @@ test('getResilientFirestoreSettings uses forced long polling in browsers and emp
   assert.equal(browserSettings.experimentalForceLongPolling, true);
   assert.equal('experimentalAutoDetectLongPolling' in browserSettings, false);
   assert.equal('useFetchStreams' in browserSettings, false);
-  assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 8);
+  assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 25);
 
   const nodeSettings = getResilientFirestoreSettings(false);
   assert.equal('experimentalForceLongPolling' in nodeSettings, false);

@@ -287,7 +287,11 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
     } else if (err.code === 'auth/popup-blocked') {
       throw new Error('Kivinjari chako kimezuia dirisha la kuingia (Popup). Tafadhali ruhusu Popups kwa tovuti hii ili uweze kuingia.');
     } else if (err.code === 'auth/unauthorized-domain' || (err.message && err.message.includes('auth/unauthorized-domain'))) {
-      throw new Error('Kuingia kupitia Google hakukuweza kukamilika hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link.');
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'domain hii';
+      const projectId = (firebaseConfig as { projectId?: string }).projectId || 'Firebase';
+      throw new Error(
+        `Domain "${host}" haijaruhusiwa kwenye Firebase Auth (mradi: ${projectId}). Ongeza domain hii kwenye Firebase Console → Authentication → Settings → Authorized domains, au ingia kwa Barua Pepe na Nenosiri.`
+      );
     }
 
     throw err;
@@ -361,6 +365,13 @@ export const connectGoogleDriveForSync = async (): Promise<{ user: User; accessT
     }
     if (err?.code === 'auth/popup-blocked') {
       throw new Error('Browser blocked the Google sign-in popup. Please allow popups for this site and retry.');
+    }
+    if (err?.code === 'auth/unauthorized-domain' || (err?.message && err.message.includes('auth/unauthorized-domain'))) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      const projectId = (firebaseConfig as { projectId?: string }).projectId || 'Firebase';
+      throw new Error(
+        `Domain "${host}" is not authorized in Firebase Auth (project: ${projectId}). Add it under Firebase Console → Authentication → Settings → Authorized domains and retry.`
+      );
     }
     throw err;
   } finally {

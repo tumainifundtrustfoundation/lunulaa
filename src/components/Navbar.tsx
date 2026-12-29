@@ -37,14 +37,13 @@ import {
   BellRing,
   BellOff,
 } from 'lucide-react';
-import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { UserProfile, AppNotification, AppTheme } from '../types';
 import {
-  db,
   subscribeNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   fetchDocuments,
+  fetchWebsiteNews,
 } from '../firebase';
 import {
   getDeviceNotificationPermission,
@@ -112,8 +111,7 @@ export default function Navbar({
   const navRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const userNotifsHydratedRef = useRef<boolean>(false);
-  const newsHydratedRef = useRef<boolean>(false);
-  const docsHydratedRef = useRef<boolean>(false);
+  const publicUpdatesLoadedRef = useRef<boolean>(false);
   const { scrollYProgress } = useScroll();
   const scrollScaleX = useSpring(scrollYProgress, {
     stiffness: 280,
@@ -201,108 +199,55 @@ export default function Navbar({
     };
   }, [userProfile?.uid]);
 
-  // Live public updates listener (website_news & approved documents) for ALL visitors & devices
+  // Load public updates (website_news & approved documents) on demand when the dropdown opens
+  // to avoid opening eager unauthenticated Watch streams on every initial page load.
   useEffect(() => {
-    let latestNews: Array<{ id: string; title: string; message: string; link: string; ts: number }> = [];
-    let latestDocs: Array<{ id: string; title: string; message: string; link: string; ts: number }> = [];
+    if (!notifDropdownOpen || publicUpdatesLoadedRef.current) {
+      return;
+    }
+    let active = true;
 
-    const syncPublicList = () => {
-      const merged = [...latestNews, ...latestDocs]
+    Promise.all([
+      fetchWebsiteNews({ status: 'approved' }).catch(() => []),
+      fetchDocuments({ status: 'approved' }).catch(() => []),
+    ]).then(([newsList, docsList]) => {
+      if (!active) return;
+      publicUpdatesLoadedRef.current = true;
+
+      const newsItems = newsList
+        .slice(0, 3)
+        .map((n) => ({
+          id: `news-${n.id}`,
+          title: n.title || 'Habari Mpya ya Elimu',
+          message: (n.content || 'Tangazo jipya limewekwa kwenye Lupanulla Elimu Hub.').slice(0, 120),
+          link: 'matangazo',
+          ts: Number(n.createdAt || 0),
+        }));
+
+      const docItems = docsList
+        .slice(0, 10)
+        .map((d) => ({
+          id: `doc-${d.id}`,
+          title: d.title || 'Nyaraka Mpya',
+          message: d.subject ? `Somo: ${d.subject}` : 'Nyaraka mpya imewekwa kwenye maktaba.',
+          link: 'library',
+          ts: Number((d as { uploadDate?: number; createdAt?: number }).uploadDate || d.createdAt || 0),
+        }))
+        .sort((a, b) => b.ts - a.ts)
+        .slice(0, 3);
+
+      const merged = [...newsItems, ...docItems]
         .sort((a, b) => b.ts - a.ts)
         .slice(0, 6)
         .map(({ id, title, message, link }) => ({ id, title, message, link }));
+
       setPublicUpdates(merged);
-    };
-
-    const unsubNews = onSnapshot(
-      query(collection(db, 'website_news'), where('status', '==', 'approved'), limit(10)),
-      (snap) => {
-        const items = snap.docs
-          .map((d) => {
-            const data = d.data() as { title?: string; content?: string; createdAt?: number };
-            return {
-              id: `news-${d.id}`,
-              title: data.title || 'Habari Mpya ya Elimu',
-              message: (data.content || 'Tangazo jipya limewekwa kwenye Lupanulla Elimu Hub.').slice(0, 120),
-              link: 'matangazo',
-              ts: Number(data.createdAt || 0),
-            };
-          })
-          .sort((a, b) => b.ts - a.ts)
-          .slice(0, 3);
-
-        if (!newsHydratedRef.current) {
-          items.forEach((it) => markNotificationIdSeen(it.id));
-          newsHydratedRef.current = true;
-        } else {
-          items
-            .filter((it) => !hasSeenNotificationId(it.id))
-            .slice(0, 1)
-            .forEach((it) => {
-              markNotificationIdSeen(it.id);
-              void showDeviceNotification({
-                title: `Habari Mpya · Lupanulla Elimu Hub`,
-                body: it.title,
-                url: getViewHref('matangazo'),
-                tag: it.id,
-              });
-            });
-        }
-        latestNews = items;
-        syncPublicList();
-      },
-      () => {
-        // Ignore transient offline/rule errors silently
-      }
-    );
-
-    const unsubDocs = onSnapshot(
-      query(collection(db, 'documents'), where('status', '==', 'approved'), limit(10)),
-      (snap) => {
-        const items = snap.docs
-          .map((d) => {
-            const data = d.data() as { title?: string; subject?: string; uploadDate?: number; createdAt?: number };
-            return {
-              id: `doc-${d.id}`,
-              title: data.title || 'Nyaraka Mpya',
-              message: data.subject ? `Somo: ${data.subject}` : 'Nyaraka mpya imewekwa kwenye maktaba.',
-              link: 'library',
-              ts: Number(data.uploadDate || data.createdAt || 0),
-            };
-          })
-          .sort((a, b) => b.ts - a.ts)
-          .slice(0, 3);
-
-        if (!docsHydratedRef.current) {
-          items.forEach((it) => markNotificationIdSeen(it.id));
-          docsHydratedRef.current = true;
-        } else {
-          items
-            .filter((it) => !hasSeenNotificationId(it.id))
-            .slice(0, 1)
-            .forEach((it) => {
-              markNotificationIdSeen(it.id);
-              void showDeviceNotification({
-                title: `Nyaraka Mpya · Lupanulla Elimu Hub`,
-                body: it.title,
-                url: getViewHref('library'),
-                tag: it.id,
-              });
-            });
-        }
-        latestDocs = items;
-        syncPublicList();
-      },
-      () => {
-        // Ignore transient offline/rule errors silently
-      }
-    );
+    });
 
     return () => {
-      unsubNews();
-      unsubDocs();
+      active = false;
     };
-  }, []);
+  }, [notifDropdownOpen]);
 
   const handleToggleDeviceNotifications = async () => {
     setNotifStatusMsg('');

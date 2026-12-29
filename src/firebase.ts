@@ -38,6 +38,7 @@ import {
   enableNetwork,
   disableNetwork,
   serverTimestamp,
+  writeBatch,
   Firestore
 } from 'firebase/firestore';
 import {
@@ -47,7 +48,7 @@ import {
   getDownloadURL,
   deleteObject
 } from 'firebase/storage';
-import { UserProfile, DocumentMetadata, Comment, UserRole, SubscriptionTier, DocumentStatus, Announcement, Product, Video, Order, AppNotification, Feedback, Certificate, ExamResult, AuditLog, SystemConfig, EducationalResource, HighlightAnnotation, PDFPageNote, VocabularyItem, UserBookmark, WebsiteNews, PaymentTransaction, QuickBuyOrder, NectaProgress, StudyEvent, SiteContentEntry, SiteContentSectionType } from './types';
+import { UserProfile, DocumentMetadata, Comment, UserRole, SubscriptionTier, DocumentStatus, Announcement, Product, Video, Order, AppNotification, Feedback, Certificate, ExamResult, AuditLog, SystemConfig, EducationalResource, HighlightAnnotation, PDFPageNote, VocabularyItem, UserBookmark, WebsiteNews, PaymentTransaction, QuickBuyOrder, NectaProgress, StudyEvent, SiteContentEntry, SiteContentSectionType, ImportJob, ImportJobError, SyncSchedule } from './types';
 import { sanitizeRichHtml, extractPlainText } from './utils/richText';
 import firebaseConfig from '../firebase-applet-config.json';
 import {
@@ -248,8 +249,17 @@ googleProvider.setCustomParameters({
   prompt: 'select_account'
 });
 
-// In-memory token cache
+// Dedicated read-only Google Drive Sync Provider (requested only when an Admin connects Drive Sync)
+export const GOOGLE_DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
+export const driveSyncProvider = new GoogleAuthProvider();
+GOOGLE_DRIVE_SCOPES.forEach((scope) => driveSyncProvider.addScope(scope));
+driveSyncProvider.setCustomParameters({
+  prompt: 'select_account',
+});
+
+// In-memory token caches (never persisted to localStorage or sessionStorage)
 let cachedAccessToken: string | null = null;
+let cachedDriveAccessToken: string | null = null;
 let isSigningIn = false;
 
 /**
@@ -311,6 +321,7 @@ export const signInAsGuest = async (): Promise<User | null> => {
 export const logoutUser = async () => {
   await signOut(auth);
   cachedAccessToken = null;
+  cachedDriveAccessToken = null;
 };
 
 /**
@@ -325,6 +336,42 @@ export const getAccessToken = (): string | null => {
  */
 export const setAccessToken = (token: string | null) => {
   cachedAccessToken = token;
+};
+
+/**
+ * Requests read-only Google Drive access (drive.readonly) for Admin folder synchronization.
+ * Access token is kept strictly in memory and cleared on sign-out.
+ */
+export const connectGoogleDriveForSync = async (): Promise<{ user: User; accessToken: string }> => {
+  try {
+    isSigningIn = true;
+    const result = await signInWithPopup(auth, driveSyncProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token = credential?.accessToken;
+    if (!token) {
+      throw new Error('Could not obtain Google Drive access token. Please try connecting again.');
+    }
+    cachedDriveAccessToken = token;
+    cachedAccessToken = token;
+    void ensureUserProfile(result.user, result.user.displayName || 'Admin Lupanulla').catch(() => {});
+    return { user: result.user, accessToken: token };
+  } catch (err: any) {
+    if (err?.code === 'auth/popup-closed-by-user') {
+      throw new Error('Google sign-in window was closed before completing authorization.');
+    }
+    if (err?.code === 'auth/popup-blocked') {
+      throw new Error('Browser blocked the Google sign-in popup. Please allow popups for this site and retry.');
+    }
+    throw err;
+  } finally {
+    isSigningIn = false;
+  }
+};
+
+export const getDriveAccessToken = (): string | null => cachedDriveAccessToken;
+
+export const clearDriveAccessToken = (): void => {
+  cachedDriveAccessToken = null;
 };
 
 /**
@@ -2848,5 +2895,217 @@ export const deleteConfirmedContentRecord = async (
     }
   } catch (error: any) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+};
+
+// ==========================================
+// BULK CSV IMPORT & GOOGLE DRIVE SYNC HELPERS
+// ==========================================
+
+export interface ExistingDocumentIdentifier {
+  id: string;
+  fileId: string;
+  driveFileId?: string;
+  title: string;
+  subject?: string;
+  year?: number;
+}
+
+/**
+ * Fetches lightweight identifiers for existing documents so bulk imports & Drive sync
+ * accurately skip duplicates without downloading full rich-text fields.
+ */
+export const fetchExistingDocumentIdentifiers = async (): Promise<ExistingDocumentIdentifier[]> => {
+  try {
+    const snap = await getDocs(collection(db, 'documents'));
+    return snap.docs.map((d) => {
+      const data = d.data() as Partial<DocumentMetadata>;
+      return {
+        id: d.id,
+        fileId: String(data.fileId || ''),
+        driveFileId: typeof data.driveFileId === 'string' ? data.driveFileId : undefined,
+        title: String(data.title || ''),
+        subject: typeof data.subject === 'string' ? data.subject : undefined,
+        year: typeof data.year === 'number' ? data.year : undefined,
+      };
+    });
+  } catch (error: any) {
+    console.warn('fetchExistingDocumentIdentifiers warning:', error?.message || error);
+    return [];
+  }
+};
+
+/**
+ * Commits a batch of normalized documents (<= 400 docs) atomically using Firestore writeBatch.
+ * Deterministic doc IDs guarantee idempotency across resumed runs.
+ */
+export const batchSaveImportedDocuments = async (
+  docsToSave: DocumentMetadata[]
+): Promise<{ committed: number; failed: Array<{ doc: DocumentMetadata; reason: string }> }> => {
+  if (!auth.currentUser) {
+    throw new Error('Please sign in as an Administrator before importing resources.');
+  }
+  if (docsToSave.length === 0) {
+    return { committed: 0, failed: [] };
+  }
+
+  const sanitizedBatch = docsToSave.map((item) => {
+    const raw: Record<string, any> = {
+      ...item,
+      uploadedBy: auth.currentUser!.uid,
+      uploadedByName: String(
+        item.uploadedByName || auth.currentUser!.displayName || auth.currentUser!.email || 'Admin Lupanulla'
+      ).trim().slice(0, 200),
+      views: 0,
+      downloadsCount: typeof item.downloadsCount === 'number' ? item.downloadsCount : 0,
+    };
+    return sanitizeFirestoreValue(raw) as DocumentMetadata;
+  });
+
+  try {
+    const batch = writeBatch(db);
+    for (const entry of sanitizedBatch) {
+      batch.set(doc(db, 'documents', entry.id), entry);
+    }
+    await batch.commit();
+    invalidateDocumentsCache();
+    return { committed: sanitizedBatch.length, failed: [] };
+  } catch (batchErr: any) {
+    // Fall back to individual writes so one bad record doesn't block the entire batch
+    let committed = 0;
+    const failed: Array<{ doc: DocumentMetadata; reason: string }> = [];
+    for (const entry of sanitizedBatch) {
+      try {
+        await setDoc(doc(db, 'documents', entry.id), entry);
+        committed++;
+      } catch (rowErr: any) {
+        failed.push({
+          doc: entry,
+          reason: rowErr?.message || batchErr?.message || 'Firestore write failed.',
+        });
+      }
+    }
+    if (committed > 0) {
+      invalidateDocumentsCache();
+    }
+    return { committed, failed };
+  }
+};
+
+export const createImportJob = async (job: Omit<ImportJob, 'createdAt' | 'updatedAt' | 'createdBy' | 'createdByName'>): Promise<ImportJob> => {
+  if (!auth.currentUser) {
+    throw new Error('Please sign in first.');
+  }
+  const now = Date.now();
+  const fullJob: ImportJob = {
+    ...job,
+    createdBy: auth.currentUser.uid,
+    createdByName: String(auth.currentUser.displayName || auth.currentUser.email || 'Admin Lupanulla').slice(0, 200),
+    createdAt: now,
+    updatedAt: now,
+  };
+  await setDoc(doc(db, 'import_jobs', fullJob.id), sanitizeFirestoreValue(fullJob));
+  return fullJob;
+};
+
+export const updateImportJob = async (
+  jobId: string,
+  updates: Partial<ImportJob>
+): Promise<void> => {
+  if (!auth.currentUser) return;
+  try {
+    const ref = doc(db, 'import_jobs', jobId);
+    const cleanUpdates = sanitizeFirestoreValue({
+      ...updates,
+      updatedAt: Date.now(),
+    });
+    await updateDoc(ref, cleanUpdates);
+  } catch (err: any) {
+    console.warn(`updateImportJob(${jobId}) warning:`, err?.message || err);
+  }
+};
+
+export const fetchImportJobs = async (maxCount = 25): Promise<ImportJob[]> => {
+  try {
+    const q = query(collection(db, 'import_jobs'), limit(maxCount));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<ImportJob, 'id'>) }))
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (err: any) {
+    console.warn('fetchImportJobs warning:', err?.message || err);
+    return [];
+  }
+};
+
+export const recordImportJobErrors = async (
+  jobId: string,
+  errors: Array<{ rowIndex: number; title?: string; driveFileId?: string; reason: string; rawRow?: Record<string, string> }>
+): Promise<void> => {
+  if (!auth.currentUser || errors.length === 0) return;
+  const now = Date.now();
+  const batch = writeBatch(db);
+  const capped = errors.slice(0, 200);
+  for (const err of capped) {
+    const errId = `err_${err.rowIndex}_${now.toString(36)}`.slice(0, 120);
+    const record: ImportJobError = {
+      id: errId,
+      jobId,
+      rowIndex: err.rowIndex,
+      title: err.title ? err.title.slice(0, 240) : undefined,
+      driveFileId: err.driveFileId ? err.driveFileId.slice(0, 128) : undefined,
+      reason: err.reason.slice(0, 1000),
+      rawRowJson: err.rawRow ? JSON.stringify(err.rawRow).slice(0, 11500) : undefined,
+      createdAt: now,
+      resolved: false,
+    };
+    batch.set(doc(db, 'import_jobs', jobId, 'errors', errId), sanitizeFirestoreValue(record));
+  }
+  await batch.commit();
+};
+
+export const fetchImportJobErrors = async (jobId: string, maxCount = 200): Promise<ImportJobError[]> => {
+  try {
+    const q = query(collection(db, 'import_jobs', jobId, 'errors'), limit(maxCount));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<ImportJobError, 'id'>) }))
+      .sort((a, b) => a.rowIndex - b.rowIndex);
+  } catch (err: any) {
+    console.warn(`fetchImportJobErrors(${jobId}) warning:`, err?.message || err);
+    return [];
+  }
+};
+
+export const markImportJobErrorResolved = async (jobId: string, errorId: string): Promise<void> => {
+  try {
+    await updateDoc(doc(db, 'import_jobs', jobId, 'errors', errorId), { resolved: true });
+  } catch {
+    // Ignore non-critical log update error
+  }
+};
+
+export const saveSyncSchedule = async (
+  schedule: Omit<SyncSchedule, 'updatedBy' | 'updatedAt'>
+): Promise<SyncSchedule> => {
+  if (!auth.currentUser) {
+    throw new Error('Please sign in as an Administrator to save sync schedules.');
+  }
+  const full: SyncSchedule = {
+    ...schedule,
+    updatedBy: auth.currentUser.uid,
+    updatedAt: Date.now(),
+  };
+  await setDoc(doc(db, 'sync_schedules', full.id), sanitizeFirestoreValue(full));
+  return full;
+};
+
+export const fetchSyncSchedules = async (): Promise<SyncSchedule[]> => {
+  try {
+    const snap = await getDocs(query(collection(db, 'sync_schedules'), limit(20)));
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SyncSchedule, 'id'>) }));
+  } catch (err: any) {
+    console.warn('fetchSyncSchedules warning:', err?.message || err);
+    return [];
   }
 };

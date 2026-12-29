@@ -10,6 +10,7 @@ export interface ResourceFilterCriteria {
   region?: string;
   examinationType?: string;
   resourceType?: string;
+  sourceName?: string;
 }
 
 /**
@@ -47,20 +48,28 @@ export function filterPortalResources(
     if (criteria.resourceType && criteria.resourceType !== 'All' && item.resourceType !== criteria.resourceType) {
       return false;
     }
+    if (criteria.sourceName && criteria.sourceName !== 'All' && (item.sourceName || '') !== criteria.sourceName) {
+      return false;
+    }
 
     if (!q) return true;
 
     const haystack = [
       item.title,
+      item.seoTitle || '',
+      item.metaDescription || '',
       item.subject,
       item.educationLevel,
       item.classOrForm,
       item.school,
+      item.sourceName || '',
+      item.copyrightAttribution || '',
       String(item.year),
       item.region,
       item.examinationType,
       item.resourceType,
       item.summary,
+      ...(Array.isArray(item.tags) ? item.tags : []),
     ]
       .join(' ')
       .toLowerCase();

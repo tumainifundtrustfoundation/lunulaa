@@ -7,6 +7,8 @@ import {
   Upload,
   FileText,
   RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   EDUCATION_CATEGORIES,
@@ -36,6 +38,7 @@ interface ResourceLibraryViewProps {
 }
 
 const DOCS_CACHE_KEY = 'lupanulla_portal_docs_v1';
+const PAGE_SIZE = 24;
 
 export default function ResourceLibraryView({
   onNavigate,
@@ -54,6 +57,8 @@ export default function ResourceLibraryView({
   const [region, setRegion] = useState('All');
   const [examinationType, setExaminationType] = useState('All');
   const [resourceType, setResourceType] = useState(initialResourceType);
+  const [sourceFilter, setSourceFilter] = useState('All');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [firestoreResources, setFirestoreResources] = useState<PortalResource[]>(
     initialCachedDocs || []
@@ -110,6 +115,12 @@ export default function ResourceLibraryView({
     );
   }, [allResources]);
 
+  const sourceOptions = useMemo(() => {
+    return Array.from(
+      new Set(allResources.map((r) => (r.sourceName || '').trim()).filter(Boolean))
+    ).sort();
+  }, [allResources]);
+
   const filtered = useMemo(() => {
     return filterPortalResources(allResources, {
       query,
@@ -120,8 +131,20 @@ export default function ResourceLibraryView({
       region,
       examinationType,
       resourceType,
+      sourceName: sourceFilter,
     });
-  }, [allResources, query, educationLevel, classOrForm, subject, year, region, examinationType, resourceType]);
+  }, [allResources, query, educationLevel, classOrForm, subject, year, region, examinationType, resourceType, sourceFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, educationLevel, classOrForm, subject, year, region, examinationType, resourceType, sourceFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedResources = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
 
   const hasActiveFilters =
     query.trim() !== '' ||
@@ -131,7 +154,8 @@ export default function ResourceLibraryView({
     year !== 'All' ||
     region !== 'All' ||
     examinationType !== 'All' ||
-    resourceType !== 'All';
+    resourceType !== 'All' ||
+    sourceFilter !== 'All';
 
   const resetAllFilters = () => {
     setQuery('');
@@ -142,6 +166,8 @@ export default function ResourceLibraryView({
     setRegion('All');
     setExaminationType('All');
     setResourceType('All');
+    setSourceFilter('All');
+    setCurrentPage(1);
     if (onQueryChange) onQueryChange('');
   };
 
@@ -340,13 +366,37 @@ export default function ResourceLibraryView({
             </select>
           </label>
         </div>
+
+        {sourceOptions.length > 0 && (
+          <div className="pt-1 flex flex-wrap items-center gap-3">
+            <label className="space-y-1 w-full sm:w-64">
+              <span className="text-[11px] font-semibold text-slate-500">Source / Publisher</span>
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-[#F6F8FA] px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#0F3D75]"
+              >
+                <option value="All">All Sources</option>
+                {sourceOptions.map((src) => (
+                  <option key={src} value={src}>
+                    {src}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
       </section>
 
       {/* Results Count Header */}
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
           <SlidersHorizontal size={14} className="text-[#0F3D75]" />
-          Showing <strong className="text-slate-900">{filtered.length}</strong> of {allResources.length} educational resources
+          Showing{' '}
+          <strong className="text-slate-900">
+            {filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filtered.length)}
+          </strong>{' '}
+          of <strong className="text-slate-900">{filtered.length.toLocaleString()}</strong> matching ({allResources.length.toLocaleString()} total)
         </span>
         {loadingLive && <span>Syncing latest community uploads...</span>}
       </div>
@@ -465,80 +515,136 @@ export default function ResourceLibraryView({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((res, idx) => (
-            <article
-              key={res.id}
-              className="bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 transition-all"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#16803C]">
-                    {res.resourceType} · {res.classOrForm}
-                  </p>
-                  {isRecentlyPosted(res.uploadDate, idx) && (
-                    <NewPostBadge
-                      onClick={() => setPreviewResource(res)}
-                      title={`Nyaraka mpya: ${res.title}`}
-                    />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {paginatedResources.map((res, idx) => (
+              <article
+                key={res.id}
+                className="bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] hover:shadow-sm p-5 flex flex-col justify-between gap-4 transition-all"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#16803C]">
+                      {res.resourceType} · {res.classOrForm}
+                    </p>
+                    {isRecentlyPosted(res.uploadDate, idx) && safePage === 1 && (
+                      <NewPostBadge
+                        onClick={() => setPreviewResource(res)}
+                        title={`Nyaraka mpya: ${res.title}`}
+                      />
+                    )}
+                  </div>
+                  <h2 className="font-display font-bold text-base text-slate-900 leading-snug">
+                    {res.title}
+                  </h2>
+                  <RichTextRenderer
+                    html={res.summaryHtml}
+                    json={res.summaryJson}
+                    fallbackText={res.summary}
+                    compact
+                    clampLines={2}
+                    className="text-xs text-slate-600"
+                  />
+                  <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+                    <span>{res.subject}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{res.educationLevel}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{res.year}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{res.region}</span>
+                    {res.sourceName && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[#0F3D75] font-medium">{res.sourceName}</span>
+                      </>
+                    )}
+                  </div>
+                  {Array.isArray(res.tags) && res.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {res.tags.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[10px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
-                <h2 className="font-display font-bold text-base text-slate-900 leading-snug">
-                  {res.title}
-                </h2>
-                <RichTextRenderer
-                  html={res.summaryHtml}
-                  json={res.summaryJson}
-                  fallbackText={res.summary}
-                  compact
-                  clampLines={2}
-                  className="text-xs text-slate-600"
-                />
-                <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-                  <span>{res.subject}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{res.educationLevel}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{res.year}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{res.region}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Uploaded {res.uploadDate}</span>
-                </div>
-              </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <span className="text-xs text-slate-500 tabular-nums">{res.fileSize}</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewResource(res)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <Eye size={13} />
-                    View
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const result = await downloadPortalResourcePdf(res, async () => {
-                        if (res.documentId) {
-                          await incrementDocumentDownloads(res.documentId);
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-500 tabular-nums">{res.fileSize}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewResource(res)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] text-slate-700 hover:text-[#0F3D75] text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Eye size={13} />
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const result = await downloadPortalResourcePdf(res, async () => {
+                          if (res.documentId) {
+                            await incrementDocumentDownloads(res.documentId);
+                          }
+                        });
+                        if (!result.ok) {
+                          setDownloadNotice(result.error || 'PDF file not available for this resource yet.');
                         }
-                      });
-                      if (!result.ok) {
-                        setDownloadNotice(result.error || 'PDF file not available for this resource yet.');
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors cursor-pointer"
-                  >
-                    <Download size={13} />
-                    Download
-                  </button>
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Download size={13} />
+                      Download
+                    </button>
+                  </div>
                 </div>
+              </article>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <nav
+              aria-label="Resource library pagination"
+              className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs"
+            >
+              <span className="text-slate-600 font-medium tabular-nums">
+                Page <strong className="text-slate-900">{safePage}</strong> of{' '}
+                <strong className="text-slate-900">{totalPages.toLocaleString()}</strong>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 text-slate-800 font-semibold cursor-pointer"
+                >
+                  <ChevronLeft size={14} />
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 text-slate-800 font-semibold cursor-pointer"
+                >
+                  Next
+                  <ChevronRight size={14} />
+                </button>
               </div>
-            </article>
-          ))}
+            </nav>
+          )}
         </div>
       )}
 

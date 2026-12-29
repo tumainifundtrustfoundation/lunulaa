@@ -120,6 +120,25 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
     };
   }, []);
 
+  useEffect(() => {
+    if (!doc) return;
+    const seoTitle = doc.seoTitle || `${doc.title} | Lupanulla Elimu Hub`;
+    const seoDesc =
+      doc.metaDescription ||
+      doc.description ||
+      `Read and download ${doc.title} PDF on Lupanulla Elimu Hub Tanzania.`;
+    document.title = seoTitle;
+    let descTag = document.querySelector('meta[name="description"]');
+    if (descTag) {
+      descTag.setAttribute('content', seoDesc);
+    } else {
+      descTag = document.createElement('meta');
+      descTag.setAttribute('name', 'description');
+      descTag.setAttribute('content', seoDesc);
+      document.head.appendChild(descTag);
+    }
+  }, [doc]);
+
   const [highlights, setHighlights] = useState<HighlightAnnotation[]>([]);
   const [selectedText, setSelectedText] = useState('');
   const [highlightColor, setHighlightColor] = useState('bg-yellow-100 text-yellow-900 border-yellow-300');
@@ -1419,17 +1438,58 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               <div className="flex justify-between"><span>Views:</span> <span className="font-bold text-slate-950">{doc.views + 1} views</span></div>
               <div className="flex justify-between"><span>Mchapishaji:</span> <span className="font-bold text-slate-950">{doc.uploadedByName || 'Lupanulla'}</span></div>
               {doc.sourceName && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span>Chanzo Halisi:</span> 
-                  <span className="font-bold text-cyan-700">
+                  <span className="font-bold text-cyan-700 text-right">
                     {doc.sourceUrl ? (
-                      <a href={doc.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-0.5">
+                      <a href={doc.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-0.5">
                         {doc.sourceName} ↗
                       </a>
                     ) : (
                       doc.sourceName
                     )}
                   </span>
+                </div>
+              )}
+              {doc.copyrightAttribution && (
+                <div className="pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-600 leading-relaxed">
+                  <span className="font-bold text-slate-800">Rights / Credit:</span> {doc.copyrightAttribution}
+                </div>
+              )}
+              {Array.isArray(doc.tags) && doc.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1 pt-2 border-t border-slate-100">
+                  {doc.tags.slice(0, 8).map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-[10px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md border border-slate-200"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {(doc.driveUrl || doc.downloadUrl) && (
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                  {doc.driveUrl && (
+                    <a
+                      href={doc.driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 min-w-[120px] text-center py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0F3D75] font-bold text-[11px] transition-colors"
+                    >
+                      Open in Drive ↗
+                    </a>
+                  )}
+                  {doc.downloadUrl && (
+                    <a
+                      href={doc.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 min-w-[120px] text-center py-2 px-3 rounded-xl bg-[#16803C] hover:bg-[#146C33] text-white font-bold text-[11px] transition-colors"
+                    >
+                      Download PDF
+                    </a>
+                  )}
                 </div>
               )}
             </div>

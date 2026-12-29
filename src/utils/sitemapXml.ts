@@ -146,7 +146,7 @@ export async function generateDynamicSitemapXml(
   const cleanBase = baseUrl.replace(/\/+$/, '');
 
   const [docs, news, siteContent, videos, resources, announcements] = await Promise.all([
-    queryFirestorePublicCollection(fbConfig, 'documents', 'status', 'approved', 10000),
+    queryFirestorePublicCollection(fbConfig, 'documents', 'status', 'approved', 2000),
     queryFirestorePublicCollection(fbConfig, 'website_news', 'status', 'approved', 500),
     queryFirestorePublicCollection(fbConfig, 'site_content', 'status', 'published', 500),
     queryFirestorePublicCollection(fbConfig, 'videos', undefined, undefined, 500),

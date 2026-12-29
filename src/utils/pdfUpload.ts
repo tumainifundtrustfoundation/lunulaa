@@ -582,14 +582,6 @@ export function mapDocumentToPortalResource(doc: DocumentMetadata): PortalResour
     storagePath: doc.storagePath,
     fileFormat: doc.fileFormat || 'PDF',
     status: doc.status,
-    tags: Array.isArray(doc.tags) ? doc.tags : [],
-    seoTitle: doc.seoTitle,
-    metaDescription: doc.metaDescription,
-    seoSlug: doc.seoSlug,
-    sourceName: doc.sourceName || doc.publisher,
-    sourceUrl: doc.sourceUrl,
-    copyrightAttribution: doc.copyrightAttribution,
-    driveFileId: doc.driveFileId || doc.fileId,
   };
 }
 

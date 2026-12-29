@@ -2,12 +2,10 @@
   "projectId": "lupanulla-elimu-hub-2026",
   "appId": "1:536062080668:web:653208ad22e5b8bb26df59",
   "apiKey": "AIzaSyBR1WurUKs2xgLuLgIf6NPXwSZeD1BnYxo",
-  "authDomain": "lupanulla-elimu-hub-2026.firebaseapp.com",
-  "databaseURL": "https://lupanulla-elimu-hub-2026-default-rtdb.firebaseio.com",
+  "authDomain": "lupanulla.co.tz",
+  "firestoreDatabaseId": "(default)",
   "storageBucket": "lupanulla-elimu-hub-2026.firebasestorage.app",
   "messagingSenderId": "536062080668",
   "measurementId": "G-HJGQ5FKGYM",
-  "firestoreDatabaseId": "(default)",
-  "oAuthClientId": "873134068171-cb6c8c4bgquhdn16fgpq0cmlg05i9mm1.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "recaptchaSiteKey": "6LecQlAuAAAAADj86TJzbOob88Ni5jBFMQzMGNud"
 }

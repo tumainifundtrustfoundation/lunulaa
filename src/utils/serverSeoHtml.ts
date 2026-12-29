@@ -28,16 +28,9 @@ export interface ServerSeoFirebaseConfig {
 
 interface CachedDocSeo {
   title: string;
-  seoTitle?: string;
-  metaDescription?: string;
   excerpt: string;
   subject?: string;
   educationLevel?: string;
-  classOrForm?: string;
-  year?: number;
-  sourceName?: string;
-  copyrightAttribution?: string;
-  tags?: string[];
   expiresAt: number;
 }
 
@@ -59,11 +52,6 @@ function parseFirestoreField(val: any): any {
   if ('booleanValue' in val) return Boolean(val.booleanValue);
   if ('integerValue' in val) return Number(val.integerValue);
   if ('doubleValue' in val) return Number(val.doubleValue);
-  if ('arrayValue' in val && Array.isArray(val.arrayValue?.values)) {
-    return val.arrayValue.values
-      .map((item: any) => parseFirestoreField(item))
-      .filter((item: any) => item !== undefined);
-  }
   return undefined;
 }
 
@@ -106,8 +94,7 @@ async function fetchPublicDocumentSeo(
     if (!title) return null;
 
     const rawExcerpt = String(
-      parseFirestoreField(fields.metaDescription) ||
-        parseFirestoreField(fields.documentExcerpt) ||
+      parseFirestoreField(fields.documentExcerpt) ||
         parseFirestoreField(fields.description) ||
         ''
     )
@@ -115,28 +102,14 @@ async function fetchPublicDocumentSeo(
       .trim()
       .slice(0, 160);
 
-    const seoTitle = parseFirestoreField(fields.seoTitle);
-    const metaDescription = parseFirestoreField(fields.metaDescription);
     const subject = parseFirestoreField(fields.subject);
     const educationLevel = parseFirestoreField(fields.educationLevel);
-    const classOrForm = parseFirestoreField(fields.classOrForm);
-    const year = parseFirestoreField(fields.year);
-    const sourceName = parseFirestoreField(fields.sourceName);
-    const copyrightAttribution = parseFirestoreField(fields.copyrightAttribution);
-    const rawTags = parseFirestoreField(fields.tags);
 
     const entry: CachedDocSeo = {
       title,
-      seoTitle: typeof seoTitle === 'string' && seoTitle.trim() ? seoTitle.trim() : undefined,
-      metaDescription: typeof metaDescription === 'string' && metaDescription.trim() ? metaDescription.trim() : undefined,
       excerpt: rawExcerpt,
       subject: typeof subject === 'string' ? subject : undefined,
       educationLevel: typeof educationLevel === 'string' ? educationLevel : undefined,
-      classOrForm: typeof classOrForm === 'string' ? classOrForm : undefined,
-      year: typeof year === 'number' && Number.isFinite(year) ? year : undefined,
-      sourceName: typeof sourceName === 'string' ? sourceName : undefined,
-      copyrightAttribution: typeof copyrightAttribution === 'string' ? copyrightAttribution : undefined,
-      tags: Array.isArray(rawTags) ? rawTags.filter((t) => typeof t === 'string') : undefined,
       expiresAt: now + DOC_CACHE_TTL_MS,
     };
     docSeoCache.set(docId, entry);
@@ -288,7 +261,6 @@ function buildRouteJsonLd(params: {
   canonicalUrl: string;
   baseUrl: string;
   h1: string;
-  docSeo?: CachedDocSeo | null;
 }): string {
   const cleanBase = params.baseUrl.replace(/\/+$/, '');
   const graph: Record<string, any>[] = [];
@@ -423,25 +395,6 @@ function buildRouteJsonLd(params: {
     });
   }
 
-  if (params.view === 'reader' && params.docSeo) {
-    graph.push({
-      '@context': 'https://schema.org',
-      '@type': 'LearningResource',
-      name: params.docSeo.title,
-      description: params.description,
-      url: params.canonicalUrl,
-      learningResourceType: 'Past Paper / Educational Resource',
-      educationalLevel: params.docSeo.educationLevel || params.docSeo.classOrForm || undefined,
-      about: params.docSeo.subject || undefined,
-      keywords: params.docSeo.tags?.join(', ') || undefined,
-      copyrightNotice: params.docSeo.copyrightAttribution || undefined,
-      provider: params.docSeo.sourceName
-        ? { '@type': 'Organization', name: params.docSeo.sourceName }
-        : { '@type': 'Organization', name: 'Lupanulla Elimu Hub' },
-      isAccessibleForFree: true,
-    });
-  }
-
   return JSON.stringify(graph).replace(/<\//g, '<\\/');
 }
 
@@ -465,25 +418,16 @@ export async function injectSeoIntoHtml(
   let noindex = Boolean(routeMeta.noindex);
   let statusCode = target.view === 'not-found' ? 404 : 200;
 
-  let resolvedDocSeo: CachedDocSeo | null = null;
   if (target.view === 'reader' && target.documentId) {
     const docSeo = await fetchPublicDocumentSeo(target.documentId, fbConfig);
-    resolvedDocSeo = docSeo;
     if (docSeo) {
-      title = docSeo.seoTitle || `${docSeo.title} | Lupanulla Elimu Hub`;
+      title = `${docSeo.title} | Lupanulla Elimu Hub`;
       description =
-        docSeo.metaDescription ||
         docSeo.excerpt ||
         `Soma na upakue ${docSeo.title} bure kwenye maktaba ya kidijitali ya Lupanulla Elimu Hub Tanzania.`;
       h1 = docSeo.title;
       intro = description;
-      highlights = [
-        docSeo.subject,
-        docSeo.educationLevel,
-        docSeo.classOrForm,
-        docSeo.year ? String(docSeo.year) : undefined,
-        docSeo.sourceName ? `Source: ${docSeo.sourceName}` : undefined,
-      ].filter(Boolean) as string[];
+      highlights = [docSeo.subject, docSeo.educationLevel].filter(Boolean) as string[];
       canonicalUrl = getCanonicalUrl('reader', target.documentId, cleanBase);
       noindex = false;
     } else {
@@ -573,7 +517,6 @@ export async function injectSeoIntoHtml(
       canonicalUrl,
       baseUrl: cleanBase,
       h1,
-      docSeo: resolvedDocSeo,
     });
     const ldScript = `<script type="application/ld+json" data-seo-ld="route">${routeLd}</script>`;
     html = html.replace('</head>', `    ${ldScript}\n  </head>`);

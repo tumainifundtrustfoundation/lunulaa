@@ -211,15 +211,6 @@ service cloud.firestore {
         && (!('documentExcerpt' in request.resource.data) || (request.resource.data.documentExcerpt is string && request.resource.data.documentExcerpt.size() <= 1000))
         && (!('descriptionHtml' in request.resource.data) || (request.resource.data.descriptionHtml is string && request.resource.data.descriptionHtml.size() <= 50000))
         && (!('descriptionJson' in request.resource.data) || request.resource.data.descriptionJson is map)
-        && (!('driveFileId' in request.resource.data) || (request.resource.data.driveFileId is string && request.resource.data.driveFileId.size() <= 128))
-        && (!('seoTitle' in request.resource.data) || (request.resource.data.seoTitle is string && request.resource.data.seoTitle.size() <= 200))
-        && (!('metaDescription' in request.resource.data) || (request.resource.data.metaDescription is string && request.resource.data.metaDescription.size() <= 500))
-        && (!('seoSlug' in request.resource.data) || (request.resource.data.seoSlug is string && request.resource.data.seoSlug.size() <= 180))
-        && (!('copyrightAttribution' in request.resource.data) || (request.resource.data.copyrightAttribution is string && request.resource.data.copyrightAttribution.size() <= 300))
-        && (!('folderPath' in request.resource.data) || (request.resource.data.folderPath is string && request.resource.data.folderPath.size() <= 500))
-        && (!('importJobId' in request.resource.data) || (request.resource.data.importJobId is string && request.resource.data.importJobId.size() <= 128))
-        && (!('syncedAt' in request.resource.data) || request.resource.data.syncedAt is int)
-        && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 30))
         && request.resource.data.category is string && request.resource.data.category.size() > 0 && request.resource.data.category.size() <= 100
         && request.resource.data.fileId is string && request.resource.data.fileId.size() > 0
         && request.resource.data.driveUrl is string && request.resource.data.driveUrl.size() > 0
@@ -436,102 +427,6 @@ service cloud.firestore {
         && request.resource.data.id == contentId
         && isValidSiteContent(request.resource.data);
       allow delete: if isSignedIn() && isAdmin() && isValidId(contentId);
-    }
-
-    // Validation Helpers for Bulk Import & Drive Sync
-    function isValidImportJob(data) {
-      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
-        && data.type in ['csv_bulk_import', 'drive_folder_sync']
-        && data.status in ['preview', 'running', 'paused', 'completed', 'completed_with_errors', 'failed', 'cancelled']
-        && data.sourceLabel is string && data.sourceLabel.size() > 0 && data.sourceLabel.size() <= 300
-        && data.totalRows is int && data.totalRows >= 0
-        && data.processedCount is int && data.processedCount >= 0
-        && data.importedCount is int && data.importedCount >= 0
-        && data.skippedCount is int && data.skippedCount >= 0
-        && data.failedCount is int && data.failedCount >= 0
-        && data.defaultStatus in ['pending', 'approved', 'rejected', 'hidden']
-        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 128
-        && data.createdByName is string && data.createdByName.size() > 0 && data.createdByName.size() <= 200
-        && data.createdAt is int
-        && data.updatedAt is int
-        && (!('folderId' in data) || (data.folderId is string && data.folderId.size() <= 128))
-        && (!('lastCursor' in data) || data.lastCursor is int)
-        && (!('completedAt' in data) || data.completedAt is int)
-        && (!('summaryMessage' in data) || (data.summaryMessage is string && data.summaryMessage.size() <= 1000));
-    }
-
-    function isValidImportJobError(data) {
-      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
-        && data.jobId is string && data.jobId.size() > 0 && data.jobId.size() <= 128
-        && data.rowIndex is int && data.rowIndex >= 0
-        && data.reason is string && data.reason.size() > 0 && data.reason.size() <= 1000
-        && data.createdAt is int
-        && (!('title' in data) || (data.title is string && data.title.size() <= 240))
-        && (!('driveFileId' in data) || (data.driveFileId is string && data.driveFileId.size() <= 128))
-        && (!('rawRowJson' in data) || (data.rawRowJson is string && data.rawRowJson.size() <= 12000))
-        && (!('resolved' in data) || data.resolved is bool);
-    }
-
-    function isValidSyncSchedule(data) {
-      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
-        && data.folderId is string && data.folderId.size() >= 10 && data.folderId.size() <= 128
-        && data.frequency in ['manual', 'daily', 'weekly', 'monthly']
-        && data.enabled is bool
-        && data.defaultStatus in ['pending', 'approved', 'rejected', 'hidden']
-        && data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128
-        && data.updatedAt is int
-        && (!('folderName' in data) || (data.folderName is string && data.folderName.size() <= 240))
-        && (!('defaultSourceName' in data) || (data.defaultSourceName is string && data.defaultSourceName.size() <= 200))
-        && (!('defaultCopyright' in data) || (data.defaultCopyright is string && data.defaultCopyright.size() <= 300))
-        && (!('lastRunAt' in data) || data.lastRunAt is int)
-        && (!('lastRunStatus' in data) || (data.lastRunStatus is string && data.lastRunStatus.size() <= 300))
-        && (!('lastFoundCount' in data) || data.lastFoundCount is int)
-        && (!('lastImportedCount' in data) || data.lastImportedCount is int)
-        && (!('nextRunAt' in data) || data.nextRunAt is int);
-    }
-
-    // Bulk Import & Google Drive Sync Jobs (Admin-only)
-    match /import_jobs/{jobId} {
-      allow get: if isSignedIn() && isAdmin() && isValidId(jobId);
-      allow list: if isSignedIn() && isAdmin();
-      allow create: if isSignedIn() && isAdmin() && isValidId(jobId)
-        && request.resource.data.id == jobId
-        && request.resource.data.createdBy == request.auth.uid
-        && isValidImportJob(request.resource.data);
-      allow update: if isSignedIn() && isAdmin() && isValidId(jobId)
-        && request.resource.data.id == jobId
-        && request.resource.data.createdBy == resource.data.createdBy
-        && isValidImportJob(request.resource.data);
-      allow delete: if isSignedIn() && isAdmin() && isValidId(jobId);
-
-      match /errors/{errorId} {
-        allow get: if isSignedIn() && isAdmin() && isValidId(jobId) && isValidId(errorId);
-        allow list: if isSignedIn() && isAdmin();
-        allow create: if isSignedIn() && isAdmin() && isValidId(jobId) && isValidId(errorId)
-          && request.resource.data.id == errorId
-          && request.resource.data.jobId == jobId
-          && isValidImportJobError(request.resource.data);
-        allow update: if isSignedIn() && isAdmin() && isValidId(jobId) && isValidId(errorId)
-          && request.resource.data.id == errorId
-          && request.resource.data.jobId == jobId
-          && isValidImportJobError(request.resource.data);
-        allow delete: if isSignedIn() && isAdmin() && isValidId(jobId) && isValidId(errorId);
-      }
-    }
-
-    // Google Drive Folder Sync Schedules (Admin-only)
-    match /sync_schedules/{scheduleId} {
-      allow get: if isSignedIn() && isAdmin() && isValidId(scheduleId);
-      allow list: if isSignedIn() && isAdmin();
-      allow create: if isSignedIn() && isAdmin() && isValidId(scheduleId)
-        && request.resource.data.id == scheduleId
-        && request.resource.data.updatedBy == request.auth.uid
-        && isValidSyncSchedule(request.resource.data);
-      allow update: if isSignedIn() && isAdmin() && isValidId(scheduleId)
-        && request.resource.data.id == scheduleId
-        && request.resource.data.updatedBy == request.auth.uid
-        && isValidSyncSchedule(request.resource.data);
-      allow delete: if isSignedIn() && isAdmin() && isValidId(scheduleId);
     }
 
     // Default deny

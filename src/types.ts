@@ -141,14 +141,6 @@ export interface DocumentMetadata {
   thumbnailUrl?: string;
   imageUrl?: string;
   coverImage?: string;
-  driveFileId?: string;
-  seoTitle?: string;
-  metaDescription?: string;
-  seoSlug?: string;
-  copyrightAttribution?: string;
-  folderPath?: string;
-  importJobId?: string;
-  syncedAt?: number;
 }
 
 export interface Comment {
@@ -498,60 +490,3 @@ export interface StudyEvent {
   isCompleted: boolean;
   createdAt: number;
 }
-
-export type ImportJobType = 'csv_bulk_import' | 'drive_folder_sync';
-export type ImportJobStatus = 'preview' | 'running' | 'paused' | 'completed' | 'completed_with_errors' | 'failed' | 'cancelled';
-
-export interface ImportJob {
-  id: string;
-  type: ImportJobType;
-  status: ImportJobStatus;
-  sourceLabel: string;
-  folderId?: string;
-  totalRows: number;
-  processedCount: number;
-  importedCount: number;
-  skippedCount: number;
-  failedCount: number;
-  lastCursor?: number;
-  defaultStatus: DocumentStatus;
-  createdBy: string;
-  createdByName: string;
-  createdAt: number;
-  updatedAt: number;
-  completedAt?: number;
-  summaryMessage?: string;
-}
-
-export interface ImportJobError {
-  id: string;
-  jobId: string;
-  rowIndex: number;
-  title?: string;
-  driveFileId?: string;
-  reason: string;
-  rawRowJson?: string;
-  createdAt: number;
-  resolved?: boolean;
-}
-
-export type SyncScheduleFrequency = 'manual' | 'daily' | 'weekly' | 'monthly';
-
-export interface SyncSchedule {
-  id: string;
-  folderId: string;
-  folderName?: string;
-  frequency: SyncScheduleFrequency;
-  enabled: boolean;
-  defaultStatus: DocumentStatus;
-  defaultSourceName?: string;
-  defaultCopyright?: string;
-  lastRunAt?: number;
-  lastRunStatus?: string;
-  lastFoundCount?: number;
-  lastImportedCount?: number;
-  nextRunAt?: number;
-  updatedBy: string;
-  updatedAt: number;
-}
-

@@ -65,14 +65,6 @@ export interface PortalResource {
   fileFormat?: string;
   status?: 'pending' | 'approved' | 'rejected' | 'hidden';
   documentId?: string;
-  tags?: string[];
-  seoTitle?: string;
-  metaDescription?: string;
-  seoSlug?: string;
-  sourceName?: string;
-  sourceUrl?: string;
-  copyrightAttribution?: string;
-  driveFileId?: string;
 }
 
 export interface PortalNewsArticle {

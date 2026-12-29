@@ -61,7 +61,8 @@ import {
   saveDocumentMetadata,
   updateDocument,
   deleteDocumentMetadata,
-  uploadPdfToStorage
+  uploadPdfToStorage,
+  wasDocumentsFetchPermissionBlocked
 } from '../firebase';
 import { DocumentMetadata, ExamResult, UserBookmark } from '../types';
 import { GoogleAdSenseUnit } from './MatangazoView';
@@ -781,6 +782,9 @@ export default function MitihaniView({
       setLoading(true);
       setError(null);
       const fetched = await fetchDocuments({ status: 'approved' });
+      if (wasDocumentsFetchPermissionBlocked()) {
+        setError('Mitihani haijafutwa — inazuiwa kusomwa na Firebase (lupanulla-elimu-hub-2026). Kwenye Firebase Console, hakikisha Firestore Rules zimebofyezwa Publish na App Check enforcement imezimwa (au weka reCAPTCHA Enterprise Site Key).');
+      }
       const pastPapersOnly = (fetched || []).filter((doc) => isPastPaperDocument(doc));
       setDocuments(pastPapersOnly);
     } catch (e) {
@@ -1772,9 +1776,11 @@ export default function MitihaniView({
             <div className="w-14 h-14 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center mb-1">
               <FolderOpen size={28} className="stroke-[1.5]" />
             </div>
-            <h3 className="font-display font-extrabold text-slate-900 text-sm uppercase">Hakuna Karatasi Iliyopatikana</h3>
-            <p className="text-slate-400 text-xs max-w-sm leading-relaxed font-medium">
-              Sikuweza kupata past papers au mitihani yoyote inayolingana na vichujio vyako vya sasa. Tafadhali jaribu kufuta au kubadilisha masharti ya utafutaji.
+            <h3 className="font-display font-extrabold text-slate-900 text-sm uppercase">
+              {error ? 'Mitihani Inazuiwa Kusomwa kwa Sasa' : 'Hakuna Karatasi Iliyopatikana'}
+            </h3>
+            <p className={`text-xs max-w-md leading-relaxed font-medium ${error ? 'text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3' : 'text-slate-400'}`}>
+              {error || 'Sikuweza kupata past papers au mitihani yoyote inayolingana na vichujio vyako vya sasa. Tafadhali jaribu kufuta au kubadilisha masharti ya utafutaji.'}
             </p>
             <button 
               onClick={() => {

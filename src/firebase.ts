@@ -221,6 +221,14 @@ interface FirestoreErrorInfo {
   }
 }
 
+function isPermissionDeniedError(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code ?? '')
+    : '';
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  return code === 'permission-denied' || msg.includes('Missing or insufficient permissions');
+}
+
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -795,6 +803,12 @@ function getDocumentsCacheKey(filters?: {
   });
 }
 
+let lastDocumentsFetchBlocked = false;
+
+export function wasDocumentsFetchPermissionBlocked(): boolean {
+  return lastDocumentsFetchBlocked;
+}
+
 export function invalidateDocumentsCache(): void {
   documentsCache.clear();
   documentsInFlight.clear();
@@ -840,12 +854,14 @@ export const fetchDocuments = async (filters?: {
       // Sorting is handled in-memory in the components for better reliability.
 
       const snap = await getDocs(q);
+      lastDocumentsFetchBlocked = false;
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
       documentsCache.set(cacheKey, { data: list, fetchedAt: Date.now() });
       return list;
     } catch (err: any) {
-      if (err.code === 'permission-denied') {
-        console.warn('fetchDocuments: Permission denied. Access restricted or user not signed in.');
+      if (isPermissionDeniedError(err)) {
+        lastDocumentsFetchBlocked = true;
+        console.warn('fetchDocuments: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
         return [];
       }
 
@@ -942,6 +958,10 @@ export const fetchAnnouncements = async (): Promise<Announcement[]> => {
     if (isOfflineConnectivityError(error)) {
       return [];
     }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchAnnouncements: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 };
@@ -1002,6 +1022,10 @@ export const fetchProducts = async (): Promise<Product[]> => {
     if (isOfflineConnectivityError(error)) {
       return [];
     }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchProducts: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 };
@@ -1056,6 +1080,10 @@ export const fetchVideos = async (): Promise<Video[]> => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as Video));
   } catch (error) {
     if (isOfflineConnectivityError(error)) {
+      return [];
+    }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchVideos: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, path);
@@ -1294,6 +1322,13 @@ export const fetchExamResults = async (): Promise<ExamResult[]> => {
     const snap = await getDocs(colRef);
     return snap.docs.map(d => ({ id: d.id, ...d.data() } as ExamResult));
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return [];
+    }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchExamResults: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
     return [];
   }
@@ -1314,6 +1349,13 @@ export const fetchExamResultByCode = async (candidateCode: string): Promise<Exam
 
     return null;
   } catch (error) {
+    if (isOfflineConnectivityError(error)) {
+      return null;
+    }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchExamResultByCode: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, path);
     return null;
   }
@@ -1523,6 +1565,10 @@ export const fetchEducationalResources = async (): Promise<EducationalResource[]
     });
   } catch (error) {
     if (isOfflineConnectivityError(error)) {
+      return [];
+    }
+    if (isPermissionDeniedError(error)) {
+      console.warn('fetchEducationalResources: Permission denied. Check published Firestore Rules and App Check enforcement in Firebase Console (lupanulla-elimu-hub-2026).');
       return [];
     }
     handleFirestoreError(error, OperationType.LIST, path);

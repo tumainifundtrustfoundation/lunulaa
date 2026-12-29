@@ -22,7 +22,7 @@ import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import { getViewHref } from '../utils/seoRoutes';
 import { readStaleCache, writeStaleCache } from '../utils/staleCache';
-import { fetchDocuments, incrementDocumentDownloads } from '../firebase';
+import { fetchDocuments, incrementDocumentDownloads, wasDocumentsFetchPermissionBlocked } from '../firebase';
 import { UserProfile } from '../types';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
@@ -64,6 +64,7 @@ export default function ResourceLibraryView({
     initialCachedDocs || []
   );
   const [loadingLive, setLoadingLive] = useState(!initialCachedDocs);
+  const [accessBlocked, setAccessBlocked] = useState(false);
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
@@ -82,7 +83,13 @@ export default function ResourceLibraryView({
     const loadFirestoreDocs = async () => {
       try {
         const docs = await fetchDocuments({ status: 'approved' });
-        if (active && Array.isArray(docs)) {
+        const blocked = wasDocumentsFetchPermissionBlocked();
+        if (!active) return;
+        setAccessBlocked(blocked);
+        if (blocked) {
+          return;
+        }
+        if (Array.isArray(docs)) {
           const mapped = docs.map(mapDocumentToPortalResource);
           setFirestoreResources(mapped);
           writeStaleCache(DOCS_CACHE_KEY, mapped);
@@ -436,6 +443,14 @@ export default function ResourceLibraryView({
         </div>
       ) : allResources.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
+          {accessBlocked && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 leading-relaxed">
+              <p className="font-bold mb-1">Nyaraka hazijafutwa — zinazuiwa kusomwa na Firebase kwa sasa.</p>
+              <p>
+                Hifadhidata ya <span className="font-semibold">lupanulla-elimu-hub-2026</span> imerudisha ruhusa imekataliwa (<span className="font-semibold">Missing or insufficient permissions</span>). Kwenye Firebase Console, hakikisha ume-<strong>Publish</strong> Firestore Rules za sasa na uzime App Check enforcement kwa Firestore &amp; Auth (au weka reCAPTCHA Enterprise Site Key).
+              </p>
+            </div>
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <p className="text-xs font-semibold text-[#16803C]">

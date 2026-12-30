@@ -50,7 +50,8 @@ import { getRelatedDocuments } from '../utils/relatedDocuments';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { 
-  fetchDocuments, 
+  fetchDocuments,
+  fetchDocumentsPage,
   fetchExamResultByCode, 
   fetchExamResults, 
   toggleBookmark as toggleBookmarkFirestore, 
@@ -63,6 +64,7 @@ import {
   deleteDocumentMetadata,
   uploadPdfToStorage
 } from '../firebase';
+import type { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { DocumentMetadata, ExamResult, UserBookmark } from '../types';
 import { GoogleAdSenseUnit } from './MatangazoView';
 import ExamTimer from './ExamTimer';
@@ -84,6 +86,9 @@ export default function MitihaniView({
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
   const [documents, setDocuments] = useState<DocumentMetadata[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastDocCursor, setLastDocCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreDocs, setHasMoreDocs] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Advanced Filtering States
@@ -776,19 +781,44 @@ export default function MitihaniView({
     checkCompletedExams();
   }, [userProfile?.uid]);
 
-  const loadDocs = async () => {
+  const loadDocs = async (append = false) => {
     try {
-      setLoading(true);
-      setError(null);
-      const fetched = await fetchDocuments({ status: 'approved' });
-      const pastPapersOnly = (fetched || []).filter((doc) => isPastPaperDocument(doc));
-      setDocuments(pastPapersOnly);
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+        setError(null);
+      }
+      const page = await fetchDocumentsPage(
+        { status: 'approved', documentType: 'Past Papers' },
+        48,
+        append ? lastDocCursor : null
+      );
+      let items = page.items || [];
+      // Fallback if existing legacy past papers don't have documentType === 'Past Papers'
+      if (!append && items.length === 0) {
+        const broadPage = await fetchDocumentsPage({ status: 'approved' }, 48, null);
+        items = (broadPage.items || []).filter((doc) => isPastPaperDocument(doc));
+        setLastDocCursor(broadPage.lastDoc);
+        setHasMoreDocs(broadPage.hasMore);
+      } else {
+        setLastDocCursor(page.lastDoc);
+        setHasMoreDocs(page.hasMore);
+      }
+      setDocuments((prev) => {
+        if (!append) return items;
+        const existingIds = new Set(prev.map((d) => d.id));
+        return [...prev, ...items.filter((d) => !existingIds.has(d.id))];
+      });
     } catch (e) {
       console.error(e);
-      setError('Imeshindwa kupakia nyaraka za mitihani kwa sasa. Tafadhali jaribu tena.');
-      setDocuments([]);
+      if (!append) {
+        setError('Imeshindwa kupakia nyaraka za mitihani kwa sasa. Tafadhali jaribu tena.');
+        setDocuments([]);
+      }
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -1787,6 +1817,19 @@ export default function MitihaniView({
               className="mt-2 py-2 px-4 text-xs font-bold bg-slate-950 text-white rounded-xl"
             >
               FUTA VICHUJIO VYOTE
+            </button>
+          </div>
+        )}
+
+        {!loading && hasMoreDocs && (
+          <div className="flex justify-center pt-6">
+            <button
+              type="button"
+              onClick={() => void loadDocs(true)}
+              disabled={loadingMore}
+              className="px-6 py-3 rounded-2xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white font-extrabold text-xs uppercase tracking-wider shadow-sm disabled:opacity-60 cursor-pointer"
+            >
+              {loadingMore ? 'Inapakia...' : 'Pakia Mitihani Zaidi'}
             </button>
           </div>
         )}

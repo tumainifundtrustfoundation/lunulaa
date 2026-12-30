@@ -1414,16 +1414,28 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
             />
             
             <div className="border-t border-slate-100 pt-4 space-y-2.5 text-xs font-semibold text-slate-500">
-              <div className="flex justify-between"><span>Mada:</span> <span className="font-bold text-slate-950">{doc.category}</span></div>
-              <div className="flex justify-between"><span>Ukubwa wa faili:</span> <span className="font-bold text-slate-950">{doc.sizeKB || 150} KB</span></div>
-              <div className="flex justify-between"><span>Views:</span> <span className="font-bold text-slate-950">{doc.views + 1} views</span></div>
-              <div className="flex justify-between"><span>Mchapishaji:</span> <span className="font-bold text-slate-950">{doc.uploadedByName || 'Lupanulla'}</span></div>
+              <div className="flex justify-between gap-2"><span>Mada / Kundi:</span> <span className="font-bold text-slate-950 text-right">{doc.category}</span></div>
+              {doc.educationLevel && (
+                <div className="flex justify-between gap-2"><span>Ngazi:</span> <span className="font-bold text-slate-950 text-right">{doc.educationLevel}</span></div>
+              )}
+              {(doc.classLevel || doc.classOrForm) && (
+                <div className="flex justify-between gap-2"><span>Darasa / Kidato:</span> <span className="font-bold text-slate-950 text-right">{doc.classLevel || doc.classOrForm}</span></div>
+              )}
+              {doc.subject && (
+                <div className="flex justify-between gap-2"><span>Somo:</span> <span className="font-bold text-slate-950 text-right">{doc.subject}</span></div>
+              )}
+              {doc.examinationType && (
+                <div className="flex justify-between gap-2"><span>Aina ya Mtihani:</span> <span className="font-bold text-slate-950 text-right">{doc.examinationType}</span></div>
+              )}
+              <div className="flex justify-between gap-2"><span>Ukubwa wa faili:</span> <span className="font-bold text-slate-950">{doc.sizeKB || 150} KB</span></div>
+              <div className="flex justify-between gap-2"><span>Views:</span> <span className="font-bold text-slate-950">{doc.views + 1} views</span></div>
+              <div className="flex justify-between gap-2"><span>Mchapishaji:</span> <span className="font-bold text-slate-950 text-right">{doc.uploadedByName || 'Lupanulla'}</span></div>
               {doc.sourceName && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span>Chanzo Halisi:</span> 
-                  <span className="font-bold text-cyan-700">
+                  <span className="font-bold text-cyan-700 text-right">
                     {doc.sourceUrl ? (
-                      <a href={doc.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-0.5">
+                      <a href={doc.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline inline-flex items-center gap-0.5">
                         {doc.sourceName} ↗
                       </a>
                     ) : (
@@ -1432,7 +1444,37 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   </span>
                 </div>
               )}
+              {doc.redistributionStatus && (
+                <div className="flex justify-between gap-2">
+                  <span>Haki za Usambazaji:</span>
+                  <span className={`font-bold text-[10px] uppercase px-2 py-0.5 rounded-full ${doc.redistributionVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                    {doc.redistributionStatus}
+                  </span>
+                </div>
+              )}
             </div>
+
+            {doc.learningInstructions && (
+              <div className="border-t border-slate-100 pt-3 space-y-1">
+                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F3D75]">
+                  Maelekezo ya Kujifunzia
+                </h3>
+                <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                  {doc.learningInstructions}
+                </p>
+              </div>
+            )}
+
+            {doc.copyrightAttribution && (
+              <div className="border-t border-slate-100 pt-3 space-y-1">
+                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                  Hakimiliki na Shukrani (Attribution)
+                </h3>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  {doc.copyrightAttribution}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Copyright Notice and Report Infringement trigger */}

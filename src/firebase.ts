@@ -38,6 +38,12 @@ import {
   enableNetwork,
   disableNetwork,
   serverTimestamp,
+  startAfter,
+  writeBatch,
+  getCountFromServer,
+  documentId,
+  QueryDocumentSnapshot,
+  DocumentData,
   Firestore
 } from 'firebase/firestore';
 import {
@@ -119,8 +125,9 @@ const dbId = resolveFirestoreDatabaseId((firebaseConfig as { firestoreDatabaseId
 
 let dbInstance: Firestore;
 try {
+  const browserHostname = typeof window !== 'undefined' ? window.location.hostname : undefined;
   const firestoreSettings = {
-    ...getResilientFirestoreSettings(),
+    ...getResilientFirestoreSettings(typeof window !== 'undefined', browserHostname),
     localCache: memoryLocalCache(),
   } as Parameters<typeof initializeFirestore>[1];
   dbInstance = dbId
@@ -136,6 +143,7 @@ export const db = dbInstance;
 // Validate Connection to Firestore (Skill Requirement)
 let connectionCheckStarted = false;
 let connectionCheckCompleted = false;
+let connectionRetryScheduled = false;
 
 async function testConnection(): Promise<void> {
   if (connectionCheckStarted || connectionCheckCompleted) {
@@ -161,6 +169,14 @@ async function testConnection(): Promise<void> {
     if (isOfflineConnectivityError(error)) {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
         console.warn('Firestore backend unreachable right now; operating with offline fallback.');
+        if (typeof window !== 'undefined' && !connectionRetryScheduled) {
+          connectionRetryScheduled = true;
+          setTimeout(() => {
+            if (!connectionCheckCompleted) {
+              void testConnection();
+            }
+          }, 12000);
+        }
       }
     }
   } finally {
@@ -749,9 +765,11 @@ export const fetchDocuments = async (filters?: {
   category?: string;
   uploadedBy?: string;
   status?: DocumentStatus;
+  maxLimit?: number;
 }): Promise<DocumentMetadata[]> => {
   const path = 'documents';
-  const cacheKey = getDocumentsCacheKey(filters);
+  const effectiveLimit = filters?.maxLimit && filters.maxLimit > 0 ? Math.min(filters.maxLimit, 1000) : 250;
+  const cacheKey = `${getDocumentsCacheKey(filters)}:lim=${effectiveLimit}`;
   const cached = documentsCache.get(cacheKey);
   if (cached && Date.now() - cached.fetchedAt < DOCUMENTS_CACHE_TTL_MS) {
     return cached.data;
@@ -776,10 +794,8 @@ export const fetchDocuments = async (filters?: {
       if (filters?.status) {
         q = query(q, where('status', '==', filters.status));
       }
-
-      // Note: We avoid adding orderBy('createdAt', 'desc') here to prevent "missing index" errors
-      // unless the developer has specifically created the composite indexes in Firebase Console.
-      // Sorting is handled in-memory in the components for better reliability.
+      // Safe bound so loading a view never downloads 7,000+ documents in one request
+      q = query(q, limit(effectiveLimit));
 
       const snap = await getDocs(q);
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
@@ -791,12 +807,10 @@ export const fetchDocuments = async (filters?: {
         return [];
       }
 
-      // If it's a missing index error, don't throw, just log and return empty to trigger local seeds
       if (err.code === 'failed-precondition' || (err.message && err.message.includes('index'))) {
-        console.warn('Firestore index missing for complex query, falling back to simple query or memory sort.');
-        // Simple fallback query
+        console.warn('Firestore index missing for complex query, falling back to simple bounded query.');
         try {
-          const simpleQ = query(collection(db, path), where('status', '==', 'approved'));
+          const simpleQ = query(collection(db, path), where('status', '==', 'approved'), limit(effectiveLimit));
           const snap = await getDocs(simpleQ);
           return snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
         } catch {
@@ -821,6 +835,216 @@ export const fetchDocuments = async (filters?: {
 
   documentsInFlight.set(cacheKey, request);
   return request;
+};
+
+export interface DocumentPageFilters {
+  status?: DocumentStatus;
+  documentType?: string;
+  category?: string;
+  categorySlug?: string;
+  educationLevel?: string;
+  classLevel?: string;
+  subject?: string;
+  examinationType?: string;
+  year?: number;
+  importSource?: string;
+}
+
+export interface DocumentPageResult {
+  items: DocumentMetadata[];
+  lastDoc: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+  usedFallbackOrder?: boolean;
+}
+
+/**
+ * Deterministic cursor-based pagination for large (7,000+) document collections.
+ * Uses composite indexes when available and gracefully falls back to documentId()
+ * ordering if indexes are still building in Firebase Console.
+ */
+export const fetchDocumentsPage = async (
+  filters: DocumentPageFilters = {},
+  pageSize = 36,
+  cursor: QueryDocumentSnapshot<DocumentData> | null = null
+): Promise<DocumentPageResult> => {
+  const path = 'documents';
+  const clampedSize = Math.max(1, Math.min(pageSize, 200));
+
+  const buildConstraints = (useCreatedAtOrder: boolean) => {
+    const constraints: any[] = [];
+    if (filters.status) constraints.push(where('status', '==', filters.status));
+    if (filters.documentType) constraints.push(where('documentType', '==', filters.documentType));
+    if (filters.category) constraints.push(where('category', '==', filters.category));
+    if (filters.categorySlug) constraints.push(where('categorySlug', '==', filters.categorySlug));
+    if (filters.educationLevel) constraints.push(where('educationLevel', '==', filters.educationLevel));
+    if (filters.classLevel) constraints.push(where('classLevel', '==', filters.classLevel));
+    if (filters.subject) constraints.push(where('subject', '==', filters.subject));
+    if (filters.examinationType) constraints.push(where('examinationType', '==', filters.examinationType));
+    if (typeof filters.year === 'number' && Number.isFinite(filters.year)) {
+      constraints.push(where('year', '==', filters.year));
+    }
+    if (filters.importSource) constraints.push(where('importSource', '==', filters.importSource));
+
+    if (useCreatedAtOrder) {
+      constraints.push(orderBy('createdAt', 'desc'));
+      constraints.push(orderBy(documentId(), 'desc'));
+    } else {
+      constraints.push(orderBy(documentId()));
+    }
+    if (cursor) {
+      constraints.push(startAfter(cursor));
+    }
+    constraints.push(limit(clampedSize + 1));
+    return constraints;
+  };
+
+  try {
+    const q = query(collection(db, path), ...buildConstraints(true));
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > clampedSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
+    return {
+      items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
+      lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+      hasMore,
+      usedFallbackOrder: false,
+    };
+  } catch (err: any) {
+    if (err?.code === 'failed-precondition' || String(err?.message || '').includes('index')) {
+      try {
+        const fallbackQ = query(collection(db, path), ...buildConstraints(false));
+        const snap = await getDocs(fallbackQ);
+        const hasMore = snap.docs.length > clampedSize;
+        const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
+        return {
+          items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
+          lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+          hasMore,
+          usedFallbackOrder: true,
+        };
+      } catch (fallbackErr) {
+        console.warn('fetchDocumentsPage fallback query error:', fallbackErr);
+        return { items: [], lastDoc: null, hasMore: false, usedFallbackOrder: true };
+      }
+    }
+    if (err?.code === 'permission-denied') {
+      console.warn('fetchDocumentsPage: Permission denied.');
+      return { items: [], lastDoc: null, hasMore: false };
+    }
+    if (isOfflineConnectivityError(err)) {
+      return { items: [], lastDoc: null, hasMore: false };
+    }
+    console.warn('fetchDocumentsPage error:', err);
+    return { items: [], lastDoc: null, hasMore: false };
+  }
+};
+
+/**
+ * Quota-efficient server-side document count (1 read per 1,000 matched index entries).
+ */
+export const countDocumentsByStatus = async (status?: DocumentStatus): Promise<number | null> => {
+  try {
+    const colRef = collection(db, 'documents');
+    const q = status ? query(colRef, where('status', '==', status)) : query(colRef);
+    const snap = await getCountFromServer(q);
+    return snap.data().count;
+  } catch (err) {
+    console.warn('countDocumentsByStatus failed:', err);
+    return null;
+  }
+};
+
+/**
+ * Checks which deterministic Firestore document IDs already exist (in chunks of 30)
+ * so bulk CSV imports never duplicate records.
+ */
+export const checkExistingDocumentIds = async (ids: string[]): Promise<Set<string>> => {
+  const existing = new Set<string>();
+  const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+  const CHUNK_SIZE = 30;
+  const colRef = collection(db, 'documents');
+
+  for (let i = 0; i < uniqueIds.length; i += CHUNK_SIZE) {
+    const chunk = uniqueIds.slice(i, i + CHUNK_SIZE);
+    try {
+      const q = query(colRef, where(documentId(), 'in', chunk));
+      const snap = await getDocs(q);
+      snap.forEach((docSnap) => existing.add(docSnap.id));
+    } catch (err) {
+      // Fall back to safe single-doc checks only if `in` query fails
+      console.warn('checkExistingDocumentIds chunk query failed, falling back to getDoc:', err);
+      await Promise.all(
+        chunk.map(async (id) => {
+          try {
+            const dSnap = await getDoc(doc(db, 'documents', id));
+            if (dSnap.exists()) existing.add(id);
+          } catch {
+            // Skip unreadable ids
+          }
+        })
+      );
+    }
+  }
+  return existing;
+};
+
+/**
+ * Writes a batch of prepared DocumentMetadata records via Firestore writeBatch.
+ * Caller guarantees records adhere to firestore.rules bounds and <= 400 docs per call.
+ */
+export const writeDocumentsBatch = async (
+  docsToWrite: DocumentMetadata[]
+): Promise<{ writtenCount: number; failedDocs: Array<{ id: string; error: string }> }> => {
+  if (!auth.currentUser) {
+    throw new Error('Must be signed in as admin to run bulk imports.');
+  }
+  const chunkSize = 400; // Firestore hard limit is 500 writes per batch
+  let writtenCount = 0;
+  const failedDocs: Array<{ id: string; error: string }> = [];
+
+  for (let i = 0; i < docsToWrite.length; i += chunkSize) {
+    const slice = docsToWrite.slice(i, i + chunkSize);
+    const batch = writeBatch(db);
+    for (const item of slice) {
+      const ref = doc(db, 'documents', item.id);
+      // Strip undefined values so Firestore never rejects a document
+      const cleanRecord: Record<string, any> = {};
+      for (const [key, value] of Object.entries(item)) {
+        if (value !== undefined) {
+          cleanRecord[key] = value;
+        }
+      }
+      batch.set(ref, cleanRecord);
+    }
+    try {
+      await batch.commit();
+      writtenCount += slice.length;
+    } catch (batchErr: any) {
+      // If a batch fails due to a single bad row, isolate individually so valid rows succeed
+      const msg = batchErr instanceof Error ? batchErr.message : String(batchErr);
+      console.warn('writeDocumentsBatch commit failed; retrying individually:', msg);
+      for (const item of slice) {
+        try {
+          const cleanRecord: Record<string, any> = {};
+          for (const [key, value] of Object.entries(item)) {
+            if (value !== undefined) {
+              cleanRecord[key] = value;
+            }
+          }
+          await setDoc(doc(db, 'documents', item.id), cleanRecord);
+          writtenCount += 1;
+        } catch (singleErr: any) {
+          failedDocs.push({
+            id: item.id,
+            error: singleErr instanceof Error ? singleErr.message : String(singleErr),
+          });
+        }
+      }
+    }
+  }
+
+  invalidateDocumentsCache();
+  return { writtenCount, failedDocs };
 };
 
 /**

@@ -708,6 +708,14 @@ export function resolveRouteFromLocation(
       : { view: 'not-found', documentId: null, adminTab: null };
   }
 
+  if (lowerPath.startsWith('/resource/')) {
+    const rawDocId = cleanPath.slice('/resource/'.length).split('/')[0];
+    const docId = decodeURIComponent(rawDocId || '').trim();
+    return docId
+      ? { view: 'reader', documentId: docId, adminTab: null }
+      : { view: 'not-found', documentId: null, adminTab: null };
+  }
+
   const slug = lowerPath.startsWith('/') ? lowerPath.slice(1) : lowerPath;
   if (slug === 'admin') {
     return { view: 'admin', documentId: null, adminTab: queryTab };

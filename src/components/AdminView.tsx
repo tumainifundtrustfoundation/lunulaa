@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
+import AdminBulkImportTab from './AdminBulkImportTab';
 import AdminActionAlertsWidget from './AdminActionAlertsWidget';
 import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
@@ -3296,6 +3297,17 @@ export default function AdminView({
           DB Backup &amp; Cleanup
         </button>
         <button
+          onClick={() => setActiveTab('bulk_import')}
+          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'bulk_import'
+              ? 'border-[#16803C] text-[#16803C] font-extrabold bg-emerald-50/60 rounded-t-lg'
+              : 'border-transparent text-gray-500 hover:text-gray-900'
+          }`}
+        >
+          <Upload size={16} className="text-[#16803C]" />
+          CSV Bulk Import (7,000+)
+        </button>
+        <button
           onClick={() => setActiveTab('exam_manager')}
           className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'exam_manager'
@@ -3507,6 +3519,15 @@ export default function AdminView({
           {/* TAB 0B: PRODUCTION DB BACKUP & SAFE CLEANUP */}
           {activeTab === 'db_cleanup' && userProfile && (
             <AdminCleanupBackupTab
+              userProfile={userProfile}
+              onLogAction={logAdminAction}
+              onRefreshDashboard={loadAdminData}
+            />
+          )}
+
+          {/* TAB 0C: TETEA CSV BULK IMPORT */}
+          {activeTab === 'bulk_import' && userProfile && (
+            <AdminBulkImportTab
               userProfile={userProfile}
               onLogAction={logAdminAction}
               onRefreshDashboard={loadAdminData}

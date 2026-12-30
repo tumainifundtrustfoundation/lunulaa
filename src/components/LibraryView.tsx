@@ -25,7 +25,8 @@ import {
   User,
   ExternalLink
 } from 'lucide-react';
-import { fetchDocuments, fetchLibraryConfig, incrementDocumentViews, incrementDocumentDownloads, LibraryConfig, DEFAULT_LIBRARY_CONFIG, toggleBookmark, fetchUserBookmarks, saveOrder } from '../firebase';
+import { fetchDocumentsPage, fetchLibraryConfig, incrementDocumentViews, incrementDocumentDownloads, LibraryConfig, DEFAULT_LIBRARY_CONFIG, toggleBookmark, fetchUserBookmarks, saveOrder } from '../firebase';
+import type { QueryDocumentSnapshot, DocumentData } from 'firebase/firestore';
 import { DocumentMetadata, UserProfile, UserBookmark } from '../types';
 import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from '../utils/resourceDownload';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
@@ -45,6 +46,9 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
   const [documents, setDocuments] = useState<DocumentMetadata[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [lastDocCursor, setLastDocCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreDocs, setHasMoreDocs] = useState<boolean>(false);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -87,28 +91,41 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
   const [dynamicYears, setDynamicYears] = useState<string[]>([]);
   const [dynamicRegions, setDynamicRegions] = useState<string[]>([]);
 
-  const loadData = async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
+  const loadData = async (isSilent = false, append = false) => {
+    if (append) setLoadingMore(true);
+    else if (!isSilent) setLoading(true);
     else setRefreshing(true);
 
     try {
-      const config = await fetchLibraryConfig();
-      setLibraryConfig(config);
+      if (!append) {
+        const config = await fetchLibraryConfig();
+        setLibraryConfig(config);
+      }
 
-      const docs = await fetchDocuments({ status: 'approved' });
-      setDocuments(docs);
+      const page = await fetchDocumentsPage(
+        { status: 'approved' },
+        36,
+        append ? lastDocCursor : null
+      );
+      setLastDocCursor(page.lastDoc);
+      setHasMoreDocs(page.hasMore);
 
-      // Extract unique years and regions dynamically from existing records
-      const years = Array.from(new Set(docs.map(d => String(d.year || '')).filter(Boolean))).sort((a, b) => b.localeCompare(a));
-      const regions = Array.from(new Set(docs.map(d => String(d.accent || '')).filter(Boolean))).sort(); // Using accent/other fields or preset list
-      
-      setDynamicYears(years);
-      setDynamicRegions(regions);
+      setDocuments((prev) => {
+        const combined = append
+          ? [...prev, ...page.items.filter((d) => !prev.some((p) => p.id === d.id))]
+          : page.items;
+        const years = Array.from(new Set(combined.map((d) => String(d.year || '')).filter(Boolean))).sort((a, b) => b.localeCompare(a));
+        const regions = Array.from(new Set(combined.map((d) => String(d.region || d.accent || '')).filter(Boolean))).sort();
+        setDynamicYears(years);
+        setDynamicRegions(regions);
+        return combined;
+      });
     } catch (err) {
       console.error('Error loading library data:', err);
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
     }
   };
 
@@ -932,6 +949,19 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
             className="p-2.5 border border-gray-100 rounded-xl bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
+
+      {!loading && hasMoreDocs && (
+        <div className="flex justify-center pt-4">
+          <button
+            type="button"
+            onClick={() => void loadData(true, true)}
+            disabled={loadingMore}
+            className="px-6 py-3 rounded-2xl bg-[#0F3D75] hover:bg-[#0B2D57] text-white font-extrabold text-xs uppercase tracking-wider shadow-sm disabled:opacity-60 cursor-pointer"
+          >
+            {loadingMore ? 'Inapakia...' : 'Pakia Nyaraka Zaidi'}
           </button>
         </div>
       )}

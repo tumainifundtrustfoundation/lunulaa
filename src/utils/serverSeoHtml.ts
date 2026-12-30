@@ -28,9 +28,19 @@ export interface ServerSeoFirebaseConfig {
 
 interface CachedDocSeo {
   title: string;
+  seoTitle?: string;
   excerpt: string;
   subject?: string;
   educationLevel?: string;
+  classLevel?: string;
+  examinationType?: string;
+  resourceType?: string;
+  year?: number;
+  tags?: string[];
+  learningInstructions?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  copyrightAttribution?: string;
   expiresAt: number;
 }
 
@@ -52,6 +62,11 @@ function parseFirestoreField(val: any): any {
   if ('booleanValue' in val) return Boolean(val.booleanValue);
   if ('integerValue' in val) return Number(val.integerValue);
   if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('arrayValue' in val && Array.isArray(val.arrayValue?.values)) {
+    return val.arrayValue.values
+      .map((item: any) => parseFirestoreField(item))
+      .filter((v: any) => v !== undefined);
+  }
   return undefined;
 }
 
@@ -94,7 +109,8 @@ async function fetchPublicDocumentSeo(
     if (!title) return null;
 
     const rawExcerpt = String(
-      parseFirestoreField(fields.documentExcerpt) ||
+      parseFirestoreField(fields.metaDescription) ||
+        parseFirestoreField(fields.documentExcerpt) ||
         parseFirestoreField(fields.description) ||
         ''
     )
@@ -102,14 +118,34 @@ async function fetchPublicDocumentSeo(
       .trim()
       .slice(0, 160);
 
+    const seoTitle = parseFirestoreField(fields.seoTitle);
     const subject = parseFirestoreField(fields.subject);
     const educationLevel = parseFirestoreField(fields.educationLevel);
+    const classLevel = parseFirestoreField(fields.classLevel) || parseFirestoreField(fields.classOrForm);
+    const examinationType = parseFirestoreField(fields.examinationType);
+    const resourceType = parseFirestoreField(fields.resourceType);
+    const year = parseFirestoreField(fields.year);
+    const tags = parseFirestoreField(fields.tags);
+    const learningInstructions = parseFirestoreField(fields.learningInstructions);
+    const sourceName = parseFirestoreField(fields.sourceName);
+    const sourceUrl = parseFirestoreField(fields.sourceUrl);
+    const copyrightAttribution = parseFirestoreField(fields.copyrightAttribution);
 
     const entry: CachedDocSeo = {
       title,
+      seoTitle: typeof seoTitle === 'string' && seoTitle.trim() ? seoTitle.trim() : undefined,
       excerpt: rawExcerpt,
       subject: typeof subject === 'string' ? subject : undefined,
       educationLevel: typeof educationLevel === 'string' ? educationLevel : undefined,
+      classLevel: typeof classLevel === 'string' ? classLevel : undefined,
+      examinationType: typeof examinationType === 'string' ? examinationType : undefined,
+      resourceType: typeof resourceType === 'string' ? resourceType : undefined,
+      year: typeof year === 'number' && Number.isFinite(year) ? year : undefined,
+      tags: Array.isArray(tags) ? tags.map((t) => String(t)).filter(Boolean).slice(0, 30) : undefined,
+      learningInstructions: typeof learningInstructions === 'string' ? learningInstructions : undefined,
+      sourceName: typeof sourceName === 'string' ? sourceName : undefined,
+      sourceUrl: typeof sourceUrl === 'string' ? sourceUrl : undefined,
+      copyrightAttribution: typeof copyrightAttribution === 'string' ? copyrightAttribution : undefined,
       expiresAt: now + DOC_CACHE_TTL_MS,
     };
     docSeoCache.set(docId, entry);
@@ -133,6 +169,7 @@ function buildSemanticRootFallback(params: {
   intro: string;
   highlights?: string[];
   activeView: string;
+  docExtraHtml?: string;
 }): string {
   const navLinks = PUBLIC_SITEMAP_VIEWS.filter((v) => v !== 'portal')
     .slice(0, 24)
@@ -241,6 +278,7 @@ function buildSemanticRootFallback(params: {
             params.intro
           )}</p>
           ${highlightsHtml}
+          ${params.docExtraHtml || ''}
           ${extraSectionsHtml}
         </article>
         <nav aria-label="Kurasa kuu za Lupanulla Elimu Hub" style="margin-top:28px;padding-top:20px;border-top:1px solid #e2e8f0;">
@@ -261,6 +299,7 @@ function buildRouteJsonLd(params: {
   canonicalUrl: string;
   baseUrl: string;
   h1: string;
+  docSeo?: CachedDocSeo | null;
 }): string {
   const cleanBase = params.baseUrl.replace(/\/+$/, '');
   const graph: Record<string, any>[] = [];
@@ -395,6 +434,30 @@ function buildRouteJsonLd(params: {
     });
   }
 
+  if (params.view === 'reader' && params.docSeo) {
+    const d = params.docSeo;
+    graph.push({
+      '@context': 'https://schema.org',
+      '@type': 'LearningResource',
+      name: d.title,
+      description: params.description,
+      url: params.canonicalUrl,
+      inLanguage: ['sw', 'en'],
+      learningResourceType: d.resourceType || 'Past Examination Paper',
+      educationalLevel: d.educationLevel || d.classLevel || undefined,
+      teaches: d.subject || undefined,
+      keywords: d.tags && d.tags.length > 0 ? d.tags.join(', ') : undefined,
+      isBasedOn: d.sourceUrl || undefined,
+      creditText: d.sourceName || d.copyrightAttribution || 'Lupanulla Elimu Hub',
+      copyrightNotice: d.copyrightAttribution || undefined,
+      provider: {
+        '@type': 'EducationalOrganization',
+        name: 'Lupanulla Elimu Hub',
+        url: `${cleanBase}/`,
+      },
+    });
+  }
+
   return JSON.stringify(graph).replace(/<\//g, '<\\/');
 }
 
@@ -418,16 +481,48 @@ export async function injectSeoIntoHtml(
   let noindex = Boolean(routeMeta.noindex);
   let statusCode = target.view === 'not-found' ? 404 : 200;
 
+  let loadedDocSeo: CachedDocSeo | null = null;
+  let keywordsMeta: string | null = null;
+  let docExtraHtml = '';
+
   if (target.view === 'reader' && target.documentId) {
     const docSeo = await fetchPublicDocumentSeo(target.documentId, fbConfig);
+    loadedDocSeo = docSeo;
     if (docSeo) {
-      title = `${docSeo.title} | Lupanulla Elimu Hub`;
+      title = docSeo.seoTitle
+        ? (docSeo.seoTitle.includes('Lupanulla') ? docSeo.seoTitle : `${docSeo.seoTitle} | Lupanulla Elimu Hub`)
+        : `${docSeo.title} | Lupanulla Elimu Hub`;
       description =
         docSeo.excerpt ||
         `Soma na upakue ${docSeo.title} bure kwenye maktaba ya kidijitali ya Lupanulla Elimu Hub Tanzania.`;
       h1 = docSeo.title;
       intro = description;
-      highlights = [docSeo.subject, docSeo.educationLevel].filter(Boolean) as string[];
+      highlights = [
+        docSeo.educationLevel,
+        docSeo.classLevel,
+        docSeo.subject,
+        docSeo.examinationType,
+        docSeo.year ? String(docSeo.year) : undefined,
+      ].filter(Boolean) as string[];
+      if (docSeo.tags && docSeo.tags.length > 0) {
+        keywordsMeta = docSeo.tags.join(', ');
+      }
+      const extraParts: string[] = [];
+      if (docSeo.learningInstructions) {
+        extraParts.push(
+          `<section style="margin-top:16px;"><h2 style="font-size:17px;font-weight:700;color:#0F3D75;margin:0 0 6px 0;">Maelekezo ya Kujifunzia</h2><p style="margin:0;color:#334155;">${escapeHtml(docSeo.learningInstructions)}</p></section>`
+        );
+      }
+      if (docSeo.copyrightAttribution || docSeo.sourceName) {
+        const creditText = docSeo.copyrightAttribution || `Chanzo Halisi: ${docSeo.sourceName}`;
+        const sourceLink = docSeo.sourceUrl
+          ? ` <a href="${escapeHtml(docSeo.sourceUrl)}" rel="noopener noreferrer nofollow">${escapeHtml(docSeo.sourceName || docSeo.sourceUrl)}</a>`
+          : '';
+        extraParts.push(
+          `<section style="margin-top:16px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;"><h2 style="font-size:14px;font-weight:700;color:#0F3D75;margin:0 0 4px 0;">Hakimiliki na Chanzo</h2><p style="margin:0;font-size:13px;color:#475569;">${escapeHtml(creditText)}${sourceLink}</p></section>`
+        );
+      }
+      docExtraHtml = extraParts.join('\n          ');
       canonicalUrl = getCanonicalUrl('reader', target.documentId, cleanBase);
       noindex = false;
     } else {
@@ -509,6 +604,14 @@ export async function injectSeoIntoHtml(
     );
   }
 
+  if (keywordsMeta) {
+    html = replaceMetaOrLink(
+      html,
+      /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i,
+      `<meta name="keywords" content="${escapeHtml(keywordsMeta)}" />`
+    );
+  }
+
   if (!noindex) {
     const routeLd = buildRouteJsonLd({
       view: target.view,
@@ -517,6 +620,7 @@ export async function injectSeoIntoHtml(
       canonicalUrl,
       baseUrl: cleanBase,
       h1,
+      docSeo: loadedDocSeo,
     });
     const ldScript = `<script type="application/ld+json" data-seo-ld="route">${routeLd}</script>`;
     html = html.replace('</head>', `    ${ldScript}\n  </head>`);
@@ -527,6 +631,7 @@ export async function injectSeoIntoHtml(
     intro,
     highlights,
     activeView: target.view,
+    docExtraHtml,
   });
 
   if (/<div\s+id="root">\s*<\/div>/i.test(html)) {

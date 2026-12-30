@@ -398,15 +398,18 @@ export default function App() {
       let cancelled = false;
       fetchDocumentById(activeDocumentId).then((doc) => {
         if (cancelled || !doc) return;
-        const snippet = (doc.documentExcerpt || doc.description || '')
+        const snippet = (doc.metaDescription || doc.documentExcerpt || doc.description || '')
           .replace(/\s+/g, ' ')
           .trim()
           .slice(0, 160);
+        const pageTitle = doc.seoTitle
+          ? (doc.seoTitle.includes('Lupanulla') ? doc.seoTitle : `${doc.seoTitle} | Lupanulla Elimu Hub`)
+          : `${doc.title} | Lupanulla Elimu Hub`;
         applySeo(
-          `${doc.title} | Lupanulla Elimu Hub`,
+          pageTitle,
           snippet || `Soma na upakue ${doc.title} kwenye Lupanulla Elimu Hub.`,
           getCanonicalUrl('reader', activeDocumentId),
-          false
+          Boolean(doc.status && doc.status !== 'approved')
         );
       });
       return () => {

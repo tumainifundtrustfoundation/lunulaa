@@ -141,6 +141,18 @@ export interface DocumentMetadata {
   thumbnailUrl?: string;
   imageUrl?: string;
   coverImage?: string;
+  seoTitle?: string;
+  metaDescription?: string;
+  slug?: string;
+  learningInstructions?: string;
+  copyrightAttribution?: string;
+  redistributionStatus?: string;
+  driveFileId?: string;
+  driveFolderPath?: string;
+  matchStatus?: string;
+  importSource?: string;
+  importBatchId?: string;
+  redistributionVerified?: boolean;
 }
 
 export interface Comment {

@@ -31,12 +31,32 @@ test('active firebase-applet-config.json is configured for lupanulla-elimu-hub-2
   assert.equal(resolveFirestoreDatabaseId(config.firestoreDatabaseId), undefined);
 });
 
-test('getResilientFirestoreSettings uses auto-detect long polling in browsers and empty defaults in Node.js', () => {
+test('getResilientFirestoreSettings uses auto-detect long polling in production browsers, force long polling on preview iframes, and empty defaults in Node.js', () => {
   const browserSettings = getResilientFirestoreSettings(true);
   assert.equal(browserSettings.experimentalAutoDetectLongPolling, true);
   assert.equal('experimentalForceLongPolling' in browserSettings, false);
   assert.equal('useFetchStreams' in browserSettings, false);
   assert.equal(browserSettings.experimentalLongPollingOptions?.timeoutSeconds, 15);
+
+  const prodSettings = getResilientFirestoreSettings(true, 'www.lupanulla.co.tz');
+  assert.equal(prodSettings.experimentalAutoDetectLongPolling, true);
+  assert.equal('experimentalForceLongPolling' in prodSettings, false);
+
+  const previewDevSettings = getResilientFirestoreSettings(
+    true,
+    'ais-dev-wpdi4vzstch6cuz5ueg76j-587592897583.europe-west1.run.app'
+  );
+  assert.equal(previewDevSettings.experimentalForceLongPolling, true);
+  assert.equal(previewDevSettings.useFetchStreams, false);
+  assert.equal('experimentalAutoDetectLongPolling' in previewDevSettings, false);
+  assert.equal(previewDevSettings.experimentalLongPollingOptions?.timeoutSeconds, 10);
+
+  const previewPreSettings = getResilientFirestoreSettings(
+    true,
+    'ais-pre-wpdi4vzstch6cuz5ueg76j-587592897583.europe-west1.run.app'
+  );
+  assert.equal(previewPreSettings.experimentalForceLongPolling, true);
+  assert.equal(previewPreSettings.useFetchStreams, false);
 
   const nodeSettings = getResilientFirestoreSettings(false);
   assert.equal('experimentalAutoDetectLongPolling' in nodeSettings, false);

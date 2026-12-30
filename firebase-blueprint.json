@@ -174,6 +174,70 @@
         "isHidden": {
           "type": "boolean",
           "description": "Whether the document is hidden/private (mficho) until user login."
+        },
+        "seoTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Custom SEO title for the individual resource page."
+        },
+        "metaDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Custom SEO meta description for search snippets."
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "URL-friendly slug for SEO reference."
+        },
+        "learningInstructions": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Study and learning instructions displayed on the resource page."
+        },
+        "sourceName": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Original source or creator name (e.g., TETEA)."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Original source URL for attribution."
+        },
+        "copyrightAttribution": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Copyright and credit attribution notice preserved from source."
+        },
+        "redistributionStatus": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Verification status for redistribution rights (unverified resources stay pending)."
+        },
+        "redistributionVerified": {
+          "type": "boolean",
+          "description": "Whether redistribution permission has been verified before public publishing."
+        },
+        "driveFileId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Unique Google Drive file identifier used for deduplication."
+        },
+        "driveFolderPath": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Folder hierarchy path from source catalog."
+        },
+        "importSource": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Origin of the record (e.g., tetea_csv_import)."
+        },
+        "importBatchId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Identifier of the bulk import run."
         }
       },
       "required": ["id", "title", "description", "category", "tags", "fileId", "driveUrl", "uploadedBy", "uploadedByName", "createdAt", "views", "status"]

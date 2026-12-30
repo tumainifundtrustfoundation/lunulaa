@@ -1,6 +1,7 @@
 export interface FirestoreClientSettings {
   experimentalForceLongPolling?: boolean;
   experimentalAutoDetectLongPolling?: boolean;
+  useFetchStreams?: boolean;
   experimentalLongPollingOptions?: {
     timeoutSeconds: number;
   };
@@ -14,17 +15,37 @@ export function resolveFirestoreDatabaseId(configuredId?: string | null): string
   return trimmed;
 }
 
+export function isPreviewIframeHost(hostname?: string | null): boolean {
+  const host = (hostname || '').trim().toLowerCase();
+  if (!host) {
+    return false;
+  }
+  return /^ais-(dev|pre)-[^.]+\.[^.]+\.run\.app$/.test(host);
+}
+
 export function getResilientFirestoreSettings(
-  isBrowser: boolean = typeof window !== 'undefined'
+  isBrowser: boolean = typeof window !== 'undefined',
+  hostname?: string | null
 ): FirestoreClientSettings {
-  // experimentalAutoDetectLongPolling is browser-only (unsupported in Node.js).
-  // It lets modern browsers use fast WebChannel streaming first (avoiding slow
-  // forced XHR long-poll handshakes that can trip Firestore's 10s OnlineState
-  // timeout), while automatically falling back to long-polling behind
-  // buffering proxies or sandboxed iframes.
+  // experimentalAutoDetectLongPolling / experimentalForceLongPolling are browser-only.
   if (!isBrowser) {
     return {};
   }
+  // Inside nested AI Studio preview iframes, WebChannel streaming + buffering-proxy
+  // probing can stall past Firestore's 10s OnlineState timeout. Force XHR long-polling
+  // directly on preview hosts so Listen streams establish reliably without tripping
+  // the 10-second offline error.
+  if (isPreviewIframeHost(hostname)) {
+    return {
+      experimentalForceLongPolling: true,
+      useFetchStreams: false,
+      experimentalLongPollingOptions: {
+        timeoutSeconds: 10,
+      },
+    };
+  }
+  // On standard browsers and production domains, let modern browsers use fast
+  // WebChannel streaming first with automatic fallback to long-polling behind proxies.
   return {
     experimentalAutoDetectLongPolling: true,
     experimentalLongPollingOptions: {
@@ -72,7 +93,7 @@ export function shouldActivateAppCheck(
   ) {
     return false;
   }
-  if (/^ais-(dev|pre)-[^.]+\.[^.]+\.run\.app$/.test(host)) {
+  if (isPreviewIframeHost(host)) {
     return false;
   }
   return true;

@@ -24,7 +24,13 @@ import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
-import { fetchDocuments, fetchSiteContent, incrementDocumentDownloads } from '../firebase';
+import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
+import {
+  countApprovedByCategorySlug,
+  fetchDocumentsPage,
+  fetchSiteContent,
+  incrementDocumentDownloads,
+} from '../firebase';
 import { SiteContentEntry } from '../types';
 
 interface CategoryPageViewProps {
@@ -48,7 +54,11 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
   const [allLiveResources, setAllLiveResources] = useState<PortalResource[]>(
     initialCachedDocs || []
   );
-  const [loadingDocs, setLoadingDocs] = useState(!initialCachedDocs);
+  const [loadingDocs, setLoadingDocs] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreDocs, setHasMoreDocs] = useState(false);
+  const [serverCategoryTotal, setServerCategoryTotal] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -61,13 +71,29 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
 
   useEffect(() => {
     let active = true;
-    fetchDocuments({ status: 'approved' })
-      .then((docs) => {
-        if (active) {
-          const mapped = docs.map(mapDocumentToPortalResource);
-          setAllLiveResources(mapped);
-          writeStaleCache(DOCS_CACHE_KEY, mapped);
-        }
+    setLoadingDocs(true);
+    setPageCursor(null);
+    setHasMoreDocs(false);
+    setServerCategoryTotal(null);
+
+    const cachedForCat = (initialCachedDocs || []).filter((r) => r.categorySlug === category.slug);
+    if (cachedForCat.length > 0) {
+      setAllLiveResources(cachedForCat);
+    } else {
+      setAllLiveResources([]);
+    }
+
+    Promise.all([
+      fetchDocumentsPage({ status: 'approved', categorySlug: category.slug }, 60, null),
+      countApprovedByCategorySlug(category.slug),
+    ])
+      .then(([page, exactCount]) => {
+        if (!active) return;
+        const mapped = page.items.map(mapDocumentToPortalResource);
+        setAllLiveResources(mapped);
+        setPageCursor(page.lastDoc);
+        setHasMoreDocs(page.hasMore);
+        if (exactCount !== null) setServerCategoryTotal(exactCount);
       })
       .catch((err) => {
         console.warn('Failed to fetch category resources:', err);
@@ -76,11 +102,39 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
         if (active) setLoadingDocs(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [category.slug, initialCachedDocs]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMoreDocs || !pageCursor) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchDocumentsPage(
+        { status: 'approved', categorySlug: category.slug },
+        60,
+        pageCursor
+      );
+      const mapped = page.items.map(mapDocumentToPortalResource);
+      setAllLiveResources((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const next = [...prev];
+        for (const item of mapped) {
+          if (!seen.has(item.id)) next.push(item);
+        }
+        return next;
+      });
+      setPageCursor(page.lastDoc);
+      setHasMoreDocs(page.hasMore);
+    } catch (err) {
+      console.warn('Failed to load more category resources:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const totalInCategory = useMemo(() => {
-    return allLiveResources.filter((r) => r.categorySlug === category.slug).length;
-  }, [allLiveResources, category.slug]);
+    const loadedCount = allLiveResources.filter((r) => r.categorySlug === category.slug).length;
+    return serverCategoryTotal !== null ? Math.max(serverCategoryTotal, loadedCount) : loadedCount;
+  }, [allLiveResources, category.slug, serverCategoryTotal]);
 
   const categoryResources = useMemo(() => {
     return filterPortalResources(allLiveResources, {
@@ -241,8 +295,13 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <h2 className="font-display font-bold text-xl text-slate-900">
-            {category.title} Resources ({categoryResources.length})
+            {category.title} Resources ({(serverCategoryTotal ?? categoryResources.length).toLocaleString()})
           </h2>
+          {hasMoreDocs && (
+            <p className="text-xs text-slate-500 tabular-nums">
+              Showing {categoryResources.length.toLocaleString()} loaded of {totalInCategory.toLocaleString()}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 w-full sm:w-64">
@@ -456,6 +515,21 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
                 </div>
               </article>
             ))}
+          </div>
+        )}
+
+        {hasMoreDocs && !loadingDocs && categoryResources.length > 0 && (
+          <div className="flex justify-center pt-4">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              {loadingMore
+                ? 'Loading more resources...'
+                : `Load More (${allLiveResources.length.toLocaleString()} of ${totalInCategory.toLocaleString()})`}
+            </button>
           </div>
         )}
       </section>

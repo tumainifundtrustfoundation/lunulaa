@@ -436,10 +436,21 @@ export function inferResourceType(doc: Partial<DocumentMetadata>): ResourceType 
     /\bnotes\b/.test(titleLower);
 
   const rawResType = (doc.resourceType || '').trim();
+  const normalizedRawResType = rawResType.toLowerCase();
+
+  // Imported TETEA exam records (Past Papers, Marking Schemes, Practical Instructions)
+  // always belong strictly in the Mitihani category.
+  if (normalizedRawResType === 'past_paper' || normalizedRawResType === 'practical_or_instructions') {
+    return 'NECTA Past Papers';
+  }
+  if (normalizedRawResType === 'solutions_or_marking_scheme') {
+    return 'Marking Schemes';
+  }
+
   const isMislabeledExamRecord =
     hasStrongNotesOrSyllabusTitle &&
     !hasExplicitExamTitle &&
-    (!rawResType || EXAM_RESOURCE_TYPES.has(rawResType.toLowerCase()));
+    (!rawResType || EXAM_RESOURCE_TYPES.has(normalizedRawResType));
 
   if (isMislabeledExamRecord) {
     return 'Study Notes';

@@ -53,6 +53,8 @@ import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { 
   fetchDocuments,
   fetchDocumentsPage,
+  countApprovedExams,
+  fetchPracticalExams,
   fetchExamResultByCode, 
   fetchExamResults, 
   toggleBookmark as toggleBookmarkFirestore, 
@@ -90,6 +92,7 @@ export default function MitihaniView({
   const [lastDocCursor, setLastDocCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMoreDocs, setHasMoreDocs] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [totalExamsCount, setTotalExamsCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Advanced Filtering States
@@ -740,8 +743,15 @@ export default function MitihaniView({
     }
   };
 
+  const trimmedSearch = searchQuery.trim();
+  const searchedYear = /^(19[6-9]\d|20[0-3]\d)$/.test(trimmedSearch) ? Number(trimmedSearch) : null;
+
   useEffect(() => {
-    loadDocs();
+    void countApprovedExams().then((count) => {
+      if (typeof count === 'number') {
+        setTotalExamsCount(count);
+      }
+    });
     loadResults();
     const checkBookmarks = async () => {
       if (!userProfile?.uid) {
@@ -782,6 +792,15 @@ export default function MitihaniView({
     checkCompletedExams();
   }, [userProfile?.uid]);
 
+  const mapLevelToCategorySlug = (level: string): string | undefined => {
+    const norm = level.toLowerCase();
+    if (norm === 'primary') return 'primary';
+    if (norm === 'o-level') return 'secondary';
+    if (norm === 'a-level') return 'advanced';
+    if (norm === 'colleges') return 'colleges';
+    return undefined;
+  };
+
   const loadDocs = async (append = false) => {
     try {
       if (append) {
@@ -790,15 +809,53 @@ export default function MitihaniView({
         setLoading(true);
         setError(null);
       }
+
+      // Practical / Instructions exams are stored under documentType: 'Notes' by CSV import
+      if (selectedType === 'Practical') {
+        if (append) {
+          setHasMoreDocs(false);
+          return;
+        }
+        const practicals = await fetchPracticalExams(150);
+        setDocuments(practicals);
+        setLastDocCursor(null);
+        setHasMoreDocs(false);
+        return;
+      }
+
+      const levelSlug = mapLevelToCategorySlug(selectedLevel);
+      const parsedYearFilter = selectedYear ? Number(selectedYear) : null;
+      const effectiveYear =
+        parsedYearFilter && Number.isFinite(parsedYearFilter) ? parsedYearFilter : searchedYear;
+
+      // Pick the single best composite-indexed filter in firestore.indexes.json
+      const pageFilters: Parameters<typeof fetchDocumentsPage>[0] = { status: 'approved' };
+      const usingSingleFieldIndex = Boolean(selectedSubject || effectiveYear || levelSlug);
+      if (selectedSubject) {
+        pageFilters.subject = selectedSubject;
+      } else if (effectiveYear) {
+        pageFilters.year = effectiveYear;
+      } else if (levelSlug) {
+        pageFilters.categorySlug = levelSlug;
+      } else {
+        pageFilters.documentType = 'Past Papers';
+      }
+
+      const pageSize = usingSingleFieldIndex ? 120 : 96;
       const page = await fetchDocumentsPage(
-        { status: 'approved', documentType: 'Past Papers' },
-        48,
+        pageFilters,
+        pageSize,
         append ? lastDocCursor : null
       );
+
       let items = page.items || [];
+      if (usingSingleFieldIndex) {
+        items = items.filter((doc) => isPastPaperDocument(doc));
+      }
+
       // Fallback if existing legacy past papers don't have documentType === 'Past Papers'
-      if (!append && items.length === 0) {
-        const broadPage = await fetchDocumentsPage({ status: 'approved' }, 48, null);
+      if (!append && !usingSingleFieldIndex && items.length === 0) {
+        const broadPage = await fetchDocumentsPage({ status: 'approved' }, 96, null);
         items = (broadPage.items || []).filter((doc) => isPastPaperDocument(doc));
         setLastDocCursor(broadPage.lastDoc);
         setHasMoreDocs(broadPage.hasMore);
@@ -822,6 +879,12 @@ export default function MitihaniView({
       setLoadingMore(false);
     }
   };
+
+  // Query Firestore directly whenever a primary indexed filter changes so all 7,200+ exams are reachable
+  useEffect(() => {
+    void loadDocs(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSubject, selectedYear, selectedLevel, selectedType === 'Practical', searchedYear]);
 
   const handleToggleBookmark = async (doc: DocumentMetadata, e: React.MouseEvent) => {
     e.stopPropagation(); // Avoid navigating
@@ -931,9 +994,14 @@ export default function MitihaniView({
       doc.categorySlug === 'advanced' ||
       ['advanced', 'a-level', 'form v', 'form vi', 'form 5', 'form 6', 'kidato cha tano', 'kidato cha sita', 'acsee', 'f6'].some(k => combinedLevelText.includes(k));
 
+    const isCollege =
+      doc.categorySlug === 'colleges' ||
+      ['college', 'vyuo', 'chuo', 'ualimu', 'teacher', 'diploma', 'dtee', 'gatce', 'nactvet'].some(k => combinedLevelText.includes(k));
+
     let docLevel = 'O-Level';
     if (isPrimary) docLevel = 'Primary';
     else if (isAlevel) docLevel = 'A-Level';
+    else if (isCollege) docLevel = 'Colleges';
 
     const matchesLevel = !selectedLevel || docLevel.toLowerCase() === selectedLevel.toLowerCase();
 
@@ -1442,6 +1510,9 @@ export default function MitihaniView({
               className="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
             >
               <option value="">Aina Zote</option>
+              <option value="Past_Paper">Past Papers (Maswali)</option>
+              <option value="Solutions">Marking Schemes / Majibu</option>
+              <option value="Practical">Practical / Instructions</option>
               <option value="NECTA">NECTA National</option>
               <option value="Mock">Mock za Mikoa</option>
               <option value="Terminal">Terminal &amp; Exams</option>
@@ -1457,9 +1528,10 @@ export default function MitihaniView({
               className="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
             >
               <option value="">Ngazi Zote</option>
-              <option value="Primary">Shule ya Msingi</option>
+              <option value="Primary">Shule ya Msingi (Primary)</option>
               <option value="O-Level">O-Level (F1-F4)</option>
               <option value="A-Level">A-Level (F5-F6)</option>
+              <option value="Colleges">Vyuo / Ualimu (Colleges)</option>
             </select>
           </div>
 
@@ -1471,14 +1543,30 @@ export default function MitihaniView({
               className="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
             >
               <option value="">Masomo Yote</option>
-              <option value="Mathematics">Mathematics</option>
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
               <option value="Biology">Biology</option>
-              <option value="History">History</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Physics">Physics</option>
+              <option value="Mathematics">Mathematics</option>
+              <option value="Basic Mathematics">Basic Mathematics</option>
+              <option value="Advanced Mathematics">Advanced Mathematics</option>
               <option value="Geography">Geography</option>
+              <option value="History">History</option>
               <option value="Kiswahili">Kiswahili</option>
               <option value="English">English</option>
+              <option value="Civics">Civics</option>
+              <option value="General Studies">General Studies</option>
+              <option value="Agriculture">Agriculture</option>
+              <option value="Commerce">Commerce</option>
+              <option value="Book Keeping">Book Keeping</option>
+              <option value="Food & Nutrition">Food &amp; Nutrition</option>
+              <option value="Computer Studies">Computer Studies</option>
+              <option value="Electrical Engineering">Electrical Engineering</option>
+              <option value="Bible Knowledge">Bible Knowledge</option>
+              <option value="Dini ya Kiislamu">Dini ya Kiislamu</option>
+              <option value="Divinity">Divinity</option>
+              <option value="Sayansi">Sayansi</option>
+              <option value="Uraia">Uraia</option>
+              <option value="Arithmetic">Arithmetic</option>
             </select>
           </div>
 
@@ -1517,7 +1605,14 @@ export default function MitihaniView({
       {/* ── Main Catalog Document Grid ── */}
       <div className="space-y-4">
         <div className="flex justify-between items-center text-xs text-slate-400 font-bold">
-          <p>Kupata mitihani {sortedDocs.length} kulingana na vichujio vyako</p>
+          <p>
+            Kupata mitihani {sortedDocs.length.toLocaleString()} kulingana na vichujio vyako
+            {totalExamsCount !== null && (
+              <span className="text-slate-500">
+                {' '}(jumla ya mitihani {totalExamsCount.toLocaleString()} kwenye mfumo)
+              </span>
+            )}
+          </p>
           <button 
             onClick={() => {
               setSelectedType('');

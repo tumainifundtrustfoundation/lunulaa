@@ -962,6 +962,98 @@ export const countDocumentsByStatus = async (status?: DocumentStatus): Promise<n
 };
 
 /**
+ * Quota-efficient total count of approved exam records (Past Papers + Practical / Instructions).
+ */
+export const countApprovedExams = async (): Promise<number | null> => {
+  try {
+    const colRef = collection(db, 'documents');
+    const [pastPapersSnap, practicalsSnap] = await Promise.all([
+      getCountFromServer(
+        query(colRef, where('status', '==', 'approved'), where('documentType', '==', 'Past Papers'))
+      ),
+      getCountFromServer(
+        query(
+          colRef,
+          where('status', '==', 'approved'),
+          where('resourceType', '==', 'Practical_or_Instructions')
+        )
+      ),
+    ]);
+    return pastPapersSnap.data().count + practicalsSnap.data().count;
+  } catch (err) {
+    console.warn('countApprovedExams failed:', err);
+    return null;
+  }
+};
+
+/**
+ * Fetches approved Practical / Instructions exam papers (stored under documentType: 'Notes'
+ * by CSV import) using single-field equality indexes so no extra composite index is needed.
+ */
+export const fetchPracticalExams = async (maxLimit = 150): Promise<DocumentMetadata[]> => {
+  try {
+    const colRef = collection(db, 'documents');
+    const q = query(
+      colRef,
+      where('status', '==', 'approved'),
+      where('resourceType', '==', 'Practical_or_Instructions'),
+      limit(Math.max(1, Math.min(maxLimit, 200)))
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata));
+  } catch (err) {
+    console.warn('fetchPracticalExams failed:', err);
+    return [];
+  }
+};
+
+let categoryCountsCache: { data: Record<string, number>; fetchedAt: number } | null = null;
+const CATEGORY_COUNTS_CACHE_TTL_MS = 60 * 1000;
+
+/**
+ * Quota-efficient count of approved documents within a single categorySlug.
+ */
+export const countApprovedByCategorySlug = async (slug: string): Promise<number | null> => {
+  try {
+    const colRef = collection(db, 'documents');
+    const q = query(
+      colRef,
+      where('status', '==', 'approved'),
+      where('categorySlug', '==', slug)
+    );
+    const snap = await getCountFromServer(q);
+    return snap.data().count;
+  } catch (err) {
+    console.warn('countApprovedByCategorySlug failed:', err);
+    return null;
+  }
+};
+
+/**
+ * Quota-efficient counts of approved documents across all category slugs (briefly cached).
+ */
+export const countApprovedByCategorySlugs = async (
+  slugs: string[]
+): Promise<Record<string, number>> => {
+  if (categoryCountsCache && Date.now() - categoryCountsCache.fetchedAt < CATEGORY_COUNTS_CACHE_TTL_MS) {
+    return categoryCountsCache.data;
+  }
+  const results: Record<string, number> = {};
+  await Promise.all(
+    slugs.map(async (slug) => {
+      const count = await countApprovedByCategorySlug(slug);
+      if (count !== null) {
+        results[slug] = count;
+      }
+    })
+  );
+  if (Object.keys(results).length > 0) {
+    categoryCountsCache = { data: results, fetchedAt: Date.now() };
+  }
+  return results;
+};
+
+/**
  * Checks which deterministic Firestore document IDs already exist (in chunks of 30)
  * so bulk CSV imports never duplicate records.
  */

@@ -20,7 +20,12 @@ import { mapDocumentToPortalResource } from '../utils/pdfUpload';
 import { downloadPortalResourcePdf } from '../utils/resourceDownload';
 import { getViewHref } from '../utils/seoRoutes';
 import { readStaleCache, writeStaleCache } from '../utils/staleCache';
-import { fetchDocuments, incrementDocumentDownloads } from '../firebase';
+import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
+import {
+  countDocumentsByStatus,
+  fetchDocumentsPage,
+  incrementDocumentDownloads,
+} from '../firebase';
 import { UserProfile } from '../types';
 import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
@@ -59,6 +64,10 @@ export default function ResourceLibraryView({
     initialCachedDocs || []
   );
   const [loadingLive, setLoadingLive] = useState(!initialCachedDocs);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreDocs, setHasMoreDocs] = useState(false);
+  const [serverTotalCount, setServerTotalCount] = useState<number | null>(null);
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
@@ -72,15 +81,43 @@ export default function ResourceLibraryView({
     }
   }, [initialResourceType]);
 
+  const activeCategorySlug = useMemo(() => {
+    if (educationLevel === 'All') return undefined;
+    return EDUCATION_CATEGORIES.find((c) => c.title === educationLevel)?.slug;
+  }, [educationLevel]);
+
   useEffect(() => {
     let active = true;
     const loadFirestoreDocs = async () => {
       try {
-        const docs = await fetchDocuments({ status: 'approved' });
-        if (active && Array.isArray(docs)) {
-          const mapped = docs.map(mapDocumentToPortalResource);
+        const filters: {
+          status: 'approved';
+          categorySlug?: string;
+          subject?: string;
+          year?: number;
+        } = { status: 'approved' };
+        // Use a single best indexed equality filter matching firestore.indexes.json
+        if (subject !== 'All') {
+          filters.subject = subject;
+        } else if (year !== 'All' && /^\d{4}$/.test(year)) {
+          filters.year = Number(year);
+        } else if (activeCategorySlug) {
+          filters.categorySlug = activeCategorySlug;
+        }
+
+        const [page, exactTotal] = await Promise.all([
+          fetchDocumentsPage(filters, 60, null),
+          countDocumentsByStatus('approved'),
+        ]);
+        if (active) {
+          const mapped = page.items.map(mapDocumentToPortalResource);
           setFirestoreResources(mapped);
-          writeStaleCache(DOCS_CACHE_KEY, mapped);
+          setPageCursor(page.lastDoc);
+          setHasMoreDocs(page.hasMore);
+          if (exactTotal !== null) setServerTotalCount(exactTotal);
+          if (!filters.subject && !filters.year && !filters.categorySlug && mapped.length > 0) {
+            writeStaleCache(DOCS_CACHE_KEY, mapped);
+          }
         }
       } catch (err) {
         console.warn('Could not load live Firestore documents into library catalog:', err);
@@ -92,7 +129,44 @@ export default function ResourceLibraryView({
     return () => {
       active = false;
     };
-  }, []);
+  }, [activeCategorySlug, subject, year]);
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMoreDocs || !pageCursor) return;
+    setLoadingMore(true);
+    try {
+      const filters: {
+        status: 'approved';
+        categorySlug?: string;
+        subject?: string;
+        year?: number;
+      } = { status: 'approved' };
+      if (subject !== 'All') {
+        filters.subject = subject;
+      } else if (year !== 'All' && /^\d{4}$/.test(year)) {
+        filters.year = Number(year);
+      } else if (activeCategorySlug) {
+        filters.categorySlug = activeCategorySlug;
+      }
+
+      const page = await fetchDocumentsPage(filters, 60, pageCursor);
+      const mapped = page.items.map(mapDocumentToPortalResource);
+      setFirestoreResources((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const next = [...prev];
+        for (const item of mapped) {
+          if (!seen.has(item.id)) next.push(item);
+        }
+        return next;
+      });
+      setPageCursor(page.lastDoc);
+      setHasMoreDocs(page.hasMore);
+    } catch (err) {
+      console.warn('Could not load more resources:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const allResources = firestoreResources;
 
@@ -346,7 +420,8 @@ export default function ResourceLibraryView({
       <div className="flex items-center justify-between text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
           <SlidersHorizontal size={14} className="text-[#0F3D75]" />
-          Showing <strong className="text-slate-900">{filtered.length}</strong> of {allResources.length} educational resources
+          Showing <strong className="text-slate-900">{filtered.length.toLocaleString()}</strong> of{' '}
+          {(serverTotalCount ?? allResources.length).toLocaleString()} educational resources
         </span>
         {loadingLive && <span>Syncing latest community uploads...</span>}
       </div>
@@ -539,6 +614,21 @@ export default function ResourceLibraryView({
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {hasMoreDocs && !loadingLive && filtered.length > 0 && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            {loadingMore
+              ? 'Loading more resources...'
+              : `Load More (${allResources.length.toLocaleString()} loaded of ${(serverTotalCount ?? allResources.length).toLocaleString()})`}
+          </button>
         </div>
       )}
 

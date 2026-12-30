@@ -53,6 +53,8 @@ import {
   fetchWebsiteNews,
   incrementDocumentDownloads,
   submitFeedback,
+  countDocumentsByStatus,
+  countApprovedByCategorySlugs,
 } from '../firebase';
 
 interface PortalViewProps {
@@ -96,6 +98,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [liveResources, setLiveResources] = useState<PortalResource[]>(initialCachedResources || []);
   const [loadingResources, setLoadingResources] = useState(!initialCachedResources);
+  const [totalApprovedCount, setTotalApprovedCount] = useState<number | null>(null);
+  const [serverCategoryCounts, setServerCategoryCounts] = useState<Record<string, number>>({});
   const [displayedNewsUpdates, setDisplayedNewsUpdates] = useState<PortalNewsArticle[]>(
     initialCachedNews || []
   );
@@ -126,6 +130,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
       .finally(() => {
         if (active) setLoadingResources(false);
       });
+
+    countDocumentsByStatus('approved').then((count) => {
+      if (active && count !== null) setTotalApprovedCount(count);
+    });
+    countApprovedByCategorySlugs(EDUCATION_CATEGORIES.map((c) => c.slug)).then((counts) => {
+      if (active && Object.keys(counts).length > 0) setServerCategoryCounts(counts);
+    });
 
     Promise.all([
       fetchSiteContent({ sectionType: 'article' }).catch(() => []),
@@ -185,8 +196,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
     for (const res of liveResources) {
       counts[res.categorySlug] = (counts[res.categorySlug] || 0) + 1;
     }
-    return counts;
-  }, [liveResources]);
+    return { ...counts, ...serverCategoryCounts };
+  }, [liveResources, serverCategoryCounts]);
 
   const quickResourceTypes = [
     'All',
@@ -504,9 +515,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500 tabular-nums">
               <span>
                 <strong className="text-slate-900 font-semibold">
-                  {liveResources.length > 0 ? liveResources.length.toLocaleString() : '56+'}
+                  {(totalApprovedCount ?? liveResources.length) > 0
+                    ? (totalApprovedCount ?? liveResources.length).toLocaleString()
+                    : '56+'}
                 </strong>{' '}
-                {liveResources.length > 0 ? 'nyaraka zilizochapishwa' : 'vyanzo na miongozo'}
+                {(totalApprovedCount ?? liveResources.length) > 0
+                  ? 'nyaraka zilizochapishwa'
+                  : 'vyanzo na miongozo'}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span>

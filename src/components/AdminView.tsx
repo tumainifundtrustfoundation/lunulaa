@@ -105,6 +105,7 @@ import {
   bulkUpdateDocumentStatus,
   bulkReviewAllPendingDocuments,
   countDocumentsByStatus,
+  countApprovedExams,
   deleteDocumentMetadata, 
   fetchAllUsers, 
   updateUserProfile,
@@ -245,6 +246,10 @@ export default function AdminView({
   const [loading, setLoading] = useState<boolean>(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
   const [totalPendingCount, setTotalPendingCount] = useState<number | null>(null);
+  const [totalAllDocsCount, setTotalAllDocsCount] = useState<number | null>(null);
+  const [totalApprovedDocsCount, setTotalApprovedDocsCount] = useState<number | null>(null);
+  const [totalRejectedDocsCount, setTotalRejectedDocsCount] = useState<number | null>(null);
+  const [totalExamsCount, setTotalExamsCount] = useState<number | null>(null);
   const [bulkReviewAction, setBulkReviewAction] = useState<'approve' | 'reject' | null>(null);
   const [bulkVerifiedOnly, setBulkVerifiedOnly] = useState<boolean>(false);
   const [bulkReviewBusy, setBulkReviewBusy] = useState<boolean>(false);
@@ -616,20 +621,36 @@ export default function AdminView({
       }
 
       if (activeTab === 'approvals') {
-        const [aDocs, loadedPending, exactPending] = await Promise.all([
+        const [aDocs, loadedPending, exactPending, exactAll, exactApproved, exactRejected] = await Promise.all([
           fetchDocuments(),
           fetchDocuments({ status: 'pending', maxLimit: 250 }),
           countDocumentsByStatus('pending'),
+          countDocumentsByStatus(),
+          countDocumentsByStatus('approved'),
+          countDocumentsByStatus('rejected'),
         ]);
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
         loadedPending.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setAllDocs(aDocs);
         setPendingDocs(loadedPending);
         setTotalPendingCount(exactPending !== null ? exactPending : loadedPending.length);
+        if (exactAll !== null) setTotalAllDocsCount(exactAll);
+        if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
+        if (exactRejected !== null) setTotalRejectedDocsCount(exactRejected);
       } else if (activeTab === 'documents' || activeTab === 'exam_manager') {
-        const aDocs = await fetchDocuments();
+        const [aDocs, exactAll, exactApproved, exactPending, exactExams] = await Promise.all([
+          fetchDocuments(),
+          countDocumentsByStatus(),
+          countDocumentsByStatus('approved'),
+          countDocumentsByStatus('pending'),
+          countApprovedExams(),
+        ]);
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
         setAllDocs(aDocs);
+        if (exactAll !== null) setTotalAllDocsCount(exactAll);
+        if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
+        if (exactPending !== null) setTotalPendingCount(exactPending);
+        if (exactExams !== null) setTotalExamsCount(exactExams);
         try {
           const config = await fetchLibraryConfig();
           setLibConfig(config);
@@ -641,10 +662,20 @@ export default function AdminView({
         users.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setAllUsers(users);
       } else if (activeTab === 'analytics') {
-        const users = await fetchAllUsers();
-        const docs = await fetchDocuments();
+        const [users, docs, exactAll, exactApproved, exactPending, exactRejected] = await Promise.all([
+          fetchAllUsers(),
+          fetchDocuments(),
+          countDocumentsByStatus(),
+          countDocumentsByStatus('approved'),
+          countDocumentsByStatus('pending'),
+          countDocumentsByStatus('rejected'),
+        ]);
         setAllUsers(users);
         setAllDocs(docs);
+        if (exactAll !== null) setTotalAllDocsCount(exactAll);
+        if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
+        if (exactPending !== null) setTotalPendingCount(exactPending);
+        if (exactRejected !== null) setTotalRejectedDocsCount(exactRejected);
       } else if (activeTab === 'verification') {
         const certsList = await fetchCertificates();
         const resultsList = await fetchExamResults();
@@ -3513,9 +3544,9 @@ export default function AdminView({
         >
           <Clock size={16} />
           Uhakiki wa Faili
-          {pendingDocs.length > 0 && (
+          {(totalPendingCount ?? pendingDocs.length) > 0 && (
             <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
-              {pendingDocs.length}
+              {(totalPendingCount ?? pendingDocs.length).toLocaleString()}
             </span>
           )}
         </button>
@@ -4051,36 +4082,45 @@ export default function AdminView({
               <UploadGuideWidget />
 
               {/* Section Separation Tabs (Zote / Notisi / Mitihani / Vitabu / Walimu) */}
-              <div className="flex flex-wrap items-center gap-2">
-                {(['all', 'notisi', 'mitihani', 'vitabu', 'walimu'] as const).map((sec) => {
-                  const count =
-                    sec === 'all'
-                      ? allDocs.length
-                      : allDocs.filter((item) => getDocumentSection(item) === sec).length;
-                  const active = adminDocSectionFilter === sec;
-                  const label = sec === 'all' ? 'Zote' : getDocumentSectionLabel(sec);
-                  return (
-                    <button
-                      key={sec}
-                      type="button"
-                      onClick={() => setAdminDocSectionFilter(sec)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                        active
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
-                          active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['all', 'notisi', 'mitihani', 'vitabu', 'walimu'] as const).map((sec) => {
+                    const count =
+                      sec === 'all'
+                        ? (totalAllDocsCount ?? allDocs.length)
+                        : sec === 'mitihani' && totalExamsCount !== null
+                        ? totalExamsCount
+                        : allDocs.filter((item) => getDocumentSection(item) === sec).length;
+                    const active = adminDocSectionFilter === sec;
+                    const label = sec === 'all' ? 'Zote' : getDocumentSectionLabel(sec);
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setAdminDocSectionFilter(sec)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                         }`}
                       >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span>{label}</span>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                            active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {count.toLocaleString()}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {totalAllDocsCount !== null && totalAllDocsCount > allDocs.length && (
+                  <p className="text-[11px] text-slate-500">
+                    Zinaonyeshwa nyaraka <strong>{allDocs.length.toLocaleString()}</strong> za mwanzo kwenye jedwali ili kulinda kiwango cha matumizi ya Firestore (jumla halisi: <strong>{totalAllDocsCount.toLocaleString()}</strong>{totalExamsCount !== null ? `, mitihani iliyoidhinishwa: ${totalExamsCount.toLocaleString()}` : ''}).
+                  </p>
+                )}
               </div>
 
               {/* Filtering and search */}
@@ -5025,7 +5065,9 @@ export default function AdminView({
                     <div className="flex shrink-0 items-center gap-3">
                       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl px-5 py-3 text-center">
                         <p className="text-[10px] text-slate-400 font-mono uppercase font-black tracking-wider font-sans">Mitihani Iliyopo</p>
-                        <p className="text-xl font-mono font-black text-cyan-400 mt-1">{filteredExams.length}</p>
+                        <p className="text-xl font-mono font-black text-cyan-400 mt-1">
+                          {(totalExamsCount ?? filteredExams.length).toLocaleString()}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -5379,7 +5421,9 @@ export default function AdminView({
                         <p className="text-xs text-gray-400 mt-1">Orodha ya mitihani yote halisi iliyosajiliwa na kuhifadhiwa kwenye database ya Firestore.</p>
                       </div>
                       <span className="self-start sm:self-auto px-3 py-1 bg-cyan-50 border border-cyan-100 rounded-full text-[10px] font-mono font-extrabold uppercase text-cyan-700">
-                        Jumla: {filteredExams.length}
+                        {totalExamsCount !== null && totalExamsCount > filteredExams.length
+                          ? `Zinaonyeshwa ${filteredExams.length.toLocaleString()} / Jumla: ${totalExamsCount.toLocaleString()}`
+                          : `Jumla: ${(totalExamsCount ?? filteredExams.length).toLocaleString()}`}
                       </span>
                     </div>
 
@@ -5661,9 +5705,11 @@ export default function AdminView({
 
                 <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Nyaraka Zote</p>
-                  <p className="text-3xl font-sans font-extrabold text-gray-900">{allDocs.length}</p>
+                  <p className="text-3xl font-sans font-extrabold text-gray-900">
+                    {(totalAllDocsCount ?? allDocs.length).toLocaleString()}
+                  </p>
                   <span className="text-[10px] font-semibold text-gray-400 leading-none">
-                    Files on drive catalog
+                    Jumla kwenye Firestore
                   </span>
                 </div>
 
@@ -5876,56 +5922,48 @@ export default function AdminView({
                   <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Hali ya Nyaraka (Document Status Distribution)</h3>
                   
                   <div className="space-y-3.5">
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
-                        <span>Approved ({allDocs.filter(d => d.status === 'approved').length})</span>
-                        <span>
-                          {allDocs.length > 0 
-                            ? Math.round((allDocs.filter(d => d.status === 'approved').length / allDocs.length) * 100) 
-                            : 0}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
-                        <div 
-                          className="bg-emerald-500 h-full rounded-full" 
-                          style={{ width: `${allDocs.length > 0 ? (allDocs.filter(d => d.status === 'approved').length / allDocs.length) * 100 : 0}%` }}
-                        ></div>
-                      </div>
-                    </div>
+                    {(() => {
+                      const approvedTotal = totalApprovedDocsCount ?? allDocs.filter(d => d.status === 'approved').length;
+                      const pendingTotal = totalPendingCount ?? allDocs.filter(d => d.status === 'pending').length;
+                      const rejectedTotal = totalRejectedDocsCount ?? allDocs.filter(d => d.status === 'rejected').length;
+                      const grandTotal = totalAllDocsCount ?? (approvedTotal + pendingTotal + rejectedTotal);
+                      const pct = (val: number) => (grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0);
+                      const widthPct = (val: number) => `${grandTotal > 0 ? (val / grandTotal) * 100 : 0}%`;
 
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
-                        <span>Pending Review ({allDocs.filter(d => d.status === 'pending').length})</span>
-                        <span>
-                          {allDocs.length > 0 
-                            ? Math.round((allDocs.filter(d => d.status === 'pending').length / allDocs.length) * 100) 
-                            : 0}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
-                        <div 
-                          className="bg-amber-400 h-full rounded-full" 
-                          style={{ width: `${allDocs.length > 0 ? (allDocs.filter(d => d.status === 'pending').length / allDocs.length) * 100 : 0}%` }}
-                        ></div>
-                      </div>
-                    </div>
+                      return (
+                        <>
+                          <div>
+                            <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
+                              <span>Approved ({approvedTotal.toLocaleString()})</span>
+                              <span>{pct(approvedTotal)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
+                              <div className="bg-emerald-500 h-full rounded-full" style={{ width: widthPct(approvedTotal) }}></div>
+                            </div>
+                          </div>
 
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
-                        <span>Rejected ({allDocs.filter(d => d.status === 'rejected').length})</span>
-                        <span>
-                          {allDocs.length > 0 
-                            ? Math.round((allDocs.filter(d => d.status === 'rejected').length / allDocs.length) * 100) 
-                            : 0}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
-                        <div 
-                          className="bg-red-500 h-full rounded-full" 
-                          style={{ width: `${allDocs.length > 0 ? (allDocs.filter(d => d.status === 'rejected').length / allDocs.length) * 100 : 0}%` }}
-                        ></div>
-                      </div>
-                    </div>
+                          <div>
+                            <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
+                              <span>Pending Review ({pendingTotal.toLocaleString()})</span>
+                              <span>{pct(pendingTotal)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
+                              <div className="bg-amber-400 h-full rounded-full" style={{ width: widthPct(pendingTotal) }}></div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between text-xs font-bold text-gray-700 mb-1.5">
+                              <span>Rejected ({rejectedTotal.toLocaleString()})</span>
+                              <span>{pct(rejectedTotal)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-50 h-2.5 rounded-full overflow-hidden border border-gray-100">
+                              <div className="bg-red-500 h-full rounded-full" style={{ width: widthPct(rejectedTotal) }}></div>
+                            </div>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 

@@ -14,8 +14,9 @@ import {
   AlertCircle,
   Sparkles
 } from 'lucide-react';
+import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { DocumentMetadata, CATEGORIES } from '../types';
-import { fetchDocuments } from '../firebase';
+import { countDocumentsByStatus, fetchDocumentsPage } from '../firebase';
 
 interface BrowseViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -34,26 +35,62 @@ export default function BrowseView({
   const [documents, setDocuments] = useState<DocumentMetadata[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
+  const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreDocs, setHasMoreDocs] = useState<boolean>(false);
+  const [totalApprovedCount, setTotalApprovedCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadAllDocuments();
-  }, []);
+  }, [selectedCategory]);
 
   const loadAllDocuments = async () => {
     try {
       setLoading(true);
       setError(null);
-      // Fetch only approved documents for general browse
-      const docs = await fetchDocuments({ status: 'approved' });
-      // Sort by newest by default
-      docs.sort((a, b) => b.createdAt - a.createdAt);
+      setPageCursor(null);
+      setHasMoreDocs(false);
+      const filters: { status: 'approved'; category?: string } = { status: 'approved' };
+      if (selectedCategory) filters.category = selectedCategory;
+      const [page, exactCount] = await Promise.all([
+        fetchDocumentsPage(filters, 60, null),
+        countDocumentsByStatus('approved'),
+      ]);
+      const docs = [...page.items].sort((a, b) => b.createdAt - a.createdAt);
       setDocuments(docs);
+      setPageCursor(page.lastDoc);
+      setHasMoreDocs(page.hasMore);
+      if (exactCount !== null) setTotalApprovedCount(exactCount);
     } catch (err: any) {
       console.error('Error fetching documents:', err);
       setError('Imeshindwa kupakia maktaba ya nyaraka. Tafadhali jaribu tena.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    if (loadingMore || !hasMoreDocs || !pageCursor) return;
+    try {
+      setLoadingMore(true);
+      const filters: { status: 'approved'; category?: string } = { status: 'approved' };
+      if (selectedCategory) filters.category = selectedCategory;
+      const page = await fetchDocumentsPage(filters, 60, pageCursor);
+      setDocuments((prev) => {
+        const seen = new Set(prev.map((d) => d.id));
+        const next = [...prev];
+        for (const item of page.items) {
+          if (!seen.has(item.id)) next.push(item);
+        }
+        return next;
+      });
+      setPageCursor(page.lastDoc);
+      setHasMoreDocs(page.hasMore);
+    } catch (err) {
+      console.warn('Error loading more browse documents:', err);
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -156,7 +193,9 @@ export default function BrowseView({
             </p>
           </div>
           <div className="text-xs text-gray-400 font-bold bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5">
-            {filteredDocs.length} items found
+            {totalApprovedCount !== null && !selectedCategory && !searchQuery
+              ? `${filteredDocs.length.toLocaleString()} / ${totalApprovedCount.toLocaleString()} nyaraka`
+              : `${filteredDocs.length.toLocaleString()} items found`}
           </div>
         </div>
 
@@ -290,6 +329,21 @@ export default function BrowseView({
             </article>
           ))}
         </div>
+
+        {hasMoreDocs && !loading && filteredDocs.length > 0 && (
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              {loadingMore
+                ? 'Inapakia nyaraka zaidi...'
+                : `Onyesha Zaidi (${documents.length.toLocaleString()}${totalApprovedCount !== null ? ` kati ya ${totalApprovedCount.toLocaleString()}` : ''})`}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

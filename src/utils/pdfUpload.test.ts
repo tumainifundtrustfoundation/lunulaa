@@ -314,4 +314,32 @@ test('isNotisiDocument and isBookDocument cleanly separate Notisi from Past Pape
   assert.equal(getDocumentSection(mislabeledNotes), 'notisi');
   assert.equal(isNotisiDocument(mislabeledNotes), true);
   assert.equal(isPastPaperDocument(mislabeledNotes), false);
+
+  // Imported TETEA exam types (including Practical / Instructions saved as Notes) belong in Mitihani
+  const teteaPractical = {
+    title: 'Physics Form 3–4 2022 – Practical / Instructions',
+    resourceType: 'Practical_or_Instructions',
+    documentType: 'Notes' as const,
+    type: 'Practical_or_Instructions',
+  };
+  assert.equal(getDocumentSection(teteaPractical), 'mitihani');
+  assert.equal(isPastPaperDocument(teteaPractical), true);
+
+  const teteaPastPaper = {
+    title: 'Arithmetic Standard 1–4 2015 – Past Paper',
+    resourceType: 'Past_Paper',
+    documentType: 'Past Papers' as const,
+    type: 'Past_Paper',
+  };
+  assert.equal(getDocumentSection(teteaPastPaper), 'mitihani');
+  assert.equal(isPastPaperDocument(teteaPastPaper), true);
+
+  const teteaSolutions = {
+    title: 'Biology Form 3–4 2020 – Solutions / Marking Scheme',
+    resourceType: 'Solutions_or_Marking_Scheme',
+    documentType: 'Past Papers' as const,
+    type: 'Solutions_or_Marking_Scheme',
+  };
+  assert.equal(getDocumentSection(teteaSolutions), 'mitihani');
+  assert.equal(isPastPaperDocument(teteaSolutions), true);
 });

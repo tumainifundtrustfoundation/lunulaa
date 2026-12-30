@@ -1048,6 +1048,65 @@ export const writeDocumentsBatch = async (
 };
 
 /**
+ * Updates status (and visibility flag) on multiple documents via Firestore writeBatch
+ * in chunks of 400 so bulk approve/reject stays fast and avoids per-doc bursts.
+ */
+export const bulkUpdateDocumentStatus = async (
+  docIds: string[],
+  status: DocumentStatus,
+  isHidden: boolean
+): Promise<{ updatedIds: string[]; failedIds: Array<{ id: string; error: string }> }> => {
+  if (!auth.currentUser) {
+    throw new Error('Tafadhali ingia kwenye akaunti ya msimamizi kwanza.');
+  }
+  const uniqueIds = Array.from(new Set(docIds.filter(Boolean)));
+  const chunkSize = 400; // Firestore hard limit is 500 writes per batch
+  const updatedIds: string[] = [];
+  const failedIds: Array<{ id: string; error: string }> = [];
+  const now = Date.now();
+
+  for (let i = 0; i < uniqueIds.length; i += chunkSize) {
+    const slice = uniqueIds.slice(i, i + chunkSize);
+    const batch = writeBatch(db);
+    for (const id of slice) {
+      batch.update(doc(db, 'documents', id), {
+        status,
+        isHidden,
+        updatedAt: now,
+      });
+    }
+    try {
+      await batch.commit();
+      updatedIds.push(...slice);
+    } catch (batchErr: any) {
+      const msg = batchErr instanceof Error ? batchErr.message : String(batchErr);
+      console.warn('bulkUpdateDocumentStatus commit failed; retrying individually:', msg);
+      for (const id of slice) {
+        try {
+          await updateDoc(doc(db, 'documents', id), {
+            status,
+            isHidden,
+            updatedAt: now,
+          });
+          updatedIds.push(id);
+        } catch (singleErr: any) {
+          failedIds.push({
+            id,
+            error: singleErr instanceof Error ? singleErr.message : String(singleErr),
+          });
+        }
+      }
+    }
+  }
+
+  invalidateDocumentsCache();
+  if (status === 'approved' && updatedIds.length > 0) {
+    triggerSitemapRefresh();
+  }
+  return { updatedIds, failedIds };
+};
+
+/**
  * Fetch and post comments/reviews for a document
  */
 export const fetchComments = async (documentId: string): Promise<Comment[]> => {

@@ -101,7 +101,8 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { 
   auth,
   fetchDocuments, 
-  updateDocument, 
+  updateDocument,
+  bulkUpdateDocumentStatus,
   deleteDocumentMetadata, 
   fetchAllUsers, 
   updateUserProfile,
@@ -241,6 +242,9 @@ export default function AdminView({
   
   const [loading, setLoading] = useState<boolean>(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
+  const [bulkReviewAction, setBulkReviewAction] = useState<'approve' | 'reject' | null>(null);
+  const [bulkReviewBusy, setBulkReviewBusy] = useState<boolean>(false);
+  const [bulkReviewFeedback, setBulkReviewFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
 
   // --- NEW: Verification & AdSense states ---
   const [dbCerts, setDbCerts] = useState<Certificate[]>([]);
@@ -1853,9 +1857,9 @@ export default function AdminView({
     setActioningId(docId);
     try {
       const docToApprove = pendingDocs.find(d => d.id === docId);
-      await updateDocument(docId, { status: 'approved' });
-      setPendingDocs(pendingDocs.filter(d => d.id !== docId));
-      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'approved' } : d));
+      await updateDocument(docId, { status: 'approved', isHidden: false });
+      setPendingDocs(prev => prev.filter(d => d.id !== docId));
+      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'approved', isHidden: false } : d));
       
       if (docToApprove) {
         await addNotification({
@@ -1868,9 +1872,10 @@ export default function AdminView({
         await logAdminAction('approve_document', docId, docToApprove.title, `Approved document and sent approval notification.`);
       }
       
-      alert('Nyaraka imeidhinishwa kikamilifu na sasa ipo wazi kwenye jukwaa la wasomaji.');
+      setBulkReviewFeedback({ tone: 'success', message: 'Nyaraka imeidhinishwa kikamilifu na sasa ipo wazi kwenye maktaba.' });
     } catch (err) {
       console.error('Failed to approve:', err);
+      setBulkReviewFeedback({ tone: 'error', message: 'Imeshindwa kuidhinisha nyaraka. Tafadhali jaribu tena.' });
     } finally {
       setActioningId(null);
     }
@@ -1880,9 +1885,9 @@ export default function AdminView({
     setActioningId(docId);
     try {
       const docToReject = pendingDocs.find(d => d.id === docId);
-      await updateDocument(docId, { status: 'rejected' });
-      setPendingDocs(pendingDocs.filter(d => d.id !== docId));
-      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'rejected' } : d));
+      await updateDocument(docId, { status: 'rejected', isHidden: true });
+      setPendingDocs(prev => prev.filter(d => d.id !== docId));
+      setAllDocs(prev => prev.map(d => d.id === docId ? { ...d, status: 'rejected', isHidden: true } : d));
       
       if (docToReject) {
         await addNotification({
@@ -1895,11 +1900,91 @@ export default function AdminView({
         await logAdminAction('reject_document', docId, docToReject.title, `Rejected pending document.`);
       }
       
-      alert('Nyaraka imekataliwa.');
+      setBulkReviewFeedback({ tone: 'success', message: 'Nyaraka imekataliwa.' });
     } catch (err) {
       console.error('Failed to reject:', err);
+      setBulkReviewFeedback({ tone: 'error', message: 'Imeshindwa kukataa nyaraka. Tafadhali jaribu tena.' });
     } finally {
       setActioningId(null);
+    }
+  };
+
+  const handleBulkReview = async (action: 'approve' | 'reject') => {
+    if (pendingDocs.length === 0 || bulkReviewBusy) return;
+    setBulkReviewBusy(true);
+    setBulkReviewFeedback(null);
+
+    const targetDocs = [...pendingDocs];
+    const targetIds = targetDocs.map((d) => d.id);
+    const nextStatus = action === 'approve' ? 'approved' : 'rejected';
+    const nextHidden = action === 'reject';
+
+    try {
+      const { updatedIds, failedIds } = await bulkUpdateDocumentStatus(targetIds, nextStatus, nextHidden);
+      const updatedSet = new Set(updatedIds);
+
+      setPendingDocs((prev) => prev.filter((d) => !updatedSet.has(d.id)));
+      setAllDocs((prev) =>
+        prev.map((d) => (updatedSet.has(d.id) ? { ...d, status: nextStatus, isHidden: nextHidden } : d))
+      );
+
+      // Send one summary notification per unique uploader (capped at 10 to stay quota-safe)
+      const uploaderCounts = new Map<string, number>();
+      for (const docItem of targetDocs) {
+        if (updatedSet.has(docItem.id) && docItem.uploadedBy) {
+          uploaderCounts.set(docItem.uploadedBy, (uploaderCounts.get(docItem.uploadedBy) || 0) + 1);
+        }
+      }
+      if (uploaderCounts.size <= 10) {
+        await Promise.all(
+          Array.from(uploaderCounts.entries()).map(([uid, count]) =>
+            addNotification({
+              userId: uid,
+              title: action === 'approve' ? `Nyaraka ${count} Zimeidhinishwa!` : `Nyaraka ${count} Zimekataliwa`,
+              message:
+                action === 'approve'
+                  ? `Nyaraka zako ${count} zimethibitishwa na sasa zinapatikana kwenye Lupanulla Elimu Hub.`
+                  : `Nyaraka zako ${count} hazikukidhi vigezo vya uchapishaji kwa sasa.`,
+              type: 'approval',
+              link: 'dashboard',
+            })
+          )
+        );
+      }
+
+      await logAdminAction(
+        action === 'approve' ? 'bulk_approve_documents' : 'bulk_reject_documents',
+        `bulk_${Date.now()}`,
+        `${updatedIds.length} nyaraka`,
+        `Bulk ${action} executed: ${updatedIds.length} updated, ${failedIds.length} failed.`
+      );
+
+      if (failedIds.length > 0) {
+        setBulkReviewFeedback({
+          tone: 'error',
+          message:
+            action === 'approve'
+              ? `Nyaraka ${updatedIds.length} zimeidhinishwa, lakini ${failedIds.length} zimeshindwa.`
+              : `Nyaraka ${updatedIds.length} zimekataliwa, lakini ${failedIds.length} zimeshindwa.`,
+        });
+      } else {
+        setBulkReviewFeedback({
+          tone: 'success',
+          message:
+            action === 'approve'
+              ? `Nyaraka zote ${updatedIds.length} zimeidhinishwa na sasa zipo wazi.`
+              : `Nyaraka zote ${updatedIds.length} zimekataliwa.`,
+        });
+      }
+    } catch (err: any) {
+      console.error(`Failed bulk ${action}:`, err);
+      setBulkReviewFeedback({
+        tone: 'error',
+        message: err?.message || `Imeshindwa kufanya kitendo cha ${action === 'approve' ? 'kuidhinisha' : 'kukataa'} zote.`,
+      });
+    } finally {
+      setBulkReviewBusy(false);
+      setBulkReviewAction(null);
     }
   };
 
@@ -3163,7 +3248,7 @@ export default function AdminView({
                 Idhinisha au kataa nyaraka kwa haraka huku ukiwa na uthibitishaji wa kijiografia (GPS tracking enabled).
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] bg-indigo-500/20 text-indigo-300 font-extrabold px-2.5 py-1 rounded-lg border border-indigo-500/30">
                 PENDING: {pendingDocs.length}
               </span>
@@ -3175,8 +3260,102 @@ export default function AdminView({
                 <MapPin size={12} />
                 {adminLocation?.isSecureZone ? 'Secure Zone' : 'Outside Zone'}
               </span>
+              {pendingDocs.length > 0 && (
+                <>
+                  <button
+                    onClick={() => {
+                      setBulkReviewFeedback(null);
+                      setBulkReviewAction('approve');
+                    }}
+                    disabled={bulkReviewBusy || Boolean(actioningId)}
+                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-700 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer active:scale-95"
+                  >
+                    <CheckCircle size={14} />
+                    Idhinisha Yote ({pendingDocs.length})
+                  </button>
+                  <button
+                    onClick={() => {
+                      setBulkReviewFeedback(null);
+                      setBulkReviewAction('reject');
+                    }}
+                    disabled={bulkReviewBusy || Boolean(actioningId)}
+                    className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-transparent font-black text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer active:scale-95"
+                  >
+                    <XCircle size={14} />
+                    Kataa Zote ({pendingDocs.length})
+                  </button>
+                </>
+              )}
             </div>
           </div>
+
+          {bulkReviewFeedback && (
+            <div className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 border ${
+              bulkReviewFeedback.tone === 'success'
+                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/30'
+                : 'bg-rose-500/15 text-rose-200 border-rose-500/30'
+            }`}>
+              <span>{bulkReviewFeedback.message}</span>
+              <button
+                onClick={() => setBulkReviewFeedback(null)}
+                className="text-[10px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+              >
+                Funga
+              </button>
+            </div>
+          )}
+
+          {bulkReviewAction && pendingDocs.length > 0 && (() => {
+            const unverifiedCount = pendingDocs.filter((d) => d.redistributionVerified === false).length;
+            return (
+              <div className={`rounded-2xl p-4 border text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                bulkReviewAction === 'approve'
+                  ? 'bg-emerald-950/60 border-emerald-500/40'
+                  : 'bg-rose-950/60 border-rose-500/40'
+              }`}>
+                <div className="space-y-1 text-xs">
+                  <p className="font-extrabold text-white">
+                    {bulkReviewAction === 'approve'
+                      ? `Una uhakika unataka kuidhinisha nyaraka zote ${pendingDocs.length} kwa pamoja?`
+                      : `Una uhakika unataka kukataa nyaraka zote ${pendingDocs.length} kwa pamoja?`}
+                  </p>
+                  {bulkReviewAction === 'approve' && unverifiedCount > 0 && (
+                    <p className="text-amber-300 font-semibold flex items-center gap-1.5">
+                      <ShieldAlert size={14} className="shrink-0" />
+                      Tahadhari: Nyaraka {unverifiedCount} kati ya hizi bado hazijathibitishwa haki za usambazaji (redistribution unverified).
+                    </p>
+                  )}
+                  <p className="text-indigo-200/80 text-[11px]">
+                    Kitendo hiki kitatumia Firestore batch na kurekodi uthibitishaji wa GPS kwenye Audit Logs.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => handleBulkReview(bulkReviewAction)}
+                    disabled={bulkReviewBusy}
+                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                      bulkReviewAction === 'approve'
+                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                        : 'bg-rose-500 hover:bg-rose-400 text-white'
+                    }`}
+                  >
+                    {bulkReviewBusy
+                      ? 'Inatekeleza...'
+                      : bulkReviewAction === 'approve'
+                      ? 'Thibitisha: Idhinisha Yote'
+                      : 'Thibitisha: Kataa Zote'}
+                  </button>
+                  <button
+                    onClick={() => setBulkReviewAction(null)}
+                    disabled={bulkReviewBusy}
+                    className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-gray-200 cursor-pointer disabled:opacity-60"
+                  >
+                    Ghairi
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
 
           {pendingDocs.length === 0 ? (
             <div className="text-center py-6 text-indigo-200/60 text-xs italic flex flex-col items-center justify-center gap-2">
@@ -3537,7 +3716,101 @@ export default function AdminView({
           {/* TAB 1: FILE APPROVALS */}
           {activeTab === 'approvals' && (
             <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
-              <h2 className="text-lg font-sans font-extrabold text-gray-900">Inasubiri Idhini</h2>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="text-lg font-sans font-extrabold text-gray-900">Inasubiri Idhini ({pendingDocs.length})</h2>
+                {pendingDocs.length > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      onClick={() => {
+                        setBulkReviewFeedback(null);
+                        setBulkReviewAction('approve');
+                      }}
+                      disabled={bulkReviewBusy || Boolean(actioningId)}
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle size={14} />
+                      Idhinisha Yote ({pendingDocs.length})
+                    </button>
+                    <button
+                      onClick={() => {
+                        setBulkReviewFeedback(null);
+                        setBulkReviewAction('reject');
+                      }}
+                      disabled={bulkReviewBusy || Boolean(actioningId)}
+                      className="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 disabled:bg-gray-100 disabled:text-gray-400 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <XCircle size={14} />
+                      Kataa Zote ({pendingDocs.length})
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {bulkReviewFeedback && (
+                <div className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 border ${
+                  bulkReviewFeedback.tone === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-red-50 text-red-800 border-red-200'
+                }`}>
+                  <span>{bulkReviewFeedback.message}</span>
+                  <button
+                    onClick={() => setBulkReviewFeedback(null)}
+                    className="text-[10px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+                  >
+                    Funga
+                  </button>
+                </div>
+              )}
+
+              {bulkReviewAction && pendingDocs.length > 0 && (() => {
+                const unverifiedCount = pendingDocs.filter((d) => d.redistributionVerified === false).length;
+                return (
+                  <div className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    bulkReviewAction === 'approve'
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : 'bg-red-50 border-red-200'
+                  }`}>
+                    <div className="space-y-1 text-xs text-gray-800">
+                      <p className="font-extrabold">
+                        {bulkReviewAction === 'approve'
+                          ? `Una uhakika unataka kuidhinisha nyaraka zote ${pendingDocs.length}?`
+                          : `Una uhakika unataka kukataa nyaraka zote ${pendingDocs.length}?`}
+                      </p>
+                      {bulkReviewAction === 'approve' && unverifiedCount > 0 && (
+                        <p className="text-amber-700 font-semibold flex items-center gap-1.5">
+                          <ShieldAlert size={14} className="shrink-0" />
+                          Tahadhari: Nyaraka {unverifiedCount} hazijathibitishwa haki za usambazaji.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => handleBulkReview(bulkReviewAction)}
+                        disabled={bulkReviewBusy}
+                        className={`px-4 py-2 rounded-xl text-xs font-black text-white cursor-pointer disabled:opacity-60 ${
+                          bulkReviewAction === 'approve'
+                            ? 'bg-emerald-600 hover:bg-emerald-700'
+                            : 'bg-red-600 hover:bg-red-700'
+                        }`}
+                      >
+                        {bulkReviewBusy
+                          ? 'Inatekeleza...'
+                          : bulkReviewAction === 'approve'
+                          ? 'Thibitisha: Idhinisha Yote'
+                          : 'Thibitisha: Kataa Zote'}
+                      </button>
+                      <button
+                        onClick={() => setBulkReviewAction(null)}
+                        disabled={bulkReviewBusy}
+                        className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60"
+                      >
+                        Ghairi
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {pendingDocs.length === 0 ? (
                 <div className="text-center py-16 text-gray-400 space-y-2">
                   <CheckCircle size={32} className="mx-auto text-emerald-500" />

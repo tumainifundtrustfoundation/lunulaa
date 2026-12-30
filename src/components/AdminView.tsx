@@ -1957,7 +1957,7 @@ export default function AdminView({
         onProgress: (p) => {
           setBulkReviewProgress({
             action,
-            totalTarget,
+            totalTarget: targetTotal,
             scanned: p.scanned,
             updatedCount: p.updatedCount,
             failedCount: p.failedCount,

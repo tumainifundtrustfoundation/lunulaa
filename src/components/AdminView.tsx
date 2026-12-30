@@ -103,6 +103,8 @@ import {
   fetchDocuments, 
   updateDocument,
   bulkUpdateDocumentStatus,
+  bulkReviewAllPendingDocuments,
+  countDocumentsByStatus,
   deleteDocumentMetadata, 
   fetchAllUsers, 
   updateUserProfile,
@@ -242,8 +244,20 @@ export default function AdminView({
   
   const [loading, setLoading] = useState<boolean>(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
+  const [totalPendingCount, setTotalPendingCount] = useState<number | null>(null);
   const [bulkReviewAction, setBulkReviewAction] = useState<'approve' | 'reject' | null>(null);
+  const [bulkVerifiedOnly, setBulkVerifiedOnly] = useState<boolean>(false);
   const [bulkReviewBusy, setBulkReviewBusy] = useState<boolean>(false);
+  const [bulkReviewProgress, setBulkReviewProgress] = useState<{
+    action: 'approve' | 'reject';
+    totalTarget: number;
+    scanned: number;
+    updatedCount: number;
+    failedCount: number;
+    skippedUnverified: number;
+    batchNumber: number;
+  } | null>(null);
+  const bulkStopRef = useRef<boolean>(false);
   const [bulkReviewFeedback, setBulkReviewFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
 
   // --- NEW: Verification & AdSense states ---
@@ -602,10 +616,15 @@ export default function AdminView({
       }
 
       if (activeTab === 'approvals') {
-        const aDocs = await fetchDocuments();
+        const [aDocs, exactPending] = await Promise.all([
+          fetchDocuments(),
+          countDocumentsByStatus('pending'),
+        ]);
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
         setAllDocs(aDocs);
-        setPendingDocs(aDocs.filter(d => d.status === 'pending'));
+        const loadedPending = aDocs.filter(d => d.status === 'pending');
+        setPendingDocs(loadedPending);
+        setTotalPendingCount(exactPending !== null ? exactPending : loadedPending.length);
       } else if (activeTab === 'documents' || activeTab === 'exam_manager') {
         const aDocs = await fetchDocuments();
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
@@ -1910,81 +1929,84 @@ export default function AdminView({
   };
 
   const handleBulkReview = async (action: 'approve' | 'reject') => {
-    if (pendingDocs.length === 0 || bulkReviewBusy) return;
+    const targetTotal = totalPendingCount ?? pendingDocs.length;
+    if (targetTotal === 0 || bulkReviewBusy) return;
+
+    bulkStopRef.current = false;
     setBulkReviewBusy(true);
     setBulkReviewFeedback(null);
+    setBulkReviewAction(null);
+    setBulkReviewProgress({
+      action,
+      totalTarget: targetTotal,
+      scanned: 0,
+      updatedCount: 0,
+      failedCount: 0,
+      skippedUnverified: 0,
+      batchNumber: 0,
+    });
 
-    const targetDocs = [...pendingDocs];
-    const targetIds = targetDocs.map((d) => d.id);
     const nextStatus = action === 'approve' ? 'approved' : 'rejected';
-    const nextHidden = action === 'reject';
 
     try {
-      const { updatedIds, failedIds } = await bulkUpdateDocumentStatus(targetIds, nextStatus, nextHidden);
-      const updatedSet = new Set(updatedIds);
-
-      setPendingDocs((prev) => prev.filter((d) => !updatedSet.has(d.id)));
-      setAllDocs((prev) =>
-        prev.map((d) => (updatedSet.has(d.id) ? { ...d, status: nextStatus, isHidden: nextHidden } : d))
-      );
-
-      // Send one summary notification per unique uploader (capped at 10 to stay quota-safe)
-      const uploaderCounts = new Map<string, number>();
-      for (const docItem of targetDocs) {
-        if (updatedSet.has(docItem.id) && docItem.uploadedBy) {
-          uploaderCounts.set(docItem.uploadedBy, (uploaderCounts.get(docItem.uploadedBy) || 0) + 1);
-        }
-      }
-      if (uploaderCounts.size <= 10) {
-        await Promise.all(
-          Array.from(uploaderCounts.entries()).map(([uid, count]) =>
-            addNotification({
-              userId: uid,
-              title: action === 'approve' ? `Nyaraka ${count} Zimeidhinishwa!` : `Nyaraka ${count} Zimekataliwa`,
-              message:
-                action === 'approve'
-                  ? `Nyaraka zako ${count} zimethibitishwa na sasa zinapatikana kwenye Lupanulla Elimu Hub.`
-                  : `Nyaraka zako ${count} hazikukidhi vigezo vya uchapishaji kwa sasa.`,
-              type: 'approval',
-              link: 'dashboard',
-            })
-          )
-        );
-      }
+      const result = await bulkReviewAllPendingDocuments({
+        status: nextStatus,
+        verifiedOnly: action === 'approve' && bulkVerifiedOnly,
+        batchSize: 250,
+        shouldStop: () => bulkStopRef.current,
+        onProgress: (p) => {
+          setBulkReviewProgress({
+            action,
+            totalTarget,
+            scanned: p.scanned,
+            updatedCount: p.updatedCount,
+            failedCount: p.failedCount,
+            skippedUnverified: p.skippedUnverified,
+            batchNumber: p.batchNumber,
+          });
+        },
+      });
 
       await logAdminAction(
-        action === 'approve' ? 'bulk_approve_documents' : 'bulk_reject_documents',
+        action === 'approve' ? 'bulk_approve_all_pending' : 'bulk_reject_all_pending',
         `bulk_${Date.now()}`,
-        `${updatedIds.length} nyaraka`,
-        `Bulk ${action} executed: ${updatedIds.length} updated, ${failedIds.length} failed.`
+        `${result.updatedCount} nyaraka`,
+        `Bulk all-pending ${action}: updated=${result.updatedCount}, failed=${result.failedCount}, skippedUnverified=${result.skippedUnverified}, stopped=${result.stopped}, batches=${result.batchNumber}.`
       );
 
-      if (failedIds.length > 0) {
-        setBulkReviewFeedback({
-          tone: 'error',
-          message:
-            action === 'approve'
-              ? `Nyaraka ${updatedIds.length} zimeidhinishwa, lakini ${failedIds.length} zimeshindwa.`
-              : `Nyaraka ${updatedIds.length} zimekataliwa, lakini ${failedIds.length} zimeshindwa.`,
-        });
-      } else {
-        setBulkReviewFeedback({
-          tone: 'success',
-          message:
-            action === 'approve'
-              ? `Nyaraka zote ${updatedIds.length} zimeidhinishwa na sasa zipo wazi.`
-              : `Nyaraka zote ${updatedIds.length} zimekataliwa.`,
-        });
+      const summaryParts = [
+        action === 'approve'
+          ? `Zimeidhinishwa: ${result.updatedCount.toLocaleString()}`
+          : `Zimekataliwa: ${result.updatedCount.toLocaleString()}`,
+      ];
+      if (result.skippedUnverified > 0) {
+        summaryParts.push(`Zilizoachwa (hazijathibitishwa haki): ${result.skippedUnverified.toLocaleString()}`);
       }
+      if (result.failedCount > 0) {
+        summaryParts.push(`Zilizoshindwa: ${result.failedCount.toLocaleString()}`);
+      }
+      if (result.stopped) {
+        summaryParts.push('Imesimamishwa katikati — unaweza kuendelea muda wowote.');
+      }
+
+      setBulkReviewFeedback({
+        tone: result.failedCount > 0 ? 'error' : 'success',
+        message: summaryParts.join(' • '),
+      });
+
+      await loadAdminData();
     } catch (err: any) {
       console.error(`Failed bulk ${action}:`, err);
       setBulkReviewFeedback({
         tone: 'error',
-        message: err?.message || `Imeshindwa kufanya kitendo cha ${action === 'approve' ? 'kuidhinisha' : 'kukataa'} zote.`,
+        message:
+          err?.message ||
+          `Imeshindwa kufanya kitendo cha ${action === 'approve' ? 'kuidhinisha' : 'kukataa'} zote.`,
       });
     } finally {
       setBulkReviewBusy(false);
-      setBulkReviewAction(null);
+      setBulkReviewProgress(null);
+      bulkStopRef.current = false;
     }
   };
 
@@ -3250,7 +3272,7 @@ export default function AdminView({
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[10px] bg-indigo-500/20 text-indigo-300 font-extrabold px-2.5 py-1 rounded-lg border border-indigo-500/30">
-                PENDING: {pendingDocs.length}
+                PENDING: {(totalPendingCount ?? pendingDocs.length).toLocaleString()}
               </span>
               <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
                 adminLocation?.isSecureZone 
@@ -3260,7 +3282,7 @@ export default function AdminView({
                 <MapPin size={12} />
                 {adminLocation?.isSecureZone ? 'Secure Zone' : 'Outside Zone'}
               </span>
-              {pendingDocs.length > 0 && (
+              {(totalPendingCount ?? pendingDocs.length) > 0 && (
                 <>
                   <button
                     onClick={() => {
@@ -3271,7 +3293,7 @@ export default function AdminView({
                     className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-700 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                   >
                     <CheckCircle size={14} />
-                    Idhinisha Yote ({pendingDocs.length})
+                    Idhinisha Yote ({(totalPendingCount ?? pendingDocs.length).toLocaleString()})
                   </button>
                   <button
                     onClick={() => {
@@ -3282,12 +3304,50 @@ export default function AdminView({
                     className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 disabled:bg-slate-800 disabled:text-slate-500 disabled:border-transparent font-black text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                   >
                     <XCircle size={14} />
-                    Kataa Zote ({pendingDocs.length})
+                    Kataa Zote ({(totalPendingCount ?? pendingDocs.length).toLocaleString()})
                   </button>
                 </>
               )}
             </div>
           </div>
+
+          {bulkReviewProgress && (
+            <div className="rounded-2xl p-4 bg-indigo-950/70 border border-indigo-500/40 space-y-2.5 text-left">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold text-white">
+                  {bulkReviewProgress.action === 'approve'
+                    ? 'Inaidhinisha nyaraka zote za pending...'
+                    : 'Inakataa nyaraka zote za pending...'} (Batch #{bulkReviewProgress.batchNumber})
+                </span>
+                <button
+                  onClick={() => { bulkStopRef.current = true; }}
+                  className="px-3 py-1 bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] rounded-lg cursor-pointer"
+                >
+                  Simamisha
+                </button>
+              </div>
+              <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    bulkReviewProgress.action === 'approve' ? 'bg-emerald-400' : 'bg-rose-400'
+                  }`}
+                  style={{
+                    width: `${Math.min(100, Math.round((bulkReviewProgress.scanned / Math.max(1, bulkReviewProgress.totalTarget)) * 100))}%`,
+                  }}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-indigo-200 font-semibold">
+                <span>Imepitia: <strong className="text-white">{bulkReviewProgress.scanned.toLocaleString()}</strong> / {bulkReviewProgress.totalTarget.toLocaleString()}</span>
+                <span>Zilizosasishwa: <strong className="text-emerald-300">{bulkReviewProgress.updatedCount.toLocaleString()}</strong></span>
+                {bulkReviewProgress.skippedUnverified > 0 && (
+                  <span>Zilizoachwa: <strong className="text-amber-300">{bulkReviewProgress.skippedUnverified.toLocaleString()}</strong></span>
+                )}
+                {bulkReviewProgress.failedCount > 0 && (
+                  <span>Zilizoshindwa: <strong className="text-rose-300">{bulkReviewProgress.failedCount.toLocaleString()}</strong></span>
+                )}
+              </div>
+            </div>
+          )}
 
           {bulkReviewFeedback && (
             <div className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 border ${
@@ -3305,57 +3365,67 @@ export default function AdminView({
             </div>
           )}
 
-          {bulkReviewAction && pendingDocs.length > 0 && (() => {
-            const unverifiedCount = pendingDocs.filter((d) => d.redistributionVerified === false).length;
-            return (
-              <div className={`rounded-2xl p-4 border text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                bulkReviewAction === 'approve'
-                  ? 'bg-emerald-950/60 border-emerald-500/40'
-                  : 'bg-rose-950/60 border-rose-500/40'
-              }`}>
-                <div className="space-y-1 text-xs">
-                  <p className="font-extrabold text-white">
-                    {bulkReviewAction === 'approve'
-                      ? `Una uhakika unataka kuidhinisha nyaraka zote ${pendingDocs.length} kwa pamoja?`
-                      : `Una uhakika unataka kukataa nyaraka zote ${pendingDocs.length} kwa pamoja?`}
-                  </p>
-                  {bulkReviewAction === 'approve' && unverifiedCount > 0 && (
-                    <p className="text-amber-300 font-semibold flex items-center gap-1.5">
-                      <ShieldAlert size={14} className="shrink-0" />
-                      Tahadhari: Nyaraka {unverifiedCount} kati ya hizi bado hazijathibitishwa haki za usambazaji (redistribution unverified).
-                    </p>
-                  )}
-                  <p className="text-indigo-200/80 text-[11px]">
-                    Kitendo hiki kitatumia Firestore batch na kurekodi uthibitishaji wa GPS kwenye Audit Logs.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => handleBulkReview(bulkReviewAction)}
-                    disabled={bulkReviewBusy}
-                    className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
-                      bulkReviewAction === 'approve'
-                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                        : 'bg-rose-500 hover:bg-rose-400 text-white'
-                    }`}
-                  >
-                    {bulkReviewBusy
-                      ? 'Inatekeleza...'
-                      : bulkReviewAction === 'approve'
-                      ? 'Thibitisha: Idhinisha Yote'
-                      : 'Thibitisha: Kataa Zote'}
-                  </button>
-                  <button
-                    onClick={() => setBulkReviewAction(null)}
-                    disabled={bulkReviewBusy}
-                    className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-gray-200 cursor-pointer disabled:opacity-60"
-                  >
-                    Ghairi
-                  </button>
-                </div>
+          {bulkReviewAction && (totalPendingCount ?? pendingDocs.length) > 0 && (
+            <div className={`rounded-2xl p-4 border text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              bulkReviewAction === 'approve'
+                ? 'bg-emerald-950/60 border-emerald-500/40'
+                : 'bg-rose-950/60 border-rose-500/40'
+            }`}>
+              <div className="space-y-1.5 text-xs">
+                <p className="font-extrabold text-white">
+                  {bulkReviewAction === 'approve'
+                    ? `Una uhakika unataka kuidhinisha nyaraka zote ${(totalPendingCount ?? pendingDocs.length).toLocaleString()} za pending kwenye Firestore (kundi kwa kundi)?`
+                    : `Una uhakika unataka kukataa nyaraka zote ${(totalPendingCount ?? pendingDocs.length).toLocaleString()} za pending kwenye Firestore (kundi kwa kundi)?`}
+                </p>
+                {bulkReviewAction === 'approve' && (
+                  <>
+                    <label className="flex items-center gap-2 text-indigo-100 font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bulkVerifiedOnly}
+                        onChange={(e) => setBulkVerifiedOnly(e.target.checked)}
+                        className="rounded border-indigo-400"
+                      />
+                      <span>Idhinisha zilizothibitishwa haki za usambazaji pekee (redistributionVerified = true)</span>
+                    </label>
+                    {!bulkVerifiedOnly && (
+                      <p className="text-amber-300 font-semibold flex items-center gap-1.5">
+                        <ShieldAlert size={14} className="shrink-0" />
+                        Tahadhari: Nyaraka ambazo hazijathibitishwa haki za usambazaji pia zitaidhinishwa na kuwa wazi kwa umma.
+                      </p>
+                    )}
+                  </>
+                )}
+                <p className="text-indigo-200/80 text-[11px]">
+                  Inapitia Firestore yote kwa vikundi vya 250 (unaweza kusimamisha muda wowote) na kurekodi GPS kwenye Audit Logs.
+                </p>
               </div>
-            );
-          })()}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => handleBulkReview(bulkReviewAction)}
+                  disabled={bulkReviewBusy}
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 ${
+                    bulkReviewAction === 'approve'
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                      : 'bg-rose-500 hover:bg-rose-400 text-white'
+                  }`}
+                >
+                  {bulkReviewBusy
+                    ? 'Inatekeleza...'
+                    : bulkReviewAction === 'approve'
+                    ? 'Thibitisha: Idhinisha Zote'
+                    : 'Thibitisha: Kataa Zote'}
+                </button>
+                <button
+                  onClick={() => setBulkReviewAction(null)}
+                  disabled={bulkReviewBusy}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-gray-200 cursor-pointer disabled:opacity-60"
+                >
+                  Ghairi
+                </button>
+              </div>
+            </div>
+          )}
 
           {pendingDocs.length === 0 ? (
             <div className="text-center py-6 text-indigo-200/60 text-xs italic flex flex-col items-center justify-center gap-2">
@@ -3717,8 +3787,15 @@ export default function AdminView({
           {activeTab === 'approvals' && (
             <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 className="text-lg font-sans font-extrabold text-gray-900">Inasubiri Idhini ({pendingDocs.length})</h2>
-                {pendingDocs.length > 0 && (
+                <h2 className="text-lg font-sans font-extrabold text-gray-900">
+                  Inasubiri Idhini ({(totalPendingCount ?? pendingDocs.length).toLocaleString()})
+                  {totalPendingCount !== null && totalPendingCount > pendingDocs.length && (
+                    <span className="ml-2 text-xs font-semibold text-gray-500">
+                      (zinaonyeshwa {pendingDocs.length} za mwanzo)
+                    </span>
+                  )}
+                </h2>
+                {(totalPendingCount ?? pendingDocs.length) > 0 && (
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
                       onClick={() => {
@@ -3729,7 +3806,7 @@ export default function AdminView({
                       className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <CheckCircle size={14} />
-                      Idhinisha Yote ({pendingDocs.length})
+                      Idhinisha Yote ({(totalPendingCount ?? pendingDocs.length).toLocaleString()})
                     </button>
                     <button
                       onClick={() => {
@@ -3740,11 +3817,49 @@ export default function AdminView({
                       className="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 disabled:bg-gray-100 disabled:text-gray-400 font-extrabold text-xs rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <XCircle size={14} />
-                      Kataa Zote ({pendingDocs.length})
+                      Kataa Zote ({(totalPendingCount ?? pendingDocs.length).toLocaleString()})
                     </button>
                   </div>
                 )}
               </div>
+
+              {bulkReviewProgress && (
+                <div className="rounded-2xl p-4 bg-indigo-50 border border-indigo-200 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-extrabold text-indigo-900">
+                      {bulkReviewProgress.action === 'approve'
+                        ? 'Inaidhinisha nyaraka zote za pending...'
+                        : 'Inakataa nyaraka zote za pending...'} (Batch #{bulkReviewProgress.batchNumber})
+                    </span>
+                    <button
+                      onClick={() => { bulkStopRef.current = true; }}
+                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-black text-[11px] rounded-lg cursor-pointer"
+                    >
+                      Simamisha
+                    </button>
+                  </div>
+                  <div className="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        bulkReviewProgress.action === 'approve' ? 'bg-emerald-600' : 'bg-red-500'
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.round((bulkReviewProgress.scanned / Math.max(1, bulkReviewProgress.totalTarget)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-indigo-900 font-semibold">
+                    <span>Imepitia: <strong>{bulkReviewProgress.scanned.toLocaleString()}</strong> / {bulkReviewProgress.totalTarget.toLocaleString()}</span>
+                    <span>Zilizosasishwa: <strong className="text-emerald-700">{bulkReviewProgress.updatedCount.toLocaleString()}</strong></span>
+                    {bulkReviewProgress.skippedUnverified > 0 && (
+                      <span>Zilizoachwa: <strong className="text-amber-700">{bulkReviewProgress.skippedUnverified.toLocaleString()}</strong></span>
+                    )}
+                    {bulkReviewProgress.failedCount > 0 && (
+                      <span>Zilizoshindwa: <strong className="text-red-700">{bulkReviewProgress.failedCount.toLocaleString()}</strong></span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {bulkReviewFeedback && (
                 <div className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 border ${
@@ -3762,54 +3877,64 @@ export default function AdminView({
                 </div>
               )}
 
-              {bulkReviewAction && pendingDocs.length > 0 && (() => {
-                const unverifiedCount = pendingDocs.filter((d) => d.redistributionVerified === false).length;
-                return (
-                  <div className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                    bulkReviewAction === 'approve'
-                      ? 'bg-emerald-50 border-emerald-200'
-                      : 'bg-red-50 border-red-200'
-                  }`}>
-                    <div className="space-y-1 text-xs text-gray-800">
-                      <p className="font-extrabold">
-                        {bulkReviewAction === 'approve'
-                          ? `Una uhakika unataka kuidhinisha nyaraka zote ${pendingDocs.length}?`
-                          : `Una uhakika unataka kukataa nyaraka zote ${pendingDocs.length}?`}
-                      </p>
-                      {bulkReviewAction === 'approve' && unverifiedCount > 0 && (
-                        <p className="text-amber-700 font-semibold flex items-center gap-1.5">
-                          <ShieldAlert size={14} className="shrink-0" />
-                          Tahadhari: Nyaraka {unverifiedCount} hazijathibitishwa haki za usambazaji.
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => handleBulkReview(bulkReviewAction)}
-                        disabled={bulkReviewBusy}
-                        className={`px-4 py-2 rounded-xl text-xs font-black text-white cursor-pointer disabled:opacity-60 ${
-                          bulkReviewAction === 'approve'
-                            ? 'bg-emerald-600 hover:bg-emerald-700'
-                            : 'bg-red-600 hover:bg-red-700'
-                        }`}
-                      >
-                        {bulkReviewBusy
-                          ? 'Inatekeleza...'
-                          : bulkReviewAction === 'approve'
-                          ? 'Thibitisha: Idhinisha Yote'
-                          : 'Thibitisha: Kataa Zote'}
-                      </button>
-                      <button
-                        onClick={() => setBulkReviewAction(null)}
-                        disabled={bulkReviewBusy}
-                        className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60"
-                      >
-                        Ghairi
-                      </button>
-                    </div>
+              {bulkReviewAction && (totalPendingCount ?? pendingDocs.length) > 0 && (
+                <div className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  bulkReviewAction === 'approve'
+                    ? 'bg-emerald-50 border-emerald-200'
+                    : 'bg-red-50 border-red-200'
+                }`}>
+                  <div className="space-y-1.5 text-xs text-gray-800">
+                    <p className="font-extrabold">
+                      {bulkReviewAction === 'approve'
+                        ? `Una uhakika unataka kuidhinisha nyaraka zote ${(totalPendingCount ?? pendingDocs.length).toLocaleString()} za pending kwenye Firestore?`
+                        : `Una uhakika unataka kukataa nyaraka zote ${(totalPendingCount ?? pendingDocs.length).toLocaleString()} za pending kwenye Firestore?`}
+                    </p>
+                    {bulkReviewAction === 'approve' && (
+                      <>
+                        <label className="flex items-center gap-2 text-gray-700 font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={bulkVerifiedOnly}
+                            onChange={(e) => setBulkVerifiedOnly(e.target.checked)}
+                            className="rounded border-gray-300"
+                          />
+                          <span>Idhinisha zilizothibitishwa haki za usambazaji pekee (redistributionVerified = true)</span>
+                        </label>
+                        {!bulkVerifiedOnly && (
+                          <p className="text-amber-700 font-semibold flex items-center gap-1.5">
+                            <ShieldAlert size={14} className="shrink-0" />
+                            Tahadhari: Nyaraka ambazo hazijathibitishwa haki za usambazaji pia zitaidhinishwa.
+                          </p>
+                        )}
+                      </>
+                    )}
                   </div>
-                );
-              })()}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => handleBulkReview(bulkReviewAction)}
+                      disabled={bulkReviewBusy}
+                      className={`px-4 py-2 rounded-xl text-xs font-black text-white cursor-pointer disabled:opacity-60 ${
+                        bulkReviewAction === 'approve'
+                          ? 'bg-emerald-600 hover:bg-emerald-700'
+                          : 'bg-red-600 hover:bg-red-700'
+                      }`}
+                    >
+                      {bulkReviewBusy
+                        ? 'Inatekeleza...'
+                        : bulkReviewAction === 'approve'
+                        ? 'Thibitisha: Idhinisha Zote'
+                        : 'Thibitisha: Kataa Zote'}
+                    </button>
+                    <button
+                      onClick={() => setBulkReviewAction(null)}
+                      disabled={bulkReviewBusy}
+                      className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-60"
+                    >
+                      Ghairi
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {pendingDocs.length === 0 ? (
                 <div className="text-center py-16 text-gray-400 space-y-2">

@@ -1106,6 +1106,160 @@ export const bulkUpdateDocumentStatus = async (
   return { updatedIds, failedIds };
 };
 
+export interface BulkReviewAllProgress {
+  scanned: number;
+  updatedCount: number;
+  failedCount: number;
+  skippedUnverified: number;
+  batchNumber: number;
+  stopped: boolean;
+}
+
+/**
+ * Processes ALL documents with status === 'pending' in Firestore across sequential
+ * writeBatch chunks of 250 (safe under the 500-write batch limit) so admins do not
+ * have to manually refresh/approve 7,000+ imported items 250 at a time.
+ */
+export const bulkReviewAllPendingDocuments = async (options: {
+  status: 'approved' | 'rejected';
+  verifiedOnly?: boolean;
+  batchSize?: number;
+  shouldStop?: () => boolean;
+  onProgress?: (progress: BulkReviewAllProgress) => void;
+}): Promise<BulkReviewAllProgress> => {
+  if (!auth.currentUser) {
+    throw new Error('Tafadhali ingia kwenye akaunti ya msimamizi kwanza.');
+  }
+
+  const batchSize = Math.max(10, Math.min(options.batchSize ?? 250, 400));
+  const isHidden = options.status === 'rejected';
+  const verifiedOnly = Boolean(options.verifiedOnly);
+  const colRef = collection(db, 'documents');
+  const failedIds = new Set<string>();
+
+  let scanned = 0;
+  let updatedCount = 0;
+  let failedCount = 0;
+  let skippedUnverified = 0;
+  let batchNumber = 0;
+  let stopped = false;
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  const maxBatches = 200; // safety guard: up to 50,000 records per run
+
+  while (batchNumber < maxBatches) {
+    if (options.shouldStop?.()) {
+      stopped = true;
+      break;
+    }
+
+    const constraints: any[] = [where('status', '==', 'pending')];
+    if (verifiedOnly || failedIds.size > 0) {
+      constraints.push(orderBy(documentId()));
+      if (cursor) {
+        constraints.push(startAfter(cursor));
+      }
+    }
+    constraints.push(limit(batchSize));
+
+    const snap = await getDocs(query(colRef, ...constraints));
+    if (snap.empty) {
+      break;
+    }
+
+    batchNumber += 1;
+    const now = Date.now();
+    const docsToUpdate: QueryDocumentSnapshot<DocumentData>[] = [];
+
+    for (const d of snap.docs) {
+      scanned += 1;
+      if (failedIds.has(d.id)) {
+        continue;
+      }
+      if (verifiedOnly && options.status === 'approved') {
+        const data = d.data();
+        if (data.redistributionVerified !== true) {
+          skippedUnverified += 1;
+          continue;
+        }
+      }
+      docsToUpdate.push(d);
+    }
+
+    cursor = snap.docs[snap.docs.length - 1];
+
+    if (docsToUpdate.length > 0) {
+      const batch = writeBatch(db);
+      for (const d of docsToUpdate) {
+        batch.update(d.ref, {
+          status: options.status,
+          isHidden,
+          updatedAt: now,
+        });
+      }
+
+      try {
+        await batch.commit();
+        updatedCount += docsToUpdate.length;
+      } catch (batchErr: any) {
+        const msg = batchErr instanceof Error ? batchErr.message : String(batchErr);
+        console.warn('bulkReviewAllPendingDocuments batch failed; retrying individually:', msg);
+        for (const d of docsToUpdate) {
+          try {
+            await updateDoc(d.ref, {
+              status: options.status,
+              isHidden,
+              updatedAt: now,
+            });
+            updatedCount += 1;
+          } catch {
+            failedIds.add(d.id);
+            failedCount += 1;
+          }
+        }
+      }
+    }
+
+    options.onProgress?.({
+      scanned,
+      updatedCount,
+      failedCount,
+      skippedUnverified,
+      batchNumber,
+      stopped: false,
+    });
+
+    // When not using a cursor, reset cursor once the batch succeeds cleanly
+    if (!verifiedOnly && failedIds.size === 0) {
+      cursor = null;
+    }
+
+    // If this page had fewer than batchSize docs and we were cursor-scanning, we're done
+    if ((verifiedOnly || failedIds.size > 0) && snap.docs.length < batchSize) {
+      break;
+    }
+    // Prevent spinning if every remaining doc failed
+    if (docsToUpdate.length === 0 && !verifiedOnly && snap.docs.every((d) => failedIds.has(d.id))) {
+      break;
+    }
+  }
+
+  invalidateDocumentsCache();
+  if (options.status === 'approved' && updatedCount > 0) {
+    triggerSitemapRefresh();
+  }
+
+  const finalProgress: BulkReviewAllProgress = {
+    scanned,
+    updatedCount,
+    failedCount,
+    skippedUnverified,
+    batchNumber,
+    stopped,
+  };
+  options.onProgress?.(finalProgress);
+  return finalProgress;
+};
+
 /**
  * Fetch and post comments/reviews for a document
  */

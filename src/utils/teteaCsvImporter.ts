@@ -1,4 +1,5 @@
 import { DocumentMetadata, DocumentStatus } from '../types';
+import { getDefaultExamCoverUrl } from './examCoverImages';
 
 export type CsvFieldKey =
   | 'driveFileId'
@@ -628,6 +629,19 @@ export function prepareCsvImportDataset(opts: BuildDatasetOptions): PreparedCsvD
       driveFileId,
       driveUrl,
       driveFolderPath: driveFolderPath || undefined,
+      thumbnailUrl: isExam
+        ? getDefaultExamCoverUrl({
+            categorySlug,
+            educationLevel,
+            classLevel,
+            examinationType,
+            category,
+            resourceType,
+            type: examinationType || resourceType || 'NECTA',
+            title: safeTitle,
+            tags: searchTags,
+          }) || undefined
+        : undefined,
       uploadedBy: opts.adminUid,
       uploadedByName: opts.adminName || 'Lupanulla Admin',
       publisher: sourceName,

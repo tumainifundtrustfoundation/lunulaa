@@ -47,6 +47,7 @@ import { validatePdfFileFull, buildResourceStoragePath, MAX_PDF_SIZE_BYTES, isPa
 import { extractPdfVerbatimExcerptFromFile, fetchRemotePdfExcerpt } from '../utils/pdfTextExtractor';
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
+import { getDefaultExamCoverUrl } from '../utils/examCoverImages';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { 
@@ -1075,9 +1076,16 @@ export default function MitihaniView({
     };
   };
 
-  const hasVisibleCustomCover = (doc: DocumentMetadata): boolean => {
+  const resolvePreferredExamCover = (doc: DocumentMetadata): string => {
     const customUrl = resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage);
-    return Boolean(customUrl) && !failedCoverUrls[customUrl];
+    if (customUrl && !failedCoverUrls[customUrl]) return customUrl;
+    const levelDefault = getDefaultExamCoverUrl(doc);
+    if (levelDefault && !failedCoverUrls[levelDefault]) return levelDefault;
+    return '';
+  };
+
+  const hasVisibleCustomCover = (doc: DocumentMetadata): boolean => {
+    return Boolean(resolvePreferredExamCover(doc));
   };
 
   const renderBookCover = (doc: DocumentMetadata, variant: 'card' | 'modal' = 'card') => {
@@ -1088,8 +1096,8 @@ export default function MitihaniView({
     const year = doc.year || 2024;
     const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
     const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
-    const customImageUrl = resolveDirectImageUrl(doc.thumbnailUrl || doc.imageUrl || doc.coverImage);
-    const showCustomCover = Boolean(customImageUrl) && !failedCoverUrls[customImageUrl];
+    const customImageUrl = resolvePreferredExamCover(doc);
+    const showCustomCover = Boolean(customImageUrl);
 
     // Real uploaded cover artwork: show the full image cleanly without cropping or overlaid badges
     if (showCustomCover) {

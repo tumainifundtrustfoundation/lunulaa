@@ -32,7 +32,8 @@ import { resolvePdfPreviewUrl, resolveDirectDownloadUrl, isGoogleDriveUrl } from
 import { getPaymentWhatsAppUrl } from '../utils/paymentConfig';
 import { getRelatedDocuments } from '../utils/relatedDocuments';
 import { resolveDirectImageUrl } from '../utils/linkAutoDetector';
-import { getDocumentSection, inferResourceType } from '../utils/pdfUpload';
+import { getDocumentSection, inferResourceType, isPastPaperDocument } from '../utils/pdfUpload';
+import { getDefaultExamCoverUrl } from '../utils/examCoverImages';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 
 interface LibraryViewProps {
@@ -203,6 +204,10 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
     if (doc.mimeType?.includes('image')) {
       const resolvedDriveImg = resolveDirectImageUrl(doc.driveUrl);
       if (resolvedDriveImg) return resolvedDriveImg;
+    }
+    if (isPastPaperDocument(doc)) {
+      const defaultExamCover = getDefaultExamCoverUrl(doc);
+      if (defaultExamCover) return defaultExamCover;
     }
 
     const driveId = extractGoogleDriveId(doc.driveUrl);
@@ -731,8 +736,9 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Real Image or Icon Display */}
                   {(() => {
+                    const fallbackExamCover = isPastPaperDocument(doc) ? getDefaultExamCoverUrl(doc) || '' : '';
                     const cardThumb = resolveDirectImageUrl(
-                      doc.thumbnailUrl || doc.coverImage || doc.imageUrl || (doc.mimeType?.includes('image') ? doc.driveUrl : '')
+                      doc.thumbnailUrl || doc.coverImage || doc.imageUrl || (doc.mimeType?.includes('image') ? doc.driveUrl : '') || fallbackExamCover
                     );
                     return cardThumb ? (
                       <img 

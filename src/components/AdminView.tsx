@@ -98,14 +98,17 @@ import {
 import { DocumentMetadata, UserProfile, Certificate, ExamResult, AuditLog, SystemConfig, WebsiteNews, EducationalResource, Video, Product, Feedback, PaymentTransaction, QuickBuyOrder } from '../types';
 import UploadGuideWidget from './UploadGuideWidget';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { 
   auth,
-  fetchDocuments, 
+  fetchDocuments,
+  fetchDocumentsPage,
   updateDocument,
   bulkUpdateDocumentStatus,
   bulkReviewAllPendingDocuments,
   countDocumentsByStatus,
   countApprovedExams,
+  fetchPracticalExams,
   deleteDocumentMetadata, 
   fetchAllUsers, 
   updateUserProfile,
@@ -250,6 +253,19 @@ export default function AdminView({
   const [totalApprovedDocsCount, setTotalApprovedDocsCount] = useState<number | null>(null);
   const [totalRejectedDocsCount, setTotalRejectedDocsCount] = useState<number | null>(null);
   const [totalExamsCount, setTotalExamsCount] = useState<number | null>(null);
+  const [adminExamsList, setAdminExamsList] = useState<DocumentMetadata[]>([]);
+  const [adminExamsCursor, setAdminExamsCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [adminExamsHasMore, setAdminExamsHasMore] = useState<boolean>(false);
+  const [adminExamsLoadingMore, setAdminExamsLoadingMore] = useState<boolean>(false);
+  const [adminExamsLoadingAll, setAdminExamsLoadingAll] = useState<boolean>(false);
+  const [adminExamsTablePage, setAdminExamsTablePage] = useState<number>(1);
+  const [adminExamsShowAllRows, setAdminExamsShowAllRows] = useState<boolean>(false);
+  const adminExamsStopRef = useRef<boolean>(false);
+  const [allDocsCursor, setAllDocsCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [allDocsHasMore, setAllDocsHasMore] = useState<boolean>(false);
+  const [allDocsLoadingMore, setAllDocsLoadingMore] = useState<boolean>(false);
+  const [allDocsLoadingAll, setAllDocsLoadingAll] = useState<boolean>(false);
+  const allDocsStopRef = useRef<boolean>(false);
   const [bulkReviewAction, setBulkReviewAction] = useState<'approve' | 'reject' | null>(null);
   const [bulkVerifiedOnly, setBulkVerifiedOnly] = useState<boolean>(false);
   const [bulkReviewBusy, setBulkReviewBusy] = useState<boolean>(false);
@@ -637,16 +653,40 @@ export default function AdminView({
         if (exactAll !== null) setTotalAllDocsCount(exactAll);
         if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
         if (exactRejected !== null) setTotalRejectedDocsCount(exactRejected);
-      } else if (activeTab === 'documents' || activeTab === 'exam_manager') {
-        const [aDocs, exactAll, exactApproved, exactPending, exactExams] = await Promise.all([
-          fetchDocuments(),
+      } else if (activeTab === 'documents') {
+        const [page, exactAll, exactApproved, exactPending, exactExams] = await Promise.all([
+          fetchDocumentsPage({}, 150, null),
           countDocumentsByStatus(),
           countDocumentsByStatus('approved'),
           countDocumentsByStatus('pending'),
           countApprovedExams(),
         ]);
-        aDocs.sort((a, b) => b.createdAt - a.createdAt);
-        setAllDocs(aDocs);
+        const sorted = [...page.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setAllDocs(sorted);
+        setAllDocsCursor(page.lastDoc);
+        setAllDocsHasMore(page.hasMore);
+        if (exactAll !== null) setTotalAllDocsCount(exactAll);
+        if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
+        if (exactPending !== null) setTotalPendingCount(exactPending);
+        if (exactExams !== null) setTotalExamsCount(exactExams);
+        try {
+          const config = await fetchLibraryConfig();
+          setLibConfig(config);
+        } catch (e) {
+          console.warn('Failed to fetch library config in admin panel', e);
+        }
+      } else if (activeTab === 'exam_manager') {
+        const [examPage, exactAll, exactApproved, exactPending, exactExams] = await Promise.all([
+          fetchDocumentsPage({ status: 'approved', documentType: 'Past Papers' }, 150, null),
+          countDocumentsByStatus(),
+          countDocumentsByStatus('approved'),
+          countDocumentsByStatus('pending'),
+          countApprovedExams(),
+        ]);
+        const sortedExams = [...examPage.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setAdminExamsList(sortedExams);
+        setAdminExamsCursor(examPage.lastDoc);
+        setAdminExamsHasMore(examPage.hasMore);
         if (exactAll !== null) setTotalAllDocsCount(exactAll);
         if (exactApproved !== null) setTotalApprovedDocsCount(exactApproved);
         if (exactPending !== null) setTotalPendingCount(exactPending);
@@ -2070,8 +2110,14 @@ export default function AdminView({
 
       // Step 2: Delete from Firestore catalog
       await deleteDocumentMetadata(docId);
-      setAllDocs(allDocs.filter(d => d.id !== docId));
-      setPendingDocs(pendingDocs.filter(d => d.id !== docId));
+      setAllDocs(prev => prev.filter(d => d.id !== docId));
+      setPendingDocs(prev => prev.filter(d => d.id !== docId));
+      const wasInExams = adminExamsList.some(d => d.id === docId);
+      setAdminExamsList(prev => prev.filter(d => d.id !== docId));
+      setTotalAllDocsCount(prev => (prev !== null && prev > 0 ? prev - 1 : prev));
+      if (wasInExams) {
+        setTotalExamsCount(prev => (prev !== null && prev > 0 ? prev - 1 : prev));
+      }
       await logAdminAction('delete_document', docId, title, `Deleted document from system library catalog.`);
     } catch (err) {
       console.error('Failed to delete catalog item:', err);
@@ -4117,9 +4163,92 @@ export default function AdminView({
                   })}
                 </div>
                 {totalAllDocsCount !== null && totalAllDocsCount > allDocs.length && (
-                  <p className="text-[11px] text-slate-500">
-                    Zinaonyeshwa nyaraka <strong>{allDocs.length.toLocaleString()}</strong> za mwanzo kwenye jedwali ili kulinda kiwango cha matumizi ya Firestore (jumla halisi: <strong>{totalAllDocsCount.toLocaleString()}</strong>{totalExamsCount !== null ? `, mitihani iliyoidhinishwa: ${totalExamsCount.toLocaleString()}` : ''}).
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                    <span>
+                      Zinaonyeshwa nyaraka <strong>{allDocs.length.toLocaleString()}</strong> kwenye jedwali kati ya jumla halisi <strong>{totalAllDocsCount.toLocaleString()}</strong>
+                      {totalExamsCount !== null ? ` (mitihani iliyoidhinishwa: ${totalExamsCount.toLocaleString()})` : ''}.
+                      {allDocsLoadingAll && <strong className="ml-1 text-indigo-700">Inapakia zote...</strong>}
+                    </span>
+                    {allDocsHasMore && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {allDocsLoadingAll ? (
+                          <button
+                            type="button"
+                            onClick={() => { allDocsStopRef.current = true; }}
+                            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            Simamisha
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={allDocsLoadingMore}
+                              onClick={async () => {
+                                if (!allDocsCursor || allDocsLoadingMore) return;
+                                setAllDocsLoadingMore(true);
+                                try {
+                                  const nextPage = await fetchDocumentsPage({}, 200, allDocsCursor);
+                                  setAllDocs((prev) => {
+                                    const seen = new Set(prev.map((d) => d.id));
+                                    const merged = [...prev];
+                                    for (const item of nextPage.items) {
+                                      if (!seen.has(item.id)) merged.push(item);
+                                    }
+                                    return merged;
+                                  });
+                                  setAllDocsCursor(nextPage.lastDoc);
+                                  setAllDocsHasMore(nextPage.hasMore);
+                                } finally {
+                                  setAllDocsLoadingMore(false);
+                                }
+                              }}
+                              className="px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-800 disabled:opacity-60 text-white font-bold cursor-pointer whitespace-nowrap"
+                            >
+                              {allDocsLoadingMore ? 'Inapakia...' : 'Pakia +200'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={allDocsLoadingMore}
+                              onClick={async () => {
+                                if (!allDocsCursor || allDocsLoadingAll) return;
+                                allDocsStopRef.current = false;
+                                setAllDocsLoadingAll(true);
+                                try {
+                                  let cursor = allDocsCursor;
+                                  let hasMore = true;
+                                  const seen = new Set(allDocs.map((d) => d.id));
+                                  while (hasMore && cursor && !allDocsStopRef.current) {
+                                    const nextPage = await fetchDocumentsPage({}, 200, cursor);
+                                    const additions: DocumentMetadata[] = [];
+                                    for (const item of nextPage.items) {
+                                      if (!seen.has(item.id)) {
+                                        seen.add(item.id);
+                                        additions.push(item);
+                                      }
+                                    }
+                                    if (additions.length > 0) {
+                                      setAllDocs((prev) => [...prev, ...additions]);
+                                    }
+                                    cursor = nextPage.lastDoc;
+                                    hasMore = nextPage.hasMore;
+                                    setAllDocsCursor(cursor);
+                                    setAllDocsHasMore(hasMore);
+                                  }
+                                } finally {
+                                  setAllDocsLoadingAll(false);
+                                }
+                              }}
+                              className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold cursor-pointer whitespace-nowrap"
+                              title="Inatumia ~reads 1 kwa kila nyaraka kutoka quota ya 50,000/siku ya Firestore"
+                            >
+                              Pakia Zote ({totalAllDocsCount.toLocaleString()})
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -4973,10 +5102,13 @@ export default function AdminView({
                 setExamFileProgress(0);
                 setExamEditingId(null);
 
-                // Reload documents list to refresh catalog view
-                const refreshedDocs = await fetchDocuments();
-                refreshedDocs.sort((a, b) => b.createdAt - a.createdAt);
-                setAllDocs(refreshedDocs);
+                // Reload exams list to refresh catalog view
+                const refreshedPage = await fetchDocumentsPage({ status: 'approved', documentType: 'Past Papers' }, 150, null);
+                const sortedRefreshed = [...refreshedPage.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                setAdminExamsList(sortedRefreshed);
+                setAdminExamsCursor(refreshedPage.lastDoc);
+                setAdminExamsHasMore(refreshedPage.hasMore);
+                setAllDocs(sortedRefreshed);
               } catch (error: any) {
                 console.error('Failed to save exam metadata:', error);
                 setExamFormFeedback({
@@ -5008,8 +5140,10 @@ export default function AdminView({
               setExamFormFeedback(null);
             };
 
-            // Get filtered list of registered exams (strictly NECTA, Mock, Pre-NECTA, Terminal, Marking Schemes)
-            const filteredExams = allDocs.filter(docItem => {
+            // Use cursor-paginated Firestore exam list (falls back to allDocs if empty on initial render)
+            const examSourceList = adminExamsList.length > 0 ? adminExamsList : allDocs;
+
+            const filteredExams = examSourceList.filter(docItem => {
               if (!isPastPaperDocument(docItem)) return false;
 
               if (examSearch) {
@@ -5027,7 +5161,8 @@ export default function AdminView({
                   (examLevelFilter === 'std7' && (tagsStr.includes('psle') || tagsStr.includes('primary') || tagsStr.includes('darasa la 7') || tagsStr.includes('standard 7'))) ||
                   (examLevelFilter === 'f2' && (tagsStr.includes('ftsee') || tagsStr.includes('f2') || tagsStr.includes('kidato cha pili') || tagsStr.includes('ftna') || tagsStr.includes('form 2') || tagsStr.includes('form ii'))) ||
                   (examLevelFilter === 'f4' && (tagsStr.includes('csee') || tagsStr.includes('f4') || tagsStr.includes('kidato cha nne') || tagsStr.includes('form 4') || tagsStr.includes('form iv'))) ||
-                  (examLevelFilter === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita') || tagsStr.includes('form 6') || tagsStr.includes('form vi') || tagsStr.includes('advanced')));
+                  (examLevelFilter === 'f6' && (tagsStr.includes('acsee') || tagsStr.includes('f6') || tagsStr.includes('kidato cha sita') || tagsStr.includes('form 6') || tagsStr.includes('form vi') || tagsStr.includes('advanced'))) ||
+                  (examLevelFilter === 'colleges' && (tagsStr.includes('college') || tagsStr.includes('chuo') || tagsStr.includes('diploma') || tagsStr.includes('dtee') || tagsStr.includes('gatce')));
                 if (!levelMatches) return false;
               }
 
@@ -5412,19 +5547,139 @@ export default function AdminView({
 
                   {/* Right Column - Exams Registered Catalog (7 Columns) */}
                   <div className="lg:col-span-7 bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-gray-50 pb-4 font-sans">
-                      <div>
-                        <h3 className="text-base font-sans font-extrabold text-gray-900 flex items-center gap-2">
-                          <FileCheck size={18} className="text-indigo-600" />
-                          Catalog ya Mitihani &amp; Past Papers
-                        </h3>
-                        <p className="text-xs text-gray-400 mt-1">Orodha ya mitihani yote halisi iliyosajiliwa na kuhifadhiwa kwenye database ya Firestore.</p>
+                    {/* Catalog Header + Prominent Top Load All Controls */}
+                    <div className="space-y-3 border-b border-gray-50 pb-4 font-sans">
+                      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                        <div>
+                          <h3 className="text-base font-sans font-extrabold text-gray-900 flex items-center gap-2">
+                            <FileCheck size={18} className="text-indigo-600" />
+                            Catalog ya Mitihani &amp; Past Papers
+                          </h3>
+                          <p className="text-xs text-gray-400 mt-1">Orodha ya mitihani yote halisi iliyosajiliwa na kuhifadhiwa kwenye database ya Firestore.</p>
+                        </div>
+                        <span className="self-start sm:self-auto px-3 py-1 bg-cyan-50 border border-cyan-100 rounded-full text-[10px] font-mono font-extrabold uppercase text-cyan-700 whitespace-nowrap">
+                          {totalExamsCount !== null && totalExamsCount > filteredExams.length
+                            ? `Zimepakiwa ${filteredExams.length.toLocaleString()} / Jumla: ${totalExamsCount.toLocaleString()}`
+                            : `Jumla: ${(totalExamsCount ?? filteredExams.length).toLocaleString()}`}
+                        </span>
                       </div>
-                      <span className="self-start sm:self-auto px-3 py-1 bg-cyan-50 border border-cyan-100 rounded-full text-[10px] font-mono font-extrabold uppercase text-cyan-700">
-                        {totalExamsCount !== null && totalExamsCount > filteredExams.length
-                          ? `Zinaonyeshwa ${filteredExams.length.toLocaleString()} / Jumla: ${totalExamsCount.toLocaleString()}`
-                          : `Jumla: ${(totalExamsCount ?? filteredExams.length).toLocaleString()}`}
-                      </span>
+
+                      {adminExamsHasMore && (
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-3">
+                          <div className="space-y-0.5 min-w-0">
+                            <p className="text-xs font-extrabold text-indigo-950">
+                              {adminExamsLoadingAll
+                                ? `Inapakia mitihani yote: ${filteredExams.length.toLocaleString()} / ${(totalExamsCount ?? filteredExams.length).toLocaleString()}...`
+                                : `Bonyeza "Pakia Zote" kuona mitihani yote ${(totalExamsCount ?? filteredExams.length).toLocaleString()} mara moja`}
+                            </p>
+                            <p className="text-[10px] text-indigo-700/80">
+                              Inabaki kwenye kumbukumbu mpaka u-refresh (reads ~7,200 kati ya quota ya 50,000/siku).
+                            </p>
+                            {adminExamsLoadingAll && totalExamsCount ? (
+                              <div className="w-full bg-indigo-200/70 h-1.5 rounded-full overflow-hidden mt-1.5">
+                                <div
+                                  className="bg-indigo-600 h-full rounded-full transition-all duration-200"
+                                  style={{ width: `${Math.min(100, Math.round((filteredExams.length / totalExamsCount) * 100))}%` }}
+                                />
+                              </div>
+                            ) : null}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {adminExamsLoadingAll ? (
+                              <button
+                                type="button"
+                                onClick={() => { adminExamsStopRef.current = true; }}
+                                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                              >
+                                Simamisha
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsLoadingMore}
+                                  onClick={async () => {
+                                    if (!adminExamsCursor || adminExamsLoadingMore) return;
+                                    setAdminExamsLoadingMore(true);
+                                    try {
+                                      const slugMap: Record<string, string | undefined> = { std7: 'primary', f2: 'secondary', f4: 'secondary', f6: 'advanced', colleges: 'colleges' };
+                                      const subjectMap: Record<string, string | undefined> = { mathematics: 'Mathematics', 'basic-math': 'Basic Mathematics', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology', geography: 'Geography', history: 'History', civics: 'Civics', english: 'English', kiswahili: 'Kiswahili' };
+                                      const filters: { status: 'approved'; documentType?: string; categorySlug?: string; subject?: string } = { status: 'approved' };
+                                      if (examLevelFilter !== 'all' && slugMap[examLevelFilter]) filters.categorySlug = slugMap[examLevelFilter];
+                                      else if (examSubjectFilter !== 'all' && subjectMap[examSubjectFilter]) filters.subject = subjectMap[examSubjectFilter];
+                                      else filters.documentType = 'Past Papers';
+                                      const nextPage = await fetchDocumentsPage(filters, 200, adminExamsCursor);
+                                      setAdminExamsList((prev) => {
+                                        const seen = new Set(prev.map((d) => d.id));
+                                        const merged = [...prev];
+                                        for (const item of nextPage.items) { if (!seen.has(item.id)) merged.push(item); }
+                                        return merged;
+                                      });
+                                      setAdminExamsCursor(nextPage.lastDoc);
+                                      setAdminExamsHasMore(nextPage.hasMore);
+                                    } finally {
+                                      setAdminExamsLoadingMore(false);
+                                    }
+                                  }}
+                                  className="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                                >
+                                  {adminExamsLoadingMore ? 'Inapakia...' : 'Pakia +200'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsLoadingMore}
+                                  onClick={async () => {
+                                    if (!adminExamsCursor || adminExamsLoadingAll) return;
+                                    adminExamsStopRef.current = false;
+                                    setAdminExamsLoadingAll(true);
+                                    setAdminExamsTablePage(1);
+                                    try {
+                                      const slugMap: Record<string, string | undefined> = { std7: 'primary', f2: 'secondary', f4: 'secondary', f6: 'advanced', colleges: 'colleges' };
+                                      const subjectMap: Record<string, string | undefined> = { mathematics: 'Mathematics', 'basic-math': 'Basic Mathematics', physics: 'Physics', chemistry: 'Chemistry', biology: 'Biology', geography: 'Geography', history: 'History', civics: 'Civics', english: 'English', kiswahili: 'Kiswahili' };
+                                      const filters: { status: 'approved'; documentType?: string; categorySlug?: string; subject?: string } = { status: 'approved' };
+                                      if (examLevelFilter !== 'all' && slugMap[examLevelFilter]) filters.categorySlug = slugMap[examLevelFilter];
+                                      else if (examSubjectFilter !== 'all' && subjectMap[examSubjectFilter]) filters.subject = subjectMap[examSubjectFilter];
+                                      else filters.documentType = 'Past Papers';
+                                      const seen = new Set(adminExamsList.map((d) => d.id));
+                                      let cursor = adminExamsCursor;
+                                      let hasMore = true;
+                                      while (hasMore && cursor && !adminExamsStopRef.current) {
+                                        const nextPage = await fetchDocumentsPage(filters, 200, cursor);
+                                        const additions: DocumentMetadata[] = [];
+                                        for (const item of nextPage.items) {
+                                          if (!seen.has(item.id)) {
+                                            seen.add(item.id);
+                                            additions.push(item);
+                                          }
+                                        }
+                                        if (additions.length > 0) {
+                                          setAdminExamsList((prev) => [...prev, ...additions]);
+                                        }
+                                        cursor = nextPage.lastDoc;
+                                        hasMore = nextPage.hasMore;
+                                        setAdminExamsCursor(cursor);
+                                        setAdminExamsHasMore(hasMore);
+                                      }
+                                      if (!adminExamsStopRef.current && examLevelFilter === 'all' && examSubjectFilter === 'all') {
+                                        const practicals = await fetchPracticalExams(200);
+                                        const practicalAdditions = practicals.filter((item) => !seen.has(item.id));
+                                        if (practicalAdditions.length > 0) {
+                                          setAdminExamsList((prev) => [...prev, ...practicalAdditions]);
+                                        }
+                                      }
+                                    } finally {
+                                      setAdminExamsLoadingAll(false);
+                                    }
+                                  }}
+                                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap shadow-sm"
+                                >
+                                  Pakia Zote ({(totalExamsCount ?? filteredExams.length).toLocaleString()})
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Filters and search block */}
@@ -5448,7 +5703,32 @@ export default function AdminView({
                       <div>
                         <select
                           value={examLevelFilter}
-                          onChange={(e) => setExamLevelFilter(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExamLevelFilter(val);
+                            const slugMap: Record<string, string | undefined> = {
+                              std7: 'primary',
+                              f2: 'secondary',
+                              f4: 'secondary',
+                              f6: 'advanced',
+                              colleges: 'colleges',
+                            };
+                            const slug = slugMap[val];
+                            setAdminExamsLoadingMore(true);
+                            fetchDocumentsPage(
+                              slug
+                                ? { status: 'approved', categorySlug: slug }
+                                : { status: 'approved', documentType: 'Past Papers' },
+                              150,
+                              null
+                            )
+                              .then((page) => {
+                                setAdminExamsList([...page.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+                                setAdminExamsCursor(page.lastDoc);
+                                setAdminExamsHasMore(page.hasMore);
+                              })
+                              .finally(() => setAdminExamsLoadingMore(false));
+                          }}
                           className="w-full px-3 py-2 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-bold text-xs text-gray-700 transition-colors"
                         >
                           <option value="all">Ngazi Zote (All Levels)</option>
@@ -5456,6 +5736,7 @@ export default function AdminView({
                           <option value="f2">Kidato cha 2 (FTSEE)</option>
                           <option value="f4">Kidato cha 4 (CSEE)</option>
                           <option value="f6">Kidato cha 6 (ACSEE)</option>
+                          <option value="colleges">Vyuo / Ualimu (Colleges)</option>
                         </select>
                       </div>
 
@@ -5463,7 +5744,37 @@ export default function AdminView({
                       <div>
                         <select
                           value={examSubjectFilter}
-                          onChange={(e) => setExamSubjectFilter(e.target.value)}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExamSubjectFilter(val);
+                            const subjectMap: Record<string, string | undefined> = {
+                              mathematics: 'Mathematics',
+                              'basic-math': 'Basic Mathematics',
+                              physics: 'Physics',
+                              chemistry: 'Chemistry',
+                              biology: 'Biology',
+                              geography: 'Geography',
+                              history: 'History',
+                              civics: 'Civics',
+                              english: 'English',
+                              kiswahili: 'Kiswahili',
+                            };
+                            const subj = subjectMap[val];
+                            setAdminExamsLoadingMore(true);
+                            fetchDocumentsPage(
+                              subj
+                                ? { status: 'approved', subject: subj }
+                                : { status: 'approved', documentType: 'Past Papers' },
+                              150,
+                              null
+                            )
+                              .then((page) => {
+                                setAdminExamsList([...page.items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+                                setAdminExamsCursor(page.lastDoc);
+                                setAdminExamsHasMore(page.hasMore);
+                              })
+                              .finally(() => setAdminExamsLoadingMore(false));
+                          }}
                           className="w-full px-3 py-2 bg-gray-50 border border-gray-200 focus:border-indigo-500 rounded-xl outline-none font-bold text-xs text-gray-700 transition-colors"
                         >
                           <option value="all">Masomo Yote (All Subjects)</option>
@@ -5501,7 +5812,13 @@ export default function AdminView({
                               </td>
                             </tr>
                           ) : (
-                            filteredExams.map((docItem) => {
+                            (adminExamsShowAllRows
+                              ? filteredExams
+                              : filteredExams.slice(
+                                  (Math.min(adminExamsTablePage, Math.max(1, Math.ceil(filteredExams.length / 100))) - 1) * 100,
+                                  Math.min(adminExamsTablePage, Math.max(1, Math.ceil(filteredExams.length / 100))) * 100
+                                )
+                            ).map((docItem) => {
                               // Identify level tags
                               const tagsStr = docItem.tags?.map(t => t.toLowerCase()).join(' ') || '';
                               let levelName = 'Kidato cha 4';
@@ -5564,6 +5881,213 @@ export default function AdminView({
                           )}
                         </tbody>
                       </table>
+                    </div>
+
+                    {/* Pagination + Load All Controls for all 7,207 exams */}
+                    <div className="space-y-3 pt-2">
+                      {filteredExams.length > 100 && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                          <span>
+                            {adminExamsShowAllRows
+                              ? `Zinaonyeshwa zote ${filteredExams.length.toLocaleString()} kwenye jedwali`
+                              : `Ukurasa ${Math.min(adminExamsTablePage, Math.max(1, Math.ceil(filteredExams.length / 100)))} kati ya ${Math.max(1, Math.ceil(filteredExams.length / 100))} (${filteredExams.length.toLocaleString()} mitihani iliyopakiwa)`}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {!adminExamsShowAllRows && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsTablePage <= 1}
+                                  onClick={() => setAdminExamsTablePage((p) => Math.max(1, p - 1))}
+                                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-bold cursor-pointer"
+                                >
+                                  Nyuma
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsTablePage >= Math.ceil(filteredExams.length / 100)}
+                                  onClick={() => setAdminExamsTablePage((p) => Math.min(Math.ceil(filteredExams.length / 100), p + 1))}
+                                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-bold cursor-pointer"
+                                >
+                                  Ijayo
+                                </button>
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setAdminExamsShowAllRows((v) => !v)}
+                              className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer"
+                            >
+                              {adminExamsShowAllRows ? 'Gawa Kurasa (100/ukurasa)' : 'Onyesha Zote Kwenye Jedwali'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {adminExamsHasMore && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5">
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-bold text-slate-800">
+                              Zimepakiwa <strong className="text-indigo-700">{filteredExams.length.toLocaleString()}</strong> kati ya jumla ya mitihani <strong>{(totalExamsCount ?? filteredExams.length).toLocaleString()}</strong>
+                              {adminExamsLoadingAll ? ' — inapakia zote sasa...' : ''}
+                            </p>
+                            <p className="text-[10px] text-slate-500">
+                              Kumbuka: Kupakia mitihani yote 7,207 mara moja hutumia takriban reads 7,200 kutoka quota ya 50,000/siku ya Firestore (inabaki kwenye kumbukumbu mpaka u-refresh).
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {adminExamsLoadingAll ? (
+                              <button
+                                type="button"
+                                onClick={() => { adminExamsStopRef.current = true; }}
+                                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                              >
+                                Simamisha
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsLoadingMore}
+                                  onClick={async () => {
+                                    if (!adminExamsCursor || adminExamsLoadingMore) return;
+                                    setAdminExamsLoadingMore(true);
+                                    try {
+                                      const slugMap: Record<string, string | undefined> = {
+                                        std7: 'primary',
+                                        f2: 'secondary',
+                                        f4: 'secondary',
+                                        f6: 'advanced',
+                                        colleges: 'colleges',
+                                      };
+                                      const subjectMap: Record<string, string | undefined> = {
+                                        mathematics: 'Mathematics',
+                                        'basic-math': 'Basic Mathematics',
+                                        physics: 'Physics',
+                                        chemistry: 'Chemistry',
+                                        biology: 'Biology',
+                                        geography: 'Geography',
+                                        history: 'History',
+                                        civics: 'Civics',
+                                        english: 'English',
+                                        kiswahili: 'Kiswahili',
+                                      };
+                                      const filters: {
+                                        status: 'approved';
+                                        documentType?: string;
+                                        categorySlug?: string;
+                                        subject?: string;
+                                      } = { status: 'approved' };
+                                      if (examLevelFilter !== 'all' && slugMap[examLevelFilter]) {
+                                        filters.categorySlug = slugMap[examLevelFilter];
+                                      } else if (examSubjectFilter !== 'all' && subjectMap[examSubjectFilter]) {
+                                        filters.subject = subjectMap[examSubjectFilter];
+                                      } else {
+                                        filters.documentType = 'Past Papers';
+                                      }
+                                      const nextPage = await fetchDocumentsPage(filters, 200, adminExamsCursor);
+                                      setAdminExamsList((prev) => {
+                                        const seen = new Set(prev.map((d) => d.id));
+                                        const merged = [...prev];
+                                        for (const item of nextPage.items) {
+                                          if (!seen.has(item.id)) merged.push(item);
+                                        }
+                                        return merged;
+                                      });
+                                      setAdminExamsCursor(nextPage.lastDoc);
+                                      setAdminExamsHasMore(nextPage.hasMore);
+                                    } finally {
+                                      setAdminExamsLoadingMore(false);
+                                    }
+                                  }}
+                                  className="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  {adminExamsLoadingMore ? 'Inapakia...' : 'Pakia +200'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={adminExamsLoadingMore}
+                                  onClick={async () => {
+                                    if (!adminExamsCursor || adminExamsLoadingAll) return;
+                                    adminExamsStopRef.current = false;
+                                    setAdminExamsLoadingAll(true);
+                                    try {
+                                      const slugMap: Record<string, string | undefined> = {
+                                        std7: 'primary',
+                                        f2: 'secondary',
+                                        f4: 'secondary',
+                                        f6: 'advanced',
+                                        colleges: 'colleges',
+                                      };
+                                      const subjectMap: Record<string, string | undefined> = {
+                                        mathematics: 'Mathematics',
+                                        'basic-math': 'Basic Mathematics',
+                                        physics: 'Physics',
+                                        chemistry: 'Chemistry',
+                                        biology: 'Biology',
+                                        geography: 'Geography',
+                                        history: 'History',
+                                        civics: 'Civics',
+                                        english: 'English',
+                                        kiswahili: 'Kiswahili',
+                                      };
+                                      const filters: {
+                                        status: 'approved';
+                                        documentType?: string;
+                                        categorySlug?: string;
+                                        subject?: string;
+                                      } = { status: 'approved' };
+                                      if (examLevelFilter !== 'all' && slugMap[examLevelFilter]) {
+                                        filters.categorySlug = slugMap[examLevelFilter];
+                                      } else if (examSubjectFilter !== 'all' && subjectMap[examSubjectFilter]) {
+                                        filters.subject = subjectMap[examSubjectFilter];
+                                      } else {
+                                        filters.documentType = 'Past Papers';
+                                      }
+
+                                      const seen = new Set(adminExamsList.map((d) => d.id));
+                                      let cursor = adminExamsCursor;
+                                      let hasMore = true;
+
+                                      while (hasMore && cursor && !adminExamsStopRef.current) {
+                                        const nextPage = await fetchDocumentsPage(filters, 200, cursor);
+                                        const additions: DocumentMetadata[] = [];
+                                        for (const item of nextPage.items) {
+                                          if (!seen.has(item.id)) {
+                                            seen.add(item.id);
+                                            additions.push(item);
+                                          }
+                                        }
+                                        if (additions.length > 0) {
+                                          setAdminExamsList((prev) => [...prev, ...additions]);
+                                        }
+                                        cursor = nextPage.lastDoc;
+                                        hasMore = nextPage.hasMore;
+                                        setAdminExamsCursor(cursor);
+                                        setAdminExamsHasMore(hasMore);
+                                      }
+
+                                      // Also include the 120 Practical / Instructions exam papers when viewing All
+                                      if (!adminExamsStopRef.current && examLevelFilter === 'all' && examSubjectFilter === 'all') {
+                                        const practicals = await fetchPracticalExams(200);
+                                        const practicalAdditions = practicals.filter((item) => !seen.has(item.id));
+                                        if (practicalAdditions.length > 0) {
+                                          setAdminExamsList((prev) => [...prev, ...practicalAdditions]);
+                                        }
+                                      }
+                                    } finally {
+                                      setAdminExamsLoadingAll(false);
+                                    }
+                                  }}
+                                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+                                >
+                                  Pakia Zote ({(totalExamsCount ?? filteredExams.length).toLocaleString()})
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 

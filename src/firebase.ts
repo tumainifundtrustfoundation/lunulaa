@@ -59,6 +59,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import {
   getResilientFirestoreSettings,
   isOfflineConnectivityError,
+  isPreviewIframeHost,
   resolveFirestoreDatabaseId,
   shouldActivateAppCheck,
 } from './utils/firestoreInitConfig';
@@ -293,6 +294,12 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
     } else if (err.code === 'auth/popup-blocked') {
       throw new Error('Kivinjari chako kimezuia dirisha la kuingia (Popup). Tafadhali ruhusu Popups kwa tovuti hii ili uweze kuingia.');
     } else if (err.code === 'auth/unauthorized-domain' || (err.message && err.message.includes('auth/unauthorized-domain'))) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      if (isPreviewIframeHost(host)) {
+        throw new Error(
+          `Kuingia kupitia Google hakukuweza kukamilika kwa sababu kikoa "${host}" hakijaongezwa kwenye Firebase Authorized Domains (mradi: ${firebaseConfig.projectId}). Kiongeze kwenye Firebase Console → Authentication → Settings → Authorized domains, au ingia kwa Barua Pepe na Nenosiri / Email Link.`
+        );
+      }
       throw new Error('Kuingia kupitia Google hakukuweza kukamilika hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link.');
     }
 

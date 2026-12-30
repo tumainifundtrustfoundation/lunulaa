@@ -616,13 +616,14 @@ export default function AdminView({
       }
 
       if (activeTab === 'approvals') {
-        const [aDocs, exactPending] = await Promise.all([
+        const [aDocs, loadedPending, exactPending] = await Promise.all([
           fetchDocuments(),
+          fetchDocuments({ status: 'pending', maxLimit: 250 }),
           countDocumentsByStatus('pending'),
         ]);
         aDocs.sort((a, b) => b.createdAt - a.createdAt);
+        loadedPending.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         setAllDocs(aDocs);
-        const loadedPending = aDocs.filter(d => d.status === 'pending');
         setPendingDocs(loadedPending);
         setTotalPendingCount(exactPending !== null ? exactPending : loadedPending.length);
       } else if (activeTab === 'documents' || activeTab === 'exam_manager') {
@@ -1892,9 +1893,12 @@ export default function AdminView({
       }
       
       setBulkReviewFeedback({ tone: 'success', message: 'Nyaraka imeidhinishwa kikamilifu na sasa ipo wazi kwenye maktaba.' });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to approve:', err);
-      setBulkReviewFeedback({ tone: 'error', message: 'Imeshindwa kuidhinisha nyaraka. Tafadhali jaribu tena.' });
+      setBulkReviewFeedback({
+        tone: 'error',
+        message: err?.message || 'Imeshindwa kuidhinisha nyaraka. Tafadhali jaribu tena.',
+      });
     } finally {
       setActioningId(null);
     }
@@ -1920,9 +1924,12 @@ export default function AdminView({
       }
       
       setBulkReviewFeedback({ tone: 'success', message: 'Nyaraka imekataliwa.' });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to reject:', err);
-      setBulkReviewFeedback({ tone: 'error', message: 'Imeshindwa kukataa nyaraka. Tafadhali jaribu tena.' });
+      setBulkReviewFeedback({
+        tone: 'error',
+        message: err?.message || 'Imeshindwa kukataa nyaraka. Tafadhali jaribu tena.',
+      });
     } finally {
       setActioningId(null);
     }

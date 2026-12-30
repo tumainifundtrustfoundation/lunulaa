@@ -29,9 +29,16 @@ export function readStaleCache<T>(key: string, maxAgeMs = DEFAULT_MAX_AGE_MS): T
   return tryRead(window.sessionStorage) ?? tryRead(window.localStorage);
 }
 
+const MAX_LOCAL_STORAGE_BYTES = 750 * 1024;
+
 export function writeStaleCache<T>(key: string, data: T): void {
   if (typeof window === 'undefined') return;
-  const payload = JSON.stringify({ ts: Date.now(), data } satisfies StaleCacheEnvelope<T>);
+  let payload: string;
+  try {
+    payload = JSON.stringify({ ts: Date.now(), data } satisfies StaleCacheEnvelope<T>);
+  } catch {
+    return;
+  }
 
   try {
     window.sessionStorage.setItem(key, payload);
@@ -39,9 +46,12 @@ export function writeStaleCache<T>(key: string, data: T): void {
     // Ignore storage quota or private-mode restrictions
   }
 
-  try {
-    window.localStorage.setItem(key, payload);
-  } catch {
-    // Ignore storage quota or private-mode restrictions
+  // Avoid filling 5MB localStorage quota with huge arrays
+  if (payload.length <= MAX_LOCAL_STORAGE_BYTES) {
+    try {
+      window.localStorage.setItem(key, payload);
+    } catch {
+      // Ignore storage quota or private-mode restrictions
+    }
   }
 }

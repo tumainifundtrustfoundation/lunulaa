@@ -13,12 +13,16 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
     },
     build: {
+      target: 'es2020',
+      chunkSizeWarningLimit: 900,
       rollupOptions: {
         output: {
           manualChunks: {
             'vendor-react': ['react', 'react-dom'],
+            'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore', 'firebase/storage'],
             'vendor-lucide': ['lucide-react'],
             'vendor-motion': ['motion'],
+            'vendor-recharts': ['recharts'],
           },
         },
       },

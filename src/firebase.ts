@@ -744,9 +744,16 @@ export const deleteDocumentMetadata = async (id: string): Promise<void> => {
   }
 };
 
-const DOCUMENTS_CACHE_TTL_MS = 60 * 1000;
+const DOCUMENTS_CACHE_TTL_MS = 5 * 60 * 1000;
+const COUNTS_CACHE_TTL_MS = 5 * 60 * 1000;
 const documentsCache = new Map<string, { data: DocumentMetadata[]; fetchedAt: number }>();
 const documentsInFlight = new Map<string, Promise<DocumentMetadata[]>>();
+const docCountCache = new Map<string, { value: number; fetchedAt: number }>();
+const docCountInFlight = new Map<string, Promise<number | null>>();
+let practicalExamsCache: { data: DocumentMetadata[]; fetchedAt: number } | null = null;
+let practicalExamsInFlight: Promise<DocumentMetadata[]> | null = null;
+let categoryCountsCache: { data: Record<string, number>; fetchedAt: number } | null = null;
+let categoryCountsInFlight: Promise<Record<string, number>> | null = null;
 
 function getDocumentsCacheKey(filters?: {
   category?: string;
@@ -763,6 +770,12 @@ function getDocumentsCacheKey(filters?: {
 export function invalidateDocumentsCache(): void {
   documentsCache.clear();
   documentsInFlight.clear();
+  docCountCache.clear();
+  docCountInFlight.clear();
+  practicalExamsCache = null;
+  practicalExamsInFlight = null;
+  categoryCountsCache = null;
+  categoryCountsInFlight = null;
 }
 
 /**
@@ -947,110 +960,190 @@ export const fetchDocumentsPage = async (
 };
 
 /**
- * Quota-efficient server-side document count (1 read per 1,000 matched index entries).
+ * Quota-efficient server-side document count (cached 5 min & deduplicated).
  */
 export const countDocumentsByStatus = async (status?: DocumentStatus): Promise<number | null> => {
-  try {
-    const colRef = collection(db, 'documents');
-    const q = status ? query(colRef, where('status', '==', status)) : query(colRef);
-    const snap = await getCountFromServer(q);
-    return snap.data().count;
-  } catch (err) {
-    console.warn('countDocumentsByStatus failed:', err);
-    return null;
+  const key = `status:${status || '__all__'}`;
+  const cached = docCountCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < COUNTS_CACHE_TTL_MS) {
+    return cached.value;
   }
+  const existing = docCountInFlight.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const colRef = collection(db, 'documents');
+      const q = status ? query(colRef, where('status', '==', status)) : query(colRef);
+      const snap = await getCountFromServer(q);
+      const count = snap.data().count;
+      docCountCache.set(key, { value: count, fetchedAt: Date.now() });
+      return count;
+    } catch (err) {
+      console.warn('countDocumentsByStatus failed:', err);
+      return cached ? cached.value : null;
+    } finally {
+      docCountInFlight.delete(key);
+    }
+  })();
+
+  docCountInFlight.set(key, promise);
+  return promise;
 };
 
 /**
- * Quota-efficient total count of approved exam records (Past Papers + Practical / Instructions).
+ * Quota-efficient total count of approved exam records (Past Papers + Practical / Instructions),
+ * cached 5 min & deduplicated.
  */
 export const countApprovedExams = async (): Promise<number | null> => {
-  try {
-    const colRef = collection(db, 'documents');
-    const [pastPapersSnap, practicalsSnap] = await Promise.all([
-      getCountFromServer(
-        query(colRef, where('status', '==', 'approved'), where('documentType', '==', 'Past Papers'))
-      ),
-      getCountFromServer(
-        query(
-          colRef,
-          where('status', '==', 'approved'),
-          where('resourceType', '==', 'Practical_or_Instructions')
-        )
-      ),
-    ]);
-    return pastPapersSnap.data().count + practicalsSnap.data().count;
-  } catch (err) {
-    console.warn('countApprovedExams failed:', err);
-    return null;
+  const key = 'approved_exams_total';
+  const cached = docCountCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < COUNTS_CACHE_TTL_MS) {
+    return cached.value;
   }
+  const existing = docCountInFlight.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const colRef = collection(db, 'documents');
+      const [pastPapersSnap, practicalsSnap] = await Promise.all([
+        getCountFromServer(
+          query(colRef, where('status', '==', 'approved'), where('documentType', '==', 'Past Papers'))
+        ),
+        getCountFromServer(
+          query(
+            colRef,
+            where('status', '==', 'approved'),
+            where('resourceType', '==', 'Practical_or_Instructions')
+          )
+        ),
+      ]);
+      const total = pastPapersSnap.data().count + practicalsSnap.data().count;
+      docCountCache.set(key, { value: total, fetchedAt: Date.now() });
+      return total;
+    } catch (err) {
+      console.warn('countApprovedExams failed:', err);
+      return cached ? cached.value : null;
+    } finally {
+      docCountInFlight.delete(key);
+    }
+  })();
+
+  docCountInFlight.set(key, promise);
+  return promise;
 };
 
 /**
  * Fetches approved Practical / Instructions exam papers (stored under documentType: 'Notes'
- * by CSV import) using single-field equality indexes so no extra composite index is needed.
+ * by CSV import), cached 5 min & deduplicated.
  */
 export const fetchPracticalExams = async (maxLimit = 150): Promise<DocumentMetadata[]> => {
-  try {
-    const colRef = collection(db, 'documents');
-    const q = query(
-      colRef,
-      where('status', '==', 'approved'),
-      where('resourceType', '==', 'Practical_or_Instructions'),
-      limit(Math.max(1, Math.min(maxLimit, 200)))
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata));
-  } catch (err) {
-    console.warn('fetchPracticalExams failed:', err);
-    return [];
+  const clamped = Math.max(1, Math.min(maxLimit, 200));
+  if (
+    practicalExamsCache &&
+    Date.now() - practicalExamsCache.fetchedAt < DOCUMENTS_CACHE_TTL_MS &&
+    practicalExamsCache.data.length >= Math.min(clamped, 120)
+  ) {
+    return practicalExamsCache.data.slice(0, clamped);
   }
+  if (practicalExamsInFlight) return practicalExamsInFlight;
+
+  const promise = (async () => {
+    try {
+      const colRef = collection(db, 'documents');
+      const q = query(
+        colRef,
+        where('status', '==', 'approved'),
+        where('resourceType', '==', 'Practical_or_Instructions'),
+        limit(200)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata));
+      practicalExamsCache = { data: list, fetchedAt: Date.now() };
+      return list;
+    } catch (err) {
+      console.warn('fetchPracticalExams failed:', err);
+      return practicalExamsCache?.data || [];
+    } finally {
+      practicalExamsInFlight = null;
+    }
+  })();
+
+  practicalExamsInFlight = promise;
+  const full = await promise;
+  return full.slice(0, clamped);
 };
 
-let categoryCountsCache: { data: Record<string, number>; fetchedAt: number } | null = null;
-const CATEGORY_COUNTS_CACHE_TTL_MS = 60 * 1000;
-
 /**
- * Quota-efficient count of approved documents within a single categorySlug.
+ * Quota-efficient count of approved documents within a single categorySlug (cached 5 min & deduplicated).
  */
 export const countApprovedByCategorySlug = async (slug: string): Promise<number | null> => {
-  try {
-    const colRef = collection(db, 'documents');
-    const q = query(
-      colRef,
-      where('status', '==', 'approved'),
-      where('categorySlug', '==', slug)
-    );
-    const snap = await getCountFromServer(q);
-    return snap.data().count;
-  } catch (err) {
-    console.warn('countApprovedByCategorySlug failed:', err);
-    return null;
+  const key = `cat:${slug}`;
+  const cached = docCountCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < COUNTS_CACHE_TTL_MS) {
+    return cached.value;
   }
+  const existing = docCountInFlight.get(key);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const colRef = collection(db, 'documents');
+      const q = query(
+        colRef,
+        where('status', '==', 'approved'),
+        where('categorySlug', '==', slug)
+      );
+      const snap = await getCountFromServer(q);
+      const count = snap.data().count;
+      docCountCache.set(key, { value: count, fetchedAt: Date.now() });
+      return count;
+    } catch (err) {
+      console.warn('countApprovedByCategorySlug failed:', err);
+      return cached ? cached.value : null;
+    } finally {
+      docCountInFlight.delete(key);
+    }
+  })();
+
+  docCountInFlight.set(key, promise);
+  return promise;
 };
 
 /**
- * Quota-efficient counts of approved documents across all category slugs (briefly cached).
+ * Quota-efficient counts of approved documents across all category slugs (cached 5 min & deduplicated).
  */
 export const countApprovedByCategorySlugs = async (
   slugs: string[]
 ): Promise<Record<string, number>> => {
-  if (categoryCountsCache && Date.now() - categoryCountsCache.fetchedAt < CATEGORY_COUNTS_CACHE_TTL_MS) {
+  if (categoryCountsCache && Date.now() - categoryCountsCache.fetchedAt < COUNTS_CACHE_TTL_MS) {
     return categoryCountsCache.data;
   }
-  const results: Record<string, number> = {};
-  await Promise.all(
-    slugs.map(async (slug) => {
-      const count = await countApprovedByCategorySlug(slug);
-      if (count !== null) {
-        results[slug] = count;
-      }
-    })
-  );
-  if (Object.keys(results).length > 0) {
-    categoryCountsCache = { data: results, fetchedAt: Date.now() };
+  if (categoryCountsInFlight) return categoryCountsInFlight;
+
+  const promise = (async () => {
+    const results: Record<string, number> = {};
+    await Promise.all(
+      slugs.map(async (slug) => {
+        const count = await countApprovedByCategorySlug(slug);
+        if (count !== null) {
+          results[slug] = count;
+        }
+      })
+    );
+    if (Object.keys(results).length > 0) {
+      categoryCountsCache = { data: results, fetchedAt: Date.now() };
+    }
+    return Object.keys(results).length > 0 ? results : categoryCountsCache?.data || {};
+  })();
+
+  categoryCountsInFlight = promise;
+  try {
+    return await promise;
+  } finally {
+    categoryCountsInFlight = null;
   }
-  return results;
 };
 
 /**

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
   AlertCircle,
@@ -26,6 +26,7 @@ export interface SignupPageViewProps {
   phone: string;
   setPhone: (val: string) => void;
   authError: string | null;
+  googleFallbackSuggested?: boolean;
   authLoading: boolean;
   otpSuccessMessage: string | null;
   handleGoogleSignIn: () => void;
@@ -199,6 +200,7 @@ export default function SignupPageView({
   phone,
   setPhone,
   authError,
+  googleFallbackSuggested = false,
   authLoading,
   otpSuccessMessage,
   handleGoogleSignIn,
@@ -206,6 +208,7 @@ export default function SignupPageView({
   onOpenPolicy,
 }: SignupPageViewProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const isSw = language === 'sw';
 
   return (
@@ -277,11 +280,30 @@ export default function SignupPageView({
 
               {/* Notices & Error Handling */}
               {authError && (
-                <div className="mb-4 bg-rose-50 rounded-xl p-3 border border-rose-200 text-xs text-rose-700">
+                <div className="mb-4 bg-rose-50 rounded-xl p-3 border border-rose-200 text-xs text-rose-700 space-y-2.5">
                   <div className="flex items-start gap-2">
                     <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-600" />
                     <p className="font-semibold leading-relaxed">{authError}</p>
                   </div>
+                  {googleFallbackSuggested && (
+                    <div className="flex flex-wrap gap-2 pt-0.5 pl-6">
+                      <button
+                        type="button"
+                        onClick={onSwitchToEmailLink}
+                        className="min-h-[38px] px-3 rounded-lg bg-[#1239B5] hover:bg-[#0E2F96] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Mail size={14} />
+                        <span>{isSw ? 'Ingia kwa Email Link' : 'Use Email Link'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => nameInputRef.current?.focus()}
+                        className="min-h-[38px] px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-[#1239B5] font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span>{isSw ? 'Jisajili kwa Barua Pepe' : 'Sign up with Email'}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -301,6 +323,7 @@ export default function SignupPageView({
                     className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                   />
                   <input
+                    ref={nameInputRef}
                     type="text"
                     required
                     aria-label={isSw ? 'Weka Jina lako' : 'Enter your Name'}
@@ -392,7 +415,7 @@ export default function SignupPageView({
                   {isSw ? 'Au jisajili kwa' : 'Or Signup with'}
                 </p>
 
-                <div className="flex items-center justify-center gap-3">
+                <div className="flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
                     onClick={handleGoogleSignIn}
@@ -406,6 +429,15 @@ export default function SignupPageView({
                       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                     </svg>
                     <span>Google</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSwitchToEmailLink}
+                    disabled={authLoading}
+                    className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[#1239B5] font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Mail size={14} className="shrink-0" />
+                    <span>Email Link</span>
                   </button>
                 </div>
               </div>

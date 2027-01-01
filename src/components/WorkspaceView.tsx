@@ -100,8 +100,6 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
         fetchData(res.accessToken);
       } else if (res?.user) {
         setError('Akaunti yako imethibitishwa kwenye wavuti. Ufikiaji wa moja kwa moja wa Google Workspace umezimwa kwa sasa.');
-      } else {
-        throw new Error('Hukuweza kuunganisha akaunti yako.');
       }
     } catch (err: any) {
       setError(err.message || 'Kuingia kumeshindikana. Tafadhali jaribu tena.');

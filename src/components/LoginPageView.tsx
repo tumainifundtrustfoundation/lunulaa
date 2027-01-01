@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
   AlertCircle,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Mail,
 } from 'lucide-react';
 import Logo from './Logo';
 import SignupPageView from './SignupPageView';
@@ -25,6 +26,7 @@ export interface LoginPageViewProps {
   setPhone: (val: string) => void;
   authError: string | null;
   setAuthError: (val: string | null) => void;
+  googleFallbackSuggested?: boolean;
   authLoading: boolean;
   otpSuccessMessage: string | null;
   setOtpSuccessMessage: (val: string | null) => void;
@@ -267,6 +269,7 @@ export default function LoginPageView({
   setPhone,
   authError,
   setAuthError,
+  googleFallbackSuggested = false,
   authLoading,
   otpSuccessMessage,
   setOtpSuccessMessage,
@@ -294,6 +297,7 @@ export default function LoginPageView({
   onOpenPolicy,
 }: LoginPageViewProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
   const isSw = language === 'sw';
 
   const cardTitle = emailConfirmRequired
@@ -333,6 +337,7 @@ export default function LoginPageView({
         phone={phone}
         setPhone={setPhone}
         authError={authError}
+        googleFallbackSuggested={googleFallbackSuggested}
         authLoading={authLoading}
         otpSuccessMessage={otpSuccessMessage}
         handleGoogleSignIn={handleGoogleSignIn}
@@ -409,11 +414,39 @@ export default function LoginPageView({
 
             {/* Shared Error & Success Notices */}
             {authError && (
-              <div className="mb-4 bg-white rounded-xl p-3.5 border border-rose-200 text-xs text-rose-700 shadow-xs">
+              <div className="mb-4 bg-white rounded-xl p-3.5 border border-rose-200 text-xs text-rose-700 shadow-xs space-y-2.5">
                 <div className="flex items-start gap-2">
                   <AlertCircle size={16} className="shrink-0 mt-0.5 text-rose-600" />
                   <p className="font-semibold leading-relaxed">{authError}</p>
                 </div>
+                {googleFallbackSuggested && (
+                  <div className="flex flex-wrap gap-2 pt-0.5 pl-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError(null);
+                        setOtpSuccessMessage(null);
+                        setLinkSentMessage(null);
+                        setAuthTab('email_link');
+                      }}
+                      className="min-h-[38px] px-3 rounded-lg bg-[#0B52D1] hover:bg-[#0943AC] text-white font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Mail size={14} />
+                      <span>{isSw ? 'Ingia kwa Email Link' : 'Use Email Link'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError(null);
+                        setAuthTab('login');
+                        requestAnimationFrame(() => emailInputRef.current?.focus());
+                      }}
+                      className="min-h-[38px] px-3 rounded-lg bg-[#E8F0FE] hover:bg-[#D8E5FD] text-[#0B52D1] font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>{isSw ? 'Tumia Barua Pepe & Nenosiri' : 'Use Email & Password'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -649,6 +682,7 @@ export default function LoginPageView({
 
                   <div>
                     <input
+                      ref={emailInputRef}
                       type="email"
                       required
                       aria-label={isSw ? 'Barua pepe au Jina la mtumiaji' : 'Email or Username'}
@@ -718,7 +752,7 @@ export default function LoginPageView({
                     {isSw ? 'Au ingia kwa' : 'Or login with'}
                   </p>
 
-                  <div className="grid grid-cols-1 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={handleGoogleSignIn}
@@ -732,6 +766,20 @@ export default function LoginPageView({
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                       </svg>
                       <span>Google</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError(null);
+                        setOtpSuccessMessage(null);
+                        setLinkSentMessage(null);
+                        setAuthTab('email_link');
+                      }}
+                      disabled={authLoading}
+                      className="h-11 rounded-xl bg-white/95 hover:bg-white text-[#0B52D1] font-bold text-xs px-3 flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Mail size={15} className="shrink-0" />
+                      <span>{isSw ? 'Email Link' : 'Email Link'}</span>
                     </button>
                   </div>
                 </div>

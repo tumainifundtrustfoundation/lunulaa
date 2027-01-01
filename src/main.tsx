@@ -4,16 +4,17 @@ import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
 
-// Register Service Worker for offline/low-connection support (always check for fresh sw.js)
+// Purge legacy offline page/data caches so no page can be served offline
 if ('caches' in window) {
   caches.keys().then((keys) => {
     keys.forEach((key) => {
-      if (key === 'lupanulla-academic-cache-v1' || key === 'lupanulla-academic-cache-v2') {
+      if (key !== 'lupanulla-offline-v9-online-only') {
         caches.delete(key).catch(() => {});
       }
     });
   }).catch(() => {});
 }
+// Register online-only Service Worker (always check for fresh sw.js)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })

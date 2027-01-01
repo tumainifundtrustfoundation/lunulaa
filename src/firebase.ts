@@ -4,6 +4,8 @@ import { getAnalytics, isSupported as isAnalyticsSupported, Analytics } from 'fi
 import {
   getAuth,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signOut,
@@ -283,11 +285,73 @@ let cachedAccessToken: string | null = null;
 let isSigningIn = false;
 
 /**
- * Standard Web Sign-In with Google
+ * Detect restricted in-app WebViews (WhatsApp, Facebook, Instagram, TikTok, etc.)
+ * where Google login popups are frequently blocked or closed immediately.
+ */
+export const isInAppBrowser = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|WhatsApp|BytedanceWebview|TikTok|musical_ly|Line\/|Snapchat|MicroMessenger|Twitter|; wv\)/i.test(ua);
+};
+
+/**
+ * Custom error helper that flags Google login failures so the UI can show
+ * one-tap buttons to switch to Email & Password or Email Link.
+ */
+const createGoogleFallbackError = (message: string, code: string): Error & { code: string; isGoogleLoginFallback: true } => {
+  const error = new Error(message) as Error & { code: string; isGoogleLoginFallback: true };
+  error.code = code;
+  error.isGoogleLoginFallback = true;
+  return error;
+};
+
+/**
+ * Complete a pending Google signInWithRedirect flow on page load (public domains).
+ */
+export const completeGoogleRedirectSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
+  if (typeof window === 'undefined' || isPreviewIframeHost(window.location.hostname)) {
+    return null;
+  }
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result?.user) return null;
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token = credential?.accessToken || '';
+    cachedAccessToken = token || null;
+    void ensureUserProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla').catch(() => {});
+    return { user: result.user, accessToken: token };
+  } catch (err: any) {
+    console.warn('Google Redirect Result Warning:', err);
+    if (err?.code === 'auth/unauthorized-domain') {
+      throw createGoogleFallbackError(
+        'Kuingia kwa Google hakupatikani kwa sasa hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link hapa chini.',
+        err.code
+      );
+    }
+    return null;
+  }
+};
+
+/**
+ * Standard Web Sign-In with Google.
+ * Keeps signInWithPopup inside AI Studio preview iframes; on normal public domains,
+ * automatically falls back to same-page signInWithRedirect when inside in-app browsers
+ * or when a browser blocks the popup window.
  */
 export const signInWithGoogle = async (): Promise<{ user: User; accessToken: string } | null> => {
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isPreview = isPreviewIframeHost(host);
+  const popupOpenedAt = Date.now();
+
   try {
     isSigningIn = true;
+
+    // On public domains inside WhatsApp/Facebook/Instagram/TikTok WebViews, use redirect directly
+    if (!isPreview && isInAppBrowser()) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+
     const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     const token = credential?.accessToken || '';
@@ -300,20 +364,53 @@ export const signInWithGoogle = async (): Promise<{ user: User; accessToken: str
   } catch (err: any) {
     console.warn('Google Sign In Error:', err);
 
-    if (err.code === 'auth/popup-closed-by-user') {
-      throw new Error('Dirisha la kuingia limefungwa kabla ya kumaliza. Tafadhali ruhusu "Popups" kwenye kivinjari chako na usifunge dirisha mapema.');
-    } else if (err.code === 'auth/cancelled-popup-request') {
-      throw new Error('Ombi la kuingia lilighairiwa. Tafadhali jaribu tena.');
-    } else if (err.code === 'auth/popup-blocked') {
-      throw new Error('Kivinjari chako kimezuia dirisha la kuingia (Popup). Tafadhali ruhusu Popups kwa tovuti hii ili uweze kuingia.');
-    } else if (err.code === 'auth/unauthorized-domain' || (err.message && err.message.includes('auth/unauthorized-domain'))) {
-      const host = typeof window !== 'undefined' ? window.location.hostname : '';
-      if (isPreviewIframeHost(host)) {
-        throw new Error(
-          `Kuingia kupitia Google hakukuweza kukamilika kwa sababu kikoa "${host}" hakijaongezwa kwenye Firebase Authorized Domains (mradi: ${firebaseConfig.projectId}). Kiongeze kwenye Firebase Console → Authentication → Settings → Authorized domains, au ingia kwa Barua Pepe na Nenosiri / Email Link.`
+    const code = err?.code || '';
+    const closedInstantly = code === 'auth/popup-closed-by-user' && Date.now() - popupOpenedAt < 1500;
+    const canFallbackToRedirect =
+      !isPreview &&
+      (code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        closedInstantly);
+
+    if (canFallbackToRedirect) {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      } catch (redirectErr: any) {
+        console.warn('Google Redirect Fallback Error:', redirectErr);
+        throw createGoogleFallbackError(
+          'Kuingia kwa Google hakukukamilika kwenye kivinjari hiki. Tumia Barua Pepe na Nenosiri au Email Link hapa chini.',
+          redirectErr?.code || code
         );
       }
-      throw new Error('Kuingia kupitia Google hakukuweza kukamilika hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link.');
+    }
+
+    if (code === 'auth/popup-closed-by-user') {
+      throw createGoogleFallbackError(
+        'Dirisha la Google limefungwa kabla ya kumaliza. Jaribu tena, au ingia kirahisi kwa Barua Pepe au Email Link.',
+        code
+      );
+    } else if (code === 'auth/cancelled-popup-request') {
+      throw createGoogleFallbackError(
+        'Ombi la kuingia limeghairiwa. Bonyeza mara moja kujaribu tena, au tumia Barua Pepe hapa chini.',
+        code
+      );
+    } else if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      throw createGoogleFallbackError(
+        'Kivinjari hiki kimeshindwa kufungua ukurasa wa Google. Usiwe na wasiwasi — ingia kirahisi kwa Barua Pepe au Email Link hapa chini.',
+        code
+      );
+    } else if (code === 'auth/unauthorized-domain' || (err.message && err.message.includes('auth/unauthorized-domain'))) {
+      if (isPreview) {
+        throw createGoogleFallbackError(
+          `Kuingia kwa Google hakupatikani kwenye preview hii (${host}). Tumia Barua Pepe na Nenosiri au Email Link hapa chini, au ongeza kikoa hiki kwenye Firebase Authorized Domains.`,
+          'auth/unauthorized-domain'
+        );
+      }
+      throw createGoogleFallbackError(
+        'Kuingia kwa Google hakupatikani kwa sasa hapa. Tafadhali ingia kwa Barua Pepe na Nenosiri au Email Link hapa chini.',
+        'auth/unauthorized-domain'
+      );
     }
 
     throw err;

@@ -42,6 +42,7 @@ import {
   updateUserProfile,
   awardStudyPoints,
   signInWithGoogle, 
+  completeGoogleRedirectSignIn,
   logoutUser,
   signInAsGuest,
   fetchDocumentById
@@ -263,6 +264,7 @@ export default function App() {
   const [fullName, setFullName] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [googleFallbackSuggested, setGoogleFallbackSuggested] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(false);
 
   // Create refs to prevent stale closure in global event listener
@@ -638,6 +640,29 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Complete any pending Google signInWithRedirect login on public domains
+  useEffect(() => {
+    void completeGoogleRedirectSignIn()
+      .then((result) => {
+        if (result?.user) {
+          setUserProfile((prev) =>
+            prev?.uid === result.user.uid
+              ? prev
+              : buildOptimisticProfile(result.user, result.user.displayName || 'Mwanafunzi Lupanulla')
+          );
+          setShowSignInModal(false);
+          setAuthError(null);
+          setGoogleFallbackSuggested(false);
+          void refreshProfile(result.user.uid, result.user.displayName || 'Mwanafunzi Lupanulla');
+        }
+      })
+      .catch((err: any) => {
+        setAuthError(err?.message || 'Kuingia kwa Google hakukukamilika. Tumia Barua Pepe au Email Link.');
+        setGoogleFallbackSuggested(true);
+        setShowSignInModal(true);
+      });
+  }, []);
+
   const [otpSkipped, setOtpSkipped] = useState<boolean>(sessionStorage.getItem('lupanulla-otp-skipped') === 'true');
 
   // Forced verification if user is logged in but not verified - disabled auto-popup to allow free entry!
@@ -838,6 +863,7 @@ export default function App() {
   const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     setAuthError(null);
+    setGoogleFallbackSuggested(false);
     try {
       const result = await signInWithGoogle();
       if (result) {
@@ -852,7 +878,11 @@ export default function App() {
       }
     } catch (err: any) {
       console.warn('Google authorization error:', err);
-      setAuthError(err?.message || 'Kuingia kupitia Google hakukukamilika. Tafadhali jaribu Barua Pepe na Nenosiri au Email Link.');
+      setAuthError(
+        err?.message ||
+          'Kuingia kwa Google hakukukamilika. Usiwe na wasiwasi — tumia Barua Pepe na Nenosiri au Email Link hapa chini.'
+      );
+      setGoogleFallbackSuggested(true);
     } finally {
       setAuthLoading(false);
     }
@@ -1770,7 +1800,11 @@ export default function App() {
             phone={phone}
             setPhone={setPhone}
             authError={authError}
-            setAuthError={setAuthError}
+            setAuthError={(val) => {
+              setAuthError(val);
+              if (!val) setGoogleFallbackSuggested(false);
+            }}
+            googleFallbackSuggested={googleFallbackSuggested}
             authLoading={authLoading}
             otpSuccessMessage={otpSuccessMessage}
             setOtpSuccessMessage={setOtpSuccessMessage}

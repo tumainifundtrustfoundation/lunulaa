@@ -29,9 +29,9 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
       : 'ring-[1.5px] ring-white/80 bg-[#0F3D75] shadow-sm';
 
   const outerRingSizeClass = {
-    sm: '-inset-[5px]',
-    md: '-inset-[5.5px]',
-    lg: '-inset-[8px]',
+    sm: '-inset-[2.5px]',
+    md: '-inset-[3px]',
+    lg: '-inset-[4px]',
   };
 
   return (
@@ -41,9 +41,9 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
     >
       <span
         aria-hidden="true"
-        className={`logo-red-zoom-wrap pointer-events-none absolute rounded-full ${outerRingSizeClass[size]}`}
+        className={`logo-black-zoom-wrap pointer-events-none absolute rounded-full ${outerRingSizeClass[size]}`}
       >
-        <span className="logo-red-spin-ring block w-full h-full rounded-full" />
+        <span className="logo-black-spin-ring block w-full h-full rounded-full" />
       </span>
       <div className={`relative z-10 w-full h-full inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass}`}>
         <img

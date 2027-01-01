@@ -398,16 +398,6 @@ export default function SignupPageView({
                     </svg>
                     <span>Google</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={onSwitchToEmailLink}
-                    disabled={authLoading}
-                    className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Mail size={14} className="text-[#1239B5] shrink-0" />
-                    <span>Email Link</span>
-                  </button>
                 </div>
               </div>
 

@@ -72,8 +72,8 @@
   .hero-image-settle,
   .lupanulla-new-badge,
   .lupanulla-new-badge-glow,
-  .logo-red-zoom-wrap,
-  .logo-red-spin-ring {
+  .logo-black-zoom-wrap,
+  .logo-black-spin-ring {
     animation: none !important;
   }
   .card-lift,
@@ -600,10 +600,10 @@ body.theme-transitioning *::after {
   will-change: transform, opacity;
 }
 
-/* Logo thick red ring — smooth continuous zoom in/out + rotation */
-@keyframes logoRedZoom {
+/* Logo thin black ring — smooth continuous zoom in/out + rotation */
+@keyframes logoBlackZoom {
   0%, 100% {
-    transform: scale(0.95);
+    transform: scale(0.97);
     opacity: 0.92;
   }
   50% {
@@ -612,7 +612,7 @@ body.theme-transitioning *::after {
   }
 }
 
-@keyframes logoRedSpin {
+@keyframes logoBlackSpin {
   from {
     transform: rotate(0deg);
   }
@@ -621,28 +621,26 @@ body.theme-transitioning *::after {
   }
 }
 
-.logo-red-zoom-wrap {
-  animation: logoRedZoom 1.5s ease-in-out infinite;
+.logo-black-zoom-wrap {
+  animation: logoBlackZoom 1.5s ease-in-out infinite;
   transform-origin: center;
   will-change: transform, opacity;
 }
 
-.logo-red-spin-ring {
+.logo-black-spin-ring {
   background: conic-gradient(
     from 0deg,
-    #991b1b 0deg,
-    #dc2626 65deg,
-    #ef4444 105deg,
-    #fecaca 135deg,
-    #ef4444 165deg,
-    #991b1b 220deg,
-    #dc2626 275deg,
-    #fca5a5 310deg,
-    #dc2626 338deg,
-    #991b1b 360deg
+    #000000 0deg,
+    #111111 75deg,
+    #52525b 115deg,
+    #111111 155deg,
+    #000000 225deg,
+    #171717 285deg,
+    #3f3f46 315deg,
+    #000000 360deg
   );
-  box-shadow: 0 0 12px 2px rgba(220, 38, 38, 0.58);
-  animation: logoRedSpin 2.4s linear infinite;
+  box-shadow: 0 0 6px 1px rgba(0, 0, 0, 0.35);
+  animation: logoBlackSpin 2.4s linear infinite;
   transform-origin: center;
   will-change: transform;
 }

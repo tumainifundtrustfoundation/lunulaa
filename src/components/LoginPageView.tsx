@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Mail,
 } from 'lucide-react';
 import Logo from './Logo';
 import SignupPageView from './SignupPageView';
@@ -694,22 +693,7 @@ export default function LoginPageView({
                     Or login with
                   </p>
 
-                  <div className="grid grid-cols-2 gap-3.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthError(null);
-                        setOtpSuccessMessage(null);
-                        setLinkSentMessage(null);
-                        setAuthTab('email_link');
-                      }}
-                      disabled={authLoading}
-                      className="h-11 rounded-xl bg-[#E8F0FE] hover:bg-white text-[#0B52D1] font-bold text-xs px-3 flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <Mail size={16} className="text-[#0B52D1] shrink-0" />
-                      <span>Email Link</span>
-                    </button>
-
+                  <div className="grid grid-cols-1 gap-3.5">
                     <button
                       type="button"
                       onClick={handleGoogleSignIn}

@@ -40,7 +40,9 @@ export function getResilientFirestoreSettings(
       experimentalForceLongPolling: true,
       useFetchStreams: false,
       experimentalLongPollingOptions: {
-        timeoutSeconds: 10,
+        // Use the minimum supported interval (5s) so buffering proxies flush
+        // responses before Firestore's 10s OnlineState offline alarm fires.
+        timeoutSeconds: 5,
       },
     };
   }

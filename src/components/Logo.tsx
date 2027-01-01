@@ -25,13 +25,13 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
 
   const ringClass =
     variant === 'inverted'
-      ? 'ring-[3px] ring-red-600 bg-[#0F3D75] shadow-md'
-      : 'ring-[3px] ring-red-600 bg-[#0F3D75] shadow-sm';
+      ? 'ring-[1.5px] ring-white/70 bg-[#0F3D75] shadow-md'
+      : 'ring-[1.5px] ring-white/80 bg-[#0F3D75] shadow-sm';
 
   const outerRingSizeClass = {
-    sm: '-inset-[3px] border-[4px]',
-    md: '-inset-[3.5px] border-[4.5px]',
-    lg: '-inset-[5px] border-[6px]',
+    sm: '-inset-[5px]',
+    md: '-inset-[5.5px]',
+    lg: '-inset-[8px]',
   };
 
   return (
@@ -41,9 +41,11 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
     >
       <span
         aria-hidden="true"
-        className={`logo-red-zoom-ring pointer-events-none absolute rounded-full ${outerRingSizeClass[size]}`}
-      />
-      <div className={`relative w-full h-full inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass}`}>
+        className={`logo-red-zoom-wrap pointer-events-none absolute rounded-full ${outerRingSizeClass[size]}`}
+      >
+        <span className="logo-red-spin-ring block w-full h-full rounded-full" />
+      </span>
+      <div className={`relative z-10 w-full h-full inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass}`}>
         <img
           src={imgSrc}
           alt="Lupanulla Elimu Hub — Tanzania"

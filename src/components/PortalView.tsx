@@ -117,7 +117,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
 
   useEffect(() => {
     let active = true;
-    fetchDocuments({ status: 'approved' })
+    fetchDocuments({ status: 'approved', maxLimit: 36 })
       .then((docs) => {
         if (!active) return;
         const mapped = docs.map(mapDocumentToPortalResource);

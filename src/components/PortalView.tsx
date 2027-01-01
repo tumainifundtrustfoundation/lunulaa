@@ -49,7 +49,7 @@ import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from './ScrollReveal';
 import AnimatedCounter from './AnimatedCounter';
 import { getParallaxRange } from '../utils/scrollMotion';
 import {
-  fetchDocuments,
+  fetchDocumentsPage,
   fetchSiteContent,
   fetchWebsiteNews,
   incrementDocumentDownloads,
@@ -67,6 +67,8 @@ interface PortalViewProps {
 
 const PORTAL_DOCS_CACHE_KEY = 'lupanulla_portal_docs_v1';
 const PORTAL_NEWS_CACHE_KEY = 'lupanulla_portal_news_v1';
+const PORTAL_APPROVED_COUNT_CACHE_KEY = 'lupanulla_portal_approved_count_v1';
+const PORTAL_CATEGORY_COUNTS_CACHE_KEY = 'lupanulla_portal_category_counts_v1';
 
 const CATEGORY_SW_DESC: Record<EducationCategorySlug, string> = {
   nursery: 'Vitabu vya kusoma, kuandika na kuhesabu, chati za fonetiki na shughuli za mtaala wa TIE kwa awali.',
@@ -123,6 +125,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
     () => readStaleCache<PortalNewsArticle[]>(PORTAL_NEWS_CACHE_KEY),
     []
   );
+  const initialCachedApprovedCount = useMemo(
+    () => readStaleCache<number>(PORTAL_APPROVED_COUNT_CACHE_KEY),
+    []
+  );
+  const initialCachedCategoryCounts = useMemo(
+    () => readStaleCache<Record<string, number>>(PORTAL_CATEGORY_COUNTS_CACHE_KEY),
+    []
+  );
 
   const [heroQuery, setHeroQuery] = useState('');
   const [heroType, setHeroType] = useState('All');
@@ -135,8 +145,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
   const [newsletterSubmitting, setNewsletterSubmitting] = useState(false);
   const [liveResources, setLiveResources] = useState<PortalResource[]>(initialCachedResources || []);
   const [loadingResources, setLoadingResources] = useState(!initialCachedResources);
-  const [totalApprovedCount, setTotalApprovedCount] = useState<number | null>(null);
-  const [serverCategoryCounts, setServerCategoryCounts] = useState<Record<string, number>>({});
+  const [totalApprovedCount, setTotalApprovedCount] = useState<number | null>(
+    typeof initialCachedApprovedCount === 'number' && initialCachedApprovedCount >= 0
+      ? initialCachedApprovedCount
+      : null
+  );
+  const [serverCategoryCounts, setServerCategoryCounts] = useState<Record<string, number>>(
+    initialCachedCategoryCounts || {}
+  );
   const [displayedNewsUpdates, setDisplayedNewsUpdates] = useState<PortalNewsArticle[]>(
     initialCachedNews || []
   );
@@ -154,12 +170,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
 
   useEffect(() => {
     let active = true;
-    fetchDocuments({ status: 'approved', maxLimit: 36 })
-      .then((docs) => {
+    fetchDocumentsPage({ status: 'approved' }, 36, null)
+      .then((page) => {
         if (!active) return;
-        const mapped = docs.map(mapDocumentToPortalResource);
-        setLiveResources(mapped);
-        writeStaleCache(PORTAL_DOCS_CACHE_KEY, mapped);
+        const mapped = page.items.map(mapDocumentToPortalResource);
+        if (mapped.length > 0) {
+          setLiveResources(mapped);
+          writeStaleCache(PORTAL_DOCS_CACHE_KEY, mapped);
+        }
       })
       .catch((err) => {
         console.warn('Could not load live portal resources:', err);
@@ -169,10 +187,16 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
       });
 
     countDocumentsByStatus('approved').then((count) => {
-      if (active && count !== null) setTotalApprovedCount(count);
+      if (active && count !== null) {
+        setTotalApprovedCount(count);
+        writeStaleCache(PORTAL_APPROVED_COUNT_CACHE_KEY, count);
+      }
     });
     countApprovedByCategorySlugs(EDUCATION_CATEGORIES.map((c) => c.slug)).then((counts) => {
-      if (active && Object.keys(counts).length > 0) setServerCategoryCounts(counts);
+      if (active && Object.keys(counts).length > 0) {
+        setServerCategoryCounts(counts);
+        writeStaleCache(PORTAL_CATEGORY_COUNTS_CACHE_KEY, counts);
+      }
     });
 
     Promise.all([
@@ -228,13 +252,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
     return () => { active = false; };
   }, []);
 
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const res of liveResources) {
-      counts[res.categorySlug] = (counts[res.categorySlug] || 0) + 1;
-    }
-    return { ...counts, ...serverCategoryCounts };
-  }, [liveResources, serverCategoryCounts]);
+  const categoryCounts = useMemo(() => serverCategoryCounts, [serverCategoryCounts]);
 
   const quickResourceTypes = [
     'All',
@@ -592,15 +610,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500 tabular-nums">
               <span>
                 <strong className="text-slate-900 font-semibold">
-                  {(totalApprovedCount ?? liveResources.length) > 0 ? (
-                    <AnimatedCounter value={totalApprovedCount ?? liveResources.length} />
+                  {totalApprovedCount !== null && totalApprovedCount > 0 ? (
+                    <AnimatedCounter value={totalApprovedCount} />
                   ) : (
-                    <AnimatedCounter value={56} suffix="+" />
+                    <span>—</span>
                   )}
                 </strong>{' '}
-                {(totalApprovedCount ?? liveResources.length) > 0
-                  ? isSw ? 'nyaraka zilizochapishwa' : 'published resources'
-                  : isSw ? 'vyanzo na miongozo' : 'sources & guides'}
+                {isSw ? 'nyaraka zilizochapishwa' : 'published resources'}
               </span>
               <span aria-hidden="true" className="text-slate-300">·</span>
               <span>

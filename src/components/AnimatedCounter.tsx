@@ -38,6 +38,11 @@ export default function AnimatedCounter({
       return;
     }
 
+    if (hasAnimatedRef.current) {
+      setDisplayValue(safeTarget);
+      return;
+    }
+
     const node = spanRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
       setDisplayValue(safeTarget);

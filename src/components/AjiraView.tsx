@@ -199,7 +199,7 @@ export default function AjiraView() {
     if (job.sourceUrl) {
       window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
     } else {
-      appToast(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa shule: ${job.school}. Msaada: lupanulla.co.tz@gmail.com au WhatsApp ${PAYMENT_PHONE}.`, 'info', 7000);
+      appToast(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa shule: ${job.school}. Msaada: service@lupanulla.co.tz au WhatsApp ${PAYMENT_PHONE}.`, 'info', 7000);
     }
   };
 

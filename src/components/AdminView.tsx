@@ -3283,7 +3283,7 @@ export default function AdminView({
             Unahitaji msaada wa kiufundi au umesahau nenosiri lako la usimamizi?
           </p>
           <p className="text-xs font-bold text-slate-700">
-            Wasiliana na msaada: <a href="mailto:lupanulla.co.tz@hotmail.com" className="text-rose-600 hover:underline">lupanulla.co.tz@hotmail.com</a>
+            Wasiliana na msaada: <a href="mailto:service@lupanulla.co.tz" className="text-rose-600 hover:underline">service@lupanulla.co.tz</a>
           </p>
         </div>
       </div>

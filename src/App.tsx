@@ -56,6 +56,8 @@ import FeedbackModal from './components/FeedbackModal';
 import RotatingBanner from './components/RotatingBanner';
 import WelcomeNotification from './components/WelcomeNotification';
 import DownloadProgressToast from './components/DownloadProgressToast';
+import FloatingAiAssistant from './components/FloatingAiAssistant';
+import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from './components/ScrollReveal';
 import type { ContactSubjectOption } from './components/ContactUsView';
 
 const AdminView = lazyWithRetry(() => import('./components/AdminView'));
@@ -152,9 +154,12 @@ export default function App() {
   const [language, setLanguage] = useState<'sw' | 'en'>((localStorage.getItem('lupanulla-lang') as 'sw' | 'en') || 'sw');
   const [showWhatsAppFloating, setShowWhatsAppFloating] = useState<boolean>(false);
 
-  // Synchronize language with localStorage
+  // Synchronize language with localStorage and document lang attribute
   useEffect(() => {
     localStorage.setItem('lupanulla-lang', language);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language;
+    }
   }, [language]);
 
   const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
@@ -1116,7 +1121,9 @@ export default function App() {
         {profileLoading && user && (
           <div className="flex items-center justify-center py-6 gap-2 text-cyan-600 animate-pulse">
             <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
-            <span className="text-xs font-bold uppercase tracking-wider">Inasawazisha akaunti ya Lupanulla...</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {language === 'sw' ? 'Inasawazisha akaunti ya Lupanulla...' : 'Syncing your Lupanulla account...'}
+            </span>
           </div>
         )}
 
@@ -1127,28 +1134,37 @@ export default function App() {
               <ShieldAlert size={40} />
             </div>
             <div className="space-y-2">
-              <h2 className="font-display font-black text-2xl text-slate-900 uppercase">Akaunti Imesimamishwa</h2>
-              <p className="text-xs text-red-600 font-extrabold uppercase tracking-wider">Account Suspended</p>
+              <h2 className="font-display font-black text-2xl text-slate-900 uppercase">
+                {language === 'sw' ? 'Akaunti Imesimamishwa' : 'Account Suspended'}
+              </h2>
+              <p className="text-xs text-red-600 font-extrabold uppercase tracking-wider">
+                {language === 'sw' ? 'Account Suspended' : 'Akaunti Imesimamishwa'}
+              </p>
             </div>
             <div className="bg-red-50/50 rounded-2xl p-4.5 border border-red-100/50 text-left space-y-2">
-              <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Sababu ya Kusimamishwa:</p>
+              <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+                {language === 'sw' ? 'Sababu ya Kusimamishwa:' : 'Suspension Reason:'}
+              </p>
               <p className="text-sm font-semibold text-slate-700 leading-relaxed italic">
-                "{userProfile.suspensionReason || 'Ukiukaji wa masharti ya matumizi ya mfumo.'}"
+                "{userProfile.suspensionReason || (language === 'sw' ? 'Ukiukaji wa masharti ya matumizi ya mfumo.' : 'Violation of platform terms of use.')}"
               </p>
               {userProfile.suspendedAt && (
                 <p className="text-xs text-slate-400 font-medium">
-                  Imesimamishwa mnamo: {new Date(userProfile.suspendedAt).toLocaleDateString('sw-TZ', { dateStyle: 'long' })}
+                  {language === 'sw' ? 'Imesimamishwa mnamo:' : 'Suspended on:'}{' '}
+                  {new Date(userProfile.suspendedAt).toLocaleDateString(language === 'sw' ? 'sw-TZ' : 'en-GB', { dateStyle: 'long' })}
                 </p>
               )}
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Kama unahisi uamuzi huu si sahihi au unahitaji usaidizi wa kurejesha akaunti yako, tafadhali wasiliana na Lupanulla Foundation kupitia barua pepe rasmi au msimamizi mkuu wa mfumo.
+              {language === 'sw'
+                ? 'Kama unahisi uamuzi huu si sahihi au unahitaji usaidizi wa kurejesha akaunti yako, tafadhali wasiliana na Lupanulla Foundation kupitia barua pepe rasmi au msimamizi mkuu wa mfumo.'
+                : 'If you believe this decision is an error or need help restoring your account, please contact Lupanulla Foundation via our official email.'}
             </p>
             <button
               onClick={handleSignOut}
               className="w-full bg-slate-950 hover:bg-slate-800 text-white font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
             >
-              <LogOut size={14} /> Ondoka Kwenye Akaunti
+              <LogOut size={14} /> {language === 'sw' ? 'Ondoka Kwenye Akaunti' : 'Sign Out'}
             </button>
           </div>
         ) : (
@@ -1165,6 +1181,7 @@ export default function App() {
               <PortalView 
                 onNavigate={navigateTo} 
                 userProfile={userProfile}
+                language={language}
                 onSearchSubmit={(query, resourceType) => {
                   setSearchQuery(query);
                   setLibraryResourceType(resourceType || 'All');
@@ -1309,10 +1326,12 @@ export default function App() {
               ) : (
                 <div className="max-w-lg mx-auto my-12 bg-white border border-slate-200 rounded-3xl p-8 text-center shadow-sm space-y-5">
                   <h2 className="font-display font-extrabold text-xl text-[#0F3D75]">
-                    Ingia au Jisajili Kwanza
+                    {language === 'sw' ? 'Ingia au Jisajili Kwanza' : 'Sign In or Create Account First'}
                   </h2>
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    Ukurasa huu unapatikana kwa watumiaji walioingia kwenye akaunti pekee. Tafadhali ingia au fungua akaunti bure ili kuendelea.
+                    {language === 'sw'
+                      ? 'Ukurasa huu unapatikana kwa watumiaji walioingia kwenye akaunti pekee. Tafadhali ingia au fungua akaunti bure ili kuendelea.'
+                      : 'This page is available to signed-in members only. Please sign in or create a free account to continue.'}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                     <button
@@ -1323,14 +1342,14 @@ export default function App() {
                       }}
                       className="px-6 py-2.5 rounded-xl bg-[#0F3D75] hover:bg-[#0B2D59] text-white text-sm font-bold transition-colors cursor-pointer"
                     >
-                      Ingia / Jisajili
+                      {language === 'sw' ? 'Ingia / Jisajili' : 'Sign In / Sign Up'}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateTo('portal')}
                       className="px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors cursor-pointer"
                     >
-                      Rudi Mwanzo
+                      {language === 'sw' ? 'Rudi Mwanzo' : 'Back Home'}
                     </button>
                   </div>
                 </div>
@@ -1356,7 +1375,9 @@ export default function App() {
               <Suspense
                 fallback={
                   <div className="max-w-5xl mx-auto p-8 rounded-3xl bg-white border border-[#EFE2A6] text-center text-sm font-bold text-[#0F3D75]">
-                    Inapakia Kamusi ya Masomo (10,000+ Maneno)...
+                    {language === 'sw'
+                      ? 'Inapakia Kamusi ya Masomo (10,000+ Maneno)...'
+                      : 'Loading Study Dictionary (10,000+ Terms)...'}
                   </div>
                 }
               >
@@ -1473,10 +1494,13 @@ export default function App() {
       </main>
 
       {/* Institutional Education Portal Footer */}
-      <footer className="bg-[#0F294A] text-amber-50/85 border-t-4 border-[#FDEFA4] pt-14 pb-8 text-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+      <footer className="bg-[#0F294A] text-amber-50/85 border-t-4 border-[#FDEFA4] pt-14 pb-8 text-xs overflow-hidden">
+        <ScrollStagger
+          step={0.06}
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10"
+        >
           {/* Column 1: About & Social Media */}
-          <div className="space-y-4">
+          <ScrollStaggerItem className="space-y-4">
             <div className="flex items-center gap-3.5 text-white">
               <Logo size="md" variant="inverted" />
               <div>
@@ -1484,19 +1508,23 @@ export default function App() {
                   Lupanulla Elimu Hub
                 </span>
                 <span className="font-hand text-base font-semibold text-amber-200 block mt-0.5">
-                  Tanzania Education Resource Centre · Since 2026
+                  {language === 'sw'
+                    ? 'Kituo cha Rasilimali za Elimu Tanzania · Tangu 2026'
+                    : 'Tanzania Education Resource Centre · Since 2026'}
                 </span>
               </div>
             </div>
             <p className="font-reading text-xs text-slate-200/90 leading-relaxed">
-              Your complete Tanzanian education resource centre for curriculum-aligned study notes, NECTA &amp; regional mock past papers, verified examination results, TAMISEMI &amp; TCU selections, teachers&rsquo; planning tools, and student revision utilities.
+              {language === 'sw'
+                ? 'Kituo chako kamili cha elimu Tanzania kwa notisi za masomo zinazoendana na mtaala, mitihani ya NECTA na Mock ya mikoa, matokeo yaliyothibitishwa, uchaguzi wa TAMISEMI na TCU, zana za walimu, na nyenzo za marudio kwa wanafunzi.'
+                : 'Your complete Tanzanian education resource centre for curriculum-aligned study notes, NECTA & regional mock past papers, verified examination results, TAMISEMI & TCU selections, teachers’ planning tools, and student revision utilities.'}
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <a
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-xs font-semibold transition-colors"
+                className="btn-action-lift btn-press px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-xs font-semibold transition-colors"
               >
                 WhatsApp
               </a>
@@ -1504,59 +1532,59 @@ export default function App() {
                 href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-xs font-semibold transition-colors"
+                className="btn-action-lift btn-press px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-xs font-semibold transition-colors"
               >
                 Telegram
               </a>
             </div>
-          </div>
+          </ScrollStaggerItem>
 
           {/* Column 2: Quick Links */}
-          <div>
+          <ScrollStaggerItem>
             <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
-              Quick Links
+              {language === 'sw' ? 'Viungo vya Haraka' : 'Quick Links'}
             </h4>
             <ul className="space-y-2.5 text-xs">
-              <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="hover:text-white transition-colors cursor-pointer">Home</a></li>
-              <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="hover:text-white transition-colors cursor-pointer">Notisi</a></li>
-              <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="hover:text-white transition-colors cursor-pointer">NECTA &amp; Mock Past Papers</a></li>
-              <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="hover:text-white transition-colors cursor-pointer">NECTA Results 2026</a></li>
-              <li><a href={getViewHref('matokeo-kidato-cha-pili-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-pili-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Kidato cha Pili 2026</a></li>
-              <li><a href={getViewHref('matokeo-darasa-la-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-darasa-la-nne-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Darasa la Nne 2026</a></li>
-              <li><a href={getViewHref('matokeo-kidato-cha-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-nne-2026')} className="hover:text-white transition-colors cursor-pointer">Matokeo Kidato cha Nne 2026</a></li>
-              <li><a href={getViewHref('selections')} onClick={(e) => handleFooterAnchorClick(e, 'selections')} className="hover:text-white transition-colors cursor-pointer">Form One &amp; Five Selections</a></li>
-              <li><a href={getViewHref('scholarships')} onClick={(e) => handleFooterAnchorClick(e, 'scholarships')} className="hover:text-white transition-colors cursor-pointer">Global Scholarships (240+)</a></li>
-              <li><a href={getViewHref('library')} onClick={(e) => handleFooterAnchorClick(e, 'library')} className="hover:text-white transition-colors cursor-pointer">Books &amp; Resource Library</a></li>
-              <li><a href={getViewHref('mwalimu-hub')} onClick={(e) => handleFooterAnchorClick(e, 'mwalimu-hub')} className="hover:text-white transition-colors cursor-pointer">Teachers&rsquo; Resource Centre</a></li>
-              <li><a href={getViewHref('matangazo')} onClick={(e) => handleFooterAnchorClick(e, 'matangazo')} className="hover:text-white transition-colors cursor-pointer">Education News &amp; Updates</a></li>
-              <li><a href={getViewHref('about')} onClick={(e) => handleFooterAnchorClick(e, 'about')} className="hover:text-white transition-colors cursor-pointer">About Us</a></li>
+              <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Mwanzo' : 'Home'}</a></li>
+              <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Notisi' : 'Study Notes'}</a></li>
+              <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Mitihani ya NECTA & Mock' : 'NECTA & Mock Past Papers'}</a></li>
+              <li><a href={getViewHref('results')} onClick={(e) => handleFooterAnchorClick(e, 'results')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Matokeo ya NECTA 2026' : 'NECTA Results 2026'}</a></li>
+              <li><a href={getViewHref('matokeo-kidato-cha-pili-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-pili-2026')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Matokeo Kidato cha Pili 2026' : 'Form Two Results 2026'}</a></li>
+              <li><a href={getViewHref('matokeo-darasa-la-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-darasa-la-nne-2026')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Matokeo Darasa la Nne 2026' : 'Standard Four Results 2026'}</a></li>
+              <li><a href={getViewHref('matokeo-kidato-cha-nne-2026')} onClick={(e) => handleFooterAnchorClick(e, 'matokeo-kidato-cha-nne-2026')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Matokeo Kidato cha Nne 2026' : 'Form Four Results 2026'}</a></li>
+              <li><a href={getViewHref('selections')} onClick={(e) => handleFooterAnchorClick(e, 'selections')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Uchaguzi Kidato cha 1 & 5' : 'Form One & Five Selections'}</a></li>
+              <li><a href={getViewHref('scholarships')} onClick={(e) => handleFooterAnchorClick(e, 'scholarships')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Udhamini wa Masomo (240+)' : 'Global Scholarships (240+)'}</a></li>
+              <li><a href={getViewHref('library')} onClick={(e) => handleFooterAnchorClick(e, 'library')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Maktaba ya Vitabu & Nyenzo' : 'Books & Resource Library'}</a></li>
+              <li><a href={getViewHref('mwalimu-hub')} onClick={(e) => handleFooterAnchorClick(e, 'mwalimu-hub')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Kituo cha Walimu' : 'Teachers’ Resource Centre'}</a></li>
+              <li><a href={getViewHref('matangazo')} onClick={(e) => handleFooterAnchorClick(e, 'matangazo')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Habari za Elimu & Taarifa' : 'Education News & Updates'}</a></li>
+              <li><a href={getViewHref('about')} onClick={(e) => handleFooterAnchorClick(e, 'about')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Kuhusu Sisi' : 'About Us'}</a></li>
               <li>
                 <a
                   href="https://portal.lupanulla.co.tz"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[#FEF08A] hover:text-white font-semibold transition-colors cursor-pointer"
+                  className="footer-link-glide group inline-flex items-center gap-1.5 text-[#FEF08A] hover:text-white font-semibold transition-colors cursor-pointer"
                 >
-                  <span>School Portal</span>
-                  <ExternalLink size={12} className="shrink-0" />
+                  <span>{language === 'sw' ? 'Mfumo wa Shule' : 'School Portal'}</span>
+                  <ExternalLink size={12} className="shrink-0 icon-arrow-glide" />
                 </a>
               </li>
               <li>
                 <a
                   href={getViewHref('contact')}
                   onClick={(e) => handleFooterAnchorClick(e, 'contact')}
-                  className="hover:text-white transition-colors cursor-pointer"
+                  className="footer-link-glide hover:text-white transition-colors cursor-pointer"
                 >
-                  Contact Us
+                  {language === 'sw' ? 'Wasiliana Nasi' : 'Contact Us'}
                 </a>
               </li>
             </ul>
-          </div>
+          </ScrollStaggerItem>
 
           {/* Column 3: Educational Categories */}
-          <div>
+          <ScrollStaggerItem>
             <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
-              Education Categories
+              {language === 'sw' ? 'Ngazi za Elimu' : 'Education Categories'}
             </h4>
             <ul className="space-y-2.5 text-xs">
               {EDUCATION_CATEGORIES.map((cat) => {
@@ -1566,33 +1594,42 @@ export default function App() {
                     <a
                       href={getViewHref(targetView)}
                       onClick={(e) => handleFooterAnchorClick(e, targetView)}
-                      className="hover:text-white transition-colors cursor-pointer text-left"
+                      className="footer-link-glide hover:text-white transition-colors cursor-pointer text-left"
                     >
-                      {cat.title}
+                      {language === 'sw' ? cat.swahiliTitle : cat.title}
                     </a>
                   </li>
                 );
               })}
             </ul>
-          </div>
+          </ScrollStaggerItem>
 
           {/* Column 4: Contact & Support */}
-          <div className="space-y-4">
+          <ScrollStaggerItem className="space-y-4">
             <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider">
-              Contact Information
+              {language === 'sw' ? 'Taarifa za Mawasiliano' : 'Contact Information'}
             </h4>
             <div className="space-y-2 text-xs text-slate-200/85">
-              <p>Dar es Salaam, United Republic of Tanzania</p>
+              <p>{language === 'sw' ? 'Dar es Salaam, Jamhuri ya Muungano wa Tanzania' : 'Dar es Salaam, United Republic of Tanzania'}</p>
               <p>
-                Email:{' '}
+                {language === 'sw' ? 'Barua pepe:' : 'Email:'}{' '}
                 <a
-                  href="mailto:tumainifundtrustfoundation@gmail.com"
+                  href="mailto:info@lupanulla.co.tz"
                   className="text-white hover:underline break-all"
                 >
-                  tumainifundtrustfoundation@gmail.com
+                  info@lupanulla.co.tz
                 </a>
               </p>
-              <p>Compliance Response: Within 24&ndash;48 hours</p>
+              <p>
+                {language === 'sw' ? 'Huduma kwa Wateja:' : 'Support:'}{' '}
+                <a
+                  href="mailto:service@lupanulla.co.tz"
+                  className="text-white hover:underline break-all"
+                >
+                  service@lupanulla.co.tz
+                </a>
+              </p>
+              <p>{language === 'sw' ? 'Muda wa Majibu: Ndani ya saa 24–48' : 'Compliance Response: Within 24–48 hours'}</p>
             </div>
 
             <div className="flex flex-col gap-2 pt-1">
@@ -1602,59 +1639,67 @@ export default function App() {
                   e.preventDefault();
                   navigateTo('contact');
                 }}
-                className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="btn-action-lift btn-press btn-shimmer group w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
-                <Mail className="w-4 h-4 text-white" />
-                <span>Contact Us / DMCA Takedown</span>
+                <Mail className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <span>{language === 'sw' ? 'Wasiliana Nasi / DMCA' : 'Contact Us / DMCA Takedown'}</span>
               </a>
 
               <a
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-white/10 hover:bg-[#16803C] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#16803C] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-white" />
-                <span>Join WhatsApp Updates Channel</span>
-                <ExternalLink className="w-3.5 h-3.5 text-emerald-200" />
+                <MessageCircle className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <span>{language === 'sw' ? 'Jiunge na Channel ya WhatsApp' : 'Join WhatsApp Updates Channel'}</span>
+                <ExternalLink className="w-3.5 h-3.5 text-emerald-200 icon-arrow-glide" />
               </a>
 
               <a
                 href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full bg-white/10 hover:bg-[#0088cc] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#0088cc] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-white" />
-                <span>Join Telegram Channel</span>
-                <ExternalLink className="w-3.5 h-3.5 text-sky-200" />
+                <MessageCircle className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <span>{language === 'sw' ? 'Jiunge na Channel ya Telegram' : 'Join Telegram Channel'}</span>
+                <ExternalLink className="w-3.5 h-3.5 text-sky-200 icon-arrow-glide" />
               </a>
 
               <button
                 type="button"
                 onClick={() => setIsFeedbackOpen(true)}
-                className="w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 text-blue-200" />
-                <span>Send Feedback or Request Material</span>
+                <MessageSquare className="w-4 h-4 text-blue-200 transition-transform duration-200 group-hover:scale-110" />
+                <span>{language === 'sw' ? 'Tuma Maoni au Omba Nyenzo' : 'Send Feedback or Request Material'}</span>
               </button>
             </div>
-          </div>
-        </div>
+          </ScrollStaggerItem>
+        </ScrollStagger>
 
         {/* Bottom Copyright & Policies */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-blue-200/75">
-          <p>&copy; {new Date().getFullYear()} Lupanulla Elimu Hub (Lupanulla Foundation). All rights reserved.</p>
-          <nav aria-label="Footer legal and contact links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-medium">
+        <ScrollReveal
+          direction="up"
+          distance={10}
+          delay={0.08}
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-blue-200/75"
+        >
+          <p>
+            &copy; {new Date().getFullYear()} Lupanulla Elimu Hub (Lupanulla Foundation).{' '}
+            {language === 'sw' ? 'Haki zote zimehifadhiwa.' : 'All rights reserved.'}
+          </p>
+          <nav aria-label={language === 'sw' ? 'Viungo vya sheria na mawasiliano' : 'Footer legal and contact links'} className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-medium">
             <a
               href="/privacy-policy"
               onClick={(e) => {
                 e.preventDefault();
                 navigateTo('privacy-policy');
               }}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
+              className="footer-link-glide hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              Privacy Policy
+              {language === 'sw' ? 'Sera ya Faragha' : 'Privacy Policy'}
             </a>
             <a
               href="/dmca"
@@ -1662,9 +1707,9 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('dmca');
               }}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
+              className="footer-link-glide hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              DMCA / Copyright
+              {language === 'sw' ? 'DMCA / Hakimiliki' : 'DMCA / Copyright'}
             </a>
             <a
               href="/terms"
@@ -1672,9 +1717,9 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('terms');
               }}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
+              className="footer-link-glide hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              Terms &amp; Conditions
+              {language === 'sw' ? 'Vigezo na Masharti' : 'Terms & Conditions'}
             </a>
             <a
               href="/contact"
@@ -1682,19 +1727,19 @@ export default function App() {
                 e.preventDefault();
                 navigateTo('contact');
               }}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
+              className="footer-link-glide hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              Contact Us
+              {language === 'sw' ? 'Wasiliana Nasi' : 'Contact Us'}
             </a>
             <a
               href={getViewHref('about')}
               onClick={(e) => handleFooterAnchorClick(e, 'about')}
-              className="hover:text-white hover:underline transition-colors cursor-pointer"
+              className="footer-link-glide hover:text-white hover:underline transition-colors cursor-pointer"
             >
-              About Us
+              {language === 'sw' ? 'Kuhusu Sisi' : 'About Us'}
             </a>
           </nav>
-        </div>
+        </ScrollReveal>
       </footer>
 
       {/* FULL-SCREEN LOGIN / SIGNUP PAGE */}
@@ -2040,7 +2085,11 @@ export default function App() {
               rel="noopener noreferrer"
               id="floating-whatsapp-btn"
               className="group flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-extrabold text-white transition-all min-w-0"
-              title="Jiunge na WhatsApp Channel ya Lupanulla Elimu Hub"
+              title={
+                language === 'sw'
+                  ? 'Jiunge na WhatsApp Channel ya Lupanulla Elimu Hub'
+                  : 'Join the Lupanulla Elimu Hub WhatsApp Channel'
+              }
             >
               <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
@@ -2049,8 +2098,8 @@ export default function App() {
               <MessageCircle size={17} className="text-white shrink-0 fill-current" />
               <span className="hidden sm:inline-block tracking-tight whitespace-nowrap">WhatsApp Channel:</span>
               <span className="bg-white/20 px-2 sm:px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white group-hover:bg-white group-hover:text-emerald-700 transition-colors whitespace-nowrap">
-                <span className="whatsapp-btn-label-full">Jiunge Sasa</span>
-                <span className="whatsapp-btn-label-short">Jiunge</span>
+                <span className="whatsapp-btn-label-full">{language === 'sw' ? 'Jiunge Sasa' : 'Join Now'}</span>
+                <span className="whatsapp-btn-label-short">{language === 'sw' ? 'Jiunge' : 'Join'}</span>
               </span>
             </a>
             <button
@@ -2061,13 +2110,22 @@ export default function App() {
                 setShowWhatsAppFloating(false);
               }}
               className="p-1.5 hover:bg-white/20 rounded-full text-white/80 hover:text-white transition-colors cursor-pointer"
-              title="Funga kitufe hiki cha WhatsApp"
+              title={language === 'sw' ? 'Funga kitufe hiki cha WhatsApp' : 'Dismiss WhatsApp button'}
             >
               <X size={14} />
             </button>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Floating Lupanulla AI Assistant (Bottom Right) */}
+      <FloatingAiAssistant
+        language={language}
+        activeView={activeView}
+        showCookieConsent={showCookieConsent}
+        onNavigate={navigateTo}
+        isLoggedIn={Boolean(user)}
+      />
 
       {/* Cookie Consent Banner */}
       <AnimatePresence>

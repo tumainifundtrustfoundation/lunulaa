@@ -23,7 +23,8 @@ export default function FeedbackModal({ isOpen, onClose, user, userProfile }: Fe
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const officialEmail = 'tumainifundtrustfoundation@gmail.com';
+  const officialEmail = 'service@lupanulla.co.tz';
+  const infoEmail = 'info@lupanulla.co.tz';
 
   const typeLabels: Record<FeedbackType, string> = {
     missing_notes: 'Notisi au Mtihani Unakosekana',
@@ -240,7 +241,10 @@ export default function FeedbackModal({ isOpen, onClose, user, userProfile }: Fe
                 </div>
 
                 <p className="text-xs text-center text-slate-400 font-medium pt-1">
-                  Barua pepe rasmi: <a href={`mailto:${officialEmail}`} className="text-cyan-600 hover:underline font-bold">{officialEmail}</a>
+                  Barua pepe rasmi:{' '}
+                  <a href={`mailto:${officialEmail}`} className="text-cyan-600 hover:underline font-bold">{officialEmail}</a>
+                  {' · '}
+                  <a href={`mailto:${infoEmail}`} className="text-cyan-600 hover:underline font-bold">{infoEmail}</a>
                 </p>
               </form>
             )}

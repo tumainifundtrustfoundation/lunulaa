@@ -1552,7 +1552,7 @@ export default function MwalimuHubView() {
                   <div className="pt-4 border-t border-slate-800 relative z-10 text-center">
                     <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Mkurugenzi wa Mifumo</span>
                     <span className="text-white text-xs font-extrabold block mt-0.5">Mwl. Lupanulla Elimu</span>
-                    <span className="text-xs text-cyan-400 font-bold block mt-0.5">lupanulla.co.tz@gmail.com</span>
+                    <span className="text-xs text-cyan-400 font-bold block mt-0.5">info@lupanulla.co.tz · service@lupanulla.co.tz</span>
                   </div>
                 </div>
               </div>

@@ -294,18 +294,19 @@ export default function LoginPageView({
   onOpenPolicy,
 }: LoginPageViewProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const isSw = language === 'sw';
 
   const cardTitle = emailConfirmRequired
-    ? 'Verify Email'
+    ? (isSw ? 'Thibitisha Barua Pepe' : 'Verify Email')
     : authTab === 'signup'
-      ? 'Sign Up Now'
+      ? (isSw ? 'Jisajili Sasa' : 'Sign Up Now')
       : authTab === 'forgot_password'
-        ? 'Reset Password'
+        ? (isSw ? 'Weka Upya Nenosiri' : 'Reset Password')
         : authTab === 'email_link'
-          ? 'Passwordless Login'
+          ? (isSw ? 'Ingia Bila Nenosiri' : 'Passwordless Login')
           : authTab === 'verify'
-            ? 'Verify Account'
-            : 'Login Now';
+            ? (isSw ? 'Thibitisha Akaunti' : 'Verify Account')
+            : (isSw ? 'Ingia Sasa' : 'Login Now');
 
   if (authTab === 'signup' && !emailConfirmRequired) {
     return (
@@ -442,7 +443,9 @@ export default function LoginPageView({
                 className="space-y-4"
               >
                 <p className="text-xs text-white/95 text-center leading-relaxed font-medium">
-                  Confirm the email address you used to request your sign-in link.
+                  {isSw
+                    ? 'Thibitisha barua pepe uliyotumia kuomba kiungo cha kuingia.'
+                    : 'Confirm the email address you used to request your sign-in link.'}
                 </p>
                 {emailLinkError && (
                   <div className="bg-white rounded-xl p-3 text-xs text-rose-700 font-semibold">
@@ -452,7 +455,7 @@ export default function LoginPageView({
                 <input
                   type="email"
                   required
-                  placeholder="Email address"
+                  placeholder={isSw ? 'Barua pepe' : 'Email address'}
                   value={emailConfirmValue}
                   onChange={(e) => setEmailConfirmValue(e.target.value)}
                   className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -462,19 +465,23 @@ export default function LoginPageView({
                   disabled={emailLinkVerifying}
                   className="w-full h-12 rounded-xl bg-[#003CA8] hover:bg-[#002E82] disabled:opacity-60 text-white font-extrabold text-sm tracking-wider uppercase shadow-md transition-colors cursor-pointer"
                 >
-                  {emailLinkVerifying ? 'Verifying...' : 'Confirm & Login'}
+                  {emailLinkVerifying
+                    ? (isSw ? 'Inathibitisha...' : 'Verifying...')
+                    : (isSw ? 'Thibitisha na Ingia' : 'Confirm & Login')}
                 </button>
               </form>
             ) : authTab === 'forgot_password' ? (
               <div className="space-y-5">
                 <p className="text-xs text-white/95 text-center leading-relaxed font-medium">
-                  Enter your registered email address and we will send you a password reset link.
+                  {isSw
+                    ? 'Weka barua pepe yako iliyosajiliwa na tutakutumia kiungo cha kuweka upya nenosiri.'
+                    : 'Enter your registered email address and we will send you a password reset link.'}
                 </p>
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <input
                     type="email"
                     required
-                    placeholder="Email address"
+                    placeholder={isSw ? 'Barua pepe' : 'Email address'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -484,11 +491,13 @@ export default function LoginPageView({
                     disabled={authLoading}
                     className="w-full h-12 rounded-xl bg-[#003CA8] hover:bg-[#002E82] disabled:opacity-60 text-white font-extrabold text-sm tracking-wider uppercase shadow-md transition-colors cursor-pointer"
                   >
-                    {authLoading ? 'Sending...' : 'Send Reset Link'}
+                    {authLoading
+                      ? (isSw ? 'Inatuma...' : 'Sending...')
+                      : (isSw ? 'Tuma Kiungo cha Kuweka Upya' : 'Send Reset Link')}
                   </button>
                 </form>
                 <p className="text-center text-xs font-bold text-[#0F172A]">
-                  Remembered your password?{' '}
+                  {isSw ? 'Umekumbuka nenosiri?' : 'Remembered your password?'}{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -498,19 +507,21 @@ export default function LoginPageView({
                     }}
                     className="text-[#FDE047] hover:text-white underline underline-offset-2 font-extrabold cursor-pointer"
                   >
-                    Login now
+                    {isSw ? 'Ingia sasa' : 'Login now'}
                   </button>
                 </p>
               </div>
             ) : authTab === 'email_link' ? (
               <div className="space-y-5">
                 <p className="text-xs text-white/95 text-center leading-relaxed font-medium">
-                  Sign in or register without a password—we will email you an instant secure sign-in link.
+                  {isSw
+                    ? 'Ingia au jisajili bila nenosiri—tutakutumia kiungo salama cha kuingia kwa barua pepe.'
+                    : 'Sign in or register without a password—we will email you an instant secure sign-in link.'}
                 </p>
                 <form onSubmit={handleSendEmailLink} className="space-y-4">
                   <input
                     type="text"
-                    placeholder="Full Name (optional for new accounts)"
+                    placeholder={isSw ? 'Jina Kamili (hiari kwa akaunti mpya)' : 'Full Name (optional for new accounts)'}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -518,7 +529,7 @@ export default function LoginPageView({
                   <input
                     type="email"
                     required
-                    placeholder="Email address"
+                    placeholder={isSw ? 'Barua pepe' : 'Email address'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -528,11 +539,13 @@ export default function LoginPageView({
                     disabled={authLoading}
                     className="w-full h-12 rounded-xl bg-[#003CA8] hover:bg-[#002E82] disabled:opacity-60 text-white font-extrabold text-sm tracking-wider uppercase shadow-md transition-colors cursor-pointer"
                   >
-                    {authLoading ? 'Sending Link...' : 'Send Sign-In Link'}
+                    {authLoading
+                      ? (isSw ? 'Inatuma Kiungo...' : 'Sending Link...')
+                      : (isSw ? 'Tuma Kiungo cha Kuingia' : 'Send Sign-In Link')}
                   </button>
                 </form>
                 <p className="text-center text-xs font-bold text-[#0F172A]">
-                  Prefer password login?{' '}
+                  {isSw ? 'Unapendelea kuingia kwa nenosiri?' : 'Prefer password login?'}{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -542,20 +555,24 @@ export default function LoginPageView({
                     }}
                     className="text-[#FDE047] hover:text-white underline underline-offset-2 font-extrabold cursor-pointer"
                   >
-                    Login now
+                    {isSw ? 'Ingia sasa' : 'Login now'}
                   </button>
                 </p>
               </div>
             ) : authTab === 'verify' ? (
               <div className="space-y-5">
                 <div className="bg-white/90 rounded-xl p-3.5 text-center space-y-1">
-                  <p className="text-xs font-bold text-slate-500">Verification code sent to</p>
+                  <p className="text-xs font-bold text-slate-500">
+                    {isSw ? 'Msimbo wa uthibitisho umetumwa kwa' : 'Verification code sent to'}
+                  </p>
                   <p className="text-xs font-extrabold text-[#0F3D75] truncate">{unverifiedEmail}</p>
                 </div>
 
                 {simulatedOtp && (
                   <div className="bg-white rounded-xl p-3 text-center space-y-0.5">
-                    <p className="text-xs font-bold text-slate-500">Verification Code</p>
+                    <p className="text-xs font-bold text-slate-500">
+                      {isSw ? 'Msimbo wa Uthibitisho' : 'Verification Code'}
+                    </p>
                     <p className="text-xl font-mono font-black text-[#003CA8] tracking-[6px]">
                       {simulatedOtp}
                     </p>
@@ -577,7 +594,9 @@ export default function LoginPageView({
                     disabled={authLoading}
                     className="w-full h-12 rounded-xl bg-[#003CA8] hover:bg-[#002E82] disabled:opacity-60 text-white font-extrabold text-sm tracking-wider uppercase shadow-md transition-colors cursor-pointer"
                   >
-                    {authLoading ? 'Verifying...' : 'Verify Code'}
+                    {authLoading
+                      ? (isSw ? 'Inathibitisha...' : 'Verifying...')
+                      : (isSw ? 'Thibitisha Msimbo' : 'Verify Code')}
                   </button>
                   <button
                     type="button"
@@ -586,7 +605,7 @@ export default function LoginPageView({
                     className="w-full h-11 rounded-xl bg-[#16803C] hover:bg-[#146C33] disabled:opacity-60 text-white font-bold text-xs tracking-wide shadow-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <CheckCircle2 size={15} />
-                    <span>Auto-Verify &amp; Continue</span>
+                    <span>{isSw ? 'Thibitisha Moja kwa Moja' : 'Auto-Verify & Continue'}</span>
                   </button>
                 </form>
 
@@ -597,14 +616,16 @@ export default function LoginPageView({
                     disabled={otpResending}
                     className="font-bold text-white hover:underline cursor-pointer"
                   >
-                    {otpResending ? 'Resending...' : 'Resend Code'}
+                    {otpResending
+                      ? (isSw ? 'Inatuma tena...' : 'Resending...')
+                      : (isSw ? 'Tuma Msimbo Tena' : 'Resend Code')}
                   </button>
                   <button
                     type="button"
                     onClick={handleOtpResetSignOut}
                     className="font-bold text-[#0F172A] hover:underline cursor-pointer"
                   >
-                    &larr; Start Over
+                    &larr; {isSw ? 'Anza Upya' : 'Start Over'}
                   </button>
                 </div>
               </div>
@@ -617,8 +638,8 @@ export default function LoginPageView({
                       <input
                         type="text"
                         required
-                        aria-label="Full Name"
-                        placeholder="Full Name"
+                        aria-label={isSw ? 'Jina Kamili' : 'Full Name'}
+                        placeholder={isSw ? 'Jina Kamili' : 'Full Name'}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -630,8 +651,8 @@ export default function LoginPageView({
                     <input
                       type="email"
                       required
-                      aria-label="Email or Username"
-                      placeholder="Email or Username"
+                      aria-label={isSw ? 'Barua pepe au Jina la mtumiaji' : 'Email or Username'}
+                      placeholder={isSw ? 'Barua pepe au Jina la mtumiaji' : 'Email or Username'}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -642,8 +663,8 @@ export default function LoginPageView({
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
-                      aria-label="Password"
-                      placeholder="Password"
+                      aria-label={isSw ? 'Nenosiri' : 'Password'}
+                      placeholder={isSw ? 'Nenosiri' : 'Password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full h-12 rounded-xl bg-[#E3ECFF] focus:bg-white pl-4 pr-11 text-sm text-slate-900 placeholder:text-slate-400 font-medium focus:outline-none focus:ring-2 focus:ring-[#003CA8]/40 transition-colors"
@@ -651,7 +672,11 @@ export default function LoginPageView({
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showPassword
+                          ? (isSw ? 'Ficha nenosiri' : 'Hide password')
+                          : (isSw ? 'Onyesha nenosiri' : 'Show password')
+                      }
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-[#003CA8] cursor-pointer"
                     >
                       {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -669,7 +694,7 @@ export default function LoginPageView({
                         }}
                         className="text-xs font-semibold text-[#0F172A]/85 hover:text-white hover:underline cursor-pointer"
                       >
-                        Forgot password?
+                        {isSw ? 'Umesahau nenosiri?' : 'Forgot password?'}
                       </button>
                     </div>
                   )}
@@ -680,17 +705,17 @@ export default function LoginPageView({
                     className="w-full h-12 rounded-xl bg-[#003CA8] hover:bg-[#002E82] disabled:opacity-60 text-white font-extrabold text-base tracking-wider uppercase shadow-[0_8px_20px_rgba(0,60,168,0.35)] transition-colors cursor-pointer mt-1"
                   >
                     {authLoading
-                      ? 'Please wait...'
+                      ? (isSw ? 'Tafadhali subiri...' : 'Please wait...')
                       : authTab === 'login'
-                        ? 'LOGIN'
-                        : 'SIGN UP'}
+                        ? (isSw ? 'INGIA' : 'LOGIN')
+                        : (isSw ? 'JISAJILI' : 'SIGN UP')}
                   </button>
                 </form>
 
                 {/* Or login with */}
                 <div className="space-y-4">
                   <p className="text-center text-xs font-bold text-[#0F172A]">
-                    Or login with
+                    {isSw ? 'Au ingia kwa' : 'Or login with'}
                   </p>
 
                   <div className="grid grid-cols-1 gap-3.5">
@@ -715,7 +740,7 @@ export default function LoginPageView({
                 <div className="pt-2 text-center space-y-2.5">
                   {authTab === 'login' ? (
                     <p className="text-xs font-bold text-[#0F172A]">
-                      Not a member?{' '}
+                      {isSw ? 'Huna akaunti?' : 'Not a member?'}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -725,12 +750,12 @@ export default function LoginPageView({
                         }}
                         className="text-[#FDE047] hover:text-white underline underline-offset-2 font-extrabold cursor-pointer"
                       >
-                        Signup now
+                        {isSw ? 'Jisajili sasa' : 'Signup now'}
                       </button>
                     </p>
                   ) : (
                     <p className="text-xs font-bold text-[#0F172A]">
-                      Already a member?{' '}
+                      {isSw ? 'Tayari una akaunti?' : 'Already a member?'}{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -740,20 +765,20 @@ export default function LoginPageView({
                         }}
                         className="text-[#FDE047] hover:text-white underline underline-offset-2 font-extrabold cursor-pointer"
                       >
-                        Login now
+                        {isSw ? 'Ingia sasa' : 'Login now'}
                       </button>
                     </p>
                   )}
 
                   {authTab === 'signup' && (
                     <p className="text-xs text-[#0F172A]/80 leading-relaxed">
-                      By signing up you agree to our{' '}
+                      {isSw ? 'Kwa kujisajili unakubali' : 'By signing up you agree to our'}{' '}
                       <button
                         type="button"
                         onClick={() => onOpenPolicy('terms')}
                         className="font-bold underline text-[#003CA8] hover:text-white cursor-pointer"
                       >
-                        Terms
+                        {isSw ? 'Masharti' : 'Terms'}
                       </button>{' '}
                       &amp;{' '}
                       <button
@@ -761,7 +786,7 @@ export default function LoginPageView({
                         onClick={() => onOpenPolicy('privacy')}
                         className="font-bold underline text-[#003CA8] hover:text-white cursor-pointer"
                       >
-                        Privacy Policy
+                        {isSw ? 'Sera ya Faragha' : 'Privacy Policy'}
                       </button>
                       .
                     </p>
@@ -777,10 +802,14 @@ export default function LoginPageView({
           <BotanicalCenterpiece />
           <div className="mt-5 text-center space-y-1.5 max-w-xs">
             <p className="text-white font-sans font-bold text-base tracking-normal">
-              Your Complete Education Resource Centre
+              {isSw
+                ? 'Kituo Chako Kamili cha Rasilimali za Elimu'
+                : 'Your Complete Education Resource Centre'}
             </p>
             <p className="text-white/90 text-xs leading-relaxed">
-              Study notes, NECTA past papers, results, selections, and revision tools across Tanzania.
+              {isSw
+                ? 'Notisi za masomo, mitihani ya NECTA, matokeo, uchaguzi, na zana za marudio kote Tanzania.'
+                : 'Study notes, NECTA past papers, results, selections, and revision tools across Tanzania.'}
             </p>
           </div>
         </div>

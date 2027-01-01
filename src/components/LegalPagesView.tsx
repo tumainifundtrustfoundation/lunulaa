@@ -18,7 +18,7 @@ interface LegalPagesViewProps {
   onNavigate: (view: string, id?: string) => void;
 }
 
-const OFFICIAL_EMAIL = 'tumainifundtrustfoundation@gmail.com';
+const OFFICIAL_EMAIL = 'info@lupanulla.co.tz';
 
 export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps) {
   const handleInternalLink = (e: React.MouseEvent<HTMLAnchorElement>, view: string) => {

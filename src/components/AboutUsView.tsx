@@ -183,11 +183,18 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
 
           <div className="space-y-3 text-sm">
             <a
-              href="mailto:tumainifundtrustfoundation@gmail.com"
+              href="mailto:info@lupanulla.co.tz"
               className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 transition-colors"
             >
               <Mail size={16} className="text-[#86EFAC] shrink-0" />
-              <span className="truncate">tumainifundtrustfoundation@gmail.com</span>
+              <span className="truncate">info@lupanulla.co.tz</span>
+            </a>
+            <a
+              href="mailto:service@lupanulla.co.tz"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 transition-colors"
+            >
+              <Mail size={16} className="text-[#86EFAC] shrink-0" />
+              <span className="truncate">service@lupanulla.co.tz</span>
             </a>
             <a
               href={`tel:${PAYMENT_PHONE}`}

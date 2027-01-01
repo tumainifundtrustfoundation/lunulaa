@@ -136,10 +136,10 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
     setCurrentIndex((prev) => (prev + 1) % slides.length);
   };
 
-  // Custom slide variants for left-to-right (and vice versa) motion
+  // Smooth subtle slide + fade variants (short travel avoids jarring jumps)
   const variants = {
     enter: (dir: number) => ({
-      x: dir > 0 ? -400 : 400,
+      x: dir > 0 ? 48 : -48,
       opacity: 0,
     }),
     center: {
@@ -147,7 +147,7 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
       opacity: 1,
     },
     exit: (dir: number) => ({
-      x: dir < 0 ? -400 : 400,
+      x: dir < 0 ? 48 : -48,
       opacity: 0,
     }),
   };
@@ -189,7 +189,7 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.5, ease: "easeInOut" }}
+              transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-3"
             >
               <div className="flex items-center gap-2">
@@ -218,12 +218,23 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
         {/* Right side: Action button & Icon preview */}
         <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 mt-2 md:mt-0">
           
-          {/* Visual Indicator of slides */}
-          <div className="flex gap-1.5 md:hidden">
+          {/* Interactive Slide Pagination Indicators */}
+          <div className="flex items-center gap-1.5 md:hidden" role="tablist" aria-label="Slide pagination">
             {slides.map((_, idx) => (
-              <span 
-                key={idx} 
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${idx === currentIndex ? 'bg-cyan-400 scale-125' : 'bg-slate-700'}`}
+              <button
+                key={idx}
+                type="button"
+                role="tab"
+                aria-selected={idx === currentIndex}
+                aria-label={`Slide ${idx + 1}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDirection(idx >= currentIndex ? 1 : -1);
+                  setCurrentIndex(idx);
+                }}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === currentIndex ? 'w-5 bg-cyan-400' : 'w-2 bg-slate-600 hover:bg-slate-400'
+                }`}
               />
             ))}
           </div>
@@ -246,28 +257,44 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
       </div>
 
       {/* Manual Slide Navigation Controls */}
-      <div className="absolute right-4 top-4 hidden md:flex gap-1.5 z-20">
+      <div className="absolute right-4 top-4 hidden md:flex items-center gap-1.5 z-20">
         <button 
+          type="button"
           onClick={handlePrev}
-          className="w-8 h-8 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800/80 text-white flex items-center justify-center transition-all cursor-pointer shadow-md"
+          className="btn-press group/prev w-8 h-8 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800/80 text-white flex items-center justify-center transition-all cursor-pointer shadow-md"
           title="Nyuma"
+          aria-label="Previous slide"
         >
-          <ChevronLeft size={16} className="stroke-[2.5]" />
+          <ChevronLeft size={16} className="stroke-[2.5] transition-transform group-hover/prev:-translate-x-0.5" />
         </button>
         
-        {/* Visual indicators */}
-        <div className="flex items-center gap-1 px-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl text-xs font-mono font-bold text-slate-400">
-          <span>{currentIndex + 1}</span>
-          <span className="opacity-50">/</span>
-          <span>{slides.length}</span>
+        {/* Interactive pill indicators */}
+        <div className="flex items-center gap-1.5 px-2.5 h-8 bg-slate-900/60 border border-slate-800/80 rounded-xl">
+          {slides.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              aria-label={`Slide ${idx + 1}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDirection(idx >= currentIndex ? 1 : -1);
+                setCurrentIndex(idx);
+              }}
+              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                idx === currentIndex ? 'w-4 bg-cyan-400' : 'w-1.5 bg-slate-500 hover:bg-slate-300'
+              }`}
+            />
+          ))}
         </div>
 
         <button 
+          type="button"
           onClick={handleNext}
-          className="w-8 h-8 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800/80 text-white flex items-center justify-center transition-all cursor-pointer shadow-md"
+          className="btn-press group/next w-8 h-8 rounded-xl bg-slate-900/60 hover:bg-slate-800 border border-slate-800/80 text-white flex items-center justify-center transition-all cursor-pointer shadow-md"
           title="Mbele"
+          aria-label="Next slide"
         >
-          <ChevronRight size={16} className="stroke-[2.5]" />
+          <ChevronRight size={16} className="stroke-[2.5] transition-transform group-hover/next:translate-x-0.5" />
         </button>
       </div>
 

@@ -206,6 +206,7 @@ export default function SignupPageView({
   onOpenPolicy,
 }: SignupPageViewProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const isSw = language === 'sw';
 
   return (
     <div
@@ -265,10 +266,12 @@ export default function SignupPageView({
               {/* Heading & Subtitle */}
               <div className="text-center mb-6">
                 <h1 className="font-sans font-extrabold text-[28px] sm:text-[32px] text-[#1239B5] tracking-normal leading-snug">
-                  Student Signup
+                  {isSw ? 'Jisajili Mwanafunzi' : 'Student Signup'}
                 </h1>
                 <p className="mt-1.5 text-xs text-slate-500 font-medium">
-                  Hey enter your details to create your account
+                  {isSw
+                    ? 'Weka taarifa zako kufungua akaunti yako'
+                    : 'Hey enter your details to create your account'}
                 </p>
               </div>
 
@@ -300,8 +303,8 @@ export default function SignupPageView({
                   <input
                     type="text"
                     required
-                    aria-label="Enter your Name"
-                    placeholder="Enter your Name"
+                    aria-label={isSw ? 'Weka Jina lako' : 'Enter your Name'}
+                    placeholder={isSw ? 'Weka Jina lako' : 'Enter your Name'}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 font-medium focus:outline-none focus:border-[#1239B5] focus:ring-2 focus:ring-[#1239B5]/15 transition-colors"
@@ -317,8 +320,8 @@ export default function SignupPageView({
                   <input
                     type="email"
                     required
-                    aria-label="Enter your Email"
-                    placeholder="Enter your Email"
+                    aria-label={isSw ? 'Weka Barua pepe yako' : 'Enter your Email'}
+                    placeholder={isSw ? 'Weka Barua pepe yako' : 'Enter your Email'}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 font-medium focus:outline-none focus:border-[#1239B5] focus:ring-2 focus:ring-[#1239B5]/15 transition-colors"
@@ -333,8 +336,8 @@ export default function SignupPageView({
                   />
                   <input
                     type="tel"
-                    aria-label="Enter your Phone"
-                    placeholder="Enter your Phone"
+                    aria-label={isSw ? 'Weka Namba yako ya Simu' : 'Enter your Phone'}
+                    placeholder={isSw ? 'Weka Namba yako ya Simu' : 'Enter your Phone'}
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 font-medium focus:outline-none focus:border-[#1239B5] focus:ring-2 focus:ring-[#1239B5]/15 transition-colors"
@@ -351,8 +354,8 @@ export default function SignupPageView({
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={6}
-                    aria-label="Create Password"
-                    placeholder="Create Password"
+                    aria-label={isSw ? 'Unda Nenosiri' : 'Create Password'}
+                    placeholder={isSw ? 'Unda Nenosiri' : 'Create Password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full h-11 rounded-lg border border-slate-200 bg-white pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 font-medium focus:outline-none focus:border-[#1239B5] focus:ring-2 focus:ring-[#1239B5]/15 transition-colors"
@@ -360,7 +363,11 @@ export default function SignupPageView({
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={
+                      showPassword
+                        ? (isSw ? 'Ficha nenosiri' : 'Hide password')
+                        : (isSw ? 'Onyesha nenosiri' : 'Show password')
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#1239B5] cursor-pointer"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -373,14 +380,16 @@ export default function SignupPageView({
                   disabled={authLoading}
                   className="w-full h-11 rounded-lg bg-[#1239B5] hover:bg-[#0D2E96] disabled:opacity-60 text-white font-bold text-sm shadow-[0_6px_16px_rgba(18,57,181,0.28)] transition-colors cursor-pointer mt-1"
                 >
-                  {authLoading ? 'Creating account...' : 'Sign up'}
+                  {authLoading
+                    ? (isSw ? 'Inafungua akaunti...' : 'Creating account...')
+                    : (isSw ? 'Jisajili' : 'Sign up')}
                 </button>
               </form>
 
               {/* Or Signup with */}
               <div className="mt-6 space-y-3">
                 <p className="text-center text-xs font-semibold text-slate-600">
-                  Or Signup with
+                  {isSw ? 'Au jisajili kwa' : 'Or Signup with'}
                 </p>
 
                 <div className="flex items-center justify-center gap-3">
@@ -404,24 +413,24 @@ export default function SignupPageView({
               {/* Footer Switcher: Already have an account? Sign in */}
               <div className="mt-6 text-center space-y-2">
                 <p className="text-xs text-slate-500 font-medium">
-                  Already have an account?{' '}
+                  {isSw ? 'Tayari una akaunti?' : 'Already have an account?'}{' '}
                   <button
                     type="button"
                     onClick={onSwitchToLogin}
                     className="text-[#1239B5] hover:underline font-bold cursor-pointer"
                   >
-                    Sign in
+                    {isSw ? 'Ingia' : 'Sign in'}
                   </button>
                 </p>
 
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  By signing up you agree to our{' '}
+                  {isSw ? 'Kwa kujisajili unakubali' : 'By signing up you agree to our'}{' '}
                   <button
                     type="button"
                     onClick={() => onOpenPolicy('terms')}
                     className="text-slate-600 hover:text-[#1239B5] underline cursor-pointer"
                   >
-                    Terms
+                    {isSw ? 'Masharti' : 'Terms'}
                   </button>{' '}
                   &amp;{' '}
                   <button
@@ -429,7 +438,7 @@ export default function SignupPageView({
                     onClick={() => onOpenPolicy('privacy')}
                     className="text-slate-600 hover:text-[#1239B5] underline cursor-pointer"
                   >
-                    Privacy Policy
+                    {isSw ? 'Sera ya Faragha' : 'Privacy Policy'}
                   </button>
                   .
                 </p>

@@ -212,7 +212,7 @@ app.post('/api/auth/send-otp', otpRateLimiter, async (req, res) => {
             </div>
             <div style="border-top: 1px solid #f1f5f9; padding-top: 20px; text-align: center; font-size: 12px; color: #94a3b8;">
               <p style="margin: 0 0 4px 0;">&copy; 2026 <a href="https://www.lupanulla.co.tz" style="color: #0284c7; text-decoration: none;">Lupanulla Elimu Hub</a> (www.lupanulla.co.tz). Haki zote zimehifadhiwa.</p>
-              <p style="margin: 0;">Msaada: <a href="mailto:lupanulla.co.tz@hotmail.com" style="color: #0284c7; text-decoration: none;">lupanulla.co.tz@hotmail.com</a></p>
+              <p style="margin: 0;">Msaada: <a href="mailto:service@lupanulla.co.tz" style="color: #0284c7; text-decoration: none;">service@lupanulla.co.tz</a> &middot; <a href="mailto:info@lupanulla.co.tz" style="color: #0284c7; text-decoration: none;">info@lupanulla.co.tz</a></p>
             </div>
           </div>
         `

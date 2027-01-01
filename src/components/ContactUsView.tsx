@@ -28,7 +28,8 @@ const SUBJECT_OPTIONS: ContactSubjectOption[] = [
   'Technical Support',
 ];
 
-const OFFICIAL_EMAIL = 'tumainifundtrustfoundation@gmail.com';
+const OFFICIAL_EMAIL = 'info@lupanulla.co.tz';
+const SERVICE_EMAIL = 'service@lupanulla.co.tz';
 
 interface ContactUsViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -348,13 +349,19 @@ export default function ContactUsView({
                 <div className="w-9 h-9 rounded-lg bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center shrink-0">
                   <Mail size={17} />
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-500">Official Email</p>
+                <div className="min-w-0 space-y-1">
+                  <p className="text-xs font-semibold text-slate-500">Official Emails</p>
                   <a
                     href={`mailto:${OFFICIAL_EMAIL}`}
-                    className="font-semibold text-[#0F3D75] hover:underline break-all"
+                    className="block font-semibold text-[#0F3D75] hover:underline break-all"
                   >
                     {OFFICIAL_EMAIL}
+                  </a>
+                  <a
+                    href={`mailto:${SERVICE_EMAIL}`}
+                    className="block font-semibold text-[#0F3D75] hover:underline break-all"
+                  >
+                    {SERVICE_EMAIL}
                   </a>
                 </div>
               </div>

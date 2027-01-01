@@ -89,6 +89,7 @@ export default function Navbar({
   language,
   onChangeLanguage,
 }: NavbarProps) {
+  const isSw = language === 'sw';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [extraToolsOpen, setExtraToolsOpen] = useState(false);
@@ -97,6 +98,7 @@ export default function Navbar({
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [searchCatalog, setSearchCatalog] = useState<PortalResource[]>([]);
   const [searchCatalogLoaded, setSearchCatalogLoaded] = useState(false);
   const [notifPermission, setNotifPermission] = useState<DeviceNotificationPermission>(() =>
@@ -118,6 +120,16 @@ export default function Navbar({
     damping: 32,
     restDelta: 0.001,
   });
+
+  useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 12;
+      setIsScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     setLocalSearch(searchQuery);
@@ -255,19 +267,31 @@ export default function Navbar({
     setNotifPermission(currentPerm);
 
     if (currentPerm === 'unsupported') {
-      setNotifStatusMsg('Kivinjari hiki hakiungi mkono arifa za kifaa. Tumia Chrome au weka app.');
+      setNotifStatusMsg(
+        isSw
+          ? 'Kivinjari hiki hakiungi mkono arifa za kifaa. Tumia Chrome au weka app.'
+          : 'This browser does not support device notifications. Use Chrome or install the app.'
+      );
       return;
     }
 
     if (currentPerm === 'denied') {
-      setNotifStatusMsg('Arifa zimezuiwa kwenye mipangilio ya kivinjari/simu. Ruhusu kwenye Settings.');
+      setNotifStatusMsg(
+        isSw
+          ? 'Arifa zimezuiwa kwenye mipangilio ya kivinjari/simu. Ruhusu kwenye Settings.'
+          : 'Notifications are blocked in your browser/device settings. Enable them in Settings.'
+      );
       return;
     }
 
     if (currentPerm === 'granted' && deviceNotifsOn) {
       setDeviceNotificationPreference(false);
       setDeviceNotifsOn(false);
-      setNotifStatusMsg('Arifa za kifaa zimezimwa kwenye kifaa hiki.');
+      setNotifStatusMsg(
+        isSw
+          ? 'Arifa za kifaa zimezimwa kwenye kifaa hiki.'
+          : 'Device notifications are turned off on this device.'
+      );
       return;
     }
 
@@ -277,30 +301,46 @@ export default function Navbar({
     if (perm === 'granted') {
       setDeviceNotificationPreference(true);
       setDeviceNotifsOn(true);
-      setNotifStatusMsg('Arifa zimewashwa! Utapata taarifa kila kunapokuwa na kipya.');
+      setNotifStatusMsg(
+        isSw
+          ? 'Arifa zimewashwa! Utapata taarifa kila kunapokuwa na kipya.'
+          : 'Notifications enabled! You will be alerted whenever new updates arrive.'
+      );
       await showDeviceNotification({
         title: 'Lupanulla Elimu Hub',
-        body: 'Hongera! Arifa za kifaa zimewashwa kikamilifu.',
+        body: isSw
+          ? 'Hongera! Arifa za kifaa zimewashwa kikamilifu.'
+          : 'Great! Device notifications are now enabled.',
         url: '/',
         tag: 'lupanulla-welcome-alert',
       });
     } else if (perm === 'denied') {
       setDeviceNotifsOn(false);
-      setNotifStatusMsg('Ruhusa imekataliwa. Unaweza kuruhusu baadaye kwenye mipangilio ya simu/kivinjari.');
+      setNotifStatusMsg(
+        isSw
+          ? 'Ruhusa imekataliwa. Unaweza kuruhusu baadaye kwenye mipangilio ya simu/kivinjari.'
+          : 'Permission denied. You can allow notifications later in your browser/device settings.'
+      );
     }
   };
 
   const handleSendTestNotification = async () => {
     const sent = await showDeviceNotification({
-      title: 'Jaribio · Lupanulla Elimu Hub',
-      body: 'Arifa zinafanya kazi vizuri kwenye kifaa chako!',
+      title: isSw ? 'Jaribio · Lupanulla Elimu Hub' : 'Test · Lupanulla Elimu Hub',
+      body: isSw
+        ? 'Arifa zinafanya kazi vizuri kwenye kifaa chako!'
+        : 'Notifications are working properly on your device!',
       url: '/matangazo',
       tag: `lupanulla-test-${Date.now()}`,
     });
     setNotifStatusMsg(
       sent
-        ? 'Arifa ya majaribio imetumwa kwenye kifaa chako.'
-        : 'Washa ruhusa ya arifa kwanza ili ujaribu.'
+        ? isSw
+          ? 'Arifa ya majaribio imetumwa kwenye kifaa chako.'
+          : 'A test notification was sent to your device.'
+        : isSw
+          ? 'Washa ruhusa ya arifa kwanza ili ujaribu.'
+          : 'Enable notification permission first to test.'
     );
   };
 
@@ -329,37 +369,37 @@ export default function Navbar({
 
   // Menyu kuu (mstari wa juu — viungo 6 vifupi na wazi)
   const primaryLinks = [
-    { id: 'portal', label: 'Mwanzo' },
-    { id: 'masomo', label: 'Notisi' },
-    { id: 'mitihani', label: 'Mitihani' },
-    { id: 'results', label: 'Matokeo' },
-    { id: 'matangazo', label: 'Matangazo' },
-    { id: 'about', label: 'Kuhusu' },
+    { id: 'portal', label: isSw ? 'Mwanzo' : 'Home' },
+    { id: 'masomo', label: isSw ? 'Notisi' : 'Notes' },
+    { id: 'mitihani', label: isSw ? 'Mitihani' : 'Exams' },
+    { id: 'results', label: isSw ? 'Matokeo' : 'Results' },
+    { id: 'matangazo', label: isSw ? 'Matangazo' : 'News' },
+    { id: 'about', label: isSw ? 'Kuhusu' : 'About' },
   ];
 
   // Mstari wa pili wa ngazi za elimu (bila kurudia viungo vya juu)
   const academicTrackLinks = [
-    { id: 'category-primary', label: 'Msingi' },
-    { id: 'category-secondary', label: 'Sekondari' },
-    { id: 'category-advanced', label: 'Kidato cha 5–6' },
-    { id: 'category-universities', label: 'Vyuo Vikuu' },
-    { id: 'library', label: 'Maktaba' },
-    { id: 'mwalimu-hub', label: 'Kwa Walimu' },
+    { id: 'category-primary', label: isSw ? 'Msingi' : 'Primary' },
+    { id: 'category-secondary', label: isSw ? 'Sekondari' : 'Secondary' },
+    { id: 'category-advanced', label: isSw ? 'Kidato cha 5–6' : 'Form 5–6' },
+    { id: 'category-universities', label: isSw ? 'Vyuo Vikuu' : 'Universities' },
+    { id: 'library', label: isSw ? 'Maktaba' : 'Library' },
+    { id: 'mwalimu-hub', label: isSw ? 'Kwa Walimu' : 'Teachers' },
   ];
 
   // Orodha moja thabiti ya simu kwa watumiaji wote
   const mobileQuickLinks = [
-    { id: 'portal', label: 'Mwanzo' },
-    { id: 'masomo', label: 'Notisi' },
-    { id: 'mitihani', label: 'Mitihani' },
-    { id: 'results', label: 'Matokeo' },
-    { id: 'matangazo', label: 'Matangazo' },
-    { id: 'selections', label: 'Uchaguzi' },
-    { id: 'library', label: 'Maktaba' },
-    { id: 'videos', label: 'Video' },
-    { id: 'mwalimu-hub', label: 'Walimu' },
-    { id: 'duka', label: 'Duka' },
-    { id: 'scholarships', label: 'Udhamini' },
+    { id: 'portal', label: isSw ? 'Mwanzo' : 'Home' },
+    { id: 'masomo', label: isSw ? 'Notisi' : 'Notes' },
+    { id: 'mitihani', label: isSw ? 'Mitihani' : 'Exams' },
+    { id: 'results', label: isSw ? 'Matokeo' : 'Results' },
+    { id: 'matangazo', label: isSw ? 'Matangazo' : 'News' },
+    { id: 'selections', label: isSw ? 'Uchaguzi' : 'Selections' },
+    { id: 'library', label: isSw ? 'Maktaba' : 'Library' },
+    { id: 'videos', label: isSw ? 'Video' : 'Videos' },
+    { id: 'mwalimu-hub', label: isSw ? 'Walimu' : 'Teachers' },
+    { id: 'duka', label: isSw ? 'Duka' : 'Bookshop' },
+    { id: 'scholarships', label: isSw ? 'Udhamini' : 'Scholarships' },
   ];
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
@@ -367,38 +407,38 @@ export default function Navbar({
   // Zana na huduma zote zimepangwa kwa makundi (hakuna kilichofutwa)
   const toolsMenuGroups = [
     {
-      heading: 'Masomo na Zana',
+      heading: isSw ? 'Masomo na Zana' : 'Study & Tools',
       items: [
-        { id: 'dashboard', label: 'Dashibodi Yangu', icon: LayoutDashboard },
-        { id: 'videos', label: 'Video za Masomo', icon: Play },
-        { id: 'timetable', label: 'Ratiba ya Kusoma', icon: CalendarClock },
-        { id: 'calculator', label: 'Kikokotoo cha GPA na Divisheni', icon: Calculator },
-        { id: 'kamusi', label: 'Kamusi ya Elimu', icon: BookOpen },
-        { id: 'necta-progress', label: 'Ufuatiliaji wa NECTA', icon: CheckCircle2 },
-        { id: 'combinations', label: 'Tahasusi za Kidato cha 5', icon: Award },
-        ...(userProfile ? [{ id: 'fisimaji', label: 'Msaidizi wa Masomo (AI)', icon: Bot }] : []),
+        { id: 'dashboard', label: isSw ? 'Dashibodi Yangu' : 'My Dashboard', icon: LayoutDashboard },
+        { id: 'videos', label: isSw ? 'Video za Masomo' : 'Video Lessons', icon: Play },
+        { id: 'timetable', label: isSw ? 'Ratiba ya Kusoma' : 'Study Timetable', icon: CalendarClock },
+        { id: 'calculator', label: isSw ? 'Kikokotoo cha GPA na Divisheni' : 'GPA & Division Calculator', icon: Calculator },
+        { id: 'kamusi', label: isSw ? 'Kamusi ya Elimu' : 'Education Dictionary', icon: BookOpen },
+        { id: 'necta-progress', label: isSw ? 'Ufuatiliaji wa NECTA' : 'NECTA Progress Tracker', icon: CheckCircle2 },
+        { id: 'combinations', label: isSw ? 'Tahasusi za Kidato cha 5' : 'Form Five Combinations', icon: Award },
+        ...(userProfile ? [{ id: 'fisimaji', label: isSw ? 'Msaidizi wa Masomo (AI)' : 'Study Assistant (AI)', icon: Bot }] : []),
       ],
     },
     {
-      heading: 'Fursa na Matokeo',
+      heading: isSw ? 'Fursa na Matokeo' : 'Opportunities & Results',
       items: [
-        { id: 'selections', label: 'Uchaguzi wa Shule na Vyuo', icon: GraduationCap },
-        { id: 'scholarships', label: 'Udhamini wa Masomo (240+)', icon: GraduationCap },
-        { id: 'ajira', label: 'Nafasi za Kazi na Ualimu', icon: Briefcase },
-        { id: 'mikoa', label: 'Orodha ya Ubora wa Shule', icon: Trophy },
-        { id: 'resources', label: 'Vyanzo Rasmi vya Nje', icon: School },
+        { id: 'selections', label: isSw ? 'Uchaguzi wa Shule na Vyuo' : 'School & College Selections', icon: GraduationCap },
+        { id: 'scholarships', label: isSw ? 'Udhamini wa Masomo (240+)' : 'Scholarships (240+)', icon: GraduationCap },
+        { id: 'ajira', label: isSw ? 'Nafasi za Kazi na Ualimu' : 'Jobs & Teaching Careers', icon: Briefcase },
+        { id: 'mikoa', label: isSw ? 'Orodha ya Ubora wa Shule' : 'School Rankings', icon: Trophy },
+        { id: 'resources', label: isSw ? 'Vyanzo Rasmi vya Nje' : 'Official External Sources', icon: School },
       ],
     },
     {
-      heading: 'Jamii na Huduma',
+      heading: isSw ? 'Jamii na Huduma' : 'Community & Services',
       items: [
-        { id: 'duka', label: 'Duka la Vitabu', icon: Store },
-        { id: 'forum', label: 'Jukwaa la Majadiliano', icon: MessageSquare },
-        { id: 'live', label: 'Madarasa ya Moja kwa Moja', icon: Video },
-        { id: 'certificates', label: 'Vyeti', icon: Award },
-        { id: 'leaderboard', label: 'Orodha ya Wafanya Vizuri', icon: Trophy },
+        { id: 'duka', label: isSw ? 'Duka la Vitabu' : 'Bookshop', icon: Store },
+        { id: 'forum', label: isSw ? 'Jukwaa la Majadiliano' : 'Discussion Forum', icon: MessageSquare },
+        { id: 'live', label: isSw ? 'Madarasa ya Moja kwa Moja' : 'Live Classes', icon: Video },
+        { id: 'certificates', label: isSw ? 'Vyeti' : 'Certificates', icon: Award },
+        { id: 'leaderboard', label: isSw ? 'Orodha ya Wafanya Vizuri' : 'Leaderboard', icon: Trophy },
         { id: 'workspace', label: 'Google Workspace', icon: Globe },
-        ...(isAdmin ? [{ id: 'upload', label: 'Pakia Nyaraka (Msimamizi)', icon: Upload }] : []),
+        ...(isAdmin ? [{ id: 'upload', label: isSw ? 'Pakia Nyaraka (Msimamizi)' : 'Upload Document (Admin)', icon: Upload }] : []),
       ],
     },
   ];
@@ -414,9 +454,13 @@ export default function Navbar({
   };
 
   return (
-    <header ref={navRef} id="app-navbar" className="sticky top-0 z-50 font-sans shadow-sm">
+    <header
+      ref={navRef}
+      id="app-navbar"
+      className={`sticky top-0 z-50 font-sans ${isScrolled ? 'navbar-scrolled' : 'shadow-sm'}`}
+    >
       {/* Row 1: Warm Butter-Ivory Primary Header */}
-      <div className="bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
+      <div className="navbar-primary-bar bg-[#FFFDF2] border-b border-[#EFE2A6] text-slate-900">
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4 w-full min-w-0">
           {/* Zone 1: Brand Crest + Wordmark */}
           <a
@@ -430,7 +474,7 @@ export default function Navbar({
                 Lupanulla Elimu Hub
               </span>
               <span className="font-display text-[12px] leading-snug font-semibold italic text-[#16803C] hidden sm:block">
-                Kitovu cha Elimu Tanzania
+                {isSw ? 'Kitovu cha Elimu Tanzania' : 'Tanzania Education Hub'}
               </span>
             </div>
           </a>
@@ -448,7 +492,7 @@ export default function Navbar({
                   href={getViewHref(item.id)}
                   onClick={(e) => handleAnchorClick(e, item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative py-2 text-[13px] 2xl:text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`nav-link-underline relative py-2 text-[13px] 2xl:text-[13.5px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
                       ? 'text-[#0F3D75]'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -473,11 +517,11 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setSearchModalOpen(true)}
-              aria-label="Tafuta rasilimali"
-              className="min-h-[36px] sm:min-h-[40px] inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label={isSw ? 'Tafuta rasilimali' : 'Search resources'}
+              className="btn-press min-h-[36px] sm:min-h-[40px] inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] text-slate-700 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Search size={15} className="text-[#0F3D75] shrink-0" />
-              <span className="hidden sm:inline">Tafuta</span>
+              <span className="hidden sm:inline">{isSw ? 'Tafuta' : 'Search'}</span>
             </button>
 
             {/* Menyu ya Zana Zilizopangwa (Desktop) */}
@@ -491,7 +535,7 @@ export default function Navbar({
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <span>Zana</span>
+                <span>{isSw ? 'Zana' : 'Tools'}</span>
                 <ChevronDown size={14} className={`transition-transform ${extraToolsOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -534,14 +578,16 @@ export default function Navbar({
               </AnimatePresence>
             </div>
 
-            {/* Kibadilishi cha Lugha */}
+            {/* Kibadilishi cha Lugha (SW / EN) */}
             <button
               type="button"
-              onClick={() => onChangeLanguage(language === 'sw' ? 'en' : 'sw')}
-              title={language === 'sw' ? 'Badili kwenda Kiingereza' : 'Switch to Kiswahili'}
-              className="hidden sm:inline-flex items-center px-2 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => onChangeLanguage(isSw ? 'en' : 'sw')}
+              aria-label={isSw ? 'Badili kwenda Kiingereza' : 'Switch to Kiswahili'}
+              title={isSw ? 'Badili kwenda Kiingereza (English)' : 'Switch to Kiswahili'}
+              className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[40px] px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-lg border border-[#EAD98B] bg-white hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 text-xs font-bold text-[#0F3D75] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {language === 'sw' ? 'SW' : 'EN'}
+              <Globe size={13} className="shrink-0 hidden sm:inline" />
+              <span>{isSw ? 'SW' : 'EN'}</span>
             </button>
 
             {/* Mandhari (Theme) */}
@@ -552,17 +598,24 @@ export default function Navbar({
                   setThemeDropdownOpen(!themeDropdownOpen);
                   setExtraToolsOpen(false);
                 }}
-                aria-label="Badili mandhari"
+                aria-label={isSw ? 'Badili mandhari' : 'Change theme'}
                 className="p-2 rounded-lg text-slate-600 hover:text-[#0F3D75] hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <Palette size={16} />
               </button>
+              <AnimatePresence>
               {themeDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+                <motion.div
+                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                  transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute right-0 mt-2 w-48 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50 origin-top-right"
+                >
                   {[
-                    { id: 'theme-tanzania-forest', label: 'Mwanga (Kawaida)' },
-                    { id: 'theme-night-mode', label: 'Usiku (Kusoma)' },
-                    { id: 'theme-high-contrast', label: 'Utofauti Mkubwa' },
+                    { id: 'theme-tanzania-forest', label: isSw ? 'Mwanga (Kawaida)' : 'Light (Default)' },
+                    { id: 'theme-night-mode', label: isSw ? 'Usiku (Kusoma)' : 'Night (Reading)' },
+                    { id: 'theme-high-contrast', label: isSw ? 'Utofauti Mkubwa' : 'High Contrast' },
                   ].map((t) => (
                     <button
                       key={t.id}
@@ -571,7 +624,7 @@ export default function Navbar({
                         onChangeTheme(t.id as AppTheme);
                         setThemeDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-3.5 py-2 text-xs font-medium cursor-pointer ${
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                         theme === t.id
                           ? 'bg-[#EDF4FC] text-[#0F3D75] font-semibold'
                           : 'text-slate-700 hover:bg-slate-50'
@@ -580,8 +633,9 @@ export default function Navbar({
                       {t.label}
                     </button>
                   ))}
-                </div>
+                </motion.div>
               )}
+              </AnimatePresence>
             </div>
 
             {/* Notifications (All Visitors & Signed-in Users — Real Device Alerts) */}
@@ -626,7 +680,7 @@ export default function Navbar({
                           onClick={() => markAllNotificationsAsRead(userProfile.uid, notifications)}
                           className="text-xs font-semibold text-[#16803C] hover:underline cursor-pointer"
                         >
-                          Zote zimesomwa
+                          {isSw ? 'Zote zimesomwa' : 'Mark all read'}
                         </button>
                       )}
                     </div>
@@ -637,13 +691,21 @@ export default function Navbar({
                         <div className="min-w-0">
                           <p className="text-xs font-bold text-[#0F3D75]">
                             {deviceNotifsOn
-                              ? 'Arifa za kifaa: ZIMEWASHWA'
+                              ? isSw
+                                ? 'Arifa za kifaa: ZIMEWASHWA'
+                                : 'Device alerts: ON'
                               : notifPermission === 'denied'
-                              ? 'Arifa za kifaa: Zimezuiwa'
-                              : 'Pata arifa kwenye kifaa chako'}
+                                ? isSw
+                                  ? 'Arifa za kifaa: Zimezuiwa'
+                                  : 'Device alerts: Blocked'
+                                : isSw
+                                  ? 'Pata arifa kwenye kifaa chako'
+                                  : 'Get alerts on your device'}
                           </p>
                           <p className="text-xs text-slate-600 leading-snug">
-                            Habari mpya, mitihani, matokeo &amp; nyaraka mara zinapowekwa.
+                            {isSw
+                              ? 'Habari mpya, mitihani, matokeo & nyaraka mara zinapowekwa.'
+                              : 'Latest news, exams, results & resources as soon as they are posted.'}
                           </p>
                         </div>
                         <button
@@ -657,10 +719,10 @@ export default function Navbar({
                         >
                           {deviceNotifsOn ? (
                             <span className="inline-flex items-center gap-1">
-                              <BellOff size={12} /> Zima
+                              <BellOff size={12} /> {isSw ? 'Zima' : 'Turn off'}
                             </span>
                           ) : (
-                            'Washa'
+                            isSw ? 'Washa' : 'Enable'
                           )}
                         </button>
                       </div>
@@ -670,7 +732,7 @@ export default function Navbar({
                           onClick={handleSendTestNotification}
                           className="text-xs font-bold text-[#0F3D75] hover:underline cursor-pointer"
                         >
-                          Jaribu arifa kwenye kifaa hiki →
+                          {isSw ? 'Jaribu arifa kwenye kifaa hiki →' : 'Send test alert to this device →'}
                         </button>
                       )}
                       {notifStatusMsg && (
@@ -703,7 +765,7 @@ export default function Navbar({
                       {publicUpdates.length > 0 && (
                         <>
                           <div className="px-4 py-1.5 bg-slate-50 text-xs font-bold text-slate-500">
-                            Taarifa za Hivi Punde
+                            {isSw ? 'Taarifa za Hivi Punde' : 'Latest Updates'}
                           </div>
                           {publicUpdates.map((item) => (
                             <button
@@ -766,10 +828,17 @@ export default function Navbar({
                   </span>
                 </button>
 
+                <AnimatePresence>
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50">
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                    transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                    className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50 origin-top-right"
+                  >
                     <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-xs text-slate-500">Umeingia kama</p>
+                      <p className="text-xs text-slate-500">{isSw ? 'Umeingia kama' : 'Signed in as'}</p>
                       <p className="text-xs font-bold text-slate-900 truncate">{userProfile.email}</p>
                     </div>
                     <a
@@ -778,7 +847,7 @@ export default function Navbar({
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LayoutDashboard size={14} className="text-slate-400" />
-                      <span>Dashibodi Yangu</span>
+                      <span>{isSw ? 'Dashibodi Yangu' : 'My Dashboard'}</span>
                     </a>
                     {isAdmin && (
                       <a
@@ -787,7 +856,7 @@ export default function Navbar({
                         className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                       >
                         <Upload size={14} className="text-slate-400" />
-                        <span>Pakia Nyaraka</span>
+                        <span>{isSw ? 'Pakia Nyaraka' : 'Upload Document'}</span>
                       </a>
                     )}
                     <a
@@ -796,7 +865,7 @@ export default function Navbar({
                       className="w-full text-left px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <Crown size={14} className="text-amber-600" />
-                      <span>Uanachama wa Premium</span>
+                      <span>{isSw ? 'Uanachama wa Premium' : 'Premium Membership'}</span>
                     </a>
                     {(userProfile.role === 'admin' || userProfile.role === 'super_admin') && (
                       <a
@@ -805,7 +874,7 @@ export default function Navbar({
                         className="w-full text-left px-4 py-2 text-xs font-semibold text-[#0F3D75] hover:bg-[#EDF4FC] flex items-center gap-2.5 cursor-pointer"
                       >
                         <ShieldAlert size={14} />
-                        <span>Jopo la Msimamizi</span>
+                        <span>{isSw ? 'Jopo la Msimamizi' : 'Admin Panel'}</span>
                       </a>
                     )}
                     <hr className="my-1 border-slate-100" />
@@ -818,19 +887,20 @@ export default function Navbar({
                       className="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
                     >
                       <LogOut size={14} />
-                      <span>Ondoka</span>
+                      <span>{isSw ? 'Ondoka' : 'Sign Out'}</span>
                     </button>
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={onSignInClick}
-                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="btn-press inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-1.5 sm:py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <LogIn size={14} className="shrink-0" />
-                <span>Ingia</span>
+                <span>{isSw ? 'Ingia' : 'Sign In'}</span>
               </button>
             )}
 
@@ -838,10 +908,19 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Fungua menyu"
-              className="xl:hidden p-1.5 sm:p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+              aria-label={isSw ? 'Fungua menyu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              className="btn-press xl:hidden p-1.5 sm:p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
             >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              <motion.span
+                key={mobileMenuOpen ? 'close' : 'open'}
+                initial={{ opacity: 0, rotate: mobileMenuOpen ? -45 : 45, scale: 0.85 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className="flex items-center justify-center"
+              >
+                {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              </motion.span>
             </button>
           </div>
         </div>
@@ -861,7 +940,7 @@ export default function Navbar({
                 href={getViewHref(item.id)}
                 onClick={(e) => handleAnchorClick(e, item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center ${
+                className={`nav-link-underline min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center ${
                   isActive
                     ? 'text-[#0F3D75] font-bold underline underline-offset-4 decoration-[#0F3D75] decoration-2'
                     : 'text-[#1E3A5F] hover:text-[#0F3D75]'
@@ -877,7 +956,7 @@ export default function Navbar({
             rel="noopener noreferrer"
             className="min-h-[40px] py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer inline-flex items-center gap-1 text-[#0F3D75] hover:underline"
           >
-            <span>Mfumo wa Shule</span>
+            <span>{isSw ? 'Mfumo wa Shule' : 'School Portal'}</span>
             <ExternalLink size={12} className="shrink-0" />
           </a>
         </nav>
@@ -886,7 +965,7 @@ export default function Navbar({
       {/* Mstari wa 2: Ngazi za Elimu na Fursa (Desktop) */}
       <div className="hidden xl:block bg-[#FBF4C8] border-b border-[#EAD98B] text-[#0F294A]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-6">
-          <nav aria-label="Ngazi za elimu" className="flex items-center gap-6">
+          <nav aria-label={isSw ? 'Ngazi za elimu' : 'Education levels'} className="flex items-center gap-6">
             {academicTrackLinks.map((item) => {
               const isActive = activeView === item.id;
               return (
@@ -915,7 +994,7 @@ export default function Navbar({
                 activeView === 'selections' ? 'text-[#0F3D75] underline underline-offset-4 decoration-2' : ''
               }`}
             >
-              Uchaguzi
+              {isSw ? 'Uchaguzi' : 'Selections'}
             </a>
             <a
               href={getViewHref('scholarships')}
@@ -924,7 +1003,7 @@ export default function Navbar({
                 activeView === 'scholarships' ? 'text-[#0F3D75] underline underline-offset-4 decoration-2' : ''
               }`}
             >
-              Udhamini (240+)
+              {isSw ? 'Udhamini (240+)' : 'Scholarships (240+)'}
             </a>
             <a
               href="https://portal.lupanulla.co.tz"
@@ -932,7 +1011,7 @@ export default function Navbar({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline font-semibold transition-colors whitespace-nowrap cursor-pointer"
             >
-              <span>Mfumo wa Shule</span>
+              <span>{isSw ? 'Mfumo wa Shule' : 'School Portal'}</span>
               <ExternalLink size={12} className="shrink-0" />
             </a>
           </div>
@@ -971,7 +1050,11 @@ export default function Navbar({
                   type="text"
                   value={localSearch}
                   onChange={(e) => setLocalSearch(e.target.value)}
-                  placeholder="Tafuta darasa, kidato, somo, shule, mwaka au aina ya nyaraka..."
+                  placeholder={
+                    isSw
+                      ? 'Tafuta darasa, kidato, somo, shule, mwaka au aina ya nyaraka...'
+                      : 'Search class, form, subject, school, year or resource type...'
+                  }
                   className="flex-1 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none bg-transparent"
                 />
                 {localSearch && (
@@ -987,7 +1070,7 @@ export default function Navbar({
                   type="submit"
                   className="px-4 py-2 bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer"
                 >
-                  Tafuta Maktabani
+                  {isSw ? 'Tafuta Maktabani' : 'Search Library'}
                 </button>
               </form>
 
@@ -996,7 +1079,9 @@ export default function Navbar({
                   liveSearchResults.length > 0 ? (
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold text-slate-500 px-2">
-                        Matokeo yaliyopatikana ({liveSearchResults.length})
+                        {isSw
+                          ? `Matokeo yaliyopatikana (${liveSearchResults.length})`
+                          : `Results found (${liveSearchResults.length})`}
                       </p>
                       {liveSearchResults.map((res) => (
                         <button
@@ -1020,12 +1105,16 @@ export default function Navbar({
                     </div>
                   ) : (
                     <p className="text-sm text-slate-500 text-center py-6">
-                      Hakuna kilichopatikana moja kwa moja kwa &ldquo;{localSearch}&rdquo;. Bonyeza Tafuta Maktabani kuangalia nyaraka zote.
+                      {isSw
+                        ? `Hakuna kilichopatikana moja kwa moja kwa "${localSearch}". Bonyeza Tafuta Maktabani kuangalia nyaraka zote.`
+                        : `No instant matches for "${localSearch}". Click Search Library to browse all documents.`}
                     </p>
                   )
                 ) : (
                   <div className="space-y-3">
-                    <p className="text-xs font-semibold text-slate-500 px-1">Chagua Ngazi ya Elimu</p>
+                    <p className="text-xs font-semibold text-slate-500 px-1">
+                      {isSw ? 'Chagua Ngazi ya Elimu' : 'Choose Education Level'}
+                    </p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {EDUCATION_CATEGORIES.map((cat) => {
                         const targetView = `category-${cat.slug}`;
@@ -1036,8 +1125,12 @@ export default function Navbar({
                             onClick={(e) => handleAnchorClick(e, targetView)}
                             className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer block"
                           >
-                            <p className="text-xs font-semibold text-slate-900">{cat.swahiliTitle}</p>
-                            <p className="text-xs text-slate-500 mt-0.5 truncate">{cat.title}</p>
+                            <p className="text-xs font-semibold text-slate-900">
+                              {isSw ? cat.swahiliTitle : cat.title}
+                            </p>
+                            <p className="text-xs text-slate-500 mt-0.5 truncate">
+                              {isSw ? cat.title : cat.swahiliTitle}
+                            </p>
                           </a>
                         );
                       })}
@@ -1076,14 +1169,14 @@ export default function Navbar({
                       Lupanulla Elimu
                     </span>
                     <span className="font-display text-xs font-semibold italic text-[#16803C] block leading-snug">
-                      Kitovu cha Elimu
+                      {isSw ? 'Kitovu cha Elimu' : 'Education Hub'}
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close menu"
+                  aria-label={isSw ? 'Funga menyu' : 'Close menu'}
                   className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
                 >
                   <X size={18} />
@@ -1093,7 +1186,9 @@ export default function Navbar({
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
                 {/* Menyu Kuu */}
                 <div className="space-y-1">
-                  <p className="px-3 text-xs font-semibold text-slate-400">Menyu Kuu</p>
+                  <p className="px-3 text-xs font-semibold text-slate-400">
+                    {isSw ? 'Menyu Kuu' : 'Main Menu'}
+                  </p>
                   {primaryLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1114,14 +1209,16 @@ export default function Navbar({
                     rel="noopener noreferrer"
                     className="flex items-center justify-between w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-[#0F3D75] hover:bg-slate-50 transition-colors cursor-pointer"
                   >
-                    <span>Mfumo wa Shule</span>
+                    <span>{isSw ? 'Mfumo wa Shule' : 'School Portal'}</span>
                     <ExternalLink size={15} className="shrink-0" />
                   </a>
                 </div>
 
                 {/* Ngazi za Elimu */}
                 <div className="space-y-1 pt-3 border-t border-slate-100">
-                  <p className="px-3 text-xs font-semibold text-slate-400">Ngazi za Elimu</p>
+                  <p className="px-3 text-xs font-semibold text-slate-400">
+                    {isSw ? 'Ngazi za Elimu' : 'Education Levels'}
+                  </p>
                   {academicTrackLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1173,7 +1270,15 @@ export default function Navbar({
                     }`}
                   >
                     {deviceNotifsOn ? <BellRing size={14} /> : <Bell size={14} />}
-                    <span>{deviceNotifsOn ? 'Arifa Zimewashwa' : 'Washa Arifa'}</span>
+                    <span>
+                      {deviceNotifsOn
+                        ? isSw
+                          ? 'Arifa Zimewashwa'
+                          : 'Alerts Enabled'
+                        : isSw
+                          ? 'Washa Arifa'
+                          : 'Enable Alerts'}
+                    </span>
                   </button>
                   <PWAInstallButton
                     compact
@@ -1184,10 +1289,10 @@ export default function Navbar({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => onChangeLanguage(language === 'sw' ? 'en' : 'sw')}
+                    onClick={() => onChangeLanguage(isSw ? 'en' : 'sw')}
                     className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#0F3D75] cursor-pointer"
                   >
-                    Lugha: {language === 'sw' ? 'Kiswahili' : 'English'}
+                    {isSw ? 'Lugha: Kiswahili' : 'Language: English'}
                   </button>
                   <button
                     type="button"
@@ -1202,7 +1307,12 @@ export default function Navbar({
                     }
                     className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:border-[#0F3D75] cursor-pointer truncate"
                   >
-                    Mandhari: {theme === 'theme-night-mode' ? 'Usiku' : theme === 'theme-high-contrast' ? 'Contrast' : 'Kawaida'}
+                    {isSw ? 'Mandhari' : 'Theme'}:{' '}
+                    {theme === 'theme-night-mode'
+                      ? isSw ? 'Usiku' : 'Night'
+                      : theme === 'theme-high-contrast'
+                        ? isSw ? 'Utofauti' : 'Contrast'
+                        : isSw ? 'Kawaida' : 'Light'}
                   </button>
                 </div>
                 {userProfile ? (
@@ -1215,7 +1325,7 @@ export default function Navbar({
                           onClick={(e) => handleAnchorClick(e, 'admin')}
                           className="text-[#0F3D75] font-semibold hover:underline cursor-pointer"
                         >
-                          Msimamizi
+                          {isSw ? 'Msimamizi' : 'Admin'}
                         </a>
                       )}
                     </div>
@@ -1227,7 +1337,7 @@ export default function Navbar({
                       }}
                       className="w-full py-2.5 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-semibold cursor-pointer"
                     >
-                      Ondoka
+                      {isSw ? 'Ondoka' : 'Sign Out'}
                     </button>
                   </div>
                 ) : (
@@ -1239,7 +1349,7 @@ export default function Navbar({
                     }}
                     className="w-full py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
                   >
-                    Ingia / Fungua Akaunti
+                    {isSw ? 'Ingia / Fungua Akaunti' : 'Sign In / Create Account'}
                   </button>
                 )}
               </div>

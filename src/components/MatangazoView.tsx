@@ -595,11 +595,11 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               <div className="flex items-center gap-2.5">
                 <Mail size={16} className="text-cyan-600 shrink-0" />
                 <div className="flex flex-col">
-                  <a href="mailto:lupanulla.co.tz@hotmail.com" className="hover:text-cyan-600 hover:underline truncate">
-                    Msaada: lupanulla.co.tz@hotmail.com
+                  <a href="mailto:service@lupanulla.co.tz" className="hover:text-cyan-600 hover:underline truncate">
+                    Msaada: service@lupanulla.co.tz
                   </a>
-                  <a href="mailto:lupanulla.co.tz@gmail.com" className="hover:text-cyan-600 hover:underline truncate text-xs text-slate-400">
-                    Admin: lupanulla.co.tz@gmail.com
+                  <a href="mailto:info@lupanulla.co.tz" className="hover:text-cyan-600 hover:underline truncate text-xs text-slate-400">
+                    Taarifa: info@lupanulla.co.tz
                   </a>
                 </div>
               </div>

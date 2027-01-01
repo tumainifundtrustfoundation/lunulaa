@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Store, 
   ShoppingCart, 
@@ -183,7 +184,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
   const toggleWishlist = async (productId: string) => {
     if (!userProfile?.uid) {
-      alert("Tafadhali ingia kwenye akaunti yako ili kutumia sehemu ya Wishlist.");
+      appToast('Tafadhali ingia kwenye akaunti yako ili kutumia sehemu ya Wishlist.', 'warning');
       return;
     }
 
@@ -225,7 +226,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
       setQuickBuySuccess(true);
     } catch (err) {
       console.error("Quick Buy failed:", err);
-      alert("Samahani! Shida ilitokea wakati wa kuhifadhi malipo yako. Tafadhali jaribu tena.");
+      appToast('Samahani! Shida ilitokea wakati wa kuhifadhi malipo yako. Tafadhali jaribu tena.', 'error');
     } finally {
       setIsQuickBuying(false);
     }
@@ -312,7 +313,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
     } catch (err) {
       console.error('Order saving error:', err);
-      alert('Imeshindwa kukamilisha agizo. Tafadhali jaribu tena baadae.');
+      appToast('Imeshindwa kukamilisha agizo. Tafadhali jaribu tena baadae.', 'error');
     } finally {
       setOrderSaving(false);
     }
@@ -349,7 +350,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
             {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') && (
               <button 
                 onClick={() => onNavigate('admin', 'products')}
-                className="bg-slate-900/50 backdrop-blur-md border border-white/20 text-white font-extrabold text-[10px] uppercase px-4 py-3.5 rounded-xl transition-all hover:bg-slate-900 flex items-center gap-2"
+                className="bg-slate-900/50 backdrop-blur-md border border-white/20 text-white font-extrabold text-xs uppercase px-4 py-3.5 rounded-xl transition-all hover:bg-slate-900 flex items-center gap-2"
               >
                 <Plus size={14} className="text-cyan-400" />
                 <span>Dhibiti Bidhaa</span>
@@ -363,7 +364,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               <ShoppingCart size={16} className="text-cyan-600" />
               <span>Kikapu cha Manunuzi</span>
               {cartItemCount > 0 && (
-                <span className="absolute -top-2 -right-2 bg-red-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-bold animate-bounce">
+                <span className="absolute -top-2 -right-2 bg-red-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold animate-bounce">
                   {cartItemCount}
                 </span>
               )}
@@ -393,7 +394,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
             {categories.length > 0 && (
               <div className="space-y-2">
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Chagua Somo / Jamii</span>
+                <span className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Chagua Somo / Jamii</span>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button 
                     onClick={() => setSelectedCategory('')}
@@ -464,7 +465,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                         <Heart size={14} className={wishlist.includes(prod.id) ? 'fill-current' : ''} />
                       </button>
 
-                      <span className="absolute top-2 left-2 bg-slate-900/90 text-white text-[9px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider">{prod.category}</span>
+                      <span className="absolute top-2 left-2 bg-slate-900/90 text-white text-xs font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider">{prod.category}</span>
 
                       {isRecentlyPosted((prod as any).createdAt, idx) && (
                         <div className="absolute bottom-2 right-2 z-10">
@@ -490,7 +491,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                         
                         {/* Jina la aliyepakia / Mwandishi */}
                         {(prod as any).uploadedByName && (
-                          <div className="text-[10px] text-slate-400 font-bold flex items-center gap-1 pt-1.5 border-t border-slate-100/60">
+                          <div className="text-xs text-slate-400 font-bold flex items-center gap-1 pt-1.5 border-t border-slate-100/60">
                             <User size={10} className="text-slate-400 shrink-0" />
                             <span>Mpakiaji: <span className="text-slate-600 font-extrabold">{(prod as any).uploadedByName}</span></span>
                           </div>
@@ -554,7 +555,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       </div>
                       <div>
                         <h4 className="font-bold text-slate-950 text-xs sm:text-sm line-clamp-1">{item.product.name}</h4>
-                        <span className="text-[10px] text-cyan-600 font-bold block mt-0.5">{item.product.category}</span>
+                        <span className="text-xs text-cyan-600 font-bold block mt-0.5">{item.product.category}</span>
                         <span className="text-xs text-slate-400 font-semibold block mt-1">Mstari: TSh {item.product.price.toLocaleString()}</span>
                       </div>
                     </div>
@@ -569,7 +570,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
                       <div className="text-right">
                         <p className="font-display font-extrabold text-slate-900 text-xs sm:text-sm">TSh {(item.product.price * item.quantity).toLocaleString()}</p>
-                        <button onClick={() => removeFromCart(item.product.id)} className="text-red-500 hover:text-red-600 text-[10px] font-bold mt-1 inline-flex items-center gap-0.5">
+                        <button onClick={() => removeFromCart(item.product.id)} className="text-red-500 hover:text-red-600 text-xs font-bold mt-1 inline-flex items-center gap-0.5">
                           <Trash size={10} /> Ondoa
                         </button>
                       </div>
@@ -633,7 +634,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
             <form onSubmit={handleCheckoutSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Jina Kamili la Mpokeaji</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Jina Kamili la Mpokeaji</label>
                   <input 
                     type="text" 
                     required
@@ -645,7 +646,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Namba ya Simu (WhatsApp)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Namba ya Simu (WhatsApp)</label>
                   <input 
                     type="tel" 
                     required
@@ -659,7 +660,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mkoa (Region)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mkoa (Region)</label>
                   <input 
                     type="text" 
                     required
@@ -671,7 +672,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Wilaya / Eneo (District)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Wilaya / Eneo (District)</label>
                   <input 
                     type="text" 
                     required
@@ -684,7 +685,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Anwani ya Kufikisha Kitabu (Home / School address)</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Anwani ya Kufikisha Kitabu (Home / School address)</label>
                 <input 
                   type="text" 
                   required
@@ -696,7 +697,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Njia ya kulipia</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Njia ya kulipia</label>
                 <select 
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value)}
@@ -710,7 +711,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Maelezo ya Ziada (Notes)</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Maelezo ya Ziada (Notes)</label>
                 <textarea 
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -748,7 +749,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                   <div key={item.product.id} className="flex justify-between items-center text-xs pt-3 first:pt-0">
                     <div className="max-w-[70%]">
                       <p className="font-bold text-slate-900 line-clamp-1">{item.product.name}</p>
-                      <span className="text-[10px] text-slate-400 font-semibold">{item.quantity} x TSh {item.product.price.toLocaleString()}</span>
+                      <span className="text-xs text-slate-400 font-semibold">{item.quantity} x TSh {item.product.price.toLocaleString()}</span>
                     </div>
                     <span className="font-display font-extrabold text-slate-800 text-right">TSh {(item.product.price * item.quantity).toLocaleString()}</span>
                   </div>
@@ -767,7 +768,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                 <ShieldCheck size={16} className="text-green-500" />
                 Dhamana ya Lupanulla
               </h4>
-              <p className="text-slate-400 text-[11px] leading-relaxed font-semibold">
+              <p className="text-slate-400 text-xs leading-relaxed font-semibold">
                 Maagizo yote ya vitabu husindikizwa na timu yetu ndani ya saa 24. Baada ya kubofya kitufe kikuu, utapelekwa WhatsApp kukamilisha malipo na kupata tracking code.
               </p>
             </div>
@@ -775,10 +776,10 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-3 animate-fade-in">
               <h4 className="font-display font-extrabold text-xs uppercase text-slate-900 tracking-wider">Namba Moja Rasmi ya Malipo</h4>
               <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2 text-xs text-slate-700">
-                <p className="font-bold text-amber-700 uppercase tracking-wide text-[11px]">M-Pesa / Tigo Pesa / Airtel Money / Halopesa:</p>
+                <p className="font-bold text-amber-700 uppercase tracking-wide text-xs">M-Pesa / Tigo Pesa / Airtel Money / Halopesa:</p>
                 <p className="font-mono font-extrabold text-lg text-slate-950 tracking-wider">{PAYMENT_PHONE_FORMATTED}</p>
-                <p className="text-[11px] text-slate-600 font-semibold uppercase tracking-tight">Jina: {PAYMENT_ACCOUNT_NAME}</p>
-                <p className="text-[11px] text-slate-500 leading-relaxed pt-1 border-t border-amber-200/70">
+                <p className="text-xs text-slate-600 font-semibold uppercase tracking-tight">Jina: {PAYMENT_ACCOUNT_NAME}</p>
+                <p className="text-xs text-slate-500 leading-relaxed pt-1 border-t border-amber-200/70">
                   Tumia namba hii moja pekee kwa mitandao yote ya simu kukamilisha malipo yako ya vitabu na vifaa vya shule.
                 </p>
               </div>
@@ -869,10 +870,10 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
               <div className="w-full md:w-1/2 p-6 sm:p-8 space-y-8">
                 <div className="flex justify-between items-start">
                   <div className="space-y-2">
-                    <span className="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-[10px] font-black uppercase tracking-widest border border-cyan-100">
+                    <span className="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-black uppercase tracking-widest border border-cyan-100">
                       {selectedProduct.category}
                     </span>
-                    <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-950 leading-tight">
+                    <h2 className="text-xl sm:text-2xl font-display font-extrabold text-slate-950 leading-snug">
                       {selectedProduct.name}
                     </h2>
                     
@@ -950,7 +951,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       <p className="text-xs font-bold text-green-800 uppercase tracking-tight">Asante kwa maoni yako!</p>
                       <button 
                         onClick={() => setShowReviewSuccess(false)}
-                        className="text-[10px] text-green-600 underline font-bold"
+                        className="text-xs text-green-600 underline font-bold"
                       >
                         Weka maoni mengine
                       </button>
@@ -959,7 +960,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                     <div className="space-y-4">
                       {/* Star Selection */}
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Gusa hapa kutathmini:</span>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Gusa hapa kutathmini:</span>
                         <div className="flex gap-2">
                           {[1, 2, 3, 4, 5].map((star) => (
                             <button
@@ -995,7 +996,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                               setUserReview('');
                             }, 1000);
                           }}
-                          className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-lg"
+                          className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-lg"
                         >
                           {isSubmittingReview ? 'Inatuma...' : 'Gusa hapa kutuma'}
                         </button>
@@ -1075,9 +1076,9 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       <ol className="text-xs text-cyan-700 space-y-2 font-bold list-decimal pl-4">
                         <li>Lipa TSh <span className="text-sm font-black">{quickBuyProduct.price.toLocaleString()}</span> kwenda:</li>
                         <li className="list-none flex flex-col gap-1 ml-[-1rem] mt-1 bg-white p-3 rounded-xl border border-cyan-200">
-                          <span className="text-[10px] text-slate-400 uppercase">M-PESA / TIGO PESA / AIRTEL MONEY / HALOPESA</span>
+                          <span className="text-xs text-slate-400 uppercase">M-PESA / TIGO PESA / AIRTEL MONEY / HALOPESA</span>
                           <span className="text-lg font-mono font-extrabold text-slate-900">{PAYMENT_PHONE_FORMATTED}</span>
-                          <span className="text-[10px] text-slate-500 italic">Jina: {PAYMENT_ACCOUNT_NAME}</span>
+                          <span className="text-xs text-slate-500 italic">Jina: {PAYMENT_ACCOUNT_NAME}</span>
                         </li>
                         <li>Baada ya kulipa, nakili <span className="underline">Transaction ID</span> na uiweke hapa chini.</li>
                       </ol>
@@ -1085,7 +1086,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
 
                     <form onSubmit={handleQuickBuy} className="space-y-4">
                       <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Namba ya Simu Uliyolipia</label>
+                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Namba ya Simu Uliyolipia</label>
                         <input 
                           required
                           type="tel"
@@ -1096,7 +1097,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Transaction ID (Kumbukumbu ya Malipo)</label>
+                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Transaction ID (Kumbukumbu ya Malipo)</label>
                         <input 
                           required
                           type="text"
@@ -1126,7 +1127,7 @@ export default function DukaView({ onNavigate, userProfile }: DukaViewProps) {
                       </button>
                     </form>
 
-                    <p className="text-[10px] text-slate-400 text-center font-medium italic">
+                    <p className="text-xs text-slate-400 text-center font-medium italic">
                       * Huduma hii ni kwa ajili ya kuharakisha ununuzi. Kitabu chako kitahakikiwa ndani ya dakika 15-30.
                     </p>
                   </>

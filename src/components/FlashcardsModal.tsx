@@ -218,7 +218,7 @@ Mfano wa muundo:
               <h3 className="font-display font-extrabold text-sm sm:text-base uppercase text-slate-900 tracking-tight leading-none">
                 Msaidizi wa Flashcards
               </h3>
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1.5 flex items-center gap-1">
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1.5 flex items-center gap-1">
                 <Sparkles size={10} className="text-amber-500" />
                 Inaendeshwa na Lupanulla AI
               </p>
@@ -234,12 +234,12 @@ Mfano wa muundo:
 
         {/* AI Processing Status Indicator */}
         {isLoading && (
-          <div className="bg-cyan-50/60 border-y border-cyan-100 px-5 py-2 flex items-center justify-between text-[11px] font-semibold text-cyan-700">
+          <div className="bg-cyan-50/60 border-y border-cyan-100 px-5 py-2 flex items-center justify-between text-xs font-semibold text-cyan-700">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 bg-cyan-500 rounded-full animate-ping" />
               Lupanulla AI anaboresha kadi kulingana na notisi yako hivi sasa...
             </span>
-            <span className="text-[10px] bg-white border border-cyan-200/50 px-2 py-0.5 rounded-full font-bold">Kasi AI: 3.5-Flash</span>
+            <span className="text-xs bg-white border border-cyan-200/50 px-2 py-0.5 rounded-full font-bold">Kasi AI: 3.5-Flash</span>
           </div>
         )}
 
@@ -248,7 +248,7 @@ Mfano wa muundo:
           
           {/* Note Context Header */}
           <div className="bg-slate-100/50 rounded-2xl p-3 border border-slate-150 text-center">
-            <p className="text-[9px] uppercase font-extrabold text-slate-400 tracking-wider">Mada ya sasa</p>
+            <p className="text-xs uppercase font-extrabold text-slate-400 tracking-wider">Mada ya sasa</p>
             <p className="text-xs font-bold text-slate-700 truncate mt-0.5 uppercase">{doc.title}</p>
           </div>
 
@@ -267,11 +267,11 @@ Mfano wa muundo:
                   {/* FRONT SIDE (Term) */}
                   <div className="absolute inset-0 backface-hidden w-full h-full bg-white border-2 border-slate-150 rounded-[24px] p-6 flex flex-col justify-between shadow-sm group-hover:border-cyan-400 group-hover:shadow-md transition-all">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
+                      <span className="text-xs font-extrabold uppercase tracking-widest text-slate-400 flex items-center gap-1 bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">
                         <Layers size={11} className="text-slate-400" /> DHANA / TERM
                       </span>
                       {isCurrentLearned && (
-                        <span className="text-[9px] font-extrabold bg-green-50 text-green-700 border border-green-100 px-2.5 py-1 rounded-full uppercase flex items-center gap-1">
+                        <span className="text-xs font-extrabold bg-green-50 text-green-700 border border-green-100 px-2.5 py-1 rounded-full uppercase flex items-center gap-1">
                           <CheckCircle2 size={10} /> Nimeelewa
                         </span>
                       )}
@@ -283,7 +283,7 @@ Mfano wa muundo:
                       </h4>
                     </div>
 
-                    <div className="flex justify-center items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <div className="flex justify-center items-center gap-1.5 text-xs text-slate-400 font-bold uppercase tracking-wider">
                       <RotateCw size={11} className="text-slate-400 animate-spin-slow" />
                       Gusa ili kuona maana
                     </div>
@@ -292,11 +292,11 @@ Mfano wa muundo:
                   {/* BACK SIDE (Definition) */}
                   <div className="absolute inset-0 backface-hidden rotate-y-180 w-full h-full bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-[24px] p-6 flex flex-col justify-between shadow-lg">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase tracking-widest text-cyan-400 flex items-center gap-1 bg-white/10 px-2 py-1 rounded-lg">
+                      <span className="text-xs font-extrabold uppercase tracking-widest text-cyan-400 flex items-center gap-1 bg-white/10 px-2 py-1 rounded-lg">
                         <HelpCircle size={11} className="text-cyan-400" /> MAANA / DEFINITION
                       </span>
                       {isCurrentLearned && (
-                        <span className="text-[9px] font-extrabold bg-green-500/20 text-green-300 border border-green-500/30 px-2.5 py-1 rounded-full uppercase flex items-center gap-1">
+                        <span className="text-xs font-extrabold bg-green-500/20 text-green-300 border border-green-500/30 px-2.5 py-1 rounded-full uppercase flex items-center gap-1">
                           <CheckCircle2 size={10} /> Nimeelewa
                         </span>
                       )}
@@ -308,7 +308,7 @@ Mfano wa muundo:
                       </p>
                     </div>
 
-                    <div className="flex justify-center items-center gap-1.5 text-[10px] text-cyan-400 font-bold uppercase tracking-wider">
+                    <div className="flex justify-center items-center gap-1.5 text-xs text-cyan-400 font-bold uppercase tracking-wider">
                       <RotateCw size={11} className="text-cyan-400" />
                       Gusa ili kurudi nyuma
                     </div>
@@ -349,7 +349,7 @@ Mfano wa muundo:
 
               {/* Progress and Stats Area */}
               <div className="space-y-3 pt-3 border-t border-slate-100">
-                <div className="flex justify-between items-center text-[10px] text-slate-500 font-bold uppercase tracking-wider">
+                <div className="flex justify-between items-center text-xs text-slate-500 font-bold uppercase tracking-wider">
                   <span>Maendeleo: Kadi {currentIndex + 1} ya {flashcards.length}</span>
                   <span className="flex items-center gap-1 text-green-600">
                     <Award size={12} />
@@ -382,7 +382,7 @@ Mfano wa muundo:
             <button
               onClick={handleShuffle}
               disabled={flashcards.length === 0}
-              className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 hover:text-slate-900 text-slate-500 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
+              className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 hover:text-slate-900 text-slate-500 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
               title="Changanya Kadi"
             >
               <Shuffle size={12} /> Changanya
@@ -390,7 +390,7 @@ Mfano wa muundo:
             <button
               onClick={() => generateAICards(doc)}
               disabled={isLoading}
-              className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 hover:text-slate-900 text-slate-500 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
+              className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 hover:text-slate-900 text-slate-500 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
               title="Tengeneza upya na AI"
             >
               <Sparkles size={12} className="text-amber-500" /> Unda upya
@@ -398,7 +398,7 @@ Mfano wa muundo:
           </div>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] uppercase tracking-wider transition-all cursor-pointer shadow-sm"
+            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-sm"
           >
             Nimefanya Mazoezi
           </button>

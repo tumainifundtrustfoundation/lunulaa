@@ -195,7 +195,7 @@ export default function DownloadProgressToast() {
             <div className="flex-1 min-w-0 space-y-2">
               <div className="flex justify-between items-start gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  <p className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
                     {download.status === 'completed' ? (
                       <span className="text-emerald-400">Upakuaji Umekamilika</span>
                     ) : download.status === 'syncing' ? (
@@ -223,7 +223,7 @@ export default function DownloadProgressToast() {
 
               {/* Progress bar and numeric tracking */}
               <div className="space-y-1">
-                <div className="flex justify-between items-center text-[10px] font-bold text-slate-400">
+                <div className="flex justify-between items-center text-xs font-bold text-slate-400">
                   <span>
                     {download.downloadedSize} MB ya {download.totalSize} MB
                   </span>
@@ -246,7 +246,7 @@ export default function DownloadProgressToast() {
               </div>
 
               {/* Network statistics & status text */}
-              <div className="flex justify-between items-center text-[9px] text-slate-400 font-extrabold uppercase">
+              <div className="flex justify-between items-center text-xs text-slate-400 font-extrabold uppercase">
                 {download.status === 'downloading' && (
                   <>
                     <span className="flex items-center gap-1 text-cyan-400/90">
@@ -267,7 +267,7 @@ export default function DownloadProgressToast() {
                     <span className="flex items-center gap-1"><HardDrive size={10} /> Offline Ready! Imehifadhiwa kikamilifu</span>
                     <button 
                       onClick={() => setDownload(null)}
-                      className="text-[9px] text-slate-400 hover:text-white underline font-black ml-2 cursor-pointer uppercase"
+                      className="text-xs text-slate-400 hover:text-white underline font-black ml-2 cursor-pointer uppercase"
                     >
                       Funga
                     </button>

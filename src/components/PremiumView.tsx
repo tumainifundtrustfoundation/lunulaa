@@ -134,7 +134,7 @@ export default function PremiumView({
           </div>
 
           <div className="flex-shrink-0 bg-slate-950/40 border border-white/15 px-6 py-4 rounded-2xl backdrop-blur-sm text-center">
-            <p className="text-[10px] text-amber-300 font-bold uppercase">Hali ya Akaunti yako</p>
+            <p className="text-xs text-amber-300 font-bold uppercase">Hali ya Akaunti yako</p>
             <p className="font-display font-extrabold text-lg uppercase tracking-tight">
               {(userProfile?.subscription === 'premium' || userProfile?.role === 'admin' || userProfile?.role === 'super_admin') ? '★ PREMIUM MEMBER' : 'Mwanachama wa Bure'}
             </p>
@@ -151,7 +151,7 @@ export default function PremiumView({
             {/* Daily Package Card */}
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:border-amber-400 transition-all flex flex-col justify-between space-y-6">
               <div className="space-y-3">
-                <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full uppercase">Kifurushi fupi</span>
+                <span className="text-xs bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full uppercase">Kifurushi fupi</span>
                 <h3 className="font-display font-extrabold text-slate-900 text-lg uppercase leading-none">{plans.daily.name}</h3>
                 <p className="text-slate-400 text-xs leading-relaxed font-semibold">{plans.daily.desc}</p>
                 
@@ -171,12 +171,12 @@ export default function PremiumView({
 
             {/* Monthly Package Card (Recommended) */}
             <div className="bg-white border-2 border-amber-400 rounded-3xl p-6 shadow-md hover:scale-[1.01] transition-all flex flex-col justify-between space-y-6 relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-amber-400 text-amber-950 text-[9px] font-extrabold px-3 py-1 rounded-bl-xl uppercase tracking-wider">
+              <div className="absolute top-0 right-0 bg-amber-400 text-amber-950 text-xs font-extrabold px-3 py-1 rounded-bl-xl uppercase tracking-wider">
                 Inapendekezwa zaidi
               </div>
 
               <div className="space-y-3">
-                <span className="text-[10px] bg-amber-50 text-amber-700 font-extrabold px-2.5 py-0.5 rounded-full uppercase">Kifurushi Kikuu</span>
+                <span className="text-xs bg-amber-50 text-amber-700 font-extrabold px-2.5 py-0.5 rounded-full uppercase">Kifurushi Kikuu</span>
                 <h3 className="font-display font-extrabold text-slate-900 text-lg uppercase leading-none">{plans.monthly.name}</h3>
                 <p className="text-slate-400 text-xs leading-relaxed font-semibold">{plans.monthly.desc}</p>
                 
@@ -197,7 +197,7 @@ export default function PremiumView({
             {/* Term Package Card */}
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:border-amber-400 transition-all flex flex-col justify-between space-y-6">
               <div className="space-y-3">
-                <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full uppercase">Kifurushi kirefu</span>
+                <span className="text-xs bg-slate-100 text-slate-500 font-bold px-2.5 py-0.5 rounded-full uppercase">Kifurushi kirefu</span>
                 <h3 className="font-display font-extrabold text-slate-900 text-lg uppercase leading-none">{plans.term.name}</h3>
                 <p className="text-slate-400 text-xs leading-relaxed font-semibold">{plans.term.desc}</p>
                 
@@ -247,7 +247,7 @@ export default function PremiumView({
 
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-3 max-w-xl">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold uppercase tracking-wider border border-cyan-500/30">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-extrabold uppercase tracking-wider border border-cyan-500/30">
                   <Sparkles size={11} className="text-amber-300 animate-pulse" />
                   Kipengele Kikuu cha AI Premium
                 </span>
@@ -264,28 +264,28 @@ export default function PremiumView({
                       <Sparkles size={12} className="text-cyan-400" />
                       Smart Notes (AI Summaries)
                     </h4>
-                    <p className="text-slate-400 text-[10px] leading-relaxed">Huzalisha muhtasari na miongozo mahiri ya mada zote za NECTA kwa kubofya kitufe kimoja tu.</p>
+                    <p className="text-slate-400 text-xs leading-relaxed">Huzalisha muhtasari na miongozo mahiri ya mada zote za NECTA kwa kubofya kitufe kimoja tu.</p>
                   </div>
                   <div className="bg-white/5 p-3 rounded-2xl border border-white/5 space-y-1">
                     <h4 className="text-cyan-300 text-xs font-bold uppercase flex items-center gap-1">
                       <Brain size={12} className="text-cyan-400" />
                       Interactive Annotations
                     </h4>
-                    <p className="text-slate-400 text-[10px] leading-relaxed">Chagua maandishi yoyote ndani ya notisi ili kuweka highlight na kuongeza dokezo la kukusaidia kukumbuka.</p>
+                    <p className="text-slate-400 text-xs leading-relaxed">Chagua maandishi yoyote ndani ya notisi ili kuweka highlight na kuongeza dokezo la kukusaidia kukumbuka.</p>
                   </div>
                   <div className="bg-white/5 p-3 rounded-2xl border border-white/5 space-y-1">
                     <h4 className="text-cyan-300 text-xs font-bold uppercase flex items-center gap-1">
                       <Bot size={12} className="text-cyan-400" />
                       Lupanulla AI Chat Tutor
                     </h4>
-                    <p className="text-slate-400 text-[10px] leading-relaxed">Chat bila kikomo na mwalimu asilia aliyefundishwa mtaala wa kitaifa kutatua hesabu na maswali magumu.</p>
+                    <p className="text-slate-400 text-xs leading-relaxed">Chat bila kikomo na mwalimu asilia aliyefundishwa mtaala wa kitaifa kutatua hesabu na maswali magumu.</p>
                   </div>
                   <div className="bg-white/5 p-3 rounded-2xl border border-white/5 space-y-1">
                     <h4 className="text-cyan-300 text-xs font-bold uppercase flex items-center gap-1">
                       <ArrowRight size={12} className="text-cyan-400" />
                       Offline PDF Export
                     </h4>
-                    <p className="text-slate-400 text-[10px] leading-relaxed">Pakua (download) Smart Notes zako zote pamoja na highlights kama faili la PDF la kusoma offline bila bando la internet.</p>
+                    <p className="text-slate-400 text-xs leading-relaxed">Pakua (download) Smart Notes zako zote pamoja na highlights kama faili la PDF la kusoma offline bila bando la internet.</p>
                   </div>
                 </div>
               </div>
@@ -293,17 +293,17 @@ export default function PremiumView({
               {/* Graphical simulation of AI tutor in action */}
               <div className="flex-shrink-0 w-full md:w-64 bg-slate-950/80 border border-white/10 p-4 rounded-2xl space-y-3 backdrop-blur-sm shadow-2xl">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <span className="text-[9px] text-cyan-400 font-extrabold uppercase tracking-wider">Lupanulla AI Simulator</span>
+                  <span className="text-xs text-cyan-400 font-extrabold uppercase tracking-wider">Lupanulla AI Simulator</span>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 </div>
                 
                 <div className="space-y-2">
-                  <div className="bg-white/5 p-2 rounded-xl text-[10px] text-slate-300">
-                    <p className="font-extrabold text-[8px] uppercase text-cyan-400">Mwanafunzi:</p>
+                  <div className="bg-white/5 p-2 rounded-xl text-xs text-slate-300">
+                    <p className="font-extrabold text-xs uppercase text-cyan-400">Mwanafunzi:</p>
                     <p className="font-semibold italic">&quot;Nisaidie kutatua 2x² + 5x - 3 = 0&quot;</p>
                   </div>
-                  <div className="bg-cyan-500/10 border border-cyan-500/20 p-2.5 rounded-xl text-[10px] text-slate-200">
-                    <p className="font-extrabold text-[8px] uppercase text-amber-400">Lupanulla AI:</p>
+                  <div className="bg-cyan-500/10 border border-cyan-500/20 p-2.5 rounded-xl text-xs text-slate-200">
+                    <p className="font-extrabold text-xs uppercase text-amber-400">Lupanulla AI:</p>
                     <p className="font-semibold">Njia ya Quadratic Formula ni x = [-b ± √(b² - 4ac)] / 2a. Hapa tunapata x = 0.5 au x = -3...</p>
                   </div>
                 </div>
@@ -311,7 +311,7 @@ export default function PremiumView({
                 {userProfile && (
                   <button 
                     onClick={() => onNavigate('fisimaji')}
-                    className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer"
+                    className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Sparkles size={12} className="text-amber-950 animate-pulse" /> Jaribu Lupanulla AI sasa
                   </button>
@@ -386,10 +386,10 @@ export default function PremiumView({
                     <p className="font-extrabold text-amber-700 font-mono text-base tracking-wider bg-white px-2.5 py-1 rounded border border-amber-200/70 w-fit">
                       {PAYMENT_PHONE_FORMATTED}
                     </p>
-                    <p className="text-[10px] text-slate-600 font-semibold uppercase tracking-tight">
+                    <p className="text-xs text-slate-600 font-semibold uppercase tracking-tight">
                       Thibitisha Jina: <span className="font-extrabold text-slate-900">{PAYMENT_ACCOUNT_NAME}</span>
                     </p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Namba hii moja inapokea malipo kutoka mitandao yote (M-Pesa, Tigo Pesa, Airtel Money, na Halopesa).
                     </p>
                   </div>
@@ -428,7 +428,7 @@ export default function PremiumView({
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Namba ya Muamala (Transaction ID)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Namba ya Muamala (Transaction ID)</label>
                   <input 
                     type="text" 
                     required
@@ -471,7 +471,7 @@ export default function PremiumView({
                 <ShieldCheck size={16} />
                 Msaada wa Malipo
               </h4>
-              <p className="text-slate-400 text-[11px] leading-relaxed font-semibold">
+              <p className="text-slate-400 text-xs leading-relaxed font-semibold">
                 Kama umepata changamoto yoyote wakati wa kufanya malipo au SMS haijafika, tafadhali tupigie au wasiliana nasi moja kwa moja kwa msaada wa haraka kupitia:
               </p>
               <div className="flex flex-col gap-2.5 pt-1">
@@ -512,7 +512,7 @@ export default function PremiumView({
           </div>
 
           <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-left max-w-md mx-auto space-y-2">
-            <p className="text-[10px] uppercase font-bold text-amber-800 tracking-wider">Muhtasari wa Malipo:</p>
+            <p className="text-xs uppercase font-bold text-amber-800 tracking-wider">Muhtasari wa Malipo:</p>
             <div className="text-xs space-y-1 text-slate-700">
               <p>Mteja: <strong className="text-slate-900">{userProfile?.name}</strong></p>
               <p>Kifurushi: <strong className="text-slate-900">{activePlanDetails.name}</strong></p>

@@ -32,7 +32,7 @@ export default function NotFoundView({
 
             <h1
               id="not-found-heading"
-              className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-tight tracking-tight [text-wrap:balance]"
+              className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-snug tracking-tight [text-wrap:balance]"
             >
               {isSw
                 ? 'Samahani! Kuna Tatizo Kidogo'

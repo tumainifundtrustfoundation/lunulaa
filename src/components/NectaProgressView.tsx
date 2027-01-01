@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   CheckCircle, 
   Clock, 
@@ -300,12 +301,12 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
       {/* Motivational Banner */}
       <div className="bg-gradient-to-r from-cyan-900 via-slate-950 to-emerald-950 text-white p-5 rounded-2xl shadow-sm border border-cyan-500/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-[10px] uppercase font-black tracking-widest text-cyan-400">Nukuu ya Hamasa ya Leo</p>
+          <p className="text-xs uppercase font-black tracking-widest text-cyan-400">Nukuu ya Hamasa ya Leo</p>
           <p className="text-sm font-bold italic text-slate-100">"{randomQuote}"</p>
         </div>
         <div className="flex items-center gap-2.5 bg-white/5 px-4 py-2.5 rounded-xl border border-white/10 shrink-0">
           <div className="text-right">
-            <span className="block text-[9px] font-black uppercase text-slate-400">Uzoefu (XP) wako</span>
+            <span className="block text-xs font-black uppercase text-slate-400">Uzoefu (XP) wako</span>
             <span className="text-xs font-black text-white">{userProfile?.xp || 0} XP &bull; {userProfile?.studyTime || 0} Dakika</span>
           </div>
           <TrendingUp size={24} className="text-cyan-400" />
@@ -321,7 +322,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
           <div className="space-y-1">
             <h4 className="font-display font-black text-xs text-indigo-950 uppercase tracking-tight flex items-center gap-1.5">
               Habari, Tangazo na Updates za NECTA
-              <span className="bg-red-500 text-white text-[8px] font-black uppercase px-1.5 py-0.5 rounded-md animate-bounce tracking-wide">Mpya</span>
+              <span className="bg-red-500 text-white text-xs font-black uppercase px-1.5 py-0.5 rounded-md animate-bounce tracking-wide">Mpya</span>
             </h4>
             <p className="text-xs text-slate-600 leading-normal font-semibold max-w-3xl">
               Fuatilia matokeo rasmi ya mitihani yote, miongozo mipya ya masomo, mabadiliko ya tarehe na taratibu, pamoja na habari za hivi punde moja kwa moja kutoka tovuti ya Baraza la Mitihani la Tanzania (NECTA).
@@ -425,7 +426,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               <p className="text-xs text-slate-300">Changanua ufaulu wa shule au darasa kwa kuweka idadi ya madaraja, na ukokotoe GPA na kiwango cha ufaulu papo hapo!</p>
             </div>
           </div>
-          <span className="self-start sm:self-auto bg-cyan-500/15 text-cyan-300 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1 rounded-full border border-cyan-500/20 flex items-center gap-1">
+          <span className="self-start sm:self-auto bg-cyan-500/15 text-cyan-300 font-extrabold text-xs uppercase tracking-wider px-3 py-1 rounded-full border border-cyan-500/20 flex items-center gap-1">
             <Sparkles size={12} className="text-amber-400 animate-pulse" />
             Kichanganuzi cha Ndani Active
           </span>
@@ -433,7 +434,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
 
         {/* Level selection */}
         <div className="space-y-3">
-          <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Ngazi ya Mtihani wa Kitaifa:</span>
+          <span className="text-xs text-cyan-400 font-black uppercase tracking-wider block">Ngazi ya Mtihani wa Kitaifa:</span>
           <div className="flex flex-wrap gap-2">
             {[
               { id: 'std7', label: 'Darasa la 7 (PSLE)', desc: 'Madaraja: A, B, C, D, F' },
@@ -453,7 +454,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
                   }`}
                 >
                   <div className="text-xs font-black uppercase">{lvl.label}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{lvl.desc}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{lvl.desc}</div>
                 </button>
               );
             })}
@@ -464,11 +465,11 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Inputs */}
           <div className="lg:col-span-7 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 sm:p-5 space-y-4">
-            <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Weka Idadi ya Wanafunzi kwa kila Daraja:</span>
+            <span className="text-xs text-cyan-400 font-black uppercase tracking-wider block">Weka Idadi ya Wanafunzi kwa kila Daraja:</span>
             
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5 col-span-2 sm:col-span-3">
-                <label className="text-[10px] font-bold text-slate-300 uppercase">Jumla ya Watahiniwa</label>
+                <label className="text-xs font-bold text-slate-300 uppercase">Jumla ya Watahiniwa</label>
                 <input
                   type="number"
                   value={totalStudents}
@@ -479,7 +480,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-emerald-400 uppercase">
+                <label className="text-xs font-bold text-emerald-400 uppercase">
                   {calcLevel === 'std7' ? 'Daraja A (Points 1)' : 'Division I'}
                 </label>
                 <input
@@ -491,7 +492,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-teal-400 uppercase">
+                <label className="text-xs font-bold text-teal-400 uppercase">
                   {calcLevel === 'std7' ? 'Daraja B (Points 2)' : 'Division II'}
                 </label>
                 <input
@@ -503,7 +504,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-cyan-400 uppercase">
+                <label className="text-xs font-bold text-cyan-400 uppercase">
                   {calcLevel === 'std7' ? 'Daraja C (Points 3)' : 'Division III'}
                 </label>
                 <input
@@ -515,7 +516,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-amber-400 uppercase">
+                <label className="text-xs font-bold text-amber-400 uppercase">
                   {calcLevel === 'std7' ? 'Daraja D (Points 4)' : 'Division IV'}
                 </label>
                 <input
@@ -527,7 +528,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-bold text-red-400 uppercase">
+                <label className="text-xs font-bold text-red-400 uppercase">
                   {calcLevel === 'std7' ? 'Daraja F (Points 5)' : 'Division 0'}
                 </label>
                 <input
@@ -581,10 +582,10 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             return (
               <div className="lg:col-span-5 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between gap-5 relative overflow-hidden">
                 <div className="space-y-4">
-                  <span className="text-[10px] text-cyan-400 font-black uppercase tracking-wider block">Uchambuzi wa Kiwango cha Ufaulu:</span>
+                  <span className="text-xs text-cyan-400 font-black uppercase tracking-wider block">Uchambuzi wa Kiwango cha Ufaulu:</span>
                   
                   {hasError && (
-                    <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-[11px] p-3 rounded-xl flex items-center gap-2">
+                    <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-xl flex items-center gap-2">
                       <AlertCircle size={14} className="shrink-0" />
                       <span>Kosa: Idadi ya madaraja imezidi Jumla ya Wanafunzi!</span>
                     </div>
@@ -592,25 +593,25 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 text-center">
-                      <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">Kiwango cha Ufaulu</span>
+                      <span className="block text-xs text-slate-400 font-bold uppercase tracking-wider">Kiwango cha Ufaulu</span>
                       <span className="text-2xl font-black text-white font-mono mt-0.5 block">{passRate}%</span>
-                      <span className="text-[9px] text-slate-400 font-semibold block mt-0.5">Wanafunzi {passCount} / {tot}</span>
+                      <span className="text-xs text-slate-400 font-semibold block mt-0.5">Wanafunzi {passCount} / {tot}</span>
                     </div>
 
                     <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 text-center">
-                      <span className="block text-[9px] text-slate-400 font-bold uppercase tracking-wider">GPA ya Shule</span>
+                      <span className="block text-xs text-slate-400 font-bold uppercase tracking-wider">GPA ya Shule</span>
                       <span className="text-2xl font-black text-cyan-400 font-mono mt-0.5 block">{gpa}</span>
-                      <span className="text-[9px] text-slate-400 font-semibold block mt-0.5">Mzani (Points 1 - 5)</span>
+                      <span className="text-xs text-slate-400 font-semibold block mt-0.5">Mzani (Points 1 - 5)</span>
                     </div>
                   </div>
 
                   <div className={`border p-3 rounded-xl flex flex-col gap-1.5 ${gpaColor}`}>
-                    <div className="text-[10px] font-black uppercase tracking-wider">Hali ya Shule (Status):</div>
+                    <div className="text-xs font-black uppercase tracking-wider">Hali ya Shule (Status):</div>
                     <div className="text-xs font-black uppercase tracking-tight flex items-center gap-1">
                       <Award size={13} />
                       {gpaBadge}
                     </div>
-                    <p className="text-[11px] text-slate-300 font-semibold leading-relaxed mt-1">
+                    <p className="text-xs text-slate-300 font-semibold leading-relaxed mt-1">
                       {advice}
                     </p>
                   </div>
@@ -640,7 +641,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               Kumbukumbu ya Kitaifa ya Matokeo (National NECTA Archives)
             </h4>
           </div>
-          <span className="text-[10px] font-black bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full w-fit border border-indigo-100 uppercase tracking-wider">
+          <span className="text-xs font-black bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full w-fit border border-indigo-100 uppercase tracking-wider">
             Nyaraka za Umma (2008 - 2024)
           </span>
         </div>
@@ -738,7 +739,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => {
-                  alert(`📥 Unafungua matokeo ya mwaka ${year} kutoka Lupanulla Academic Document Server.`);
+                  appToast(`Unafungua matokeo ya mwaka ${year} kutoka Lupanulla Academic Document Server.`, 'info');
                 }}
                 className="py-2.5 px-1 text-center text-xs font-bold bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-800 border border-slate-200 hover:border-indigo-300 rounded-xl transition-all cursor-pointer shadow-sm hover:scale-[1.02]"
               >
@@ -756,7 +757,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             <TrendingUp size={20} />
           </div>
           <div className="flex-1">
-            <span className="block text-[10px] font-extrabold uppercase text-slate-400">Kiwango cha Mazoezi</span>
+            <span className="block text-xs font-extrabold uppercase text-slate-400">Kiwango cha Mazoezi</span>
             <span className="text-xl font-black text-slate-900">{completionPercentage}%</span>
             <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
               <div 
@@ -772,9 +773,9 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             <CheckCircle2 size={20} />
           </div>
           <div>
-            <span className="block text-[10px] font-extrabold uppercase text-slate-400">Karatasi Zilizokamilika</span>
+            <span className="block text-xs font-extrabold uppercase text-slate-400">Karatasi Zilizokamilika</span>
             <span className="text-xl font-black text-slate-900">{completedCount}</span>
-            <span className="text-[10px] block text-slate-400 mt-0.5">Kati ya {totalPossiblePapers} zilizopo</span>
+            <span className="text-xs block text-slate-400 mt-0.5">Kati ya {totalPossiblePapers} zilizopo</span>
           </div>
         </div>
 
@@ -783,9 +784,9 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             <Clock size={20} />
           </div>
           <div>
-            <span className="block text-[10px] font-extrabold uppercase text-slate-400">Zinaendelea kufanyiwa kazi</span>
+            <span className="block text-xs font-extrabold uppercase text-slate-400">Zinaendelea kufanyiwa kazi</span>
             <span className="text-xl font-black text-slate-900">{inProgressCount}</span>
-            <span className="text-[10px] block text-slate-400 mt-0.5">Zipo kwenye hatua ya mazoezi</span>
+            <span className="text-xs block text-slate-400 mt-0.5">Zipo kwenye hatua ya mazoezi</span>
           </div>
         </div>
 
@@ -794,9 +795,9 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             <HelpCircle size={20} />
           </div>
           <div>
-            <span className="block text-[10px] font-extrabold uppercase text-slate-400">Karasi Zilizobaki</span>
+            <span className="block text-xs font-extrabold uppercase text-slate-400">Karasi Zilizobaki</span>
             <span className="text-xl font-black text-slate-900">{totalPossiblePapers - (completedCount + inProgressCount)}</span>
-            <span className="text-[10px] block text-slate-400 mt-0.5">Anza sasa ili kukamilisha mtaala</span>
+            <span className="text-xs block text-slate-400 mt-0.5">Anza sasa ili kukamilisha mtaala</span>
           </div>
         </div>
       </div>
@@ -859,7 +860,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             <BookOpen size={48} />
           </div>
           <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Hakuna masomo yaliyopatikana</p>
-          <p className="text-[11px] text-slate-400 mt-1">Jaribu kutafuta somo lingine au ubadilishe kiwango cha elimu hapo juu.</p>
+          <p className="text-xs text-slate-400 mt-1">Jaribu kutafuta somo lingine au ubadilishe kiwango cha elimu hapo juu.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -879,7 +880,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
                   </div>
                   
                   {/* Small badge count of completed years */}
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-black uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
                     {levelProgressList.filter(p => p.subject === subj.id && p.status === 'completed').length} / {YEARS.length} Miaka
                   </span>
                 </div>
@@ -920,7 +921,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
                             {hasNotes && (
                               <span 
                                 title="Kuna notisi zilizohifadhiwa" 
-                                className="text-cyan-600 text-[10px]"
+                                className="text-cyan-600 text-xs"
                               >
                                 📝
                               </span>
@@ -934,11 +935,11 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
                           <button
                             disabled={isSavingThis}
                             onClick={() => handleQuickStatusChange(selectedLevel, subj.id, year, status)}
-                            className="text-[10px] font-black uppercase tracking-wider text-slate-400 group-hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-black uppercase tracking-wider text-slate-400 group-hover:text-slate-900 transition-colors flex items-center gap-1 cursor-pointer"
                             title="Bofya kubadilisha hali haraka"
                           >
                             {isSavingThis ? (
-                              <span className="animate-spin text-[8px]">&bull;</span>
+                              <span className="animate-spin text-xs">&bull;</span>
                             ) : (
                               <span>{label}</span>
                             )}
@@ -970,7 +971,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
             {/* Header */}
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-cyan-600">Hariri Maendeleo</span>
+                <span className="text-xs font-black uppercase tracking-wider text-cyan-600">Hariri Maendeleo</span>
                 <h3 className="font-display font-black text-sm text-slate-900 uppercase">
                   {editingItem.subject.name} &bull; {editingItem.year}
                 </h3>
@@ -988,7 +989,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
               
               {/* Status Radio Toggles */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">Hali ya Maandalizi</label>
+                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Hali ya Maandalizi</label>
                 <div className="grid grid-cols-3 gap-2">
                   {[
                     { id: 'not_started', label: 'Sijaanza', color: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' },
@@ -1013,7 +1014,7 @@ export default function NectaProgressView({ userProfile, onNavigate }: NectaProg
 
               {/* Revision Personal Notes */}
               <div className="space-y-1.5">
-                <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider">Dokezo & Masahihisho Yangu</label>
+                <label className="block text-xs font-black uppercase text-slate-500 tracking-wider">Dokezo & Masahihisho Yangu</label>
                 <textarea
                   placeholder="Andika matokeo ya mazoezi au maoni yako hapa... (e.g. Nimepata 78%, nimekosea swali la 4 la Optics, nitahitaji kupitia tena notisi zake)"
                   value={notesInput}

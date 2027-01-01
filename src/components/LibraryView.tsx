@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Book, 
   Search, 
@@ -309,7 +310,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
     } catch (err) {
       console.error('Purchase order saving error:', err);
-      alert('Imeshindwa kutengeneza agizo. Tafadhali jaribu tena.');
+      appToast('Imeshindwa kutengeneza agizo. Tafadhali jaribu tena.', 'error');
     } finally {
       setOrderSaving(false);
     }
@@ -475,7 +476,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-600/10 rounded-full blur-2xl -ml-24 -mb-24 pointer-events-none"></div>
         
         <div className="relative z-10 max-w-2xl space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-extrabold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold uppercase tracking-widest">
             <Sparkles size={11} className="animate-pulse" />
             Maktaba ya Dijitali
           </div>
@@ -518,7 +519,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {/* 1. Education Level */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Kiwango cha Elimu</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Kiwango cha Elimu</label>
             <select
               value={selectedLevel}
               onChange={(e) => {
@@ -536,7 +537,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
           {/* 2. Class Level */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Darasa / Kidato</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Darasa / Kidato</label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
@@ -560,7 +561,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
           {/* 3. Subject */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Somo</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Somo</label>
             <select
               value={selectedSubject}
               onChange={(e) => setSelectedSubject(e.target.value)}
@@ -575,7 +576,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
           {/* 4. Document Type */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Aina ya Nyaraka</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Aina ya Nyaraka</label>
             <select
               value={selectedDocType}
               onChange={(e) => setSelectedDocType(e.target.value)}
@@ -590,7 +591,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
           {/* 5. Year */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Mwaka</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Mwaka</label>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
@@ -605,7 +606,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
           {/* 6. Region */}
           <div className="space-y-1">
-            <label className="text-[10px] font-extrabold uppercase text-gray-400 tracking-wider">Mkoa / Eneo</label>
+            <label className="text-xs font-extrabold uppercase text-gray-400 tracking-wider">Mkoa / Eneo</label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
@@ -635,37 +636,37 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
         {/* Active chips summary */}
         <div className="flex flex-wrap gap-1.5">
           {selectedLevel !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 rounded-full border border-emerald-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full border border-emerald-100">
               Ngazi: {selectedLevel}
               <X size={10} className="cursor-pointer text-emerald-500 hover:text-emerald-700" onClick={() => setSelectedLevel('All')} />
             </span>
           )}
           {selectedClass !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 rounded-full border border-indigo-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-indigo-700 bg-indigo-50 rounded-full border border-indigo-100">
               Darasa: {selectedClass}
               <X size={10} className="cursor-pointer text-indigo-500 hover:text-indigo-700" onClick={() => setSelectedClass('All')} />
             </span>
           )}
           {selectedSubject !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-amber-700 bg-amber-50 rounded-full border border-amber-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-amber-700 bg-amber-50 rounded-full border border-amber-100">
               Somo: {selectedSubject}
               <X size={10} className="cursor-pointer text-amber-500 hover:text-amber-700" onClick={() => setSelectedSubject('All')} />
             </span>
           )}
           {selectedDocType !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-rose-700 bg-rose-50 rounded-full border border-rose-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-700 bg-rose-50 rounded-full border border-rose-100">
               Aina: {selectedDocType}
               <X size={10} className="cursor-pointer text-rose-500 hover:text-rose-700" onClick={() => setSelectedDocType('All')} />
             </span>
           )}
           {selectedYear !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-slate-700 bg-slate-50 rounded-full border border-slate-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-50 rounded-full border border-slate-100">
               Mwaka: {selectedYear}
               <X size={10} className="cursor-pointer text-slate-500 hover:text-slate-700" onClick={() => setSelectedYear('All')} />
             </span>
           )}
           {selectedRegion !== 'All' && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-teal-700 bg-teal-50 rounded-full border border-teal-100">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-teal-700 bg-teal-50 rounded-full border border-teal-100">
               Eneo: {selectedRegion}
               <X size={10} className="cursor-pointer text-teal-500 hover:text-teal-700" onClick={() => setSelectedRegion('All')} />
             </span>
@@ -728,7 +729,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   
                   {/* Quick Preview Hover Overlay Badge */}
                   <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20 backdrop-blur-2xs">
-                    <span className="px-3 py-1.5 bg-white text-slate-900 font-extrabold text-[10px] uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                    <span className="px-3 py-1.5 bg-white text-slate-900 font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1.5 transform translate-y-2 group-hover:translate-y-0 transition-transform">
                       <Eye size={12} className="text-emerald-600" />
                       Hakiki Haraka
                     </span>
@@ -755,7 +756,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                       <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center shadow-lg border border-white/20">
                         {isPremiumBook ? <BookOpen size={24} /> : <FileText size={24} />}
                       </div>
-                      <p className="text-[10px] font-black uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10 mt-1.5">
+                      <p className="text-xs font-black uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10 mt-1.5">
                         {(doc as any).documentType || doc.type || 'Nyaraka'}
                       </p>
                     </div>
@@ -764,11 +765,11 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Level & Class floating Badge */}
                   <div className="absolute top-3 left-3 flex flex-col gap-1 z-10">
-                    <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white bg-slate-950/60 backdrop-blur-sm rounded-md border border-white/10">
+                    <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider text-white bg-slate-950/60 backdrop-blur-sm rounded-md border border-white/10">
                       {(doc as any).educationLevel || 'Kawaida'}
                     </span>
                     {((doc as any).classLevel) && (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-slate-900 bg-white/90 backdrop-blur-sm rounded-md shadow-sm">
+                      <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider text-slate-900 bg-white/90 backdrop-blur-sm rounded-md shadow-sm">
                         {(doc as any).classLevel}
                       </span>
                     )}
@@ -776,7 +777,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Year badge */}
                   {doc.year && (
-                    <div className="absolute top-3 right-3 z-10 bg-emerald-950/70 border border-emerald-400/20 backdrop-blur-sm rounded-lg p-1.5 flex items-center gap-1 text-[10px] font-extrabold text-emerald-300">
+                    <div className="absolute top-3 right-3 z-10 bg-emerald-950/70 border border-emerald-400/20 backdrop-blur-sm rounded-lg p-1.5 flex items-center gap-1 text-xs font-extrabold text-emerald-300">
                       <Calendar size={11} />
                       {doc.year}
                     </div>
@@ -784,7 +785,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Premium Lock visual overlay on book cards */}
                   {isPremiumBook && (
-                    <div className="absolute bottom-3 right-3 z-10 bg-amber-400 border border-amber-500 shadow-md text-amber-950 px-2 py-0.5 rounded-full flex items-center gap-1 text-[9px] font-black uppercase tracking-wider">
+                    <div className="absolute bottom-3 right-3 z-10 bg-amber-400 border border-amber-500 shadow-md text-amber-950 px-2 py-0.5 rounded-full flex items-center gap-1 text-xs font-black uppercase tracking-wider">
                       <Crown size={10} />
                       PREMIUM
                     </div>
@@ -793,11 +794,11 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   {/* Price Tag badge */}
                   <div className="absolute bottom-3 left-3 z-10 flex gap-1">
                     {doc.isForSale ? (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-950 bg-amber-400 border border-amber-500 rounded-md shadow-md flex items-center gap-0.5">
+                      <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider text-amber-950 bg-amber-400 border border-amber-500 rounded-md shadow-md flex items-center gap-0.5">
                         TSh {(doc.price || 0).toLocaleString()}
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-white bg-emerald-600 border border-emerald-500 rounded-md shadow-md">
+                      <span className="px-2 py-0.5 text-xs font-black uppercase tracking-wider text-white bg-emerald-600 border border-emerald-500 rounded-md shadow-md">
                         BURE
                       </span>
                     )}
@@ -810,11 +811,11 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                     {/* Subject Tag & Animated NEW Post Button */}
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex flex-wrap items-center gap-1 min-w-0">
-                        <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider border ${design.badgeBg} ${design.text}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider border ${design.badgeBg} ${design.text}`}>
                           {docSubject}
                         </span>
                         {((doc as any).region || doc.accent) && (
-                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-100">
+                          <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded text-xs font-bold text-slate-500 bg-slate-50 border border-slate-100">
                             <MapPin size={10} />
                             {(doc as any).region || doc.accent}
                           </span>
@@ -842,7 +843,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                     </p>
 
                     {/* Uploader info (Mpakiaji) */}
-                    <div className="text-[10px] text-slate-400 font-bold flex items-center gap-1 pt-1">
+                    <div className="text-xs text-slate-400 font-bold flex items-center gap-1 pt-1">
                       <User size={10} className="text-slate-400 shrink-0" />
                       <span className="truncate">Mpakiaji: <span className="text-slate-600 font-extrabold">{doc.uploadedByName || 'Mwanachama'}</span></span>
                     </div>
@@ -850,7 +851,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Metadata and Actions footer */}
                   <div className="space-y-3 pt-3 border-t border-slate-100">
-                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
                       <span className="flex items-center gap-1">
                         <Eye size={12} />
                         {(doc.views || 0).toLocaleString()} views
@@ -865,7 +866,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
                       <button
                         onClick={() => openQuickPreview(doc)}
-                        className="py-2 px-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
+                        className="py-2 px-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs"
                         title="Hakiki Haraka Ukurasa wa Kwanza"
                       >
                         <Eye size={11} className="text-emerald-600" />
@@ -874,7 +875,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                       <button
                         onClick={() => handlePreview(doc)}
-                        className="py-2 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs border border-slate-200"
+                        className="py-2 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs border border-slate-200"
                         title="Fungua msomaji wa PDF"
                       >
                         <BookOpen size={11} />
@@ -883,7 +884,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                       
                       <button
                         onClick={() => handleDownload(doc)}
-                        className={`py-2 px-1.5 font-black text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs ${
+                        className={`py-2 px-1.5 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 shadow-2xs ${
                           isPremiumBook 
                             ? 'bg-amber-500 hover:bg-amber-600 text-amber-950 border border-amber-400' 
                             : 'bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-500'
@@ -896,7 +897,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                       <div className="flex items-center gap-1">
                         <button
                           onClick={(e) => handleToggleBookmark(doc, e)}
-                          className={`flex-1 py-2 px-1 font-black text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 border shadow-2xs ${
+                          className={`flex-1 py-2 px-1 font-black text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1 border shadow-2xs ${
                             bookmarkedIds.includes(doc.id)
                               ? 'bg-amber-50 border-amber-100 text-amber-600'
                               : 'bg-gray-50 border-gray-100 text-slate-700 hover:text-emerald-700'
@@ -996,7 +997,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
             {/* Info details */}
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 text-amber-300 text-[10px] font-extrabold uppercase tracking-widest border border-amber-400/20">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 text-amber-300 text-xs font-extrabold uppercase tracking-widest border border-amber-400/20">
                 <Sparkles size={10} className="text-amber-400" />
                 LUPANULLA PREMIUM REQUIRED
               </span>
@@ -1021,7 +1022,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                 <ArrowRight size={14} />
               </button>
               
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
                 Gharama nafuu ya TZS 3,000 tu kwa mwezi!
               </p>
             </div>
@@ -1041,7 +1042,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
             </button>
 
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-widest border border-amber-200">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-widest border border-amber-200">
                 <Sparkles size={10} /> Nyenzo Inauzwa
               </span>
               <h3 className="font-sans font-extrabold text-slate-900 text-base sm:text-lg">
@@ -1054,7 +1055,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
             <form onSubmit={handleConfirmPurchase} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Jina Lako Kamili</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Jina Lako Kamili</label>
                 <input 
                   type="text" 
                   required
@@ -1066,7 +1067,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Namba yako ya Simu ya Malipo</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Namba yako ya Simu ya Malipo</label>
                 <input 
                   type="tel" 
                   required
@@ -1078,7 +1079,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mtandao wa Malipo</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mtandao wa Malipo</label>
                 <select 
                   value={buyerNetwork}
                   onChange={(e) => setBuyerNetwork(e.target.value)}
@@ -1091,7 +1092,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                 </select>
               </div>
 
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-[10px] text-slate-500 leading-relaxed space-y-1 font-semibold">
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-xs text-slate-500 leading-relaxed space-y-1 font-semibold">
                 <p className="font-extrabold text-slate-700">📌 Jinsi ya kukamilisha:</p>
                 <p>1. Bonyeza "Agiza Sasa hapa chini" ili kuhifadhi agizo lako.</p>
                 <p>2. Utaelekezwa moja kwa moja kwenye WhatsApp ya kituo cha huduma Lupanulla.</p>
@@ -1128,10 +1129,10 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   <Eye size={18} />
                 </div>
                 <div>
-                  <h3 className="font-sans font-extrabold text-slate-900 text-sm sm:text-base leading-tight">
+                  <h3 className="font-sans font-extrabold text-slate-900 text-sm sm:text-base leading-snug">
                     Faili Halisi la PDF (PDF Preview)
                   </h3>
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                     Soma Nyaraka Moja kwa Moja Ndani ya Mfumo
                   </p>
                 </div>
@@ -1160,7 +1161,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   if (embedUrl) {
                     return (
                       <div className="w-full h-full min-h-[280px] sm:min-h-[420px] md:min-h-[480px] rounded-2xl border border-slate-200 overflow-hidden bg-slate-100 flex flex-col shadow-inner">
-                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 text-white text-[11px] shrink-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 text-white text-xs shrink-0">
                           <span className="font-bold flex items-center gap-1.5">
                             <FileText size={13} className="text-emerald-400" />
                             Faili Halisi la PDF
@@ -1216,7 +1217,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                     <div className="w-full h-full min-h-[320px] rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center p-6 text-center space-y-2">
                       <FileText size={32} className="text-slate-400" />
                       <p className="text-xs font-bold text-slate-700">Faili la PDF halijaambatanishwa bado</p>
-                      <p className="text-[11px] text-slate-500 max-w-xs">
+                      <p className="text-xs text-slate-500 max-w-xs">
                         Tumia kitufe cha "Fungua Kusoma Kamili" au wasiliana nasi kupata nakala kamili.
                       </p>
                     </div>
@@ -1229,23 +1230,23 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                 <div className="space-y-4">
                   {/* Badges */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider rounded-lg border border-emerald-200">
+                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-black uppercase tracking-wider rounded-lg border border-emerald-200">
                       {quickPreviewDoc.subject || 'Jumla'}
                     </span>
-                    <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 text-[10px] font-bold uppercase tracking-wider rounded-lg border border-indigo-200">
+                    <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 text-xs font-bold uppercase tracking-wider rounded-lg border border-indigo-200">
                       {(quickPreviewDoc as any).educationLevel || 'Kawaida'}
                     </span>
                     {quickPreviewDoc.year && (
-                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 text-[10px] font-bold rounded-lg border border-slate-200 flex items-center gap-1">
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-lg border border-slate-200 flex items-center gap-1">
                         <Calendar size={11} /> Mwaka {quickPreviewDoc.year}
                       </span>
                     )}
                     {quickPreviewDoc.isForSale ? (
-                      <span className="px-2.5 py-1 bg-amber-400 text-amber-950 text-[10px] font-black uppercase tracking-wider rounded-lg border border-amber-500 shadow-2xs">
+                      <span className="px-2.5 py-1 bg-amber-400 text-amber-950 text-xs font-black uppercase tracking-wider rounded-lg border border-amber-500 shadow-2xs">
                         TSh {(quickPreviewDoc.price || 0).toLocaleString()}
                       </span>
                     ) : (
-                      <span className="px-2.5 py-1 bg-emerald-600 text-white text-[10px] font-black uppercase tracking-wider rounded-lg shadow-2xs">
+                      <span className="px-2.5 py-1 bg-emerald-600 text-white text-xs font-black uppercase tracking-wider rounded-lg shadow-2xs">
                         BURE
                       </span>
                     )}
@@ -1274,7 +1275,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
 
                   {/* Description */}
                   <div className="space-y-1">
-                    <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Maelezo ya Nyaraka:</h4>
+                    <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Maelezo ya Nyaraka:</h4>
                     <p className="text-xs text-slate-600 font-semibold leading-relaxed bg-slate-50/50 p-3 rounded-2xl border border-slate-100">
                       {quickPreviewDoc.description || 'Hakuna maelezo ya ziada yaliyotolewa kwa nyaraka hii.'}
                     </p>
@@ -1283,10 +1284,10 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                   {/* Tags */}
                   {quickPreviewDoc.tags && quickPreviewDoc.tags.length > 0 && (
                     <div className="space-y-1">
-                      <h4 className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Lebo (Tags):</h4>
+                      <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Lebo (Tags):</h4>
                       <div className="flex flex-wrap gap-1">
                         {quickPreviewDoc.tags.map((tag, idx) => (
-                          <span key={idx} className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
+                          <span key={idx} className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
                             #{tag}
                           </span>
                         ))}
@@ -1303,7 +1304,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                     if (related.length === 0) return null;
                     return (
                       <div className="space-y-2 pt-2 border-t border-slate-100">
-                        <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <h4 className="text-xs font-black text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                           <BookOpen size={12} className="text-emerald-600" />
                           Nyaraka Zinazohusiana (Related Documents)
                         </h4>
@@ -1316,7 +1317,7 @@ export default function LibraryView({ onNavigate, userProfile }: LibraryViewProp
                               className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/70 border border-slate-200/80 hover:border-emerald-300 transition-all cursor-pointer flex items-center justify-between gap-2"
                             >
                               <div className="min-w-0">
-                                <span className="text-[9px] font-extrabold text-emerald-700 uppercase block">
+                                <span className="text-xs font-extrabold text-emerald-700 uppercase block">
                                   {rel.subject || rel.category} · {rel.year || 2024}
                                 </span>
                                 <span className="text-xs font-bold text-slate-800 line-clamp-1">

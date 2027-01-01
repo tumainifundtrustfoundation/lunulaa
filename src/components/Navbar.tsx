@@ -425,11 +425,11 @@ export default function Navbar({
             className="flex items-center gap-2 sm:gap-3 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
           >
             <Logo size="sm" className="sm:h-11 sm:w-11 shrink-0" />
-            <div className="leading-tight min-w-0">
+            <div className="leading-snug min-w-0">
               <span className="font-display font-extrabold text-[13.5px] sm:text-[17px] tracking-tight text-[#0F3D75] whitespace-nowrap block truncate">
                 Lupanulla Elimu Hub
               </span>
-              <span className="font-hand text-[14px] leading-none font-bold text-[#16803C] hidden sm:block">
+              <span className="font-display text-[12px] leading-snug font-semibold italic text-[#16803C] hidden sm:block">
                 Kitovu cha Elimu Tanzania
               </span>
             </div>
@@ -506,7 +506,7 @@ export default function Navbar({
                 >
                   {toolsMenuGroups.map((group) => (
                     <div key={group.heading} className="py-1.5 first:pt-0 last:pb-0">
-                      <p className="px-4 py-1 text-[11px] font-semibold text-slate-400">
+                      <p className="px-4 py-1 text-xs font-semibold text-slate-400">
                         {group.heading}
                       </p>
                       {group.items.map((tool) => {
@@ -603,7 +603,7 @@ export default function Navbar({
                   <Bell size={17} />
                 )}
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#16803C] text-[10px] font-bold text-white rounded-full flex items-center justify-center">
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-[#16803C] text-xs font-bold text-white rounded-full flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}
@@ -635,21 +635,21 @@ export default function Navbar({
                     <div className="px-4 py-2.5 bg-[#FFFDF7] border-b border-[#EFE2A6] space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-bold text-[#0F3D75]">
+                          <p className="text-xs font-bold text-[#0F3D75]">
                             {deviceNotifsOn
                               ? 'Arifa za kifaa: ZIMEWASHWA'
                               : notifPermission === 'denied'
                               ? 'Arifa za kifaa: Zimezuiwa'
                               : 'Pata arifa kwenye kifaa chako'}
                           </p>
-                          <p className="text-[10px] text-slate-600 leading-snug">
+                          <p className="text-xs text-slate-600 leading-snug">
                             Habari mpya, mitihani, matokeo &amp; nyaraka mara zinapowekwa.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={handleToggleDeviceNotifications}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                             deviceNotifsOn
                               ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
                               : 'bg-[#16803C] hover:bg-[#146C33] text-white'
@@ -668,13 +668,13 @@ export default function Navbar({
                         <button
                           type="button"
                           onClick={handleSendTestNotification}
-                          className="text-[10px] font-bold text-[#0F3D75] hover:underline cursor-pointer"
+                          className="text-xs font-bold text-[#0F3D75] hover:underline cursor-pointer"
                         >
                           Jaribu arifa kwenye kifaa hiki →
                         </button>
                       )}
                       {notifStatusMsg && (
-                        <p className="text-[10px] font-medium text-[#16803C] leading-snug">
+                        <p className="text-xs font-medium text-[#16803C] leading-snug">
                           {notifStatusMsg}
                         </p>
                       )}
@@ -702,7 +702,7 @@ export default function Navbar({
                       )}
                       {publicUpdates.length > 0 && (
                         <>
-                          <div className="px-4 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500">
+                          <div className="px-4 py-1.5 bg-slate-50 text-xs font-bold text-slate-500">
                             Taarifa za Hivi Punde
                           </div>
                           {publicUpdates.map((item) => (
@@ -716,7 +716,7 @@ export default function Navbar({
                               className="w-full text-left px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer"
                             >
                               <p className="text-xs font-semibold text-slate-900 line-clamp-1">{item.title}</p>
-                              <p className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{item.message}</p>
+                              <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{item.message}</p>
                             </button>
                           ))}
                         </>
@@ -769,7 +769,7 @@ export default function Navbar({
                 {dropdownOpen && (
                   <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50">
                     <div className="px-4 py-2 border-b border-slate-100">
-                      <p className="text-[11px] text-slate-500">Umeingia kama</p>
+                      <p className="text-xs text-slate-500">Umeingia kama</p>
                       <p className="text-xs font-bold text-slate-900 truncate">{userProfile.email}</p>
                     </div>
                     <a
@@ -1037,7 +1037,7 @@ export default function Navbar({
                             className="text-left p-2.5 rounded-lg border border-slate-200 hover:border-[#0F3D75] hover:bg-[#EDF4FC]/40 transition-colors cursor-pointer block"
                           >
                             <p className="text-xs font-semibold text-slate-900">{cat.swahiliTitle}</p>
-                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">{cat.title}</p>
+                            <p className="text-xs text-slate-500 mt-0.5 truncate">{cat.title}</p>
                           </a>
                         );
                       })}
@@ -1072,10 +1072,10 @@ export default function Navbar({
                 <div className="flex items-center gap-3">
                   <Logo size="md" />
                   <div>
-                    <span className="font-display font-extrabold text-base text-[#0F3D75] block leading-tight">
+                    <span className="font-display font-extrabold text-base text-[#0F3D75] block leading-snug">
                       Lupanulla Elimu
                     </span>
-                    <span className="font-hand text-sm font-bold text-[#16803C] block leading-none">
+                    <span className="font-display text-xs font-semibold italic text-[#16803C] block leading-snug">
                       Kitovu cha Elimu
                     </span>
                   </div>
@@ -1093,7 +1093,7 @@ export default function Navbar({
               <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
                 {/* Menyu Kuu */}
                 <div className="space-y-1">
-                  <p className="px-3 text-[11px] font-semibold text-slate-400">Menyu Kuu</p>
+                  <p className="px-3 text-xs font-semibold text-slate-400">Menyu Kuu</p>
                   {primaryLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1121,7 +1121,7 @@ export default function Navbar({
 
                 {/* Ngazi za Elimu */}
                 <div className="space-y-1 pt-3 border-t border-slate-100">
-                  <p className="px-3 text-[11px] font-semibold text-slate-400">Ngazi za Elimu</p>
+                  <p className="px-3 text-xs font-semibold text-slate-400">Ngazi za Elimu</p>
                   {academicTrackLinks.map((item) => (
                     <a
                       key={item.id}
@@ -1141,7 +1141,7 @@ export default function Navbar({
                 {/* Zana na Huduma zote kwa makundi */}
                 {toolsMenuGroups.map((group) => (
                   <div key={group.heading} className="space-y-1 pt-3 border-t border-slate-100">
-                    <p className="px-3 text-[11px] font-semibold text-slate-400">{group.heading}</p>
+                    <p className="px-3 text-xs font-semibold text-slate-400">{group.heading}</p>
                     {group.items.map((tool) => {
                       const ToolIcon = tool.icon;
                       return (

@@ -89,7 +89,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 <p className="font-mono text-xs text-red-600 font-semibold mb-1">
                   Hitilafu: {this.state.error.name}
                 </p>
-                <p className="font-mono text-[11px] text-slate-500 whitespace-pre-wrap max-h-32">
+                <p className="font-mono text-xs text-slate-500 whitespace-pre-wrap max-h-32">
                   {this.state.error.message}
                 </p>
               </div>

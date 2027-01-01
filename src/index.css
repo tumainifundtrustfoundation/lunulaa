@@ -4,38 +4,43 @@
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-reading: "Lora", Georgia, Cambria, serif;
-  --font-accent: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
-  --font-hand: "Caveat", cursive, sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", serif;
+  --font-reading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-accent: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --tracking-wider: 0.02em;
+  --tracking-widest: 0.035em;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
   body {
     font-family: var(--font-sans);
+    line-height: 1.55;
+    letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  h1, h2 {
+  h1, h2, h3 {
     font-family: var(--font-display);
-  }
-  h3 {
-    font-family: var(--font-serif);
+    text-wrap: balance;
   }
   h4, h5, h6 {
-    font-family: var(--font-accent);
+    font-family: var(--font-sans);
   }
   nav button,
   nav a,
   [role="tab"],
   button[type="submit"],
   button[type="button"] {
-    font-family: var(--font-accent);
+    font-family: var(--font-sans);
   }
   blockquote {
-    font-family: var(--font-serif);
+    font-family: var(--font-sans);
   }
   code, pre, kbd, samp {
     font-family: var(--font-mono);
@@ -252,6 +257,42 @@ body.theme-transitioning *::after {
 
 .theme-tanzania-forest .bg-cyan-50 {
   background-color: #fef3b3;
+}
+
+/* Global purple border around every white button across all views */
+#root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) {
+  border-color: #7e22ce !important;
+  border-style: solid !important;
+  border-width: 1.5px !important;
+}
+
+#root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):hover:not(:disabled) {
+  border-color: #6b21a8 !important;
+  box-shadow: 0 0 0 2px rgba(126, 34, 206, 0.14);
+}
+
+#root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):focus-visible {
+  outline: none;
+  border-color: #6b21a8 !important;
+  box-shadow: 0 0 0 3px rgba(126, 34, 206, 0.28);
+}
+
+#root button:is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):disabled {
+  border-color: #c084fc !important;
+}
+
+.theme-night-mode #root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) {
+  border-color: #a855f7 !important;
+}
+
+.theme-night-mode #root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80):hover:not(:disabled) {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.22);
+}
+
+.theme-high-contrast #root :is(button, [role="button"], a.inline-flex, a.btn-press, a.btn-action-lift):is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80) {
+  border-color: #d8b4fe !important;
+  border-width: 2px !important;
 }
 
 /* 3D Flashcard Flip Helper Utilities */
@@ -608,8 +649,9 @@ body.theme-transitioning *::after {
 .lupanulla-richtext {
   color: inherit;
   font-family: var(--font-reading);
-  font-size: 0.9375rem;
+  font-size: 0.96875rem;
   line-height: 1.75;
+  letter-spacing: 0.003em;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
@@ -624,8 +666,8 @@ body.theme-transitioning *::after {
 
 .lupanulla-richtext p {
   font-family: var(--font-reading);
-  margin-top: 0.55em;
-  margin-bottom: 0.55em;
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
 }
 
 .lupanulla-richtext h1 {
@@ -649,7 +691,7 @@ body.theme-transitioning *::after {
 }
 
 .lupanulla-richtext h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.35;
@@ -659,7 +701,7 @@ body.theme-transitioning *::after {
 }
 
 .lupanulla-richtext h4 {
-  font-family: var(--font-accent);
+  font-family: var(--font-sans);
   font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.4;
@@ -801,8 +843,8 @@ body.theme-transitioning *::after {
 
 /* Compact mode for summary cards (preserves bold/italic/color without breaking card height) */
 .lupanulla-richtext-compact {
-  font-size: 0.75rem;
-  line-height: 1.55;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 .lupanulla-richtext-compact h1,

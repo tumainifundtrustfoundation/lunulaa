@@ -161,7 +161,7 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
             <div className="flex bg-slate-100 rounded-xl p-1 gap-1">
               <button
                 onClick={() => setFilterLevel('kitaifa')}
-                className={`px-3.5 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all ${
                   filterLevel === 'kitaifa' ? 'bg-white text-slate-950 font-black shadow-sm' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -169,7 +169,7 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
               </button>
               <button
                 onClick={() => setFilterLevel('mikoa')}
-                className={`px-3.5 py-1.5 rounded-lg text-[10px] font-bold uppercase transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase transition-all ${
                   filterLevel === 'mikoa' ? 'bg-white text-slate-950 font-black shadow-sm' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -195,7 +195,7 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
             <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-400 font-extrabold uppercase tracking-wider text-[10px] border-b border-slate-100">
+                  <tr className="bg-slate-50 text-slate-400 font-extrabold uppercase tracking-wider text-xs border-b border-slate-100">
                     <th className="py-3.5 px-5">{dict.rank}</th>
                     <th className="py-3.5 px-4">{dict.name}</th>
                     <th className="py-3.5 px-4 text-center">{dict.level}</th>
@@ -242,7 +242,7 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
                       <td className="py-4 px-4 text-center text-amber-600 font-extrabold">
                         <span className="inline-flex items-center gap-0.5"><Flame size={12} /> {user.streak}</span>
                       </td>
-                      <td className="py-4 px-4 text-[11px] font-bold text-slate-500">{user.region}</td>
+                      <td className="py-4 px-4 text-xs font-bold text-slate-500">{user.region}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -274,15 +274,15 @@ export default function LeaderboardView({ language, userProfile }: LeaderboardVi
                   <div className="flex-1 space-y-0.5">
                     <div className="flex justify-between items-center">
                       <h4 className="text-xs font-bold text-slate-950">{ach.title}</h4>
-                      <span className="text-[9px] bg-cyan-50 text-cyan-800 rounded px-1.5 font-bold font-mono">+{ach.xpReward} XP</span>
+                      <span className="text-xs bg-cyan-50 text-cyan-800 rounded px-1.5 font-bold font-mono">+{ach.xpReward} XP</span>
                     </div>
-                    <p className="text-[10px] text-slate-400 leading-snug font-semibold">{ach.desc}</p>
+                    <p className="text-xs text-slate-400 leading-snug font-semibold">{ach.desc}</p>
                     {ach.isUnlocked ? (
-                      <span className="text-[8px] text-emerald-600 uppercase font-black tracking-wide flex items-center gap-0.5">
+                      <span className="text-xs text-emerald-600 uppercase font-black tracking-wide flex items-center gap-0.5">
                         <CheckCircle size={8} /> {dict.unlocked}
                       </span>
                     ) : (
-                      <span className="text-[8px] text-slate-400 uppercase font-black tracking-wide">
+                      <span className="text-xs text-slate-400 uppercase font-black tracking-wide">
                         {dict.locked}
                       </span>
                     )}

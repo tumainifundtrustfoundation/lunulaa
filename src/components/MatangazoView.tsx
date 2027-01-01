@@ -63,7 +63,7 @@ function MhuniWalking() {
           >
             <User size={32} strokeWidth={3} />
           </motion.div>
-          <span className="text-[10px] font-bold uppercase tracking-tighter">Mhuni mtaalam</span>
+          <span className="text-xs font-bold uppercase tracking-tighter">Mhuni mtaalam</span>
         </div>
       </motion.div>
     </div>
@@ -226,7 +226,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                 times: [0, 0.1, 0.9, 1],
                 ease: "easeInOut"
               }}
-              className="font-semibold truncate uppercase tracking-tight text-[11px]"
+              className="font-semibold truncate uppercase tracking-tight text-xs"
             >
               {latestHeadline}
             </motion.div>
@@ -320,7 +320,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                     <div className="absolute top-0 left-0 w-1.5 h-full bg-cyan-600 group-hover:bg-gradient-to-b group-hover:from-cyan-500 group-hover:to-indigo-600 transition-colors"></div>
                     
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold uppercase tracking-wider">
                         <Clock size={12} className="text-cyan-500" />
                         <span>{new Date(item.createdAt).toLocaleDateString('sw-TZ')}</span>
                         <span>•</span>
@@ -339,7 +339,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                             title={`Habari mpya: ${item.title}`}
                           />
                         )}
-                        <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-150 dark:border-indigo-900/30">
+                        <span className="text-xs font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-150 dark:border-indigo-900/30">
                           Habari ya Elimu
                         </span>
                       </div>
@@ -374,7 +374,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                     </div>
 
                     {item.relevanceExplanation && (
-                      <div className="mt-3.5 bg-amber-500/5 border border-amber-500/10 rounded-2xl p-3.5 text-[11px] sm:text-xs text-amber-900 dark:text-amber-300 font-semibold leading-relaxed">
+                      <div className="mt-3.5 bg-amber-500/5 border border-amber-500/10 rounded-2xl p-3.5 text-xs text-amber-900 dark:text-amber-300 font-semibold leading-relaxed">
                         <span className="font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">Kwanini hii ni muhimu kwa Lupanulla:</span>
                         {item.relevanceExplanation}
                       </div>
@@ -386,7 +386,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-cyan-600 hover:text-cyan-500 flex items-center gap-1"
+                          className="text-xs font-black uppercase tracking-wider text-cyan-600 hover:text-cyan-500 flex items-center gap-1"
                         >
                           Soma Chanzo Kamili <ExternalLink size={12} />
                         </a>
@@ -397,7 +397,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                       <div className="flex gap-4 items-center">
                         <button 
                           onClick={() => handleToggleBookmark(item.id, item.title, 'news')}
-                          className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors ${
+                          className={`text-xs font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors ${
                             bookmarkedIds.includes(item.id) ? 'text-amber-500' : 'text-slate-400 hover:text-cyan-500'
                           }`}
                         >
@@ -407,7 +407,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
 
                         <button 
                           onClick={() => handleShareHeadline(item.title)}
-                          className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
                         >
                           <Share2 size={12} />
                           Sambaza
@@ -431,7 +431,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                 >
                   <div className="absolute top-0 left-0 w-1.5 h-full bg-[#16803C]"></div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold uppercase tracking-wider">
                       <Clock size={12} className="text-[#16803C]" />
                       <span>{new Date(art.updatedAt || art.createdAt).toLocaleDateString('sw-TZ')}</span>
                       {art.updatedByName && (
@@ -448,7 +448,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                           title={`Makala mapya: ${art.title}`}
                         />
                       )}
-                      <span className="text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#16803C] border border-emerald-200">
+                      <span className="text-xs font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#16803C] border border-emerald-200">
                         {art.category || 'Makala ya Elimu'}
                       </span>
                     </div>
@@ -500,7 +500,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   <div className="absolute top-0 left-0 w-1.5 h-full bg-cyan-600 group-hover:bg-gradient-to-b group-hover:from-cyan-500 group-hover:to-indigo-600 transition-colors"></div>
                   
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
-                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold uppercase tracking-wider">
                       <Clock size={12} className="text-cyan-500" />
                       <span>{new Date(ann.createdAt).toLocaleDateString('sw-TZ')}</span>
                       <span>•</span>
@@ -513,7 +513,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                           title={`Tangazo jipya: ${ann.title}`}
                         />
                       )}
-                      <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
+                      <span className="text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400">
                         Imehakikishwa
                       </span>
                     </div>
@@ -550,7 +550,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   <div className="flex justify-end mt-4 border-t border-slate-100 dark:border-slate-900 pt-3 gap-4">
                     <button 
                       onClick={() => handleToggleBookmark(ann.id, ann.title, 'news')}
-                      className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`text-xs font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors ${
                         bookmarkedIds.includes(ann.id) ? 'text-amber-500' : 'text-slate-400 hover:text-cyan-500'
                       }`}
                     >
@@ -560,7 +560,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
 
                     <button 
                       onClick={() => handleShareHeadline(ann.title)}
-                      className="text-[10px] font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-black uppercase tracking-wider text-slate-400 hover:text-cyan-500 flex items-center gap-1 cursor-pointer"
                     >
                       <Share2 size={12} />
                       Sambaza Habari
@@ -598,7 +598,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
                   <a href="mailto:lupanulla.co.tz@hotmail.com" className="hover:text-cyan-600 hover:underline truncate">
                     Msaada: lupanulla.co.tz@hotmail.com
                   </a>
-                  <a href="mailto:lupanulla.co.tz@gmail.com" className="hover:text-cyan-600 hover:underline truncate text-[10px] text-slate-400">
+                  <a href="mailto:lupanulla.co.tz@gmail.com" className="hover:text-cyan-600 hover:underline truncate text-xs text-slate-400">
                     Admin: lupanulla.co.tz@gmail.com
                   </a>
                 </div>
@@ -651,7 +651,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
 
           {/* AdSense Square Unit in Sidebar */}
           <div className="space-y-2">
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Toleo la Udhamini</h4>
+            <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 px-1">Toleo la Udhamini</h4>
             <GoogleAdSenseUnit slot="1377068250" className="shadow-sm" />
           </div>
 
@@ -661,7 +661,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
               <HelpCircle size={14} className="text-indigo-500" /> Maswali na Majibu ya Ubia
             </h4>
             
-            <div className="space-y-3 text-[11px] font-semibold text-slate-600 dark:text-slate-400 leading-relaxed">
+            <div className="space-y-3 text-xs font-semibold text-slate-600 dark:text-slate-400 leading-relaxed">
               <div className="space-y-1">
                 <p className="text-slate-900 dark:text-slate-200 font-bold">1. Je, malipo yanafanyikaje?</p>
                 <p>Kila mwisho wa wiki, tunakusanya miamala yote iliyotokana na kiungo chako na kukutumia kamisheni yako moja kwa moja kwenye namba yako ya simu.</p>
@@ -688,7 +688,7 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
 
           {/* Tall AdSense Skyscraper in Sidebar */}
           <div className="hidden lg:block space-y-2">
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-400 px-1">Matangazo ya Biashara</h4>
+            <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 px-1">Matangazo ya Biashara</h4>
             <GoogleAdSenseUnit slot="1377068250" className="mx-auto" />
           </div>
 

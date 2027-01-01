@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { lazyWithRetry } from './utils/lazyWithRetry';
+import GlobalToastHost from './components/GlobalToastHost';
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword, 
@@ -1102,7 +1103,7 @@ export default function App() {
               <h4 className="text-xs sm:text-sm font-black uppercase tracking-tight text-amber-950">
                 {language === 'sw' ? 'Hali ya Nje ya Mtandao (Offline Mode)' : 'Offline Study Mode Active'}
               </h4>
-              <p className="text-[11px] sm:text-xs text-amber-900/85 font-semibold leading-relaxed">
+              <p className="text-xs text-amber-900/85 font-semibold leading-relaxed">
                 {language === 'sw' 
                   ? 'Uko nje ya mtandao au una mtandao dhaifu. Shukrani kwa mfumo wetu wa Service Worker, bado unaweza kusoma notisi zote, past papers za NECTA, na vyeti ambavyo uliwahi kuvifungua hapo awali.'
                   : 'You are currently offline or have a weak connection. Thanks to our Service Worker cache, you can still access all notes, NECTA papers, and certificates you have previously viewed.'}
@@ -1135,7 +1136,7 @@ export default function App() {
                 "{userProfile.suspensionReason || 'Ukiukaji wa masharti ya matumizi ya mfumo.'}"
               </p>
               {userProfile.suspendedAt && (
-                <p className="text-[10px] text-slate-400 font-medium">
+                <p className="text-xs text-slate-400 font-medium">
                   Imesimamishwa mnamo: {new Date(userProfile.suspendedAt).toLocaleDateString('sw-TZ', { dateStyle: 'long' })}
                 </p>
               )}
@@ -1495,7 +1496,7 @@ export default function App() {
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-[11px] font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-xs font-semibold transition-colors"
               >
                 WhatsApp
               </a>
@@ -1503,7 +1504,7 @@ export default function App() {
                 href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-[11px] font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-xs font-semibold transition-colors"
               >
                 Telegram
               </a>
@@ -1786,7 +1787,7 @@ export default function App() {
                       : (language === 'sw' ? 'Vigezo na Masharti' : 'Terms & Conditions')
                     }
                   </h3>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-1">
+                  <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-1">
                     {language === 'sw' ? 'Marekebisho ya mwisho: Julai 2026' : 'Last updated: July 2026'}
                   </p>
                 </div>
@@ -2047,7 +2048,7 @@ export default function App() {
               </span>
               <MessageCircle size={17} className="text-white shrink-0 fill-current" />
               <span className="hidden sm:inline-block tracking-tight whitespace-nowrap">WhatsApp Channel:</span>
-              <span className="bg-white/20 px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-white group-hover:bg-white group-hover:text-emerald-700 transition-colors whitespace-nowrap">
+              <span className="bg-white/20 px-2 sm:px-2.5 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white group-hover:bg-white group-hover:text-emerald-700 transition-colors whitespace-nowrap">
                 <span className="whatsapp-btn-label-full">Jiunge Sasa</span>
                 <span className="whatsapp-btn-label-short">Jiunge</span>
               </span>
@@ -2124,6 +2125,7 @@ export default function App() {
       )}
       </AnimatePresence>
 
+      <GlobalToastHost />
     </div>
     </MotionConfig>
   );

@@ -202,7 +202,7 @@ export default function AdminCleanupBackupTab({
       <div className="bg-gradient-to-r from-[#0F3D75] to-[#164E96] rounded-3xl p-6 text-white shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-widest bg-white/15 px-3 py-1 rounded-full">
               <Database size={12} /> Production Launch Safety Tool
             </span>
             <h2 className="text-xl sm:text-2xl font-display font-black tracking-tight">
@@ -236,7 +236,7 @@ export default function AdminCleanupBackupTab({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/15 text-[11px] text-blue-100">
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/15 text-xs text-blue-100">
           <Lock size={13} className="text-emerald-300 shrink-0" />
           <span>
             <strong>Protected Collections (Never Deleted Here):</strong> Firebase Auth accounts,{' '}
@@ -290,14 +290,14 @@ export default function AdminCleanupBackupTab({
                 key={snap.collection}
                 className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1"
               >
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 truncate">
+                <p className="text-xs font-black uppercase tracking-wider text-slate-500 truncate">
                   {snap.collection}
                 </p>
                 <p className="text-xl font-display font-black text-slate-900">{snap.records.length}</p>
                 {snap.error ? (
-                  <p className="text-[10px] text-red-600 font-semibold truncate">{snap.error}</p>
+                  <p className="text-xs text-red-600 font-semibold truncate">{snap.error}</p>
                 ) : (
-                  <p className="text-[10px] text-emerald-700 font-semibold">Ready for backup</p>
+                  <p className="text-xs text-emerald-700 font-semibold">Ready for backup</p>
                 )}
               </div>
             ))}
@@ -398,7 +398,7 @@ export default function AdminCleanupBackupTab({
           <div className="overflow-x-auto border border-slate-200 rounded-2xl">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-extrabold border-b border-slate-200">
+                <tr className="bg-slate-50 text-slate-500 uppercase tracking-wider text-xs font-extrabold border-b border-slate-200">
                   <th className="py-3 px-4 w-10">Select</th>
                   <th className="py-3 px-4">Database Path</th>
                   <th className="py-3 px-4">Record Title / Label</th>
@@ -420,13 +420,13 @@ export default function AdminCleanupBackupTab({
                           className="w-4 h-4 rounded border-slate-300 accent-[#0F3D75] cursor-pointer"
                         />
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#0F3D75] font-bold">
+                      <td className="py-3 px-4 font-mono text-xs text-[#0F3D75] font-bold">
                         {item.collection}/{item.id}
                       </td>
                       <td className="py-3 px-4 font-bold text-slate-900 max-w-[260px] truncate">{item.label}</td>
                       <td className="py-3 px-4 text-slate-600">{item.reason}</td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">
                           Safe to delete
                         </span>
                       </td>

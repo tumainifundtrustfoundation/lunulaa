@@ -192,12 +192,12 @@ export default function AdminActionAlertsWidget({
                 Admin Action Alerts &amp; Weekly Operations Reminder
               </h2>
               {everythingAllGreen ? (
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 text-white">
+                <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/20 text-white">
                   All Systems Healthy &amp; Complete
                 </span>
               ) : (
                 <span
-                  className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                  className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                     hasUrgentHealthIssues
                       ? 'bg-rose-500 text-white'
                       : 'bg-blue-500 text-white'
@@ -248,7 +248,7 @@ export default function AdminActionAlertsWidget({
               <button
                 type="button"
                 onClick={() => setShowIssueDetails((v) => !v)}
-                className="text-[11px] font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
               >
                 {showIssueDetails ? 'Hide item list' : `Inspect ${health.allIssues.length} item(s)`}
                 {showIssueDetails ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -290,7 +290,7 @@ export default function AdminActionAlertsWidget({
                   </div>
 
                   {/* Breakdown pills */}
-                  <div className="flex flex-wrap items-center gap-2 pl-6 text-[11px] font-bold">
+                  <div className="flex flex-wrap items-center gap-2 pl-6 text-xs font-bold">
                     {health.examsMissingUrlCount > 0 && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200">
                         <Link2Off size={11} />
@@ -333,7 +333,7 @@ export default function AdminActionAlertsWidget({
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
+                            className={`text-xs font-black uppercase px-1.5 py-0.5 rounded ${
                               item.itemType === 'exam'
                                 ? 'bg-indigo-100 text-indigo-800'
                                 : item.itemType === 'document'
@@ -347,7 +347,7 @@ export default function AdminActionAlertsWidget({
                             {item.title}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                           {item.issues.includes('missing_description') && (
                             <span className="text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">
                               Missing SEO description (0 chars)
@@ -369,7 +369,7 @@ export default function AdminActionAlertsWidget({
                       <button
                         type="button"
                         onClick={() => handleFixItem(item)}
-                        className="self-start sm:self-center shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] transition-all cursor-pointer"
+                        className="self-start sm:self-center shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs transition-all cursor-pointer"
                       >
                         <Wrench size={11} />
                         <span>Fix now</span>
@@ -383,7 +383,7 @@ export default function AdminActionAlertsWidget({
                       <button
                         type="button"
                         onClick={() => setShowAllIssueRows((v) => !v)}
-                        className="text-[11px] font-extrabold text-rose-700 hover:text-rose-900 cursor-pointer"
+                        className="text-xs font-extrabold text-rose-700 hover:text-rose-900 cursor-pointer"
                       >
                         {showAllIssueRows
                           ? 'Show fewer items'
@@ -421,7 +421,7 @@ export default function AdminActionAlertsWidget({
                   <p className="text-xs sm:text-sm font-extrabold text-amber-950 leading-snug">
                     📢 Content Alert: It has been 3+ days since your last upload. Upload new NECTA/Mock exams to boost Google ranking.
                   </p>
-                  <p className="text-[11px] font-semibold text-amber-800 flex items-center gap-1.5">
+                  <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
                     <Clock size={12} />
                     {health.daysSinceLastExamUpload !== null
                       ? `Last exam uploaded ${health.daysSinceLastExamUpload} day(s) ago (${new Date(
@@ -448,7 +448,7 @@ export default function AdminActionAlertsWidget({
                   <p className="text-xs font-extrabold text-emerald-950">
                     Upload Freshness On Track
                   </p>
-                  <p className="text-[11px] text-emerald-800 font-medium">
+                  <p className="text-xs text-emerald-800 font-medium">
                     Most recent exam was uploaded{' '}
                     {health.daysSinceLastExamUpload === 0
                       ? 'today'
@@ -460,7 +460,7 @@ export default function AdminActionAlertsWidget({
               <button
                 type="button"
                 onClick={onOpenExamUploader}
-                className="shrink-0 text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 bg-white border border-emerald-200 px-3 py-1.5 rounded-xl transition-all cursor-pointer"
+                className="shrink-0 text-xs font-extrabold text-emerald-800 hover:text-emerald-950 bg-white border border-emerald-200 px-3 py-1.5 rounded-xl transition-all cursor-pointer"
               >
                 + Upload More
               </button>
@@ -475,7 +475,7 @@ export default function AdminActionAlertsWidget({
               <CalendarCheck2 size={14} className="text-blue-600" />
               2. Weekly Operations Checklist
             </h3>
-            <span className="text-[10px] font-bold text-slate-500">
+            <span className="text-xs font-bold text-slate-500">
               Week of {checklistState.weekStart} • Auto-resets Mon
             </span>
           </div>
@@ -493,7 +493,7 @@ export default function AdminActionAlertsWidget({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                      className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
                         isTodayTaskDone
                           ? 'bg-emerald-600 text-white'
                           : 'bg-blue-600 text-white'
@@ -502,7 +502,7 @@ export default function AdminActionAlertsWidget({
                       <Sparkles size={10} />
                       Today&apos;s Admin Task ({todayTask.dayLabel})
                     </span>
-                    <span className="text-[10px] font-bold text-slate-500">
+                    <span className="text-xs font-bold text-slate-500">
                       {todayTask.category}
                     </span>
                   </div>
@@ -538,7 +538,7 @@ export default function AdminActionAlertsWidget({
             >
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
                     allWeeklyTasksComplete
                       ? 'bg-emerald-600 text-white'
                       : 'bg-blue-600 text-white'
@@ -564,7 +564,7 @@ export default function AdminActionAlertsWidget({
             }`}
           >
             <div className="flex items-center justify-between px-1 pb-1">
-              <span className="text-[11px] font-extrabold text-slate-700">
+              <span className="text-xs font-extrabold text-slate-700">
                 Weekly Progress: {completedTasksCount} / {WEEKLY_OPERATIONS_TASKS.length} Completed
               </span>
               <div className="w-24 h-2 bg-slate-200 rounded-full overflow-hidden">
@@ -604,7 +604,7 @@ export default function AdminActionAlertsWidget({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`text-[10px] font-black uppercase tracking-wider ${
+                        className={`text-xs font-black uppercase tracking-wider ${
                           isDone
                             ? 'text-emerald-700'
                             : isToday
@@ -615,12 +615,12 @@ export default function AdminActionAlertsWidget({
                         {item.dayLabel} ({item.swDayLabel})
                       </span>
                       {isToday && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-blue-600 text-white">
+                        <span className="text-xs font-black uppercase px-1.5 py-0.2 rounded bg-blue-600 text-white">
                           Today
                         </span>
                       )}
                       {isDone && (
-                        <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-emerald-600 text-white">
+                        <span className="text-xs font-black uppercase px-1.5 py-0.2 rounded bg-emerald-600 text-white">
                           Done
                         </span>
                       )}

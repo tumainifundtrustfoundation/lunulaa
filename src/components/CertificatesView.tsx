@@ -187,36 +187,36 @@ export default function CertificatesView({ language, userProfile }: Certificates
                   {/* Certificate Main details */}
                   <div className="space-y-4 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="bg-amber-100 text-amber-800 text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded">
+                      <span className="bg-amber-100 text-amber-800 text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded">
                         {c.subject} - {c.grade}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-bold font-mono">
+                      <span className="text-xs text-slate-400 font-bold font-mono">
                         ID: {c.verificationCode}
                       </span>
                     </div>
 
                     <div className="space-y-1">
-                      <p className="text-[10px] text-slate-400 uppercase font-extrabold tracking-wider">{dict.student}</p>
+                      <p className="text-xs text-slate-400 uppercase font-extrabold tracking-wider">{dict.student}</p>
                       <h3 className="text-lg font-display font-black text-slate-900">{c.studentName}</h3>
                     </div>
 
                     <div className="space-y-1">
-                      <p className="text-[10px] text-slate-400 uppercase font-extrabold tracking-wider">{language === 'sw' ? 'Mada/Mafunzo' : 'Course Completion'}</p>
+                      <p className="text-xs text-slate-400 uppercase font-extrabold tracking-wider">{language === 'sw' ? 'Mada/Mafunzo' : 'Course Completion'}</p>
                       <p className="text-xs sm:text-sm font-bold text-slate-700 leading-snug">{c.courseName}</p>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 text-xs font-semibold text-slate-500">
                       <div>
-                        <span className="block text-[9px] text-slate-400 uppercase font-extrabold">{dict.score}</span>
+                        <span className="block text-xs text-slate-400 uppercase font-extrabold">{dict.score}</span>
                         <span className="text-slate-800 font-black">{c.score}%</span>
                       </div>
                       <div>
-                        <span className="block text-[9px] text-slate-400 uppercase font-extrabold">{dict.date}</span>
+                        <span className="block text-xs text-slate-400 uppercase font-extrabold">{dict.date}</span>
                         <span>{new Date(c.dateAwarded).toLocaleDateString()}</span>
                       </div>
                       <div className="col-span-2 sm:col-span-1">
-                        <span className="block text-[9px] text-slate-400 uppercase font-extrabold">{dict.issuedBy}</span>
-                        <span className="text-[11px] truncate block">{c.issuedBy}</span>
+                        <span className="block text-xs text-slate-400 uppercase font-extrabold">{dict.issuedBy}</span>
+                        <span className="text-xs truncate block">{c.issuedBy}</span>
                       </div>
                     </div>
                   </div>
@@ -250,20 +250,20 @@ export default function CertificatesView({ language, userProfile }: Certificates
                           <rect x="70" y="70" width="20" height="20" />
                         </svg>
                       </div>
-                      <span className="text-[9px] text-slate-400 font-extrabold uppercase">{dict.qrTitle}</span>
+                      <span className="text-xs text-slate-400 font-extrabold uppercase">{dict.qrTitle}</span>
                     </div>
 
                     <div className="flex gap-1.5 w-full">
                       <button 
                         onClick={() => handlePrint(c)}
-                        className="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 p-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                        className="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 p-2 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                       >
                         <Printer size={12} />
                       </button>
                       <button 
                         onClick={() => handlePrint(c)}
                         title={dict.downloadBtn}
-                        className="flex-1 bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                        className="flex-1 bg-slate-900 hover:bg-slate-800 text-white p-2 rounded-xl text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                       >
                         <Download size={12} />
                       </button>
@@ -310,14 +310,14 @@ export default function CertificatesView({ language, userProfile }: Certificates
             {/* Verification Success Output */}
             {verificationResult && (
               <div className="bg-green-500/5 border border-green-200 rounded-2xl p-4 space-y-3 animate-fade-in text-xs font-semibold">
-                <p className="text-green-700 font-black flex items-center gap-1.5 uppercase text-[10px] tracking-wide">
+                <p className="text-green-700 font-black flex items-center gap-1.5 uppercase text-xs tracking-wide">
                   <CheckCircle2 size={13} /> {dict.validCertMsg}
                 </p>
                 <div className="space-y-1.5 text-slate-700">
-                  <p><span className="text-slate-400 uppercase text-[9px] font-extrabold">{dict.student}:</span> {verificationResult.studentName}</p>
-                  <p><span className="text-slate-400 uppercase text-[9px] font-extrabold">Somo:</span> {verificationResult.courseName}</p>
-                  <p><span className="text-slate-400 uppercase text-[9px] font-extrabold">Alama:</span> {verificationResult.score}% ({verificationResult.grade})</p>
-                  <p><span className="text-slate-400 uppercase text-[9px] font-extrabold">Tarehe:</span> {new Date(verificationResult.dateAwarded).toLocaleDateString()}</p>
+                  <p><span className="text-slate-400 uppercase text-xs font-extrabold">{dict.student}:</span> {verificationResult.studentName}</p>
+                  <p><span className="text-slate-400 uppercase text-xs font-extrabold">Somo:</span> {verificationResult.courseName}</p>
+                  <p><span className="text-slate-400 uppercase text-xs font-extrabold">Alama:</span> {verificationResult.score}% ({verificationResult.grade})</p>
+                  <p><span className="text-slate-400 uppercase text-xs font-extrabold">Tarehe:</span> {new Date(verificationResult.dateAwarded).toLocaleDateString()}</p>
                 </div>
               </div>
             )}
@@ -325,10 +325,10 @@ export default function CertificatesView({ language, userProfile }: Certificates
             {/* Verification Error Output */}
             {verificationError && (
               <div className="bg-red-500/5 border border-red-200 rounded-2xl p-4 space-y-1 animate-fade-in text-xs font-semibold">
-                <p className="text-red-700 font-black flex items-center gap-1.5 uppercase text-[10px] tracking-wide">
+                <p className="text-red-700 font-black flex items-center gap-1.5 uppercase text-xs tracking-wide">
                   <AlertTriangle size={13} /> Uhakiki Umeshindwa
                 </p>
-                <p className="text-slate-500 text-[11px] leading-relaxed">
+                <p className="text-slate-500 text-xs leading-relaxed">
                   {verificationError}
                 </p>
               </div>
@@ -360,11 +360,11 @@ export default function CertificatesView({ language, userProfile }: Certificates
             <div className="flex justify-between items-end pt-12 text-xs font-bold">
               <div className="text-left space-y-1">
                 <span className="block border-t border-black pt-1 w-44">Sahihi ya Mkuu wa Chuo</span>
-                <span className="text-[10px] text-gray-500 font-medium">Lupanulla Academic Director</span>
+                <span className="text-xs text-gray-500 font-medium">Lupanulla Academic Director</span>
               </div>
               <div className="space-y-1">
                 <span className="block">Namba ya uhakiki: {selectedCert.verificationCode}</span>
-                <span className="text-[10px] text-gray-500 font-medium">Imetolewa: {new Date(selectedCert.dateAwarded).toLocaleDateString()}</span>
+                <span className="text-xs text-gray-500 font-medium">Imetolewa: {new Date(selectedCert.dateAwarded).toLocaleDateString()}</span>
               </div>
             </div>
           </div>

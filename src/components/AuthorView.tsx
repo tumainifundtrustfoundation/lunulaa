@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   FileText, 
   Trash2, 
@@ -104,10 +105,10 @@ export default function AuthorView({
       
       // Update local state
       setMyDocs(myDocs.filter(d => d.id !== docId));
-      alert('Nyaraka imefutwa kikamilifu.');
+      appToast('Nyaraka imefutwa kikamilifu.', 'success');
     } catch (err: any) {
       console.error('Error during deletion:', err);
-      alert('Hitilafu imetokea wakati wa kufuta faili. Tafadhali jaribu tena.');
+      appToast('Hitilafu imetokea wakati wa kufuta faili. Tafadhali jaribu tena.', 'error');
     } finally {
       setDeletingId(null);
     }
@@ -192,34 +193,34 @@ export default function AuthorView({
       {/* Analytics widgets */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Nyaraka Zako</p>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Nyaraka Zako</p>
           <p className="text-3xl font-sans font-extrabold text-gray-900">{myDocs.length}</p>
-          <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-1 leading-none">
+          <span className="text-xs font-semibold text-gray-400 flex items-center gap-1 leading-none">
             Uploaded items
           </span>
         </div>
 
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Jumla ya Views</p>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Jumla ya Views</p>
           <p className="text-3xl font-sans font-extrabold text-gray-900">{totalViews.toLocaleString()}</p>
-          <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-0.5 leading-none">
+          <span className="text-xs font-semibold text-emerald-600 flex items-center gap-0.5 leading-none">
             <TrendingUp size={10} />
             +8.2% this week
           </span>
         </div>
 
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Approved Files</p>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Approved Files</p>
           <p className="text-3xl font-sans font-extrabold text-emerald-600">{approvedCount}</p>
-          <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-1 leading-none">
+          <span className="text-xs font-semibold text-gray-400 flex items-center gap-1 leading-none">
             Approved status
           </span>
         </div>
 
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Inasubiri (Pending)</p>
+          <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Inasubiri (Pending)</p>
           <p className="text-3xl font-sans font-extrabold text-amber-500">{pendingCount}</p>
-          <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-1 leading-none">
+          <span className="text-xs font-semibold text-gray-400 flex items-center gap-1 leading-none">
             Awaiting reviews
           </span>
         </div>
@@ -277,14 +278,14 @@ export default function AuthorView({
                           <p className="font-extrabold text-gray-800 line-clamp-1 group-hover:text-indigo-600 group-hover:underline transition-all">
                             {doc.title}
                           </p>
-                          <p className="text-[10px] text-gray-400 line-clamp-1">
+                          <p className="text-xs text-gray-400 line-clamp-1">
                             {doc.description || 'Hakuna maelezo...'}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-4">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
                         {doc.category}
                       </span>
                     </td>

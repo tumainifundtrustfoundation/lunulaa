@@ -119,7 +119,7 @@ export default function QuoteWidget() {
       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-4 max-w-4xl">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-400 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
               <Sparkles size={12} className="animate-pulse" /> Nukuu ya Siku / Quote of the Day
             </span>
           </div>
@@ -140,7 +140,7 @@ export default function QuoteWidget() {
             <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
               {current.author}
             </p>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
+            <p className="text-xs text-slate-400 dark:text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
               {current.role}
             </p>
           </div>

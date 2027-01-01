@@ -84,7 +84,7 @@ export default function ExamTimer({ onClose }: ExamTimerProps) {
           <div className={`p-1.5 rounded-lg ${isLowTime ? 'bg-red-500 text-white animate-pulse' : 'bg-slate-900 text-white'}`}>
             <Timer size={14} />
           </div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Muda wa Mtihani</span>
+          <span className="text-xs font-extrabold uppercase tracking-widest text-slate-500">Muda wa Mtihani</span>
         </div>
         <div className="flex items-center gap-1">
           <button 
@@ -120,7 +120,7 @@ export default function ExamTimer({ onClose }: ExamTimerProps) {
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="text-[10px] font-bold text-red-600 uppercase tracking-widest"
+                  className="text-xs font-bold text-red-600 uppercase tracking-widest"
                 >
                   Muda Umekwisha!
                 </motion.div>
@@ -134,7 +134,7 @@ export default function ExamTimer({ onClose }: ExamTimerProps) {
                   <button
                     key={m}
                     onClick={() => setPreset(m)}
-                    className={`py-1.5 rounded-xl text-[10px] font-bold border transition-all ${
+                    className={`py-1.5 rounded-xl text-xs font-bold border transition-all ${
                       initialTime === m * 60 
                         ? 'bg-slate-900 border-slate-900 text-white' 
                         : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
@@ -170,7 +170,7 @@ export default function ExamTimer({ onClose }: ExamTimerProps) {
               </button>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-slate-400 font-medium">
+            <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-400 font-medium">
               <BellRing size={10} className={isLowTime ? 'text-red-500 animate-bounce' : ''} />
               <span>Utajulishwa muda ukikaribia kuisha</span>
             </div>

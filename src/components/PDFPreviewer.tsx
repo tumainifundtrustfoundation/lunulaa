@@ -120,9 +120,9 @@ function ChemistryPracticalSimulator() {
     <div className="space-y-6 text-slate-800">
       <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl border border-emerald-100 flex items-center justify-between gap-4">
         <div className="space-y-1">
-          <span className="bg-emerald-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full uppercase tracking-wider">Virtual Lab Simulator</span>
+          <span className="bg-emerald-600 text-white font-black text-xs px-2 py-0.5 rounded-full uppercase tracking-wider">Virtual Lab Simulator</span>
           <h4 className="font-sans font-bold text-slate-900 text-xs sm:text-sm uppercase tracking-tight">Simulator ya Titration & Chemical Kinetics</h4>
-          <p className="text-[10px] text-slate-500 leading-snug">Bonyeza vitufe ili kufanya titration na kupima kasi ya mmenyuko wa kemikali.</p>
+          <p className="text-xs text-slate-500 leading-snug">Bonyeza vitufe ili kufanya titration na kupima kasi ya mmenyuko wa kemikali.</p>
         </div>
         <Sparkles size={24} className="text-emerald-600 shrink-0 animate-pulse" />
       </div>
@@ -130,7 +130,7 @@ function ChemistryPracticalSimulator() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Titration Visualizer */}
         <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
-          <p className="text-[11px] font-bold text-slate-900 uppercase tracking-wider border-b pb-1">1. Titration ya Acid na Base (Z₁ dhidi ya Z₂)</p>
+          <p className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b pb-1">1. Titration ya Acid na Base (Z₁ dhidi ya Z₂)</p>
           
           <div className="flex justify-center items-center gap-6 py-4">
             {/* Burette Graphic */}
@@ -192,16 +192,16 @@ function ChemistryPracticalSimulator() {
 
         {/* Calculation Inputs */}
         <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
-          <p className="text-[11px] font-bold text-slate-900 uppercase tracking-wider border-b pb-1">2. Mahesabu ya Molarity na Concentration</p>
+          <p className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b pb-1">2. Mahesabu ya Molarity na Concentration</p>
           
           <div className="space-y-3">
-            <p className="text-[10px] text-slate-500 font-medium">
+            <p className="text-xs text-slate-500 font-medium">
               Kutokana na data ya swali, kokotoa concentration ya NaOH:
             </p>
             
             <div className="space-y-2">
               <div>
-                <label className="block text-[9px] font-bold text-slate-500 uppercase">Molarity ya NaOH (mol/dm³)</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase">Molarity ya NaOH (mol/dm³)</label>
                 <input
                   type="number"
                   placeholder="Mfano: 0.08"
@@ -212,7 +212,7 @@ function ChemistryPracticalSimulator() {
               </div>
 
               <div>
-                <label className="block text-[9px] font-bold text-slate-500 uppercase">Concentration ya NaOH (g/dm³)</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase">Concentration ya NaOH (g/dm³)</label>
                 <input
                   type="number"
                   placeholder="Mfano: 3.2"
@@ -239,7 +239,7 @@ function ChemistryPracticalSimulator() {
             </div>
 
             {feedback.status !== 'idle' && (
-              <div className={`p-2.5 rounded-xl text-[10px] font-semibold border ${
+              <div className={`p-2.5 rounded-xl text-xs font-semibold border ${
                 feedback.status === 'success' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : 'bg-rose-50 border-rose-100 text-rose-800'
               }`}>
                 {feedback.msg}
@@ -251,8 +251,8 @@ function ChemistryPracticalSimulator() {
 
       {showMath && (
         <div className="p-4 bg-indigo-50/50 border border-indigo-100 rounded-2xl space-y-3 text-xs font-medium text-slate-700 leading-relaxed animate-fade-in">
-          <p className="font-bold text-indigo-950 uppercase text-[10px]">Njia ya Kukokotoa (Step-by-Step Chemistry Guide):</p>
-          <ol className="list-decimal pl-5 space-y-2 text-[11px]">
+          <p className="font-bold text-indigo-950 uppercase text-xs">Njia ya Kukokotoa (Step-by-Step Chemistry Guide):</p>
+          <ol className="list-decimal pl-5 space-y-2 text-xs">
             <li>
               <strong>Tafuta Concentration ya HCl (Z₂) katika g/dm³:</strong>
               <br />Mass = 1.825 g katika 0.5 dm³.
@@ -281,18 +281,18 @@ function ChemistryPracticalSimulator() {
       {/* Kinetics Simulator Section */}
       <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
         <div className="flex justify-between items-center border-b pb-1">
-          <p className="text-[11px] font-bold text-slate-900 uppercase tracking-wider">3. Jaribio la Kinetics: Sodium Thiosulphate (M₁) na HCl (M₂)</p>
-          <span className="bg-amber-100 text-amber-800 font-bold text-[9px] px-2 py-0.5 rounded-full uppercase">Kasi ya Mmenyuko</span>
+          <p className="text-xs font-bold text-slate-900 uppercase tracking-wider">3. Jaribio la Kinetics: Sodium Thiosulphate (M₁) na HCl (M₂)</p>
+          <span className="bg-amber-100 text-amber-800 font-bold text-xs px-2 py-0.5 rounded-full uppercase">Kasi ya Mmenyuko</span>
         </div>
         
-        <p className="text-[10px] text-slate-500 leading-normal">
+        <p className="text-xs text-slate-500 leading-normal">
           Uwekaji wa alama X chini ya beaker. Jaza au tazama muda wa mmenyuko (Time in seconds) kupata Rate (1/t) kwa kila halijoto (Temperature):
         </p>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-[11px] font-mono border-collapse">
+          <table className="w-full text-xs font-mono border-collapse">
             <thead>
-              <tr className="bg-slate-100 text-slate-600 text-[10px] uppercase">
+              <tr className="bg-slate-100 text-slate-600 text-xs uppercase">
                 <th className="p-2 border border-slate-200 text-left">Jaribio No.</th>
                 <th className="p-2 border border-slate-200 text-center">Halijoto (°C)</th>
                 <th className="p-2 border border-slate-200 text-center">Muda (Sec)</th>
@@ -366,9 +366,9 @@ function ChineseLanguageInteractive() {
     <div className="space-y-6 text-slate-800">
       <div className="p-4 bg-rose-50 border border-rose-100 rounded-2xl flex items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <span className="bg-rose-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full uppercase">Kadi Mseto (Matching Cards)</span>
+          <span className="bg-rose-600 text-white font-black text-xs px-2 py-0.5 rounded-full uppercase">Kadi Mseto (Matching Cards)</span>
           <h4 className="font-sans font-bold text-slate-900 text-xs sm:text-sm uppercase">Unganisha Maneno ya Kichina na Kiswahili</h4>
-          <p className="text-[10px] text-slate-500">Gusa kadi ya Kichina kisha uguse tafsiri yake sahihi.</p>
+          <p className="text-xs text-slate-500">Gusa kadi ya Kichina kisha uguse tafsiri yake sahihi.</p>
         </div>
       </div>
 
@@ -376,7 +376,7 @@ function ChineseLanguageInteractive() {
       <div className="grid grid-cols-2 gap-4">
         {/* Chinese Side */}
         <div className="space-y-2">
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider text-center">Herufi (Characters)</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Herufi (Characters)</p>
           <div className="grid grid-cols-1 gap-2">
             {characterOptions.map((char, i) => {
               const matched = isMatched(char);
@@ -404,7 +404,7 @@ function ChineseLanguageInteractive() {
 
         {/* Translation Side */}
         <div className="space-y-2">
-          <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider text-center">Tafsiri (Translations)</p>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Tafsiri (Translations)</p>
           <div className="grid grid-cols-1 gap-2">
             {meaningOptions.map((mean, i) => {
               const matched = Object.values(matches).includes(mean);
@@ -440,12 +440,12 @@ function ChineseLanguageInteractive() {
 
       {/* Multiple Choice Section */}
       <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50/50 space-y-4">
-        <p className="text-[11px] font-bold text-slate-900 uppercase tracking-wider border-b pb-1">Sehemu ya Mitihani ya Mazoezi (Pinyin Quiz)</p>
+        <p className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b pb-1">Sehemu ya Mitihani ya Mazoezi (Pinyin Quiz)</p>
         
         <div className="space-y-4">
           <div className="space-y-1.5 p-3 bg-white rounded-xl border border-slate-200">
             <p className="text-xs font-bold text-slate-900">1. Zhè ( ) xiǎo gǒu hěn piàoliang. (Huyu mbwa mdogo ni mrembo sana)</p>
-            <div className="grid grid-cols-2 gap-2 font-semibold text-[11px]">
+            <div className="grid grid-cols-2 gap-2 font-semibold text-xs">
               {['A. shuāng (双)', 'B. jiàn (件)', 'C. zhī (只)', 'D. tiáo (条)'].map((opt, i) => (
                 <button
                   key={i}
@@ -462,7 +462,7 @@ function ChineseLanguageInteractive() {
 
           <div className="space-y-1.5 p-3 bg-white rounded-xl border border-slate-200">
             <p className="text-xs font-bold text-slate-900">2. ( ) tiānqì xiàyǔ le, ( ) wǒmen jīntiān bùnéng qù xuéxiào. (Kwa sababu kunanyesha, leo hatuwezi kwenda shule)</p>
-            <div className="grid grid-cols-2 gap-2 font-semibold text-[11px]">
+            <div className="grid grid-cols-2 gap-2 font-semibold text-xs">
               {['A. rúguǒ... dànshì', 'B. yīnwèi... suǒyǐ', 'C. suīrán... dànshì', 'D. búdàn... érqiě'].map((opt, i) => (
                 <button
                   key={i}
@@ -487,7 +487,7 @@ function ChineseLanguageInteractive() {
 
         {showResult && (
           <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl space-y-2 text-xs font-semibold text-blue-900 leading-relaxed">
-            <p className="font-bold border-b border-blue-200 pb-1 uppercase text-[10px]">Majibu sahihi (Correct Answers Key):</p>
+            <p className="font-bold border-b border-blue-200 pb-1 uppercase text-xs">Majibu sahihi (Correct Answers Key):</p>
             <p><strong>Swali la 1:</strong> Jibu sahihi ni <span className="font-bold text-emerald-600">C. zhī (只)</span>. Ni "Classifier" au kiwakilishi cha kundi la wanyama wadogo kama mbwa, paka, ndege.</p>
             <p><strong>Swali la 2:</strong> Jibu sahihi ni <span className="font-bold text-emerald-600">B. yīnwèi... suǒyǐ (因为...所以)</span>. Hii ina maana ya "Kwa sababu... kwa hiyo..." kuelezea uhusiano wa sababu na tokeo (cause and effect).</p>
           </div>
@@ -524,9 +524,9 @@ function CivicsInteractive() {
     <div className="space-y-6 text-slate-800">
       <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <span className="bg-blue-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full uppercase">Civics Matching Practice</span>
+          <span className="bg-blue-600 text-white font-black text-xs px-2 py-0.5 rounded-full uppercase">Civics Matching Practice</span>
           <h4 className="font-sans font-bold text-slate-900 text-xs sm:text-sm uppercase">Kuoanisha Mitindo ya Uchumba (Courtship Systems)</h4>
-          <p className="text-[10px] text-slate-500">Chagua jibu sahihi la kuoanisha maelezo ya uchumba katika List A na dhana zake katika List B.</p>
+          <p className="text-xs text-slate-500">Chagua jibu sahihi la kuoanisha maelezo ya uchumba katika List A na dhana zake katika List B.</p>
         </div>
       </div>
 
@@ -542,7 +542,7 @@ function CivicsInteractive() {
                   <button
                     key={idx}
                     onClick={() => handleSelect(item.id, val)}
-                    className={`px-3 py-1 text-[10px] rounded-lg border font-bold transition-all ${
+                    className={`px-3 py-1 text-xs rounded-lg border font-bold transition-all ${
                       isSel ? 
                         (showSolutions && !isCorrect ? 'bg-rose-50 border-rose-500 text-rose-800' : 'bg-blue-600 border-blue-700 text-white') : 
                         'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
@@ -577,7 +577,7 @@ function CivicsInteractive() {
 
       {showSolutions && (
         <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl space-y-2 text-xs font-semibold text-emerald-900 leading-relaxed">
-          <p className="font-bold border-b border-emerald-200 pb-1 uppercase text-[10px]">Maelezo ya Kitaaluma (Academic Civics Reference):</p>
+          <p className="font-bold border-b border-emerald-200 pb-1 uppercase text-xs">Maelezo ya Kitaaluma (Academic Civics Reference):</p>
           <p><strong>1. Bride Abduction (Kutorosha mke):</strong> Ni aina ya uchumba wa asili ambapo mwanamke huchukuliwa usiku na kupelekwa kwa mume mtarajiwa kabla ya taratibu za mahari kukamilika, ambayo hivi sasa inaachwa kwa sababu ya ulinzi wa haki za binadamu.</p>
           <p><strong>2. Dating (Self-initiated):</strong> Ni mfumo wa kisasa ambapo wanandoa watarajiwa wanafanya mazungumzo na kuamua wenyewe kuanzisha uchumba bila kupitia wazazi kwanza.</p>
           <p><strong>3. Online relationship (Mitandao ya Kijamii):</strong> Uchumba unaoanzishwa na kuratibiwa kupitia mifumo ya dijitali kama Twitter na Instagram.</p>
@@ -611,18 +611,18 @@ function CommerceCalculator() {
     <div className="space-y-6 text-slate-800">
       <div className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <span className="bg-amber-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full uppercase">Financial Ledger Simulator</span>
+          <span className="bg-amber-600 text-white font-black text-xs px-2 py-0.5 rounded-full uppercase">Financial Ledger Simulator</span>
           <h4 className="font-sans font-bold text-slate-900 text-xs sm:text-sm uppercase">Kikokotoo cha Biashara Kariakoo</h4>
-          <p className="text-[10px] text-slate-500">Ingiza majibu ya hesabu za biashara ili kukagua usahihi wake.</p>
+          <p className="text-xs text-slate-500">Ingiza majibu ya hesabu za biashara ili kukagua usahihi wake.</p>
         </div>
       </div>
 
       <div className="space-y-3">
-        <p className="text-[10px] text-slate-500 font-bold uppercase border-b pb-1">Ingiza Thamani Ulizokokotoa (Tshs):</p>
+        <p className="text-xs text-slate-500 font-bold uppercase border-b pb-1">Ingiza Thamani Ulizokokotoa (Tshs):</p>
         
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-[9px] font-bold text-slate-500 uppercase">Cost of Goods Sold (COGS)</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Cost of Goods Sold (COGS)</label>
             <div className="relative">
               <input
                 type="number"
@@ -634,7 +634,7 @@ function CommerceCalculator() {
                 }`}
               />
               {checked && (
-                <span className="absolute right-2 top-1.5 text-[10px] font-bold">
+                <span className="absolute right-2 top-1.5 text-xs font-bold">
                   {isCogsCorrect ? '✅ 2,200,000' : '❌ Sahihi: 2,200,000'}
                 </span>
               )}
@@ -642,7 +642,7 @@ function CommerceCalculator() {
           </div>
 
           <div>
-            <label className="block text-[9px] font-bold text-slate-500 uppercase">Average Stock (Stoki wastani)</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Average Stock (Stoki wastani)</label>
             <div className="relative">
               <input
                 type="number"
@@ -654,7 +654,7 @@ function CommerceCalculator() {
                 }`}
               />
               {checked && (
-                <span className="absolute right-2 top-1.5 text-[10px] font-bold">
+                <span className="absolute right-2 top-1.5 text-xs font-bold">
                   {isAvgStockCorrect ? '✅ 305,750' : '❌ Sahihi: 305,750'}
                 </span>
               )}
@@ -662,7 +662,7 @@ function CommerceCalculator() {
           </div>
 
           <div>
-            <label className="block text-[9px] font-bold text-slate-500 uppercase">Rate of Stock Turnover (Times)</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Rate of Stock Turnover (Times)</label>
             <div className="relative">
               <input
                 type="number"
@@ -675,7 +675,7 @@ function CommerceCalculator() {
                 }`}
               />
               {checked && (
-                <span className="absolute right-2 top-1.5 text-[10px] font-bold">
+                <span className="absolute right-2 top-1.5 text-xs font-bold">
                   {isTurnoverCorrect ? '✅ 7.19' : '❌ Sahihi: 7.19'}
                 </span>
               )}
@@ -683,7 +683,7 @@ function CommerceCalculator() {
           </div>
 
           <div>
-            <label className="block text-[9px] font-bold text-slate-500 uppercase">Total Sales (Mauzo)</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Total Sales (Mauzo)</label>
             <div className="relative">
               <input
                 type="number"
@@ -695,7 +695,7 @@ function CommerceCalculator() {
                 }`}
               />
               {checked && (
-                <span className="absolute right-2 top-1.5 text-[10px] font-bold">
+                <span className="absolute right-2 top-1.5 text-xs font-bold">
                   {isSalesCorrect ? '✅ 3,300,000' : '❌ Sahihi: 3,300,000'}
                 </span>
               )}
@@ -703,7 +703,7 @@ function CommerceCalculator() {
           </div>
 
           <div className="col-span-2">
-            <label className="block text-[9px] font-bold text-slate-500 uppercase">Net Profit (Faida Halisi)</label>
+            <label className="block text-xs font-bold text-slate-500 uppercase">Net Profit (Faida Halisi)</label>
             <div className="relative">
               <input
                 type="number"
@@ -715,7 +715,7 @@ function CommerceCalculator() {
                 }`}
               />
               {checked && (
-                <span className="absolute right-2 top-1.5 text-[10px] font-bold">
+                <span className="absolute right-2 top-1.5 text-xs font-bold">
                   {isNetProfitCorrect ? '✅ 650,000' : '❌ Sahihi: 650,000'}
                 </span>
               )}
@@ -741,8 +741,8 @@ function CommerceCalculator() {
 
       {mathHelp && (
         <div className="p-4 bg-amber-50/30 border border-amber-100 rounded-2xl space-y-3 text-xs font-medium text-slate-700 leading-relaxed animate-fade-in">
-          <p className="font-bold text-amber-950 uppercase text-[10px]">Hatua za Kukokotoa (Step-by-Step Commerce Formulas):</p>
-          <ol className="list-decimal pl-5 space-y-2 text-[11px]">
+          <p className="font-bold text-amber-950 uppercase text-xs">Hatua za Kukokotoa (Step-by-Step Commerce Formulas):</p>
+          <ol className="list-decimal pl-5 space-y-2 text-xs">
             <li>
               <strong>Cost of Goods Sold (COGS):</strong>
               <br />Formula: Opening Stock + Net Purchases - Closing Stock.
@@ -906,7 +906,7 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               {/* Exam Header */}
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-cyan-600/10 rounded-xl px-4 inline-block my-2 border border-cyan-500/20">
@@ -950,8 +950,8 @@ export default function PDFPreviewer({
 
               {/* Lupanulla branding watermark */}
               <div className="pt-24 text-center border-t border-dashed border-slate-200">
-                <span className="text-[10px] font-black tracking-widest text-cyan-500/40 uppercase">LUPANULLA SMART STUDY PORTAL</span>
-                <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase">UKURASA WA 1 KATI YA 4</p>
+                <span className="text-xs font-black tracking-widest text-cyan-500/40 uppercase">LUPANULLA SMART STUDY PORTAL</span>
+                <p className="text-xs text-slate-400 font-bold mt-1 uppercase">UKURASA WA 1 KATI YA 4</p>
               </div>
             </div>
           )
@@ -965,7 +965,7 @@ export default function PDFPreviewer({
               <div className="border-b border-slate-300 pb-3">
                 <span className="text-xs font-black text-cyan-600 uppercase tracking-widest">033/1 BIOLOGY 1</span>
                 <h3 className="font-extrabold text-slate-900 text-sm uppercase mt-0.5">SECTION A (16 Marks)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">ANSWER ALL QUESTIONS IN THIS SECTION / JIBU MASWALI YOTE SEHEMU HII</p>
+                <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">ANSWER ALL QUESTIONS IN THIS SECTION / JIBU MASWALI YOTE SEHEMU HII</p>
               </div>
 
               {/* Question 1 */}
@@ -1050,7 +1050,7 @@ export default function PDFPreviewer({
               </div>
 
               {/* Pagination footer */}
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 4
               </div>
             </div>
@@ -1074,7 +1074,7 @@ export default function PDFPreviewer({
                 </p>
 
                 <div className="border border-slate-300 rounded-xl overflow-hidden text-xs">
-                  <div className="grid grid-cols-12 bg-slate-100 font-black text-slate-800 text-[10px] uppercase tracking-wider py-2 border-b border-slate-300">
+                  <div className="grid grid-cols-12 bg-slate-100 font-black text-slate-800 text-xs uppercase tracking-wider py-2 border-b border-slate-300">
                     <div className="col-span-7 px-3">List A: Description</div>
                     <div className="col-span-5 px-3 border-l border-slate-300">List B: Structure</div>
                   </div>
@@ -1106,7 +1106,7 @@ export default function PDFPreviewer({
               {/* Section B Heading */}
               <div className="border-t border-slate-300 pt-4">
                 <h3 className="font-extrabold text-slate-900 text-sm uppercase">SECTION B (54 Marks)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">ANSWER ALL QUESTIONS IN THIS SECTION / JIBU MASWALI YOTE</p>
+                <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">ANSWER ALL QUESTIONS IN THIS SECTION / JIBU MASWALI YOTE</p>
               </div>
 
               {/* Question 3 */}
@@ -1145,7 +1145,7 @@ export default function PDFPreviewer({
               </div>
 
               {/* Pagination footer */}
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 3 KATI YA 4
               </div>
             </div>
@@ -1195,7 +1195,7 @@ export default function PDFPreviewer({
               {/* Section C Heading */}
               <div className="pt-2">
                 <h3 className="font-extrabold text-slate-900 text-sm uppercase">SECTION C (30 Marks)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">ANSWER ONE (1) QUESTION FROM THIS SECTION / JIBU SWALI MOJA TU SEHEMU HII</p>
+                <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">ANSWER ONE (1) QUESTION FROM THIS SECTION / JIBU SWALI MOJA TU SEHEMU HII</p>
               </div>
 
               {/* Questions 9, 10, 11 */}
@@ -1220,7 +1220,7 @@ export default function PDFPreviewer({
               </div>
 
               {/* Pagination footer */}
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 4 KATI YA 4
               </div>
             </div>
@@ -1239,7 +1239,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-cyan-600/10 rounded-xl px-4 inline-block my-2 border border-cyan-500/20">
@@ -1256,7 +1256,7 @@ export default function PDFPreviewer({
                 <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5 border-b border-slate-300 pb-1.5">
                   <Info size={14} className="text-slate-700" /> INSTRUCTIONS / MAELEKEZO
                 </h3>
-                <ol className="list-decimal pl-5 text-[11px] text-slate-700 space-y-1.5 font-medium leading-relaxed">
+                <ol className="list-decimal pl-5 text-xs text-slate-700 space-y-1.5 font-medium leading-relaxed">
                   <li>This paper consists of section A, B and C with total of Eleven (11) questions.</li>
                   <li>Answer all questions in sections A and B and only two questions from section C.</li>
                   <li>Section A carries 16 marks, section B carries 54 marks and section C carries 30 marks.</li>
@@ -1268,7 +1268,7 @@ export default function PDFPreviewer({
               <div className="space-y-4">
                 <div className="border-b border-slate-300 pb-2">
                   <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION A: (16 MARKS)</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Answer all questions in this section.</p>
+                  <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">Answer all questions in this section.</p>
                 </div>
 
                 <p className="text-xs font-bold text-slate-950">
@@ -1278,7 +1278,7 @@ export default function PDFPreviewer({
                 <div className="space-y-4 pl-4 text-xs font-semibold text-slate-700">
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(i) The land between the high tidal water level and low tidal water levels is called:</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Shoreline</span>
                       <span>B. Shore</span>
                       <span>C. Coast</span>
@@ -1289,7 +1289,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(ii) Kilunga is a form four student who is conducting a study on ground water in her village. She noticed that in some areas rain water easily infiltrates while in others it logs. Suggest the type of rock which Kilunga identified that causes water logging:</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Permeable rocks</span>
                       <span>B. Water table</span>
                       <span className="text-indigo-600 font-bold">C. Impermeable rocks</span>
@@ -1300,7 +1300,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(iii) Find the temperature of Chalinze 500m above sea level if the temperature is 1500m above sea level is 15 °C:</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. 24°C</span>
                       <span>B. 25°C</span>
                       <span>C. 26°C</span>
@@ -1311,7 +1311,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 3
               </div>
             </div>
@@ -1326,7 +1326,7 @@ export default function PDFPreviewer({
               <div className="space-y-4 text-xs font-semibold text-slate-700">
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(vi) Hot winds with clouds of desert dust blowing from the Sahara Desert northwards across the Mediterranean Sea into Italy is known as:</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. Mistral winds</span>
                     <span className="text-indigo-600 font-bold">B. Sirocco winds</span>
                     <span>C. Harmattan winds</span>
@@ -1337,7 +1337,7 @@ export default function PDFPreviewer({
 
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(vii) Which of the following weathering processes involves the change of ferrous state of rocks into ferric state forming a yellow or brown color:</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. Hydration</span>
                     <span>B. Exfoliation</span>
                     <span>C. Solution</span>
@@ -1348,7 +1348,7 @@ export default function PDFPreviewer({
 
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(viii) Mr. Nyorobi is a farmer of Kalaba village. Before preparing his farm, he measures the soil degree of acidity and alkalinity. Which instrument did Mr. Nyorobi use:</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. Richter scale</span>
                     <span>B. Magnitude</span>
                     <span className="text-indigo-600 font-bold">C. pH scale</span>
@@ -1364,9 +1364,9 @@ export default function PDFPreviewer({
                 </p>
 
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-[10px] text-slate-800 border border-slate-300 font-medium">
+                  <table className="min-w-full text-xs text-slate-800 border border-slate-300 font-medium">
                     <thead>
-                      <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-600">
+                      <tr className="bg-slate-100 text-xs font-black uppercase text-slate-600">
                         <th className="border border-slate-300 p-2 text-left w-1/2">LIST A (Descriptions)</th>
                         <th className="border border-slate-300 p-2 text-left w-1/2">LIST B (Energy Types)</th>
                       </tr>
@@ -1401,7 +1401,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 3
               </div>
             </div>
@@ -1415,7 +1415,7 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               <div className="border-b border-slate-300 pb-1">
                 <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION B: (54 MARKS)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
+                <p className="text-xs text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
               </div>
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
@@ -1424,7 +1424,7 @@ export default function PDFPreviewer({
                     <span>3. MAP WORK (Liwale Sheet 280/4):</span>
                     <span className="text-indigo-600 font-bold">[15 Marks]</span>
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Describe two possible reasons for the growth of Liwale Town.</li>
                     <li>(b) Identify the dominant type of rocks in the mapped area. Give two (2) reasons.</li>
                     <li>(c) Describe any two (2) major factors which account for population distribution.</li>
@@ -1437,10 +1437,10 @@ export default function PDFPreviewer({
                     <span>4. STATISTICAL DATA PRESENTATION:</span>
                     <span className="text-indigo-600 font-bold">[12 Marks]</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-xs text-slate-600">
                     A compound bar graph is provided representing the production of Cocoa, Coffee, Maize, and Cotton from 2006 to 2009.
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Identify the type of statistical graph used in displaying these values.</li>
                     <li>(b) Analyze the six procedures involved in constructing such a statistical graph.</li>
                     <li>(c) Use the graph provided to formulate the corresponding table value.</li>
@@ -1449,10 +1449,10 @@ export default function PDFPreviewer({
 
                 <div className="border-b border-slate-300 pb-1 pt-2">
                   <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION C: (30 MARKS)</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase">Answer any two (2) questions from this section.</p>
+                  <p className="text-xs text-slate-500 font-bold uppercase">Answer any two (2) questions from this section.</p>
                 </div>
 
-                <div className="space-y-3 font-medium text-[11px] text-slate-700 pl-2">
+                <div className="space-y-3 font-medium text-xs text-slate-700 pl-2">
                   <p>
                     <span className="font-extrabold text-slate-900 text-xs block mb-1">Question 9: [15 Marks]</span>
                     Apart from the good contributions of manufacturing industries to the economy of a country, manufacturing industries also have a number of negative consequences. Discuss the statement by giving six points.
@@ -1468,7 +1468,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 3 KATI YA 3
               </div>
             </div>
@@ -1487,7 +1487,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-rose-600/10 rounded-xl px-4 inline-block my-2 border border-rose-500/20">
@@ -1500,8 +1500,8 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Chemistry Constants and Data</p>
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Chemistry Constants and Data</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                   <span>Atomic masses: H=1, C=12, O=16, Na=23, S=32, Cl=35.5, Ca=40</span>
                   <span>Avogadro's Number: 6.02 × 10²³ particles / mol</span>
@@ -1522,7 +1522,7 @@ export default function PDFPreviewer({
                 <div className="space-y-4 pl-4 text-xs font-semibold text-slate-700">
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(i) What should be done when concentrated sulphuric acid is accidentally spilled on the skin?</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Rinse with dilute acid</span>
                       <span>B. Rinse with warm water</span>
                       <span className="text-indigo-600 font-bold">C. Wash with running water</span>
@@ -1533,7 +1533,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(ii) As a learner with practical knowledge of fire safety, which among of the following is not the appropriate fire extinguisher to be used to control a fire involving organic materials such as timber, paper and firewood?</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span className="text-indigo-600 font-bold">A. Carbon dioxide</span>
                       <span>B. Dry powder</span>
                       <span>C. Sand</span>
@@ -1544,7 +1544,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(iii) Jamila mixed two solutions in a boiling tube at 20°C. After mixing, the temperature decreased to 18°C. What type of reaction does this indicate?</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. An exothermic reaction</span>
                       <span>B. Neutralization</span>
                       <span className="text-indigo-600 font-bold">C. An endothermic reaction</span>
@@ -1555,7 +1555,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 3
               </div>
             </div>
@@ -1570,7 +1570,7 @@ export default function PDFPreviewer({
               <div className="space-y-4 text-xs font-semibold text-slate-700">
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(vi) An organic compound has an empirical formula CH. The relative molecular mass of the compound is 28. The molecular formula of the compound is:</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. C₂H₂</span>
                     <span className="text-indigo-600 font-bold">B. C₂H₄</span>
                     <span>C. C₂H₆</span>
@@ -1581,7 +1581,7 @@ export default function PDFPreviewer({
 
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(vii) In a pharmaceutical research laboratory, scientists are working on developing a new vaccine for a common illness. They analyze physical properties and chemical composition. Which branch of chemistry are they dealing with?</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. Physical chemistry</span>
                     <span className="text-indigo-600 font-bold">B. Analytical chemistry</span>
                     <span>C. Biochemistry</span>
@@ -1592,7 +1592,7 @@ export default function PDFPreviewer({
 
                 <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                   <p className="text-slate-900">(x) Imagine you are told to locate an element with atomic number 18 in the modern periodic table. Where will you place it?</p>
-                  <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                  <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                     <span>A. Group I and Period 1</span>
                     <span>B. Group VII and Period 4</span>
                     <span>C. Group III and Period 3</span>
@@ -1608,9 +1608,9 @@ export default function PDFPreviewer({
                 </p>
 
                 <div className="overflow-x-auto">
-                  <table className="min-w-full text-[10px] text-slate-800 border border-slate-300 font-medium">
+                  <table className="min-w-full text-xs text-slate-800 border border-slate-300 font-medium">
                     <thead>
-                      <tr className="bg-slate-100 text-[9px] font-black uppercase text-slate-600">
+                      <tr className="bg-slate-100 text-xs font-black uppercase text-slate-600">
                         <th className="border border-slate-300 p-2 text-left w-1/2">LIST A (Descriptions of Steps)</th>
                         <th className="border border-slate-300 p-2 text-left w-1/2">LIST B (Procedures)</th>
                       </tr>
@@ -1641,7 +1641,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 3
               </div>
             </div>
@@ -1655,7 +1655,7 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               <div className="border-b border-slate-300 pb-1">
                 <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION B: (54 MARKS)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
+                <p className="text-xs text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
               </div>
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
@@ -1664,7 +1664,7 @@ export default function PDFPreviewer({
                     <span>3. FUELS AND TEMPERATURE CALCULATION:</span>
                     <span className="text-indigo-600 font-bold">[9 Marks]</span>
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Explain three environmental effects of using charcoal as a source of fuel.</li>
                     <li>(b) Explain three key factors to be considered when choosing a good fuel.</li>
                     <li>(c) Kerosene has a heat value of 43,400 KJ/kg. What volume of kerosene is required to raise the temperature of 20 Litres of water from 24°C to 100°C? [Specific heat capacity of water = 4.18 KJ/kg/K, Density of water = 1000 kg/m³, Density of kerosene = 810 kg/m³]</li>
@@ -1676,11 +1676,11 @@ export default function PDFPreviewer({
                     <span>4. CHEMICAL EQUILIBRIUM:</span>
                     <span className="text-indigo-600 font-bold">[9 Marks]</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-xs text-slate-600">
                     In the industrial preparation of Sulphur trioxide, equilibrium is established: <br />
                     <span className="font-mono bg-slate-100 px-2 py-1 rounded inline-block my-1 text-slate-900 font-bold">2SO₂(g) + O₂(g) ⇌ 2SO₃(g) (ΔH = -84.9 KJ/mol)</span>
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(i) With reasons, explain why an increase in pressure will yield more SO₃.</li>
                     <li>(ii) How would you adjust the temperature to maximize the proportion of SO₃?</li>
                     <li>(iii) Name the catalyst used to speed up this industrial reaction.</li>
@@ -1691,13 +1691,13 @@ export default function PDFPreviewer({
                   <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION C: (30 MARKS)</h3>
                 </div>
 
-                <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2 font-medium text-[11px] text-slate-700">
+                <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2 font-medium text-xs text-slate-700">
                   <p className="font-bold text-slate-900">10. ORGANIC REACTION SCHEME:</p>
                   <p className="text-slate-600">
                     Ethanoic acid reacts with Butanol in the presence of concentrated sulphuric acid to form Compound A. 
                     Identify:
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[10px]">
+                  <ul className="list-disc pl-5 space-y-1 text-slate-700 text-xs">
                     <li>(a) The structural formula of Compound A (Ester).</li>
                     <li>(b) Write a balanced chemical equation for the combustion of Butanol.</li>
                     <li>(c) State the reaction conditions required to dehydrate Butanol to form But-1-ene.</li>
@@ -1705,7 +1705,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 3 KATI YA 3
               </div>
             </div>
@@ -1724,7 +1724,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-amber-600/10 rounded-xl px-4 inline-block my-2 border border-amber-500/20">
@@ -1740,25 +1740,25 @@ export default function PDFPreviewer({
               <div className="space-y-4 text-xs font-semibold text-slate-800">
                 <div className="border-b border-slate-300 pb-2">
                   <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION A: (60 MARKS)</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">Answer all questions in this section.</p>
+                  <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">Answer all questions in this section.</p>
                 </div>
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
                   <p className="text-slate-900 font-bold">Question 1: [6 Marks]</p>
-                  <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
+                  <p className="font-medium text-slate-700 leading-relaxed text-xs">
                     (a) Traffic lights at three different road crossings change after 48, 72 and 108 seconds respectively. If they all change simultaneously at 7:00 a.m., at what time will they change simultaneously again?
                   </p>
-                  <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
+                  <p className="font-medium text-slate-700 leading-relaxed text-xs">
                     (b) If <span className="font-mono font-bold bg-slate-100 px-1 py-0.5 rounded text-indigo-700">x = 0.567567...</span> and <span className="font-mono font-bold bg-slate-100 px-1 py-0.5 rounded text-indigo-700">y = 0.8333...</span>, find the exact value of <span className="font-mono font-bold">xy²/y</span> as a simplified fraction.
                   </p>
                 </div>
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
                   <p className="text-slate-900 font-bold">Question 2: [6 Marks]</p>
-                  <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
+                  <p className="font-medium text-slate-700 leading-relaxed text-xs">
                     (a) If <span className="font-mono bg-slate-100 px-1 py-0.5 rounded">(1/16)^(n+3) × (1/32)^(-5) = 1</span>, find the value of <span className="font-bold text-indigo-700">n</span>.
                   </p>
-                  <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
+                  <p className="font-medium text-slate-700 leading-relaxed text-xs">
                     (b) Make <span className="font-bold">L</span> the subject of the formula from: <br />
                     <span className="font-mono font-bold bg-slate-100 px-2 py-1 rounded block mt-1 w-max">M/N = 1/2 × √( L / (T-L) )</span>
                   </p>
@@ -1766,17 +1766,17 @@ export default function PDFPreviewer({
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
                   <p className="text-slate-900 font-bold">Question 3: [6 Marks]</p>
-                  <p className="font-medium text-slate-700 leading-relaxed text-[11px]">
+                  <p className="font-medium text-slate-700 leading-relaxed text-xs">
                     (a) Let the universal set <span className="font-mono font-bold bg-slate-100 px-1 rounded">U = {'{a, b, c, d, e, f, g, h}'}</span>, set <span className="font-mono font-bold bg-slate-100 px-1 rounded">A = {'{c, g, f}'}</span> and set <span className="font-mono font-bold bg-slate-100 px-1 rounded">B = {'{b, d, h}'}</span>. Find:
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-600">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-600">
                     <li>(i) The number of subsets of A.</li>
                     <li>(ii) The set <span className="font-mono font-bold">n(A' ∩ B)</span>.</li>
                   </ul>
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -1790,7 +1790,7 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               <div className="border-b border-slate-300 pb-1">
                 <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION B: (40 MARKS)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase">Answer any two (2) questions from this section.</p>
+                <p className="text-xs text-slate-500 font-bold uppercase">Answer any two (2) questions from this section.</p>
               </div>
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
@@ -1799,10 +1799,10 @@ export default function PDFPreviewer({
                     <span>Question 11: STATISTICS & CIRCLE GEOMETRY</span>
                     <span className="text-indigo-600 font-bold">[20 Marks]</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">
+                  <p className="text-xs text-slate-600">
                     The marks of 40 students in a math test are grouped into a frequency distribution table with intervals 20-29, 30-39, etc.
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Construct the frequency distribution and locate the median class.</li>
                     <li>(b) Calculate the mean and the median of the student marks.</li>
                   </ul>
@@ -1813,7 +1813,7 @@ export default function PDFPreviewer({
                     <span>Question 13: MATRICES & TRANSFORMATION</span>
                     <span className="text-indigo-600 font-bold">[20 Marks]</span>
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Find the value of y such that the matrix <span className="font-mono bg-slate-100 px-1 py-0.5 rounded">[[y, 4], [3, y-1]]</span> is singular.</li>
                     <li>(b) Solve the simultaneous equations by using matrix method: <br />
                       <span className="font-mono bg-slate-100 px-2 py-0.5 rounded inline-block mt-1 text-slate-900">2x + y = 7 <br /> 4x + 3y = 17</span>
@@ -1823,7 +1823,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -1842,7 +1842,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-purple-600/10 rounded-xl px-4 inline-block my-2 border border-purple-500/20">
@@ -1867,7 +1867,7 @@ export default function PDFPreviewer({
                 <div className="space-y-4 pl-4 text-xs font-semibold text-slate-700">
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(i) A gymnast swings backward and forward around a horizontal high bar in a full circular path. This skill is termed as:</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Kip</span>
                       <span className="text-indigo-600 font-bold">B. Giant swing</span>
                       <span>C. Cast handstand</span>
@@ -1878,7 +1878,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(iii) During a physical activity session, a student twisted their foot. This resulted in a painful, swollen ligament injury. Identify the correct term for this condition:</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Dislocation</span>
                       <span>B. Fracture</span>
                       <span className="text-indigo-600 font-bold">C. Sprained ankle</span>
@@ -1889,7 +1889,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(ix) Which type of recreational volleyball is played specifically on sand surfaces with fewer players per team?</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Court volleyball</span>
                       <span className="text-indigo-600 font-bold">B. Beach volleyball</span>
                       <span>C. Sitting volleyball</span>
@@ -1900,7 +1900,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -1914,20 +1914,20 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               <div className="border-b border-slate-300 pb-1">
                 <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION B: (54 MARKS)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
+                <p className="text-xs text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
               </div>
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2">
                   <p className="text-slate-900 font-bold">3. SPORTS SAFETY & BONANZA:</p>
-                  <p className="text-[11px] text-slate-700 font-medium">
+                  <p className="text-xs text-slate-700 font-medium">
                     State five primary safety measures a school committee should prepare before starting a physical education bonanza event.
                   </p>
                 </div>
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2">
                   <p className="text-slate-900 font-bold">4. BASKETBALL DRIBBBLING SKILLS:</p>
-                  <p className="text-[11px] text-slate-700 font-medium">
+                  <p className="text-xs text-slate-700 font-medium">
                     Detail five distinct procedures for executing a low, protective dribble in basketball under active defensive pressure.
                   </p>
                 </div>
@@ -1936,7 +1936,7 @@ export default function PDFPreviewer({
                   <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION C: (30 MARKS)</h3>
                 </div>
 
-                <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2 font-medium text-[11px] text-slate-700">
+                <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2 font-medium text-xs text-slate-700">
                   <p className="font-bold text-slate-900">Question 9: TOURNAMENT FIXTURES</p>
                   <p className="text-slate-600">
                     Prepare a complete knockout tournament fixture sheet for an interschool football championship consisting of four competing teams. Illustrate lines of progression.
@@ -1944,7 +1944,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -1963,7 +1963,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-emerald-600/10 rounded-xl px-4 inline-block my-2 border border-emerald-500/20">
@@ -1976,8 +1976,8 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Instructions / Maelekezo</p>
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Instructions / Maelekezo</p>
                 <ul className="list-disc pl-4 space-y-1">
                   <li>This paper consists of two (2) questions. Answer all the questions.</li>
                   <li>Each question carries twenty five (25) marks.</li>
@@ -1996,7 +1996,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -2021,7 +2021,7 @@ export default function PDFPreviewer({
                 </p>
 
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                  <p className="font-bold text-slate-900 uppercase text-[10px]">Procedure / Hatua za Kufuata:</p>
+                  <p className="font-bold text-slate-900 uppercase text-xs">Procedure / Hatua za Kufuata:</p>
                   <p>
                     Place 150cm³ of water in the 250cm³ beaker and use this as your water bath. Heat the water to 80°C. Measure 10cm³ of M1 and 25cm³ of water and pour the content into 100cm³ beaker. Put the beaker with the content into a hot water bath. When the content attain a temperature of 70°C place the beaker on top of mark X on a paper provided. Add 10cm³ of M2 and immediately start the stop watch. Swirl the beaker twice and look vertically on top of the beaker so as to see X through the bottom of the beaker.
                   </p>
@@ -2031,8 +2031,8 @@ export default function PDFPreviewer({
                 </div>
 
                 <div className="space-y-2">
-                  <p className="font-bold text-slate-900 uppercase text-[10px]">Questions / Maswali ya Swali la 2:</p>
-                  <ul className="list-decimal pl-5 space-y-1 text-slate-600 font-medium text-[11px]">
+                  <p className="font-bold text-slate-900 uppercase text-xs">Questions / Maswali ya Swali la 2:</p>
+                  <ul className="list-decimal pl-5 space-y-1 text-slate-600 font-medium text-xs">
                     <li>(a) Fill Table 1 (done in virtual lab simulator on page 1).</li>
                     <li>(b) Write a balanced chemical equation for the reaction between M1 and M2.</li>
                     <li>(c) Name the chemical substance which cause the solution to cloud letter X.</li>
@@ -2043,7 +2043,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -2062,7 +2062,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-red-600/10 rounded-xl px-4 inline-block my-2 border border-red-500/20">
@@ -2075,9 +2075,9 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Instructions / 注意事项</p>
-                <ol className="list-decimal pl-4 space-y-0.5 text-[10px]">
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Instructions / 注意事项</p>
+                <ol className="list-decimal pl-4 space-y-0.5 text-xs">
                   <li>本汉语试卷分三部分，共 11 道题。(This paper consists of 3 sections, with 11 questions).</li>
                   <li>试卷中A和B所有试题都必须回答，C选择2试题 (Answer all in Sections A and B, choose 2 in C).</li>
                   <li>请用黑色或蓝色笔作答 (Please write in blue or black ink).</li>
@@ -2093,7 +2093,7 @@ export default function PDFPreviewer({
                 <ChineseLanguageInteractive />
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -2112,41 +2112,41 @@ export default function PDFPreviewer({
               <div className="space-y-4 text-xs font-semibold text-slate-800">
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
                   <p className="text-slate-900 font-bold">三、根据已给出的拼音请标注正确汉字 (Write correct Chinese Characters based on Pinyin):</p>
-                  <ul className="space-y-3 pl-2 text-[11px] font-medium text-slate-700">
+                  <ul className="space-y-3 pl-2 text-xs font-medium text-slate-700">
                     <li className="p-2.5 bg-white rounded-xl border border-slate-100 space-y-1">
                       <p>1. Wǒ měitiān zǎoshàng dōu huì zài chúfáng zhǔnbèi zǎofàn. <br />(我 每天 早上 都会 在 厨房 <strong>zhǔnbèi zǎofàn</strong>)</p>
-                      <span className="text-[10px] text-indigo-600 font-bold">Jibu: 准备早饭 (Prepare breakfast)</span>
+                      <span className="text-xs text-indigo-600 font-bold">Jibu: 准备早饭 (Prepare breakfast)</span>
                     </li>
                     <li className="p-2.5 bg-white rounded-xl border border-slate-100 space-y-1">
                       <p>2. Tā jīntiān hěn gāoxìng, yīnwèi māmā sòng gěitā yígè lǐwù. <br />(他 今天 很 <strong>gāoxìng</strong>, 因为 妈妈 送 给 他 一个 <strong>lǐwù</strong>)</p>
-                      <span className="text-[10px] text-indigo-600 font-bold">Jibu: 高兴 (happy), 礼物 (gift)</span>
+                      <span className="text-xs text-indigo-600 font-bold">Jibu: 高兴 (happy), 礼物 (gift)</span>
                     </li>
                     <li className="p-2.5 bg-white rounded-xl border border-slate-100 space-y-1">
                       <p>3. Nǎinai zài gōngyuán lǐ sànbù. <br />(奶奶 在 公园 里 <strong>sànbù</strong>)</p>
-                      <span className="text-[10px] text-indigo-600 font-bold">Jibu: 散步 (take a walk)</span>
+                      <span className="text-xs text-indigo-600 font-bold">Jibu: 散步 (take a walk)</span>
                     </li>
                   </ul>
                 </div>
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2">
                   <p className="text-slate-900 font-bold">第三部分：写作 (Section C - Writing Portfolio - 30 Marks)</p>
-                  <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                  <p className="text-xs text-slate-500 font-medium leading-relaxed">
                     Chagua mada MOJA na uandike insha fupi ya herufi 60 hadi 80 za Kichina:
                   </p>
-                  <ul className="list-disc pl-5 space-y-2 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-2 font-medium text-xs text-slate-700">
                     <li>
                       <strong>Mada ya 1: 我感冒了 (Nimepata mafua)</strong>
-                      <br /><span className="text-[10px] text-slate-400">Tafadhali tumia maneno haya: 冷 (baridi), 起床 (kuamka), 头疼 (kichwa kuuma), 眼睛 (macho), 肚子 (tumbo).</span>
+                      <br /><span className="text-xs text-slate-400">Tafadhali tumia maneno haya: 冷 (baridi), 起床 (kuamka), 头疼 (kichwa kuuma), 眼睛 (macho), 肚子 (tumbo).</span>
                     </li>
                     <li>
                       <strong>Mada ya 2: 我出生的城市 (Mji niliozaliwa)</strong>
-                      <br /><span className="text-[10px] text-slate-400">Tafadhali tumia maneno haya: 很大 (kubwa sana), 博物馆 (makumbusho), 特別 (maalum), 漂亮 (nzuri/mrembo).</span>
+                      <br /><span className="text-xs text-slate-400">Tafadhali tumia maneno haya: 很大 (kubwa sana), 博物馆 (makumbusho), 特別 (maalum), 漂亮 (nzuri/mrembo).</span>
                     </li>
                   </ul>
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -2165,7 +2165,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-blue-600/10 rounded-xl px-4 inline-block my-2 border border-blue-500/20">
@@ -2178,8 +2178,8 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Instructions / Maelekezo</p>
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Instructions / Maelekezo</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   <li>This paper consists of sections A, B and C with a total of eleven (11) questions.</li>
                   <li>Answer ALL questions in sections A and B, and TWO (2) questions from section C.</li>
@@ -2198,7 +2198,7 @@ export default function PDFPreviewer({
                   
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <p className="font-semibold text-slate-900">(i) Before closing the school, the head master called a school assembly and allowed the students to air their complaints. Which type of human right was the head master fulfilling?</p>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-600 font-medium">
+                    <div className="grid grid-cols-2 gap-1 text-xs text-slate-600 font-medium">
                       <span>A. Freedom of movement</span>
                       <span>B. Freedom of Association</span>
                       <span>C. Freedom of Assembly</span>
@@ -2209,7 +2209,7 @@ export default function PDFPreviewer({
 
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <p className="font-semibold text-slate-900">(ii) Mr. Tuya is a civil servant in one of the government departments who uses the department car to supply cow milk to his customers. How can Mr. Tuya be termed?</p>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-600 font-medium">
+                    <div className="grid grid-cols-2 gap-1 text-xs text-slate-600 font-medium">
                       <span className="text-indigo-600 font-bold">A. Corrupt worker</span>
                       <span>B. An intelligent worker</span>
                       <span>C. Classic entrepreneur</span>
@@ -2222,7 +2222,7 @@ export default function PDFPreviewer({
                 <CivicsInteractive />
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -2240,9 +2240,9 @@ export default function PDFPreviewer({
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
-                  <p className="text-indigo-900 font-bold uppercase text-[10px]">Section B: Short Answer Questions (54 Marks)</p>
+                  <p className="text-indigo-900 font-bold uppercase text-xs">Section B: Short Answer Questions (54 Marks)</p>
                   
-                  <div className="space-y-2 text-[11px] font-medium text-slate-700 leading-relaxed">
+                  <div className="space-y-2 text-xs font-medium text-slate-700 leading-relaxed">
                     <p><strong>3. Cultural Practices:</strong> Briefly describe six (6) cultural practices which have been linked to diseases, discrimination and inequality in many African societies.</p>
                     <p><strong>4. (a) Local Government Authorities:</strong> Local government authorities play a vital role in development. Show five (5) functions of local government authorities in Tanzania.</p>
                     <p><strong>(b) Union Essentials:</strong> With vivid examples, elaborate on four (4) essentials of the union of Tanganyika and Zanzibar.</p>
@@ -2252,11 +2252,11 @@ export default function PDFPreviewer({
                 </div>
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
-                  <p className="text-indigo-900 font-bold uppercase text-[10px]">Section C: Essay Questions (30 Marks)</p>
-                  <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+                  <p className="text-indigo-900 font-bold uppercase text-xs">Section C: Essay Questions (30 Marks)</p>
+                  <p className="text-xs text-slate-500 font-medium leading-relaxed">
                     Answer any TWO (2) questions from this section:
                   </p>
-                  <div className="space-y-2 text-[11px] font-medium text-slate-700 leading-relaxed">
+                  <div className="space-y-2 text-xs font-medium text-slate-700 leading-relaxed">
                     <p><strong>9. Democratic Elections:</strong> An election is a process that includes many procedures to get democratic leaders. Elaborate with five (5) points.</p>
                     <p><strong>10. Globalization Impacts:</strong> With examples, explain five (5) negative impacts of globalization on a country like Tanzania.</p>
                     <p><strong>11. Reproductive Health Education:</strong> Although reproductive education is neglected by many people in a community, it plays a significant role in improving the health of women and children. Give five points to substantiate.</p>
@@ -2264,7 +2264,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -2283,7 +2283,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-amber-600/10 rounded-xl px-4 inline-block my-2 border border-amber-500/20">
@@ -2296,8 +2296,8 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Instructions / Maelekezo</p>
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Instructions / Maelekezo</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   <li>This paper consists of sections A, B and C with a total of eleven (11) questions.</li>
                   <li>Answer ALL questions in sections A and B, and any TWO (2) questions from section C.</li>
@@ -2315,7 +2315,7 @@ export default function PDFPreviewer({
                   
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <p className="font-semibold text-slate-900">(i) Assume you are employed by one of the companies in Dar es Salaam, and your task is to determine slow and fast-moving items in store. Which one of the following will help you reach the objective?</p>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-600 font-medium">
+                    <div className="grid grid-cols-2 gap-1 text-xs text-slate-600 font-medium">
                       <span>A. Inventory ratio</span>
                       <span>B. Stock levels</span>
                       <span className="text-indigo-600 font-bold">C. Rate of stock turnover</span>
@@ -2326,7 +2326,7 @@ export default function PDFPreviewer({
 
                   <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                     <p className="font-semibold text-slate-900">(x) The transport charge of a small machine which cost Tshs 300,000/= is Tshs 70,000/=. For how much should it be sold to make a profit of 25% of the cost?</p>
-                    <div className="grid grid-cols-2 gap-1 text-[10px] text-slate-600 font-medium">
+                    <div className="grid grid-cols-2 gap-1 text-xs text-slate-600 font-medium">
                       <span>A. Tshs 325,000/=</span>
                       <span>B. Tshs 379,000/=</span>
                       <span>C. Tshs 464,000/=</span>
@@ -2337,7 +2337,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -2355,7 +2355,7 @@ export default function PDFPreviewer({
 
               <div className="space-y-4">
                 <div className="p-4 bg-slate-50/50 border border-slate-200 rounded-2xl space-y-3 text-xs">
-                  <p className="font-bold text-indigo-950 uppercase text-[10px]">Question 5 (Ledger Calculations of Kariakoo Business):</p>
+                  <p className="font-bold text-indigo-950 uppercase text-xs">Question 5 (Ledger Calculations of Kariakoo Business):</p>
                   <p className="text-slate-600 font-medium">
                     You are given the following related to a particular business in Kariakoo:
                     <br />• Business stock (31.12.2020) ----------------------------------- 267,200/=
@@ -2364,14 +2364,14 @@ export default function PDFPreviewer({
                     <br />• Gross profit markup ----------------------------------------------- 50%
                     <br />• Expenses for the year -------------------------------------------- 450,000/=
                   </p>
-                  <p className="font-semibold text-slate-900 text-[10px]">You are required to help the trader to calculate the following:</p>
+                  <p className="font-semibold text-slate-900 text-xs">You are required to help the trader to calculate the following:</p>
                 </div>
 
                 <CommerceCalculator />
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-3">
-                  <p className="text-indigo-900 font-bold uppercase text-[10px]">Section C: Commerce Essays (30 Marks)</p>
-                  <div className="space-y-2 text-[11px] font-medium text-slate-700 leading-relaxed">
+                  <p className="text-indigo-900 font-bold uppercase text-xs">Section C: Commerce Essays (30 Marks)</p>
+                  <div className="space-y-2 text-xs font-medium text-slate-700 leading-relaxed">
                     <p><strong>9. Entrepreneurship benefits:</strong> Abuja refused to be an entrepreneur. Provide six (6) reasons to convince Abuja to follow his friend Abuus footsteps.</p>
                     <p><strong>10. Taxation factors:</strong> You were appointed as a tax officer in TRA. Describe six (6) things you would put into consideration before introducing any tax to people or businesses.</p>
                     <p><strong>11. Management Canons:</strong> Support the view that controlling, staffing and directing are key ways towards organization goals by providing six (6) Canons which govern management.</p>
@@ -2379,7 +2379,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -2398,7 +2398,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6">
               <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-                <p className="text-[11px] font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+                <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
                 <p className="text-xs font-black text-slate-700 tracking-wide uppercase">PRESIDENT'S OFFICE</p>
                 <p className="text-xs font-extrabold text-slate-700 tracking-wide uppercase">REGIONAL ADMINISTRATION AND LOCAL GOVERNMENT</p>
                 <div className="py-1 bg-indigo-600/10 rounded-xl px-4 inline-block my-2 border border-indigo-500/20">
@@ -2411,8 +2411,8 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-[10px] text-slate-600">
-                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-[11px]">Physics Constants and Data</p>
+              <div className="border border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-2 font-mono text-xs text-slate-600">
+                <p className="font-bold text-slate-800 uppercase tracking-wider text-center border-b border-slate-200 pb-1 text-xs">Physics Constants and Data</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                   <span>Acceleration of gravity (g) = 10 m/s²</span>
                   <span>Speed of sound in air = 340 m/s</span>
@@ -2433,7 +2433,7 @@ export default function PDFPreviewer({
                 <div className="space-y-4 pl-4 text-xs font-semibold text-slate-700">
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(i) Which of the following instruments is most suitable for measuring the diameter of a very small metallic ball bearing?</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. Vernier caliper</span>
                       <span className="text-indigo-600 font-bold">B. Micrometer screw gauge</span>
                       <span>C. Metre rule</span>
@@ -2444,7 +2444,7 @@ export default function PDFPreviewer({
 
                   <div className="space-y-1.5 p-3 bg-slate-50/50 rounded-xl border border-slate-200">
                     <p className="text-slate-900">(v) A crane raises a block of mass 20 kg vertically upwards through a height of 10m in 5 seconds. Find the output power developed by the crane: [g = 10 m/s²]</p>
-                    <div className="grid grid-cols-2 gap-2 font-medium text-[11px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 font-medium text-xs text-slate-600">
                       <span>A. 200 W</span>
                       <span className="text-indigo-600 font-bold">B. 400 W</span>
                       <span>C. 100 W</span>
@@ -2455,7 +2455,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 1 KATI YA 2
               </div>
             </div>
@@ -2469,13 +2469,13 @@ export default function PDFPreviewer({
             <div className="space-y-6">
               <div className="border-b border-slate-300 pb-1">
                 <h3 className="font-extrabold text-slate-900 text-xs uppercase">SECTION B: (54 MARKS)</h3>
-                <p className="text-[10px] text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
+                <p className="text-xs text-slate-500 font-bold uppercase">Answer all questions in this section.</p>
               </div>
 
               <div className="space-y-4 text-xs font-semibold text-slate-800">
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2">
                   <p className="text-slate-900 font-bold">3. OPTICS & LENSES:</p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) Compare the optical arrangement of a photographic camera and a human eye. List two similarities and two differences.</li>
                     <li>(b) A thin converging lens of focal length 5 cm is used as a simple magnifying glass by a reading specialist. Calculate the magnification if the image is formed at the near point (25 cm).</li>
                   </ul>
@@ -2483,17 +2483,17 @@ export default function PDFPreviewer({
 
                 <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-200 space-y-2">
                   <p className="text-slate-900 font-bold">5. MACHINES & MECHANICAL ADVANTAGE:</p>
-                  <p className="text-[11px] text-slate-700 font-medium">
+                  <p className="text-xs text-slate-700 font-medium">
                     A simple machine with a velocity ratio (V.R.) of 5 is used to pull a heavy refrigerator of mass 200 kg up an inclined plane. An effort of 500 N is applied. Calculate:
                   </p>
-                  <ul className="list-disc pl-5 space-y-1 font-medium text-[11px] text-slate-700">
+                  <ul className="list-disc pl-5 space-y-1 font-medium text-xs text-slate-700">
                     <li>(a) The Mechanical Advantage (M.A.) of the machine.</li>
                     <li>(b) The overall efficiency of the inclined plane machine.</li>
                   </ul>
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
                 UKURASA WA 2 KATI YA 2
               </div>
             </div>
@@ -2515,7 +2515,7 @@ export default function PDFPreviewer({
                 <div className="mx-auto w-16 h-16 rounded-3xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center border border-cyan-500/20 shadow-md mb-2">
                   <Flame size={32} className="animate-pulse" />
                 </div>
-                <p className="text-[10px] font-black tracking-widest text-cyan-600 uppercase">SIR. DONNY RESOURCEFUL LEARNING CENTRE</p>
+                <p className="text-xs font-black tracking-widest text-cyan-600 uppercase">SIR. DONNY RESOURCEFUL LEARNING CENTRE</p>
                 <h1 className="text-2xl font-black text-slate-950 tracking-tight uppercase leading-none text-center">CHEMISTRY PRACTICAL SOLUTIONS - IV</h1>
                 <p className="text-xs font-bold text-slate-500 italic max-w-lg mx-auto leading-relaxed text-center">
                   Kitabu cha Majaribio na Masuluhisho ya Kemia kwa Wanafunzi wa Kidato cha Nne (NECTA CSEE Practical Guide)
@@ -2528,15 +2528,15 @@ export default function PDFPreviewer({
                 </h3>
                 <ol className="list-decimal pl-5 text-xs font-bold text-slate-700 space-y-2 leading-relaxed">
                   <li>
-                    <span className="text-cyan-800 font-extrabold uppercase text-[11px] block">1. Volumetric Analysis (Uchambuzi wa Kiasi / Titration)</span>
+                    <span className="text-cyan-800 font-extrabold uppercase text-xs block">1. Volumetric Analysis (Uchambuzi wa Kiasi / Titration)</span>
                     Kukokotoa molarity, concentration (g/dm³), molar mass ya kiwanja kisichojulikana, namba ya maji ya ukaushaji (Z in Na₂CO₃·ZH₂O), na atomiki masi ya kipengele kisichojulikana.
                   </li>
                   <li>
-                    <span className="text-amber-800 font-extrabold uppercase text-[11px] block">2. Rate of Chemical Reaction and Equilibrium (Kasi ya Mmenyuko)</span>
+                    <span className="text-amber-800 font-extrabold uppercase text-xs block">2. Rate of Chemical Reaction and Equilibrium (Kasi ya Mmenyuko)</span>
                     Kuchunguza jinsi mkusanyiko (concentration) au joto (temperature) linavyoathiri kasi ya mmenyuko kati ya Sodium Thiosulphate (Na₂S₂O₃) na Hydrochloric Acid (HCl).
                   </li>
                   <li>
-                    <span className="text-rose-800 font-extrabold uppercase text-[11px] block">3. Qualitative Analysis (Uchambuzi wa Ubora / Chumvi ya Maabara)</span>
+                    <span className="text-rose-800 font-extrabold uppercase text-xs block">3. Qualitative Analysis (Uchambuzi wa Ubora / Chumvi ya Maabara)</span>
                     Utambuzi wa kimajaribio wa cation na anion katika chumvi rahisi (simple salt containing one cation and one anion) kwa kutumia NaOH, NH₄OH, na vitendanishi vingine.
                   </li>
                 </ol>
@@ -2548,7 +2548,7 @@ export default function PDFPreviewer({
                     <div className="w-6 h-6 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center font-bold text-xs">A</div>
                     <h4 className="font-extrabold text-slate-900 text-xs uppercase tracking-wide">Yaliyomo Kwenye Kitabu</h4>
                   </div>
-                  <p className="text-[11px] text-slate-600 font-bold leading-relaxed">
+                  <p className="text-xs text-slate-600 font-bold leading-relaxed">
                     Maswali na majibu ya vitendo kutoka Practical 01 hadi Practical 39 yakionyesha hatua zote za maabara na ukokotoaji sahihi.
                   </p>
                 </div>
@@ -2558,13 +2558,13 @@ export default function PDFPreviewer({
                     <div className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">B</div>
                     <h4 className="font-extrabold text-slate-900 text-xs uppercase tracking-wide">Lengo Kuu la Mwongozo</h4>
                   </div>
-                  <p className="text-[11px] text-slate-600 font-bold leading-relaxed">
+                  <p className="text-xs text-slate-600 font-bold leading-relaxed">
                     Kukuwezesha mwanafunzi kupata alama zote 25/25 katika swali la kwanza na la pili la mtihani wa vitendo wa kemia (NECTA Chemistry 2).
                   </p>
                 </div>
               </div>
 
-              <div className="pt-6 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              <div className="pt-6 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase tracking-wider">
                 Ukurasa wa 1 • Sir. Donny Company Resourceful Learning Centre
               </div>
             </div>
@@ -2577,7 +2577,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6 text-slate-800">
               <div className="border-b border-slate-200 pb-2">
-                <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-cyan-100 text-cyan-800 rounded-lg">Uchambuzi wa Kiasi (Volumetric Analysis)</span>
+                <span className="px-2.5 py-1 text-xs font-black uppercase tracking-wider bg-cyan-100 text-cyan-800 rounded-lg">Uchambuzi wa Kiasi (Volumetric Analysis)</span>
                 <h2 className="text-base font-black text-slate-900 mt-2 uppercase tracking-tight">PRACTICAL 01: Determining Atomic Mass of X in XOH</h2>
               </div>
 
@@ -2596,7 +2596,7 @@ export default function PDFPreviewer({
                 <div className="overflow-x-auto">
                   <table className="w-full text-center border-collapse text-xs font-bold text-slate-700">
                     <thead>
-                      <tr className="bg-slate-100 border-y border-slate-200 text-slate-900 uppercase tracking-wider text-[10px]">
+                      <tr className="bg-slate-100 border-y border-slate-200 text-slate-900 uppercase tracking-wider text-xs">
                         <th className="py-2 px-3 text-left">Titration Number</th>
                         <th className="py-2 px-3">Pilot</th>
                         <th className="py-2 px-3">1</th>
@@ -2633,7 +2633,7 @@ export default function PDFPreviewer({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 border border-slate-150 rounded-xl space-y-3 bg-white shadow-sm">
-                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-900 border-b pb-1">Ukokotoaji wa Kati (Mean Titre Volume)</h4>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 border-b pb-1">Ukokotoaji wa Kati (Mean Titre Volume)</h4>
                   <div className="space-y-1 font-mono text-xs">
                     <p className="font-bold text-slate-700">Mean Titre Volume (V_a) =</p>
                     <div className="flex items-center gap-2 pl-2">
@@ -2645,14 +2645,14 @@ export default function PDFPreviewer({
                       <span className="text-slate-900 font-extrabold">= 25.00 cm³</span>
                     </div>
                   </div>
-                  <p className="text-[10px] text-slate-500 font-semibold leading-relaxed">
+                  <p className="text-xs text-slate-500 font-semibold leading-relaxed">
                     Equation ya mmenyuko: <br />
                     <code className="text-cyan-700 font-extrabold font-mono bg-cyan-50 px-1 py-0.5 rounded">H₂SO₄(aq) + 2XOH(aq) → X₂SO₄(aq) + 2H₂O(l)</code>
                   </p>
                 </div>
 
-                <div className="p-4 border border-slate-150 rounded-xl space-y-2 bg-white shadow-sm text-[11px] font-bold text-slate-700">
-                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-900 border-b pb-1">Ukokotoaji wa Mwisho (Final Calculations)</h4>
+                <div className="p-4 border border-slate-150 rounded-xl space-y-2 bg-white shadow-sm text-xs font-bold text-slate-700">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900 border-b pb-1">Ukokotoaji wa Mwisho (Final Calculations)</h4>
                   <ul className="space-y-1.5">
                     <li className="flex justify-between border-b border-slate-50 pb-1">
                       <span>Molarity of Acid (M_a):</span>
@@ -2678,7 +2678,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase tracking-wider">
                 Ukurasa wa 2 • Sir. Donny Company Resourceful Learning Centre
               </div>
             </div>
@@ -2691,7 +2691,7 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6 text-slate-800">
               <div className="border-b border-slate-200 pb-2">
-                <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 rounded-lg">Kasi ya Mmenyuko (Kinetics)</span>
+                <span className="px-2.5 py-1 text-xs font-black uppercase tracking-wider bg-amber-100 text-amber-800 rounded-lg">Kasi ya Mmenyuko (Kinetics)</span>
                 <h2 className="text-base font-black text-slate-900 mt-2 uppercase tracking-tight">PRACTICAL 18: Na₂S₂O₃ and HCl Reaction Rate</h2>
               </div>
 
@@ -2699,7 +2699,7 @@ export default function PDFPreviewer({
                 <p className="text-amber-950">
                   Mmenyuko wa kemia hutoa Sulpfuri ngumu (precipitate) inayofanya mchanganyiko kuwa mzito na kufanya herufi "X" iliyo chini ya chupa kutofahamika tena.
                 </p>
-                <div className="font-mono text-[10px] text-slate-700 bg-white p-1.5 rounded border border-amber-100">
+                <div className="font-mono text-xs text-slate-700 bg-white p-1.5 rounded border border-amber-100">
                   Na₂S₂O₃(aq) + 2HCl(aq) → 2NaCl(aq) + H₂O(l) + S(s) + SO₂(g)
                 </div>
               </div>
@@ -2710,7 +2710,7 @@ export default function PDFPreviewer({
                   <div className="overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-center border-collapse text-xs font-bold text-slate-700">
                       <thead>
-                        <tr className="bg-slate-100 border-b border-slate-200 text-slate-950 uppercase text-[9px]">
+                        <tr className="bg-slate-100 border-b border-slate-200 text-slate-950 uppercase text-xs">
                           <th className="py-2 px-1">Exp.</th>
                           <th className="py-2 px-1">HCl (cm³)</th>
                           <th className="py-2 px-1">Na₂S₂O₃ (cm³)</th>
@@ -2755,7 +2755,7 @@ export default function PDFPreviewer({
                       </tbody>
                     </table>
                   </div>
-                  <p className="text-[10px] text-slate-500 font-medium leading-relaxed italic text-left">
+                  <p className="text-xs text-slate-500 font-medium leading-relaxed italic text-left">
                     Ufafanuzi: Thamani ya 1/t inapungua jinsi mkusanyiko wa Sodium Thiosulphate unavyopungua (mchujo wa maji unavyoongezeka).
                   </p>
                 </div>
@@ -2823,7 +2823,7 @@ export default function PDFPreviewer({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase tracking-wider">
                 Ukurasa wa 3 • Sir. Donny Company Resourceful Learning Centre
               </div>
             </div>
@@ -2836,20 +2836,20 @@ export default function PDFPreviewer({
           content: (
             <div className="space-y-6 text-slate-800">
               <div className="border-b border-slate-200 pb-2">
-                <span className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-800 rounded-lg">Utambuzi wa Chumvi (Qualitative Analysis)</span>
+                <span className="px-2.5 py-1 text-xs font-black uppercase tracking-wider bg-rose-100 text-rose-800 rounded-lg">Utambuzi wa Chumvi (Qualitative Analysis)</span>
                 <h2 className="text-base font-black text-slate-900 mt-2 uppercase tracking-tight">PRACTICAL 26: Identification of unknown Sample S</h2>
               </div>
 
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                 <div className="bg-slate-100 px-4 py-2 text-xs font-black text-slate-900 uppercase tracking-wide flex justify-between items-center">
                   <span>Jedwali la Majaribio (Experimental Table)</span>
-                  <span className="font-mono text-cyan-800 text-[10px]">SAMPLE S</span>
+                  <span className="font-mono text-cyan-800 text-xs">SAMPLE S</span>
                 </div>
                 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs font-bold text-slate-700 leading-relaxed">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 uppercase text-[9px] text-slate-500 font-bold">
+                      <tr className="bg-slate-50 border-b border-slate-200 uppercase text-xs text-slate-500 font-bold">
                         <th className="py-2.5 px-3 w-1/3">Jaribio (Experiment)</th>
                         <th className="py-2.5 px-3 w-1/3">Kuangalia (Observation)</th>
                         <th className="py-2.5 px-3 w-1/3 text-slate-950 font-black">Uamuzi (Inference)</th>
@@ -2894,17 +2894,17 @@ export default function PDFPreviewer({
               <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div className="space-y-0.5">
                   <h4 className="text-xs font-black text-emerald-950 uppercase">Conclusion for Sample S:</h4>
-                  <p className="text-[11px] text-emerald-900 font-semibold leading-relaxed">
+                  <p className="text-xs text-emerald-900 font-semibold leading-relaxed">
                     The Cation is <strong>NH₄⁺</strong> (Ammonium) and the Anion is <strong>Cl⁻</strong> (Chloride). <br />
                     The chemical formula of the salt is <strong className="font-mono text-xs">NH₄Cl</strong> (<span className="underline decoration-double">Ammonium chloride</span>).
                   </p>
                 </div>
-                <div className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-sm flex-shrink-0">
+                <div className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm flex-shrink-0">
                   UTAMBUZI KAMILI ✅
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+              <div className="pt-4 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase tracking-wider">
                 Ukurasa wa 4 • Sir. Donny Company Resourceful Learning Centre
               </div>
             </div>
@@ -2927,7 +2927,7 @@ export default function PDFPreviewer({
         content: (
           <div className="space-y-6">
             <div className="text-center space-y-2 pb-6 border-b border-slate-300">
-              <p className="text-[10px] font-black tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
+              <p className="text-xs font-black tracking-widest text-slate-500 uppercase">THE UNITED REPUBLIC OF TANZANIA</p>
               <p className="text-xs font-black text-slate-700 tracking-wide uppercase">LUPANULLA FOUNDATION STUDY PORTAL</p>
               <div className="py-1 bg-cyan-600/10 rounded-xl px-4 inline-block my-2 border border-cyan-500/20">
                 <span className="text-sm font-black text-cyan-800 tracking-wider uppercase">{docCategory}</span>
@@ -2962,8 +2962,8 @@ export default function PDFPreviewer({
             </div>
 
             <div className="pt-20 text-center border-t border-dashed border-slate-200">
-              <span className="text-[9px] font-black tracking-widest text-cyan-500/40 uppercase">LUPANULLA ELIMU HUB</span>
-              <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase">PAGE 1 OF 3</p>
+              <span className="text-xs font-black tracking-widest text-cyan-500/40 uppercase">LUPANULLA ELIMU HUB</span>
+              <p className="text-xs text-slate-400 font-bold mt-1 uppercase">PAGE 1 OF 3</p>
             </div>
           </div>
         )
@@ -2976,12 +2976,12 @@ export default function PDFPreviewer({
           <div className="space-y-6">
             <div className="border-b border-slate-300 pb-3">
               <h3 className="font-extrabold text-slate-900 text-sm uppercase">SECTION A (Core Academic Content)</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">COMPULSORY QUESTIONS / MASWALI YA LAZIMA</p>
+              <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">COMPULSORY QUESTIONS / MASWALI YA LAZIMA</p>
             </div>
 
             <div className="space-y-6 text-xs text-slate-700 font-semibold leading-relaxed">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <span className="text-[9px] bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 1</span>
+                <span className="text-xs bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 1</span>
                 <p className="text-slate-900 font-bold">Describe the main theoretical models associated with this topic, specifically detailing: </p>
                 <ul className="list-disc pl-5 font-medium space-y-1 text-slate-600">
                   <li>Key definitions and scientific postulates.</li>
@@ -2991,17 +2991,17 @@ export default function PDFPreviewer({
               </div>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <span className="text-[9px] bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 2</span>
+                <span className="text-xs bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 2</span>
                 <p className="text-slate-900 font-bold">Contrast and compare the primary systems described in the syllabus. Give clear, labeled diagrams where necessary to illustrate the structural differences.</p>
               </div>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <span className="text-[9px] bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 3</span>
+                <span className="text-xs bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 3</span>
                 <p className="text-slate-900 font-bold">A laboratory experiment was conducted with varying parameters. Discuss the expected results, variables, control mechanisms and graph trends.</p>
               </div>
             </div>
 
-            <div className="pt-10 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+            <div className="pt-10 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
               PAGE 2 OF 3
             </div>
           </div>
@@ -3015,17 +3015,17 @@ export default function PDFPreviewer({
           <div className="space-y-6">
             <div className="border-b border-slate-300 pb-3">
               <h3 className="font-extrabold text-slate-900 text-sm uppercase">SECTION B (Extended Essays)</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase mt-0.5">CHOOSE AND ANSWER ONE QUESTION / JIBU SWALI MOJA TU SEHEMU HII</p>
+              <p className="text-xs text-slate-500 font-bold uppercase mt-0.5">CHOOSE AND ANSWER ONE QUESTION / JIBU SWALI MOJA TU SEHEMU HII</p>
             </div>
 
             <div className="space-y-4 text-xs font-semibold leading-relaxed">
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <span className="text-[9px] bg-purple-100 text-purple-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 4 (ESSAY)</span>
+                <span className="text-xs bg-purple-100 text-purple-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 4 (ESSAY)</span>
                 <p className="text-slate-900 font-bold">Analyze the socio-economic and scientific implications of technological advancements in the Tanzanian community. Formulate five key arguments and justify with realistic case studies.</p>
               </div>
 
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                <span className="text-[9px] bg-purple-100 text-purple-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 5 (ESSAY)</span>
+                <span className="text-xs bg-purple-100 text-purple-800 font-black px-2 py-0.5 rounded uppercase">QUESTION 5 (ESSAY)</span>
                 <p className="text-slate-900 font-bold">Formulate a comprehensive plan for resource management in secondary schools. Address funding, material quality, and student motivation strategies.</p>
               </div>
             </div>
@@ -3037,7 +3037,7 @@ export default function PDFPreviewer({
               </p>
             </div>
 
-            <div className="pt-10 border-t border-slate-200 text-center text-[10px] text-slate-400 font-bold uppercase">
+            <div className="pt-10 border-t border-slate-200 text-center text-xs text-slate-400 font-bold uppercase">
               PAGE 3 OF 3
             </div>
           </div>
@@ -3112,10 +3112,10 @@ export default function PDFPreviewer({
             <BookOpen size={16} />
           </div>
           <div>
-            <h4 className="font-sans font-black text-xs text-white max-w-[160px] sm:max-w-[280px] truncate leading-tight uppercase">
+            <h4 className="font-sans font-black text-xs text-white max-w-[160px] sm:max-w-[280px] truncate leading-snug uppercase">
               {documentTitle}
             </h4>
-            <div className="flex items-center gap-1.5 text-[9px] text-slate-400 font-bold uppercase mt-0.5">
+            <div className="flex items-center gap-1.5 text-xs text-slate-400 font-bold uppercase mt-0.5">
               <span>Smart PDF Previewer</span>
               <span>•</span>
               <span className="text-cyan-400">Ver. 2026 HD</span>
@@ -3124,7 +3124,7 @@ export default function PDFPreviewer({
         </div>
 
         {/* Middle: Render View Toggle (Real PDF file first vs. Interactive Notes) */}
-        <div className="flex bg-slate-800 p-1 rounded-xl text-[10px] font-bold uppercase tracking-wider shrink-0 border border-slate-700">
+        <div className="flex bg-slate-800 p-1 rounded-xl text-xs font-bold uppercase tracking-wider shrink-0 border border-slate-700">
           <button
             type="button"
             onClick={() => setViewMode('iframe')}
@@ -3171,7 +3171,7 @@ export default function PDFPreviewer({
                 </button>
                 <button 
                   onClick={handleZoomReset}
-                  className="px-2 font-mono text-[10px] font-extrabold text-slate-300 hover:text-white"
+                  className="px-2 font-mono text-xs font-extrabold text-slate-300 hover:text-white"
                   title="Reset Zoom to 100%"
                 >
                   {zoom}%
@@ -3208,7 +3208,7 @@ export default function PDFPreviewer({
                     title={`Reading Theme: ${t.toUpperCase()}`}
                   >
                     {t === 'light' && <Sun size={12} />}
-                    {t === 'sepia' && <span className="font-mono text-[9px] font-black uppercase">S</span>}
+                    {t === 'sepia' && <span className="font-mono text-xs font-black uppercase">S</span>}
                     {t === 'dark' && <Moon size={12} />}
                   </button>
                 ))}
@@ -3221,13 +3221,13 @@ export default function PDFPreviewer({
             {onAddPageNote && (
               <button
                 onClick={() => onAddPageNote(currentPage)}
-                className="p-2 bg-emerald-600/90 hover:bg-emerald-600 border border-emerald-500 text-white rounded-lg transition-all flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider shadow-sm cursor-pointer"
+                className="p-2 bg-emerald-600/90 hover:bg-emerald-600 border border-emerald-500 text-white rounded-lg transition-all flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider shadow-sm cursor-pointer"
                 title={`Weka notisi kwenye ukurasa wa ${currentPage}`}
               >
                 <FileText size={13} className="text-emerald-200" />
                 <span className="hidden sm:inline">Note Uk. {currentPage}</span>
                 {pageNotesCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-emerald-950 text-emerald-300 font-black text-[9px] rounded-full">
+                  <span className="px-1.5 py-0.2 bg-emerald-950 text-emerald-300 font-black text-xs rounded-full">
                     {pageNotesCount}
                   </span>
                 )}
@@ -3237,13 +3237,13 @@ export default function PDFPreviewer({
             {onAddVocabulary && (
               <button
                 onClick={() => onAddVocabulary()}
-                className="p-2 bg-purple-600/90 hover:bg-purple-600 border border-purple-500 text-white rounded-lg transition-all flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider shadow-sm cursor-pointer"
+                className="p-2 bg-purple-600/90 hover:bg-purple-600 border border-purple-500 text-white rounded-lg transition-all flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider shadow-sm cursor-pointer"
                 title="Fungua msamiati au hifadhi neno lililochaguliwa"
               >
                 <BookOpen size={13} className="text-purple-200" />
                 <span className="hidden sm:inline">Msamiati</span>
                 {vocabularyCount > 0 && (
-                  <span className="px-1.5 py-0.2 bg-purple-950 text-purple-200 font-black text-[9px] rounded-full">
+                  <span className="px-1.5 py-0.2 bg-purple-950 text-purple-200 font-black text-xs rounded-full">
                     {vocabularyCount}
                   </span>
                 )}
@@ -3255,7 +3255,7 @@ export default function PDFPreviewer({
               href={formattedDrive.directUrl || driveUrl} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white rounded-lg transition-all flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider"
+              className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white rounded-lg transition-all flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
               title={formattedDrive.isDrive ? "Fungua faili hili kwenye Google Drive" : "Fungua PDF kwenye Kichupo Kipya"}
             >
               <ExternalLink size={13} className="text-cyan-400" />
@@ -3265,7 +3265,7 @@ export default function PDFPreviewer({
             {/* Fullscreen Button */}
             <button
               onClick={toggleFullscreen}
-              className={`p-2 rounded-lg transition-all border flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider ${
+              className={`p-2 rounded-lg transition-all border flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider ${
                 isFullscreen 
                   ? 'bg-cyan-500 border-cyan-400 text-slate-950 font-black' 
                   : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700'
@@ -3285,7 +3285,7 @@ export default function PDFPreviewer({
         {viewMode === 'iframe' ? (
           <div className="w-full h-full bg-slate-900 flex flex-col">
             {/* Slim top helper strip (non-overlapping so 100% of PDF remains unobstructed) */}
-            <div className="bg-slate-950 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 shrink-0">
+            <div className="bg-slate-950 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 shrink-0">
               <span className="font-semibold text-slate-300 truncate">
                 {activePdfIframeUrl ? 'Inaonyesha faili la PDF moja kwa moja' : 'Hakuna kiungo cha PDF kilichowekwa kwenye faili hili.'}
               </span>
@@ -3294,7 +3294,7 @@ export default function PDFPreviewer({
                   <button
                     type="button"
                     onClick={() => setUseGoogleViewer((prev) => !prev)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[10px] uppercase cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase cursor-pointer"
                   >
                     {useGoogleViewer ? 'Direct PDF View' : 'Google PDF Viewer'}
                   </button>
@@ -3304,7 +3304,7 @@ export default function PDFPreviewer({
                     href={formattedDrive.directUrl || driveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px] uppercase transition-colors"
+                    className="px-2.5 py-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs uppercase transition-colors"
                   >
                     Fungua Kwenye Tab Mpya
                   </a>
@@ -3313,7 +3313,7 @@ export default function PDFPreviewer({
                   <button
                     type="button"
                     onClick={onSwitchToNotes}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[10px] uppercase cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase cursor-pointer"
                   >
                     Notisi Mahiri
                   </button>
@@ -3348,7 +3348,7 @@ export default function PDFPreviewer({
             {/* Left Page-List Sidebar */}
             {showSidebar && (
               <div className="w-56 bg-slate-50 border-r border-slate-200 overflow-y-auto shrink-0 flex flex-col p-4 gap-3">
-                <span className="text-[9px] font-black tracking-wider text-slate-400 uppercase">Karatasi &bull; Kurasa {documentPages.length}</span>
+                <span className="text-xs font-black tracking-wider text-slate-400 uppercase">Karatasi &bull; Kurasa {documentPages.length}</span>
                 <div className="space-y-2">
                   {documentPages.map((page) => (
                     <div
@@ -3362,16 +3362,16 @@ export default function PDFPreviewer({
                     >
                       <div className="flex items-center gap-1.5">
                         <FileText size={13} className={currentPage === page.pageNumber ? 'text-cyan-600' : 'text-slate-400'} />
-                        <span className="text-[10px] font-extrabold uppercase truncate tracking-tight">{page.title}</span>
+                        <span className="text-xs font-extrabold uppercase truncate tracking-tight">{page.title}</span>
                       </div>
-                      <div className="text-[9px] text-slate-400 font-semibold mt-1">Ukurasa {page.pageNumber}</div>
+                      <div className="text-xs text-slate-400 font-semibold mt-1">Ukurasa {page.pageNumber}</div>
                     </div>
                   ))}
                 </div>
 
                 {/* Annotation guide info box */}
-                <div className="mt-auto bg-cyan-50/50 border border-cyan-100 rounded-xl p-3 text-[10px] font-medium leading-relaxed text-cyan-800 space-y-1">
-                  <span className="font-extrabold uppercase text-[9px] tracking-wide block">💡 TIP YA MSOMAJI:</span>
+                <div className="mt-auto bg-cyan-50/50 border border-cyan-100 rounded-xl p-3 text-xs font-medium leading-relaxed text-cyan-800 space-y-1">
+                  <span className="font-extrabold uppercase text-xs tracking-wide block">💡 TIP YA MSOMAJI:</span>
                   <p>Unaweza kuchagua maandishi yoyote ndani ya mtihani kisha bofya <strong>"Highlight"</strong> au <strong>"Annotate"</strong> kwenye upande wa kulia ili kuhifadhi nota zako za kujisomea.</p>
                 </div>
               </div>
@@ -3388,10 +3388,10 @@ export default function PDFPreviewer({
                   placeholder="Tafuta neno kwenye mtihani..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="bg-transparent border-0 outline-none text-[10px] px-2 py-1 w-32 focus:w-44 transition-all placeholder-slate-500 text-white"
+                  className="bg-transparent border-0 outline-none text-xs px-2 py-1 w-32 focus:w-44 transition-all placeholder-slate-500 text-white"
                 />
                 {searchQuery && (
-                  <div className="flex items-center gap-1 text-[9px] font-mono font-black text-cyan-400 shrink-0 pr-1 border-l border-slate-800 pl-1.5">
+                  <div className="flex items-center gap-1 text-xs font-mono font-black text-cyan-400 shrink-0 pr-1 border-l border-slate-800 pl-1.5">
                     <span>{searchOccurrences}</span>
                     <button 
                       onClick={() => setSearchQuery('')}
@@ -3430,7 +3430,7 @@ export default function PDFPreviewer({
 
                 {/* Search overlay indicator if results are found */}
                 {searchQuery && searchOccurrences > 0 && (
-                  <div className="absolute top-4 left-4 bg-yellow-500/15 border border-yellow-500 text-yellow-800 text-[9px] font-bold px-2 py-1 rounded-md z-10">
+                  <div className="absolute top-4 left-4 bg-yellow-500/15 border border-yellow-500 text-yellow-800 text-xs font-bold px-2 py-1 rounded-md z-10">
                     🔍 {searchOccurrences} matches highlighted
                   </div>
                 )}
@@ -3472,7 +3472,7 @@ export default function PDFPreviewer({
               {onAddPageNote && (
                 <button
                   onClick={() => onAddPageNote(currentPage)}
-                  className="ml-1 py-1 px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer border border-emerald-500"
+                  className="ml-1 py-1 px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer border border-emerald-500"
                   title={`Weka notisi kwenye Ukurasa wa ${currentPage}`}
                 >
                   <FileText size={12} />
@@ -3483,7 +3483,7 @@ export default function PDFPreviewer({
               {onAddVocabulary && (
                 <button
                   onClick={() => onAddVocabulary()}
-                  className="ml-1 py-1 px-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer border border-purple-500"
+                  className="ml-1 py-1 px-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-black uppercase tracking-wider flex items-center gap-1 shadow-sm cursor-pointer border border-purple-500"
                   title="Fungua msamiati au hifadhi neno"
                 >
                   <BookOpen size={12} />

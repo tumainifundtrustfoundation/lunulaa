@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Calculator, 
   HelpCircle, 
@@ -174,7 +175,7 @@ export default function CalculatorView() {
   const calculatePrimary = () => {
     const graded = primaryScores.filter(s => s.grade !== '');
     if (graded.length < 4) {
-      alert('Tafadhali weka alama kwa angalau masomo 4 ili kupiga hesabu ya wastani wa Darasa la Saba.');
+      appToast('Tafadhali weka alama kwa angalau masomo 4 ili kupiga hesabu ya wastani wa Darasa la Saba.', 'warning');
       return;
     }
 
@@ -217,7 +218,7 @@ export default function CalculatorView() {
   const calculateOlevel = () => {
     const graded = olevelScores.filter(s => s.grade !== '');
     if (graded.length < 7) {
-      alert('Tafadhali weka alama kwa angalau masomo 7 ya mtaala (ikiwemo masomo ya lazima) ili kupiga hesabu.');
+      appToast('Tafadhali weka alama kwa angalau masomo 7 ya mtaala (ikiwemo masomo ya lazima) ili kupiga hesabu.', 'warning');
       return;
     }
 
@@ -264,7 +265,7 @@ export default function CalculatorView() {
     const gsScore = alevelScores.find(s => s.name === 'General Studies (GS)')?.grade || '';
 
     if (principalGraded.length < 3) {
-      alert('Tafadhali weka alama kwa masomo yote 3 ya Tahasusi (Principal Subjects) ili kupiga hesabu ya Division.');
+      appToast('Tafadhali weka alama kwa masomo yote 3 ya Tahasusi (Principal Subjects) ili kupiga hesabu ya Division.', 'warning');
       return;
     }
 
@@ -317,7 +318,7 @@ export default function CalculatorView() {
   const calculateUniversity = () => {
     const graded = universityCourses.filter(c => c.grade !== '');
     if (graded.length === 0) {
-      alert('Tafadhali ingiza alama kwa angalau kozi moja ya chuo kikuu.');
+      appToast('Tafadhali ingiza alama kwa angalau kozi moja ya chuo kikuu.', 'warning');
       return;
     }
 
@@ -452,7 +453,7 @@ export default function CalculatorView() {
                   {currentLevel === 'alevel' && "Masomo ya Kidato cha Sita (ACSEE Principal & GS)"}
                   {currentLevel === 'university' && "Daftari la Kozi za Semesta (Semester Courses Ledger)"}
                 </h3>
-                <p className="text-[10px] text-slate-400 font-semibold">
+                <p className="text-xs text-slate-400 font-semibold">
                   {currentLevel === 'primary' && "Weka madaraja A hadi E kulingana na viwango vya PSLE."}
                   {currentLevel === 'olevel' && "Mfumo wa pointi unazingatia masomo 7 bora. A=1, B=2, C=3, D=4, F=5."}
                   {currentLevel === 'alevel' && "Division inajumlisha masomo 3 ya tahasusi. A=1, B=2, C=3, D=4, E=5, S=6, F=7."}
@@ -525,7 +526,7 @@ export default function CalculatorView() {
                     <div className="space-y-0.5">
                       <span className="text-xs font-extrabold text-slate-800 line-clamp-1">{subj.name}</span>
                       {subj.name === 'General Studies (GS)' && (
-                        <span className="text-[9px] text-amber-600 font-bold block">Lazima (GS haina Pointi za Division)</span>
+                        <span className="text-xs text-amber-600 font-bold block">Lazima (GS haina Pointi za Division)</span>
                       )}
                     </div>
                     <select
@@ -571,7 +572,7 @@ export default function CalculatorView() {
 
                       <div className="flex items-center gap-3 justify-end">
                         <div className="flex items-center gap-1 shrink-0">
-                          <label className="text-[10px] font-bold text-slate-400 sm:hidden">Credits:</label>
+                          <label className="text-xs font-bold text-slate-400 sm:hidden">Credits:</label>
                           <select
                             value={course.credits}
                             onChange={(e) => handleUniversityChange(course.id, 'credits', parseInt(e.target.value, 10))}
@@ -641,36 +642,36 @@ export default function CalculatorView() {
               <div className="absolute -right-16 -top-16 w-36 h-36 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
               
               <div className="text-center space-y-1.5 border-b border-white/5 pb-4">
-                <span className="text-[10px] text-cyan-400 font-extrabold uppercase tracking-widest block">Matokeo Yako yaliyokokotolewa</span>
-                <span className="text-[9px] bg-white/10 px-2.5 py-0.5 rounded-full font-bold text-slate-300 uppercase">{result.levelName}</span>
-                <h4 className="font-display font-black text-cyan-400 text-base sm:text-xl leading-tight uppercase pt-2">{result.division}</h4>
+                <span className="text-xs text-cyan-400 font-extrabold uppercase tracking-widest block">Matokeo Yako yaliyokokotolewa</span>
+                <span className="text-xs bg-white/10 px-2.5 py-0.5 rounded-full font-bold text-slate-300 uppercase">{result.levelName}</span>
+                <h4 className="font-display font-black text-cyan-400 text-base sm:text-xl leading-snug uppercase pt-2">{result.division}</h4>
               </div>
 
               <div className="grid grid-cols-2 gap-4 text-center border-b border-white/5 pb-5">
                 <div className="space-y-1 border-r border-slate-800">
-                  <span className="text-slate-400 text-[10px] font-black uppercase">
+                  <span className="text-slate-400 text-xs font-black uppercase">
                     {currentLevel === 'university' ? 'Jumla ya Mikopo' : 'Jumla ya Pointi'}
                   </span>
                   <p className="text-3xl font-display font-black text-white">{result.points}</p>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-slate-400 text-[10px] font-black uppercase">Wastani (GPA)</span>
+                  <span className="text-slate-400 text-xs font-black uppercase">Wastani (GPA)</span>
                   <p className="text-3xl font-display font-black text-white">{result.gpa}</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="bg-slate-900/60 rounded-2xl p-4 border border-white/5">
-                  <p className="text-[11px] text-slate-200 font-bold leading-relaxed text-center italic">
+                  <p className="text-xs text-slate-200 font-bold leading-relaxed text-center italic">
                     &ldquo;{result.status}&rdquo;
                   </p>
                 </div>
                 
-                <p className="text-[10px] text-slate-400 font-semibold text-center">
+                <p className="text-xs text-slate-400 font-semibold text-center">
                   {result.details}
                 </p>
 
-                <div className="flex items-center justify-center gap-1.5 bg-slate-900 border border-slate-850 rounded-xl p-2.5 text-[9px] text-slate-400 font-black uppercase tracking-wider">
+                <div className="flex items-center justify-center gap-1.5 bg-slate-900 border border-slate-850 rounded-xl p-2.5 text-xs text-slate-400 font-black uppercase tracking-wider">
                   <Award size={13} className="text-amber-500" />
                   {currentLevel === 'primary' && "Mtaala: A=5, B=4, C=3, D=2, E=1"}
                   {currentLevel === 'olevel' && "NECTA CSEE: A=1, B=2, C=3, D=4, F=5 (7 Bora)"}
@@ -685,7 +686,7 @@ export default function CalculatorView() {
                 <HelpCircle size={28} />
               </div>
               <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm uppercase tracking-wide">Matokeo Yatabadilika hapa</h4>
-              <p className="text-slate-400 text-[11px] leading-relaxed max-w-xs mx-auto font-medium">
+              <p className="text-slate-400 text-xs leading-relaxed max-w-xs mx-auto font-medium">
                 Tafadhali chagua au jaza alama za masomo yako katika orodha ya upande wa kushoto, kisha bofya kitufe cha &quot;Kokotoa&quot; ili kupata daraja na GPA yako mara moja.
               </p>
             </div>
@@ -700,8 +701,8 @@ export default function CalculatorView() {
             
             {currentLevel === 'primary' && (
               <div className="space-y-2.5">
-                <p className="text-[10px] text-slate-400 leading-normal font-semibold">Viwango rasmi vya ufaulu wa shule za msingi Tanzania (Darasa la saba / PSLE):</p>
-                <ul className="space-y-2 text-[10px] font-bold text-slate-500">
+                <p className="text-xs text-slate-400 leading-normal font-semibold">Viwango rasmi vya ufaulu wa shule za msingi Tanzania (Darasa la saba / PSLE):</p>
+                <ul className="space-y-2 text-xs font-bold text-slate-500">
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Daraja A (Bora Sana):</span> <span className="text-emerald-600">Wastani wa 4.1 - 5.0</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Daraja B (Vizuri):</span> <span className="text-indigo-600">Wastani wa 3.1 - 4.0</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Daraja C (Wastani):</span> <span className="text-slate-700">Wastani wa 2.1 - 3.0</span></li>
@@ -713,8 +714,8 @@ export default function CalculatorView() {
 
             {currentLevel === 'olevel' && (
               <div className="space-y-2.5">
-                <p className="text-[10px] text-slate-400 leading-normal font-semibold">Viwango vya Division kulingana na muhtasari wa alama za NECTA (CSEE):</p>
-                <ul className="space-y-2 text-[10px] font-bold text-slate-500">
+                <p className="text-xs text-slate-400 leading-normal font-semibold">Viwango vya Division kulingana na muhtasari wa alama za NECTA (CSEE):</p>
+                <ul className="space-y-2 text-xs font-bold text-slate-500">
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division I:</span> <span className="text-emerald-600">Pointi 7 - 17</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division II:</span> <span className="text-indigo-600">Pointi 18 - 21</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division III:</span> <span className="text-slate-700">Pointi 22 - 25</span></li>
@@ -726,8 +727,8 @@ export default function CalculatorView() {
 
             {currentLevel === 'alevel' && (
               <div className="space-y-2.5">
-                <p className="text-[10px] text-slate-400 leading-normal font-semibold">Division ya Kidato cha Sita (ACSEE) inayojumlisha masomo 3 ya tahasusi (kwa mfano HGL, PCM):</p>
-                <ul className="space-y-2 text-[10px] font-bold text-slate-500">
+                <p className="text-xs text-slate-400 leading-normal font-semibold">Division ya Kidato cha Sita (ACSEE) inayojumlisha masomo 3 ya tahasusi (kwa mfano HGL, PCM):</p>
+                <ul className="space-y-2 text-xs font-bold text-slate-500">
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division I:</span> <span className="text-emerald-600">Pointi 3 - 9</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division II:</span> <span className="text-indigo-600">Pointi 10 - 12</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Division III:</span> <span className="text-slate-700">Pointi 13 - 17</span></li>
@@ -739,8 +740,8 @@ export default function CalculatorView() {
 
             {currentLevel === 'university' && (
               <div className="space-y-2.5">
-                <p className="text-[10px] text-slate-400 leading-normal font-semibold">Ufaulu wa Shahada (Tanzania TCU GPA Classification System - 5.0 Scale):</p>
-                <ul className="space-y-2 text-[10px] font-bold text-slate-500">
+                <p className="text-xs text-slate-400 leading-normal font-semibold">Ufaulu wa Shahada (Tanzania TCU GPA Classification System - 5.0 Scale):</p>
+                <ul className="space-y-2 text-xs font-bold text-slate-500">
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>First Class:</span> <span className="text-emerald-600">GPA 4.4 - 5.0</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Upper Second Class:</span> <span className="text-indigo-600">GPA 3.5 - 4.3</span></li>
                   <li className="flex justify-between border-b border-slate-100 pb-1"><span>Lower Second Class:</span> <span className="text-slate-700">GPA 2.7 - 3.4</span></li>

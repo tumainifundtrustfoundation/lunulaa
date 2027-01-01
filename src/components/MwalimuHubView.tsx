@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Sparkles, 
   Calculator, 
@@ -378,7 +379,7 @@ export default function MwalimuHubView() {
             <p className="text-xs font-semibold text-emerald-300 tracking-wide">
               Teachers&rsquo; Resource Centre &mdash; Tanzania Curriculum &amp; School Tools
             </p>
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-tight">
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-snug">
               Teachers&rsquo; Resource Centre &amp; Academic Administration Suite
             </h1>
             <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed max-w-2xl">
@@ -389,7 +390,7 @@ export default function MwalimuHubView() {
           <div className="bg-white/10 backdrop-blur-sm p-5 rounded-xl border border-white/15 flex flex-col shrink-0 w-full md:w-80 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-blue-100">School Systems &amp; Setup</span>
-              <span className="text-[11px] font-semibold text-emerald-300">Custom Deployment</span>
+              <span className="text-xs font-semibold text-emerald-300">Custom Deployment</span>
             </div>
             <div className="space-y-0.5">
               <span className="text-2xl font-bold text-white font-mono tabular-nums block">TZS 100,000+</span>
@@ -472,7 +473,7 @@ export default function MwalimuHubView() {
                   </p>
                 </div>
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-500">{doc.classOrForm}</span>
+                  <span className="text-xs font-medium text-slate-500">{doc.classOrForm}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -577,7 +578,7 @@ export default function MwalimuHubView() {
                     </div>
                     <div>
                       <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Mchakataji wa Matokeo</h3>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Ingiza alama halisi za wanafunzi wako</p>
+                      <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Ingiza alama halisi za wanafunzi wako</p>
                     </div>
                   </div>
 
@@ -621,7 +622,7 @@ export default function MwalimuHubView() {
                           ['basicMath', 'Math'],
                         ] as const).map(([field, label]) => (
                           <label key={field} className="space-y-0.5">
-                            <span className="text-[10px] text-slate-500">{label}</span>
+                            <span className="text-xs text-slate-500">{label}</span>
                             <input
                               type="number"
                               min={0}
@@ -659,9 +660,9 @@ export default function MwalimuHubView() {
                     <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-semibold space-y-3">
                       <h4 className="text-slate-700 font-bold uppercase tracking-wide flex items-center justify-between">
                         <span>Hatua ya 3: Shirikisha Matokeo</span>
-                        {processed && <span className="bg-emerald-100 text-emerald-800 text-[9px] font-black px-2 py-0.5 rounded uppercase">Tayari</span>}
+                        {processed && <span className="bg-emerald-100 text-emerald-800 text-xs font-black px-2 py-0.5 rounded uppercase">Tayari</span>}
                       </h4>
-                      <p className="text-[11px] text-slate-500 leading-relaxed font-medium">Shirikisha matokeo ya mwanafunzi uliyemchagua kwa mzazi kupitia WhatsApp.</p>
+                      <p className="text-xs text-slate-500 leading-relaxed font-medium">Shirikisha matokeo ya mwanafunzi uliyemchagua kwa mzazi kupitia WhatsApp.</p>
                       
                       <button
                         type="button"
@@ -688,7 +689,7 @@ export default function MwalimuHubView() {
                     <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                   </h3>
                   
-                  <div className="bg-slate-950 p-4 rounded-2xl font-mono text-[10px] text-slate-300 h-48 overflow-y-auto space-y-1.5 scrollbar-none">
+                  <div className="bg-slate-950 p-4 rounded-2xl font-mono text-xs text-slate-300 h-48 overflow-y-auto space-y-1.5 scrollbar-none">
                     {processingLog.length === 0 ? (
                       <span className="text-slate-500 block italic">Ongeza wanafunzi kisha bofya kitufe cha kuchakata ili kuanza.</span>
                     ) : (
@@ -705,19 +706,19 @@ export default function MwalimuHubView() {
                 {/* Stats row */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wanafunzi Waliochakatwa</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Wanafunzi Waliochakatwa</span>
                     <span className="text-slate-900 font-black text-lg block mt-1">{processed ? students.length : 0}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Pointi</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Pointi</span>
                     <span className="text-slate-900 font-black text-lg block mt-1">{processedSummary.avgPoints}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Ufaulu (Pass Rate)</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Ufaulu (Pass Rate)</span>
                     <span className="text-emerald-600 font-black text-lg block mt-1">{processedSummary.passRate}</span>
                   </div>
                   <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango cha Division I</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Kiwango cha Division I</span>
                     <span className="text-cyan-600 font-black text-lg block mt-1">{processed ? `${processedSummary.divOneCount}` : '--'}</span>
                   </div>
                 </div>
@@ -743,7 +744,7 @@ export default function MwalimuHubView() {
                   <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
                       <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Orodha ya Matokeo (Result Slip Panel)</h3>
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Rekodi za wanafunzi ({students.length})</p>
+                      <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Rekodi za wanafunzi ({students.length})</p>
                     </div>
                     <div className="relative w-full sm:w-60">
                       <input 
@@ -760,7 +761,7 @@ export default function MwalimuHubView() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-400 font-black uppercase tracking-wider text-[10px]">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-400 font-black uppercase tracking-wider text-xs">
                           <th className="py-3 px-4">Namba/Jina</th>
                           <th className="py-3 px-4">Civ</th>
                           <th className="py-3 px-4">Hist</th>
@@ -792,7 +793,7 @@ export default function MwalimuHubView() {
                               >
                                 <td className="py-3 px-4">
                                   <div className="font-extrabold text-slate-900 leading-none">{stud.name}</div>
-                                  <span className="text-[10px] text-slate-400 font-semibold mt-1 block">{stud.regNo}</span>
+                                  <span className="text-xs text-slate-400 font-semibold mt-1 block">{stud.regNo}</span>
                                 </td>
                                 <td className={`py-3 px-4 ${stud.civics < 30 ? 'text-red-500' : ''}`}>{stud.civics}</td>
                                 <td className={`py-3 px-4 ${stud.history < 30 ? 'text-red-500' : ''}`}>{stud.history}</td>
@@ -804,7 +805,7 @@ export default function MwalimuHubView() {
                                 <td className="py-3 px-4 text-slate-900 font-black">{processed ? stud.points : '--'}</td>
                                 <td className="py-3 px-4">
                                   {processed ? (
-                                    <span className={`inline-block text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                    <span className={`inline-block text-xs font-black px-2 py-0.5 rounded-md ${
                                       stud.division?.includes('I') && !stud.division?.includes('IV') && !stud.division?.includes('III')
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : stud.division === 'Division 0'
@@ -824,7 +825,7 @@ export default function MwalimuHubView() {
                                       e.stopPropagation();
                                       setSelectedStudent(stud);
                                     }}
-                                    className="text-cyan-600 hover:text-cyan-800 text-[11px] font-black uppercase tracking-wider cursor-pointer"
+                                    className="text-cyan-600 hover:text-cyan-800 text-xs font-black uppercase tracking-wider cursor-pointer"
                                   >
                                     Hakiki
                                   </button>
@@ -845,9 +846,9 @@ export default function MwalimuHubView() {
                       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div>
                           <h4 className="font-display font-black text-slate-900 text-xs uppercase tracking-tight">Ripoti ya Maendeleo ya Mwanafunzi</h4>
-                          <span className="text-[10px] text-slate-400 font-bold">{selectedStudent.regNo}</span>
+                          <span className="text-xs text-slate-400 font-bold">{selectedStudent.regNo}</span>
                         </div>
-                        <span className="bg-slate-900 text-white text-[10px] font-black px-2.5 py-1 rounded-lg">
+                        <span className="bg-slate-900 text-white text-xs font-black px-2.5 py-1 rounded-lg">
                           Rank: {processed ? `#${selectedStudent.rank}` : '--'}
                         </span>
                       </div>
@@ -882,18 +883,18 @@ export default function MwalimuHubView() {
                       </div>
 
                       <div className="border-t border-slate-100 pt-3 space-y-2">
-                        <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Alama na Madaraja</h5>
-                        <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+                        <h5 className="text-xs font-black text-slate-400 uppercase tracking-widest">Alama na Madaraja</h5>
+                        <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold">
                           <div className="p-2 bg-slate-50 rounded-lg">
-                            <span className="text-[9px] text-slate-400 block uppercase">Physics</span>
+                            <span className="text-xs text-slate-400 block uppercase">Physics</span>
                             <span className="text-slate-900">{selectedStudent.physics} ({calculateGrades(selectedStudent.physics).grade})</span>
                           </div>
                           <div className="p-2 bg-slate-50 rounded-lg">
-                            <span className="text-[9px] text-slate-400 block uppercase">Chemistry</span>
+                            <span className="text-xs text-slate-400 block uppercase">Chemistry</span>
                             <span className="text-slate-900">{selectedStudent.chemistry} ({calculateGrades(selectedStudent.chemistry).grade})</span>
                           </div>
                           <div className="p-2 bg-slate-50 rounded-lg">
-                            <span className="text-[9px] text-slate-400 block uppercase">Mathematics</span>
+                            <span className="text-xs text-slate-400 block uppercase">Mathematics</span>
                             <span className="text-slate-900">{selectedStudent.basicMath} ({calculateGrades(selectedStudent.basicMath).grade})</span>
                           </div>
                         </div>
@@ -906,15 +907,15 @@ export default function MwalimuHubView() {
                         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                           <div className="flex items-center gap-2">
                             <FileText size={14} className="text-cyan-400" />
-                            <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest">Muhtasari wa Mzazi</span>
+                            <span className="text-xs text-slate-400 font-extrabold uppercase tracking-widest">Muhtasari wa Mzazi</span>
                           </div>
-                          <span className="bg-cyan-500/10 text-cyan-400 text-[9px] font-bold px-2 py-0.5 rounded border border-cyan-500/20">REPORT PREVIEW</span>
+                          <span className="bg-cyan-500/10 text-cyan-400 text-xs font-bold px-2 py-0.5 rounded border border-cyan-500/20">REPORT PREVIEW</span>
                         </div>
 
                         {/* Interactive Message Bubble */}
                         <div className="space-y-2">
-                          <span className="text-[9px] text-slate-400 font-extrabold block uppercase tracking-wider">Taarifa ya Matokeo</span>
-                          <div className="bg-slate-800 p-4 rounded-2xl rounded-tl-none text-slate-100 text-[11px] leading-relaxed font-semibold">
+                          <span className="text-xs text-slate-400 font-extrabold block uppercase tracking-wider">Taarifa ya Matokeo</span>
+                          <div className="bg-slate-800 p-4 rounded-2xl rounded-tl-none text-slate-100 text-xs leading-relaxed font-semibold">
                             {processed ? (
                               <>
                                 Ndugu Mzazi wa <strong className="text-cyan-400">{selectedStudent.name}</strong> ({selectedStudent.regNo}). Matokeo ya Mtihani: CIV:{calculateGrades(selectedStudent.civics).grade}, HIST:{calculateGrades(selectedStudent.history).grade}, GEO:{calculateGrades(selectedStudent.geography).grade}, KISW:{calculateGrades(selectedStudent.kiswahili).grade}, ENGL:{calculateGrades(selectedStudent.english).grade}, PHY:{calculateGrades(selectedStudent.physics).grade}, CHEM:{calculateGrades(selectedStudent.chemistry).grade}, BIO:{calculateGrades(selectedStudent.biology).grade}, MATH:{calculateGrades(selectedStudent.basicMath).grade}. Wastani: {selectedStudent.avg}%, Nafasi: {selectedStudent.rank} kati ya {students.length}. Division: {selectedStudent.division} (Pointi {selectedStudent.points}). Lupanulla Elimu Hub.
@@ -927,16 +928,16 @@ export default function MwalimuHubView() {
                       </div>
 
                       <div className="pt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 mt-4">
-                        <span className="text-[10px] text-slate-400 font-semibold">Lupanulla Elimu Hub</span>
+                        <span className="text-xs text-slate-400 font-semibold">Lupanulla Elimu Hub</span>
                         <div className="flex items-center gap-2">
                           <button 
                             onClick={() => {
                               const text = `Ndugu Mzazi wa ${selectedStudent.name} (${selectedStudent.regNo}). Matokeo ya Mtihani: CIV:${calculateGrades(selectedStudent.civics).grade}, HIST:${calculateGrades(selectedStudent.history).grade}, GEO:${calculateGrades(selectedStudent.geography).grade}, KISW:${calculateGrades(selectedStudent.kiswahili).grade}, ENGL:${calculateGrades(selectedStudent.english).grade}, PHY:${calculateGrades(selectedStudent.physics).grade}, CHEM:${calculateGrades(selectedStudent.chemistry).grade}, BIO:${calculateGrades(selectedStudent.biology).grade}, MATH:${calculateGrades(selectedStudent.basicMath).grade}. Wastani: ${selectedStudent.avg}%, Nafasi: ${selectedStudent.rank}. Division: ${selectedStudent.division} (Pointi ${selectedStudent.points}). Lupanulla Elimu Hub.`;
                               navigator.clipboard.writeText(text);
-                              alert('Ujumbe wa matokeo umenakiliwa kwenye clipboard kikamilifu! Unaweza kuubandika na kutuma.');
+                              appToast('Ujumbe wa matokeo umenakiliwa kikamilifu! Unaweza kuubandika na kutuma.', 'success');
                             }}
                             disabled={!processed}
-                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50 px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider transition-all cursor-pointer"
+                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 disabled:opacity-50 px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer"
                           >
                             Nakili Ujumbe
                           </button>
@@ -949,7 +950,7 @@ export default function MwalimuHubView() {
                               window.open(`https://wa.me/${formatted}?text=${text}`, '_blank');
                             }}
                             disabled={!processed}
-                            className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider transition-all cursor-pointer"
+                            className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer"
                           >
                             WhatsApp (Bure)
                           </button>
@@ -975,13 +976,13 @@ export default function MwalimuHubView() {
                 </div>
                 <div>
                   <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Kijenereta cha Nyaraka</h3>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Lesson Plan &amp; Scheme of Work</p>
+                  <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Lesson Plan &amp; Scheme of Work</p>
                 </div>
               </div>
 
               <div className="space-y-4 text-xs font-bold text-slate-700">
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase tracking-wider block text-slate-400">Somo (Subject)</label>
+                  <label className="text-xs uppercase tracking-wider block text-slate-400">Somo (Subject)</label>
                   <select 
                     value={selectedSubject} 
                     onChange={(e) => setSelectedSubject(e.target.value)}
@@ -997,7 +998,7 @@ export default function MwalimuHubView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase tracking-wider block text-slate-400">Kidato (Form Level)</label>
+                  <label className="text-xs uppercase tracking-wider block text-slate-400">Kidato (Form Level)</label>
                   <select 
                     value={selectedLevel} 
                     onChange={(e) => setSelectedLevel(e.target.value)}
@@ -1012,7 +1013,7 @@ export default function MwalimuHubView() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider block text-slate-400">Muhula (Term)</label>
+                    <label className="text-xs uppercase tracking-wider block text-slate-400">Muhula (Term)</label>
                     <select 
                       value={selectedTerm} 
                       onChange={(e) => setSelectedTerm(e.target.value)}
@@ -1023,7 +1024,7 @@ export default function MwalimuHubView() {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] uppercase tracking-wider block text-slate-400">Wiki (Week)</label>
+                    <label className="text-xs uppercase tracking-wider block text-slate-400">Wiki (Week)</label>
                     <select 
                       value={selectedWeek} 
                       onChange={(e) => setSelectedWeek(e.target.value)}
@@ -1038,7 +1039,7 @@ export default function MwalimuHubView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase tracking-wider block text-slate-400">Mada Kuu (Topic)</label>
+                  <label className="text-xs uppercase tracking-wider block text-slate-400">Mada Kuu (Topic)</label>
                   <input 
                     type="text" 
                     value={selectedTopic}
@@ -1048,7 +1049,7 @@ export default function MwalimuHubView() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase tracking-wider block text-slate-400">Mada Ndogo (Subtopic)</label>
+                  <label className="text-xs uppercase tracking-wider block text-slate-400">Mada Ndogo (Subtopic)</label>
                   <input 
                     type="text" 
                     value={selectedSubtopic}
@@ -1075,7 +1076,7 @@ export default function MwalimuHubView() {
                   <div className="text-center space-y-1 border-b-2 border-slate-900 pb-6">
                     <h3 className="font-sans font-black text-slate-950 text-base sm:text-lg uppercase tracking-tight">BARAZA LA ELIMU LA SHULE - TANZANIA</h3>
                     <h4 className="font-sans font-extrabold text-slate-700 text-xs sm:text-sm uppercase">MISWADA YA MAANDALIZI YA KAZI (LESSON PLAN &amp; SCHEME)</h4>
-                    <div className="flex justify-center items-center gap-6 text-[11px] font-sans font-bold text-slate-500 pt-3">
+                    <div className="flex justify-center items-center gap-6 text-xs font-sans font-bold text-slate-500 pt-3">
                       <span>SOMO: {generatedDoc.subject.toUpperCase()}</span>
                       <span>KIDATO: {generatedDoc.level.toUpperCase()}</span>
                       <span>MUDA: DAKIKA 80</span>
@@ -1086,43 +1087,43 @@ export default function MwalimuHubView() {
                   <div className="space-y-4 text-xs font-sans">
                     <div className="grid grid-cols-2 gap-4 border-b border-slate-100 pb-4">
                       <div>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">MADA KUU (Topic)</span>
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">MADA KUU (Topic)</span>
                         <strong className="text-slate-900 text-xs">{generatedDoc.topic}</strong>
                       </div>
                       <div>
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">MADA NDOGO (Subtopic)</span>
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">MADA NDOGO (Subtopic)</span>
                         <strong className="text-slate-900 text-xs">{generatedDoc.subtopic}</strong>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <h5 className="font-black text-slate-900 uppercase text-[11px] tracking-wider">1. UTANGULIZI WA SOMO (Introduction - Minutes 10)</h5>
+                      <h5 className="font-black text-slate-900 uppercase text-xs tracking-wider">1. UTANGULIZI WA SOMO (Introduction - Minutes 10)</h5>
                       <p className="text-slate-600 leading-relaxed">{generatedDoc.introduction}</p>
                     </div>
 
                     <div className="space-y-2">
-                      <h5 className="font-black text-slate-900 uppercase text-[11px] tracking-wider">2. UFAFANUZI WA MAUDHUI (Main Body - Minutes 50)</h5>
+                      <h5 className="font-black text-slate-900 uppercase text-xs tracking-wider">2. UFAFANUZI WA MAUDHUI (Main Body - Minutes 50)</h5>
                       <p className="text-slate-600 leading-relaxed">{generatedDoc.mainBody}</p>
                     </div>
 
                     <div className="space-y-2">
-                      <h5 className="font-black text-slate-900 uppercase text-[11px] tracking-wider">3. MUHTASARI (Summary - Minutes 10)</h5>
+                      <h5 className="font-black text-slate-900 uppercase text-xs tracking-wider">3. MUHTASARI (Summary - Minutes 10)</h5>
                       <p className="text-slate-600 leading-relaxed">{generatedDoc.summary}</p>
                     </div>
 
                     <div className="space-y-2">
-                      <h5 className="font-black text-slate-900 uppercase text-[11px] tracking-wider">4. TATHMINI YA KIPINDI (Evaluation - Minutes 10)</h5>
+                      <h5 className="font-black text-slate-900 uppercase text-xs tracking-wider">4. TATHMINI YA KIPINDI (Evaluation - Minutes 10)</h5>
                       <p className="text-slate-600 leading-relaxed">{generatedDoc.evaluation}</p>
                     </div>
                   </div>
 
                   {/* Document Footer Controls */}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-6 font-sans">
-                    <span className="text-[11px] text-slate-400 font-semibold">Toleo hili linakidhi mtaala mpya wa NECTA.</span>
+                    <span className="text-xs text-slate-400 font-semibold">Toleo hili linakidhi mtaala mpya wa NECTA.</span>
                     <div className="flex gap-2">
                       <button 
                         onClick={() => {
-                          alert('Umezalisha Word Document! Ununuzi ukikamilika faili litapakuliwa kiootomatiki.');
+                          appToast('Umezalisha Word Document! Ununuzi ukikamilika faili litapakuliwa kiootomatiki.', 'info');
                         }}
                         className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
@@ -1131,7 +1132,7 @@ export default function MwalimuHubView() {
                       </button>
                       <button 
                         onClick={() => {
-                          alert('Maandalizi ya PDF yamekamilika! Wasiliana kufanya malipo.');
+                          appToast('Maandalizi ya PDF yamekamilika! Wasiliana kufanya malipo.', 'info');
                         }}
                         className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
@@ -1169,14 +1170,14 @@ export default function MwalimuHubView() {
                       </div>
                       <div>
                         <h3 className="font-display font-black text-slate-900 text-sm uppercase tracking-tight">Ratiba Kuu ya Vipindi (General Timetable)</h3>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Mfumo wa kupanga vipindi bila mwingiliano</p>
+                        <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Mfumo wa kupanga vipindi bila mwingiliano</p>
                       </div>
                     </div>
 
                     <button
                       onClick={handleGenerateTimetable}
                       disabled={timetabling}
-                      className="bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-black text-[10.5px] uppercase tracking-wider py-2 px-4 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      className="bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider py-2 px-4 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                     >
                       <Clock size={13} className={timetabling ? 'animate-spin' : ''} />
                       {timetabling ? 'Ina-optimize...' : 'Zalisha Upya (Auto-Optimized)'}
@@ -1184,7 +1185,7 @@ export default function MwalimuHubView() {
                   </div>
 
                   {timetableLogs.length > 0 && (
-                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-[9px] text-slate-500 space-y-1">
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs text-slate-500 space-y-1">
                       {timetableLogs.map((l, idx) => (
                         <div key={idx} className="flex items-center gap-1.5">
                           <CheckCircle2 size={10} className="text-emerald-500 shrink-0" />
@@ -1197,7 +1198,7 @@ export default function MwalimuHubView() {
                   <div className="overflow-x-auto rounded-2xl border border-slate-100">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-400 font-black uppercase tracking-wider text-[9px]">
+                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-400 font-black uppercase tracking-wider text-xs">
                           <th className="py-3 px-3">Siku</th>
                           <th className="py-3 px-3">Kipindi 1</th>
                           <th className="py-3 px-3">Kipindi 2</th>
@@ -1213,16 +1214,16 @@ export default function MwalimuHubView() {
                         {Object.keys(timetableDays).map((day) => (
                           <tr key={day} className="hover:bg-slate-50">
                             <td className="py-4 px-3 font-extrabold text-slate-900">{day}</td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][0]}</td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][1]}</td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][2]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][0]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][1]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][2]}</td>
                             <td className="py-4 px-3">
                               <span className="bg-amber-150 text-amber-800 text-[8.5px] font-black px-1.5 py-0.5 rounded-sm uppercase tracking-wider">Break</span>
                             </td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][4]}</td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][5]}</td>
-                            <td className="py-4 px-3 text-[11px]">{timetableDays[day][6]}</td>
-                            <td className="py-4 px-3 text-[11px] text-slate-400">{timetableDays[day][7]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][4]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][5]}</td>
+                            <td className="py-4 px-3 text-xs">{timetableDays[day][6]}</td>
+                            <td className="py-4 px-3 text-xs text-slate-400">{timetableDays[day][7]}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1243,7 +1244,7 @@ export default function MwalimuHubView() {
                   <form onSubmit={handleAddLog} className="space-y-3 text-xs font-bold text-slate-700">
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-400 block uppercase">Somo</label>
+                        <label className="text-xs text-slate-400 block uppercase">Somo</label>
                         <select 
                           value={newLog.subject}
                           onChange={(e) => setNewLog({ ...newLog, subject: e.target.value })}
@@ -1256,7 +1257,7 @@ export default function MwalimuHubView() {
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] text-slate-400 block uppercase">Darasa</label>
+                        <label className="text-xs text-slate-400 block uppercase">Darasa</label>
                         <input 
                           type="text" 
                           value={newLog.class}
@@ -1267,7 +1268,7 @@ export default function MwalimuHubView() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 block uppercase">Mada (Topic)</label>
+                      <label className="text-xs text-slate-400 block uppercase">Mada (Topic)</label>
                       <input 
                         type="text" 
                         required
@@ -1279,7 +1280,7 @@ export default function MwalimuHubView() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 block uppercase">Mada Ndogo (Subtopic)</label>
+                      <label className="text-xs text-slate-400 block uppercase">Mada Ndogo (Subtopic)</label>
                       <input 
                         type="text" 
                         required
@@ -1313,7 +1314,7 @@ export default function MwalimuHubView() {
 
                     <button 
                       type="submit"
-                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-2.5 rounded-xl uppercase tracking-wider text-[10px] transition-all cursor-pointer"
+                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-2.5 rounded-xl uppercase tracking-wider text-xs transition-all cursor-pointer"
                     >
                       Hifadhi Log ya Leo
                     </button>
@@ -1328,16 +1329,16 @@ export default function MwalimuHubView() {
                       <div key={item.id} className="p-3 bg-slate-50 rounded-2xl border border-slate-150 space-y-1 text-xs">
                         <div className="flex items-center justify-between font-bold text-slate-800">
                           <span className="text-cyan-600">{item.subject} - {item.class}</span>
-                          <span className="text-slate-400 text-[10px]">{item.date}</span>
+                          <span className="text-slate-400 text-xs">{item.date}</span>
                         </div>
-                        <div className="text-slate-900 font-extrabold text-[11px]">{item.topic} &rarr; {item.subtopic}</div>
+                        <div className="text-slate-900 font-extrabold text-xs">{item.topic} &rarr; {item.subtopic}</div>
                         <RichTextRenderer
                           html={item.remarkHtml}
                           fallbackText={item.remark}
                           compact
-                          className="text-[11px] text-slate-600"
+                          className="text-xs text-slate-600"
                         />
-                        <div className="flex items-center gap-3 text-[10px] text-slate-400 font-bold pt-1 uppercase">
+                        <div className="flex items-center gap-3 text-xs text-slate-400 font-bold pt-1 uppercase">
                           <span>Mahudhurio: {item.attendance}</span>
                           <span className="text-emerald-600">● {item.status}</span>
                         </div>
@@ -1354,7 +1355,7 @@ export default function MwalimuHubView() {
                     <h3 className="font-display font-black text-[#0F3D75] text-sm uppercase tracking-wider">
                       Miongozo &amp; Nyenzo za Walimu (Published Teaching Guides)
                     </h3>
-                    <span className="text-[11px] font-bold text-[#16803C] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-[#16803C] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                       {cmsTeacherResources.length} Published
                     </span>
                   </div>
@@ -1404,7 +1405,7 @@ export default function MwalimuHubView() {
                     
                     {/* Services checkboxes */}
                     <div className="space-y-2">
-                      <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Huduma Zinazohitajika (Chagua)</label>
+                      <label className="text-xs uppercase tracking-wider text-slate-400 block">Huduma Zinazohitajika (Chagua)</label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-semibold text-slate-800">
                         {[
                           'Mfumo wa Kuchakata Matokeo (2000+ Students)',
@@ -1428,7 +1429,7 @@ export default function MwalimuHubView() {
                               <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${isChecked ? 'bg-cyan-500 border-cyan-500 text-slate-950' : 'bg-white border-slate-300'}`}>
                                 {isChecked && <Check size={11} strokeWidth={3} />}
                               </div>
-                              <span className="text-[10.5px] leading-tight">{serv}</span>
+                              <span className="text-xs leading-snug">{serv}</span>
                             </div>
                           );
                         })}
@@ -1437,7 +1438,7 @@ export default function MwalimuHubView() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Jina la Shule yako</label>
+                        <label className="text-xs uppercase tracking-wider text-slate-400 block">Jina la Shule yako</label>
                         <input 
                           type="text" 
                           required
@@ -1448,7 +1449,7 @@ export default function MwalimuHubView() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Jina la Mwalimu Mkuu/Msimamizi</label>
+                        <label className="text-xs uppercase tracking-wider text-slate-400 block">Jina la Mwalimu Mkuu/Msimamizi</label>
                         <input 
                           type="text" 
                           required
@@ -1462,7 +1463,7 @@ export default function MwalimuHubView() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Namba ya Simu (WhatsApp)</label>
+                        <label className="text-xs uppercase tracking-wider text-slate-400 block">Namba ya Simu (WhatsApp)</label>
                         <input 
                           type="tel" 
                           required
@@ -1473,7 +1474,7 @@ export default function MwalimuHubView() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Idadi ya Wanafunzi</label>
+                        <label className="text-xs uppercase tracking-wider text-slate-400 block">Idadi ya Wanafunzi</label>
                         <input 
                           type="number" 
                           required
@@ -1485,7 +1486,7 @@ export default function MwalimuHubView() {
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex justify-between items-center text-[10px] uppercase tracking-wider text-slate-400">
+                      <div className="flex justify-between items-center text-xs uppercase tracking-wider text-slate-400">
                         <span>Bajeti yako Iliyotengwa</span>
                         <strong className="text-cyan-600">TZS {budgetRange.toLocaleString()}</strong>
                       </div>
@@ -1501,7 +1502,7 @@ export default function MwalimuHubView() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] uppercase tracking-wider text-slate-400 block">Maelezo ya Ziada / Custom requirements</label>
+                      <label className="text-xs uppercase tracking-wider text-slate-400 block">Maelezo ya Ziada / Custom requirements</label>
                       <textarea 
                         rows={2}
                         placeholder="Andika hapa maelezo ya ziada unayohitaji..."
@@ -1528,12 +1529,12 @@ export default function MwalimuHubView() {
                   <div className="absolute inset-0 bg-[radial-gradient(#0891b2_1px,transparent_1px)] [background-size:12px_12px] opacity-10"></div>
                   
                   <div className="space-y-3 relative z-10">
-                    <span className="bg-cyan-500/10 text-cyan-400 text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider border border-cyan-500/25">MAELEWANO</span>
+                    <span className="bg-cyan-500/10 text-cyan-400 text-xs font-black px-2.5 py-1 rounded-lg uppercase tracking-wider border border-cyan-500/25">MAELEWANO</span>
                     <h4 className="font-display font-black text-white text-sm uppercase">Bei na Malipo</h4>
-                    <p className="text-[11px] text-slate-400 leading-relaxed font-semibold">Tunaamini elimu inapaswa kuwa rahisi na nafuu kwa shule na walimu wote nchini Tanzania. Ndio maana mifumo yetu yote haina bei ya kudumu:</p>
+                    <p className="text-xs text-slate-400 leading-relaxed font-semibold">Tunaamini elimu inapaswa kuwa rahisi na nafuu kwa shule na walimu wote nchini Tanzania. Ndio maana mifumo yetu yote haina bei ya kudumu:</p>
                   </div>
 
-                  <div className="space-y-3 relative z-10 text-[11px] font-semibold text-slate-300">
+                  <div className="space-y-3 relative z-10 text-xs font-semibold text-slate-300">
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2 size={13} className="text-cyan-400 shrink-0 mt-0.5" />
                       <span>Lipia baada ya mfumo kuandaliwa na kuanza kufanya kazi shuleni kwako.</span>
@@ -1549,9 +1550,9 @@ export default function MwalimuHubView() {
                   </div>
 
                   <div className="pt-4 border-t border-slate-800 relative z-10 text-center">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mkurugenzi wa Mifumo</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Mkurugenzi wa Mifumo</span>
                     <span className="text-white text-xs font-extrabold block mt-0.5">Mwl. Lupanulla Elimu</span>
-                    <span className="text-[10px] text-cyan-400 font-bold block mt-0.5">lupanulla.co.tz@gmail.com</span>
+                    <span className="text-xs text-cyan-400 font-bold block mt-0.5">lupanulla.co.tz@gmail.com</span>
                   </div>
                 </div>
               </div>

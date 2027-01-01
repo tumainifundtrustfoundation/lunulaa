@@ -1169,7 +1169,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       <section className="animate-fade-in-up bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl px-5 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
-            <h1 className="text-xl sm:text-2xl font-display font-bold text-[#0F3D75] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-display font-bold text-[#0F3D75] leading-snug">
               Notisi za Masomo
             </h1>
             <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
@@ -1223,7 +1223,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                 exit={{ opacity: 0, y: 15 }}
                 className="absolute left-0 right-0 top-full mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 max-h-[300px] overflow-y-auto p-2 space-y-1.5"
               >
-                <div className="px-3 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
+                <div className="px-3 py-1.5 text-xs font-black text-slate-400 uppercase tracking-widest border-b border-slate-100">
                   Matokeo ya Utafutaji ({searchResults.length})
                 </div>
                 {searchResults.length > 0 ? (
@@ -1235,9 +1235,9 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                     >
                       <div className="overflow-hidden">
                         <span className="font-extrabold text-cyan-700 block truncate">{res.topic.title}</span>
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase">{res.subject} &bull; {res.level.name.split(' (')[0]}</span>
+                        <span className="text-xs text-slate-400 font-semibold uppercase">{res.subject} &bull; {res.level.name.split(' (')[0]}</span>
                       </div>
-                      <span className="bg-slate-100 px-2 py-0.5 rounded-md text-[9px] font-bold text-slate-500 shrink-0 uppercase">Fungua</span>
+                      <span className="bg-slate-100 px-2 py-0.5 rounded-md text-xs font-bold text-slate-500 shrink-0 uppercase">Fungua</span>
                     </button>
                   ))
                 ) : (
@@ -1257,8 +1257,8 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
               <Timer size={18} />
             </div>
             <div>
-              <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block">Muda wa Kusoma</span>
-              <span className="font-mono text-base font-extrabold text-slate-800 block leading-tight">
+              <span className="text-xs font-black text-slate-400 uppercase tracking-widest block">Muda wa Kusoma</span>
+              <span className="font-mono text-base font-extrabold text-slate-800 block leading-snug">
                 {formatTime(studySeconds)}
               </span>
             </div>
@@ -1267,7 +1267,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
           <div className="flex items-center gap-1.5">
             <button 
               onClick={() => setIsTimerActive(!isTimerActive)}
-              className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-sm ${
                 isTimerActive 
                   ? 'bg-amber-400 hover:bg-amber-500 text-amber-950' 
                   : 'bg-slate-950 hover:bg-slate-800 text-white'
@@ -1590,19 +1590,19 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                           }
                         }}
                         disabled={offlineSyncStatus === 'syncing'}
-                        className="text-[10px] font-black uppercase text-cyan-600 hover:text-cyan-700 bg-cyan-50 hover:bg-cyan-100 px-2.5 py-1.5 rounded-xl transition-all"
+                        className="text-xs font-black uppercase text-cyan-600 hover:text-cyan-700 bg-cyan-50 hover:bg-cyan-100 px-2.5 py-1.5 rounded-xl transition-all"
                       >
                         {offlineSyncStatus === 'syncing' ? 'Inasawazisha...' : 'Sawazisha Sasa'}
                       </button>
                     )}
                   </div>
                   
-                  <p className="text-[11px] text-slate-500 leading-relaxed font-bold">
+                  <p className="text-xs text-slate-500 leading-relaxed font-bold">
                     Lupanulla inasawazisha mada zako unazozipenda moja kwa moja ili uweze kuendelea kusoma, kujibu maswali ya mazoezi, na kutumia flashcards ukiwa mahali popote bila mtandao.
                   </p>
                   
                   {lastSyncedTime && (
-                    <div className="text-[9px] font-black text-slate-400 flex items-center gap-1">
+                    <div className="text-xs font-black text-slate-400 flex items-center gap-1">
                       <span>✓ Mwisho kusawazishwa:</span>
                       <span className="text-slate-600">{lastSyncedTime}</span>
                     </div>
@@ -1648,7 +1648,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                     </div>
                     <div className="space-y-1">
                       <h3 className="font-extrabold text-slate-900 text-xs">Hakuna Mada Zilizopendwa</h3>
-                      <p className="text-[10px] text-slate-500 max-w-[200px] mx-auto leading-relaxed">
+                      <p className="text-xs text-slate-500 max-w-[200px] mx-auto leading-relaxed">
                         Bonyeza alama ya nyota kwenye mada yoyote ili kuihifadhi hapa kwa haraka.
                       </p>
                     </div>
@@ -1703,7 +1703,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                               }`}
                             >
                               <span className="truncate">{subj.name}</span>
-                              <span className={`text-[11px] tabular-nums ${
+                              <span className={`text-xs tabular-nums ${
                                 isSubjOpen ? 'text-white/80' : 'text-slate-400'
                               }`}>
                                 {subj.topics.length}
@@ -1749,7 +1749,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                                         
                                         <div className="flex items-center gap-1.5 shrink-0">
                                           {completedCount > 0 && (
-                                            <span className="text-[8px] bg-slate-100 px-1 rounded font-black text-slate-500">
+                                            <span className="text-xs bg-slate-100 px-1 rounded font-black text-slate-500">
                                               {completedCount}/{totalCount}
                                             </span>
                                           )}
@@ -1791,13 +1791,13 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
               {/* Reader Header */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-100 pb-5">
                 <div className="space-y-1">
-                  <span className="text-[10px] text-cyan-600 font-extrabold uppercase tracking-widest block">
+                  <span className="text-xs text-cyan-600 font-extrabold uppercase tracking-widest block">
                     {academicData.find(l => l.subjects.some(s => s.topics.some(t => t.title === selectedTopic.title)))?.name.split(' (')[0]}
                   </span>
-                  <h3 className="font-display font-black text-slate-950 text-lg sm:text-xl uppercase leading-tight">
+                  <h3 className="font-display font-black text-slate-950 text-lg sm:text-xl uppercase leading-snug">
                     {selectedTopic.title}
                   </h3>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-bold">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 font-bold">
                     <span>Mtaala Rasmi wa TIE</span>
                     <span>&bull;</span>
                     <span>Lupanulla Elimu Hub</span>
@@ -1852,7 +1852,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                       <button 
                         key={rate} 
                         onClick={() => changeSpeechRate(rate)}
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                        className={`px-2 py-0.5 rounded-md text-xs font-black ${
                           speechRate === rate ? 'bg-cyan-600 text-white' : 'bg-slate-200/60 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
@@ -1955,7 +1955,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                                 {isCompleted ? <CheckCircle size={15} /> : <Square size={15} />}
                               </div>
                               <div>
-                                <span className="text-[10px] uppercase font-black text-slate-400 block tracking-widest mb-0.5">Sehemu {i + 1}</span>
+                                <span className="text-xs uppercase font-black text-slate-400 block tracking-widest mb-0.5">Sehemu {i + 1}</span>
                                 <span className="text-xs font-bold leading-snug">{sub}</span>
                               </div>
                             </button>
@@ -1970,7 +1970,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         <FileText size={15} className="text-slate-400" />
                         Kijitabu cha Notisi (Study Document Preview)
                       </h4>
-                      <div className="bg-slate-900 text-slate-200 border border-slate-800 rounded-2xl p-4 sm:p-5 font-mono text-[11px] overflow-x-auto whitespace-pre leading-relaxed shadow-inner max-h-[300px] overflow-y-auto">
+                      <div className="bg-slate-900 text-slate-200 border border-slate-800 rounded-2xl p-4 sm:p-5 font-mono text-xs overflow-x-auto whitespace-pre leading-relaxed shadow-inner max-h-[300px] overflow-y-auto">
                         {selectedTopic.notesSample}
                     </div>
                   </div>
@@ -2077,7 +2077,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                     {/* Header and Progress stats */}
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100">
                       <div className="space-y-0.5">
-                        <span className="text-[10px] uppercase font-black text-cyan-600 tracking-widest block">Kadi za Kumbukumbu (Flashcards)</span>
+                        <span className="text-xs uppercase font-black text-cyan-600 tracking-widest block">Kadi za Kumbukumbu (Flashcards)</span>
                         <h4 className="text-sm font-black text-slate-800">Kadi {flashcardIndex + 1} ya {totalCards}</h4>
                       </div>
                       <div className="flex items-center gap-4 text-xs font-bold text-slate-500">
@@ -2104,7 +2104,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         <div className="absolute w-full h-full backface-hidden bg-white border border-slate-200/80 rounded-3xl p-6 flex flex-col justify-between shadow-sm hover:shadow-md hover:border-cyan-300 transition-all">
                           <div className="flex justify-between items-start w-full">
                             <div className="flex items-center gap-2">
-                              <span className="text-[9px] bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase tracking-wider">Mbele (Front)</span>
+                              <span className="text-xs bg-cyan-100 text-cyan-800 font-black px-2 py-0.5 rounded uppercase tracking-wider">Mbele (Front)</span>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -2142,7 +2142,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                             </h3>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold w-full border-t border-slate-100 pt-3">
+                          <div className="flex items-center justify-between text-xs text-slate-400 font-bold w-full border-t border-slate-100 pt-3">
                             <span className="flex items-center gap-1">
                               <RotateCw size={11} className="text-cyan-500 animate-spin-slow" /> Bofya kadi kuona maana
                             </span>
@@ -2154,7 +2154,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         <div className="absolute w-full h-full backface-hidden bg-gradient-to-br from-cyan-900 to-slate-900 text-white rounded-3xl p-6 flex flex-col justify-between shadow-lg rotate-y-180 border border-cyan-500/10">
                           <div className="flex justify-between items-start w-full">
                             <div className="flex items-center gap-2">
-                              <span className="text-[9px] bg-white/10 text-cyan-200 font-black px-2 py-0.5 rounded uppercase tracking-wider">Nyuma (Back)</span>
+                              <span className="text-xs bg-white/10 text-cyan-200 font-black px-2 py-0.5 rounded uppercase tracking-wider">Nyuma (Back)</span>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -2191,7 +2191,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold w-full border-t border-white/10 pt-3">
+                          <div className="flex items-center justify-between text-xs text-slate-400 font-bold w-full border-t border-white/10 pt-3">
                             <span className="flex items-center gap-1 text-cyan-300">
                               <RotateCw size={11} /> Bofya kurudi mbele
                             </span>
@@ -2271,7 +2271,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                               Alama Zako: <span className="text-amber-300 text-base font-black">{quizCorrectCount} / {totalQuestions}</span>
                             </p>
                           </div>
-                          <div className="bg-white/5 p-3.5 rounded-2xl max-w-sm mx-auto text-[11px] font-semibold leading-relaxed text-slate-300 border border-white/5">
+                          <div className="bg-white/5 p-3.5 rounded-2xl max-w-sm mx-auto text-xs font-semibold leading-relaxed text-slate-300 border border-white/5">
                             {quizCorrectCount === totalQuestions 
                               ? 'Bora kabisa! Umepata alama zote na kujizolea ziada ya +20 XP! Wewe ni Bingwa wa mada hii.' 
                               : 'Kazi nzuri sana! Rudia zoezi hili ili kupata alama 100% na kuboresha uelewa wako.'}
@@ -2290,7 +2290,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                         <div className="space-y-4">
                           {/* Quiz Progress header */}
                           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                            <span className="uppercase tracking-widest text-[9px] bg-slate-100 px-2 py-0.5 rounded font-black">
+                            <span className="uppercase tracking-widest text-xs bg-slate-100 px-2 py-0.5 rounded font-black">
                               Swali {Math.min(currentQuestionIndex + 1, totalQuestions)} la {totalQuestions}
                             </span>
                             <span className="text-emerald-600 font-extrabold">Ufaulu: {quizCorrectCount} sahihi</span>
@@ -2343,7 +2343,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
 
                           {/* Explanation box */}
                           {showExplanation && (
-                            <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl text-[11px] leading-relaxed text-indigo-900 font-medium animate-fade-in">
+                            <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl text-xs leading-relaxed text-indigo-900 font-medium animate-fade-in">
                               <span className="font-black uppercase tracking-wider block text-indigo-950 mb-1">Dondoo na Sababu ya Jibu:</span>
                               {currentQuestion.explanation}
                             </div>
@@ -2379,14 +2379,14 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                   <div className="space-y-4 animate-fade-in">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl space-y-1 md:col-span-1">
-                        <span className="text-[9px] text-emerald-600 font-black uppercase tracking-wider block">Uzito katika Mtihani</span>
+                        <span className="text-xs text-emerald-600 font-black uppercase tracking-wider block">Uzito katika Mtihani</span>
                         <span className="text-sm font-black text-emerald-950 block">
                           {getExamTips(selectedTopic.title).weight}
                         </span>
                       </div>
                       
                       <div className="bg-amber-50 border border-amber-100 p-4 rounded-2xl space-y-1 md:col-span-2">
-                        <span className="text-[9px] text-amber-600 font-black uppercase tracking-wider block">Siri ya Kufaulu (Examiners Secret)</span>
+                        <span className="text-xs text-amber-600 font-black uppercase tracking-wider block">Siri ya Kufaulu (Examiners Secret)</span>
                         <p className="text-xs text-amber-950 font-bold leading-normal">
                           {getExamTips(selectedTopic.title).tricks}
                         </p>
@@ -2490,7 +2490,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
                           <h5 className="text-xs font-black text-slate-800 group-hover:text-cyan-900 leading-snug truncate">
                             {topic.title}
                           </h5>
-                          <p className="text-[10px] text-slate-400 font-bold group-hover:text-cyan-600 uppercase tracking-wider">
+                          <p className="text-xs text-slate-400 font-bold group-hover:text-cyan-600 uppercase tracking-wider">
                             Soma Mada Hii →
                           </p>
                         </div>
@@ -2504,7 +2504,7 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
               <EducationalDisclaimerBox compact onNavigate={onNavigate} />
 
               {/* Reader Footer Info */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-slate-100 pt-5 text-[10px] text-slate-400 font-black uppercase tracking-wider gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-t border-slate-100 pt-5 text-xs text-slate-400 font-black uppercase tracking-wider gap-2">
                 <span>Kitovu cha Elimu Tanzania • Notisi Bure</span>
                 <span>ID: NOTI-{(openSubject || 'S').substring(0, 3).toUpperCase()}-{(selectedTopic.title).substring(0, 3).toUpperCase()}</span>
               </div>
@@ -2536,10 +2536,10 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
 
       {/* ── Footer Copyright ── */}
       <footer className="pt-8 pb-6 border-t border-slate-200 text-center space-y-2 mt-4">
-        <p className="text-[10px] text-slate-400 font-bold tracking-wide">
+        <p className="text-xs text-slate-400 font-bold tracking-wide">
           © 2026 Lupanulla Foundation. Notisi, Mazoezi na Dondoo za NECTA hutolewa bure kwa wanafunzi wote nchini Tanzania.
         </p>
-        <p className="text-[9px] text-slate-300 italic max-w-md mx-auto font-medium">
+        <p className="text-xs text-slate-300 italic max-w-md mx-auto font-medium">
           Maudhui haya yameandaliwa kulingana na miongozo na mihutasari rasmi ya Taasisi ya Elimu Tanzania (TIE) na Baraza la Mitihani la Tanzania (NECTA).
         </p>
       </footer>

@@ -149,7 +149,7 @@ export default function ResultsSelectionsView({
                   className="bg-[#FFFDF7] rounded-xl border border-[#EFE2A6] p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold text-[#16803C] tabular-nums">
+                    <span className="text-xs font-bold text-[#16803C] tabular-nums">
                       {guide.code} · {guide.yearLabel}
                     </span>
                     <h3 className="font-display font-bold text-base text-[#0F3D75] leading-snug">

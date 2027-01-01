@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Bot, 
   Send, 
@@ -377,7 +378,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
   const handleSuggestionClick = (text: string) => {
     if (!canChat) {
-      alert('🔒 Umefikia kikomo cha maswali ya bure (maswali 5). Tafadhali jiunge na Premium ili kuweza kutumia Lupanulla AI bila kikomo!');
+      appToast('Umefikia kikomo cha maswali ya bure (maswali 5). Tafadhali jiunge na Premium ili kuweza kutumia Lupanulla AI bila kikomo!', 'warning', 6000);
       onNavigate('premium');
       return;
     }
@@ -387,7 +388,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
   // Image Generation Handler
   const handleGenerateImage = async () => {
     if (!isPremium) {
-      alert('🔒 Kipengele hiki kinahitaji akaunti ya Lupanulla Premium. Tafadhali jiunge ili uweze kuchora picha kwa AI.');
+      appToast('Kipengele hiki kinahitaji akaunti ya Lupanulla Premium. Tafadhali jiunge ili uweze kuchora picha kwa AI.', 'warning', 6000);
       onNavigate('premium');
       return;
     }
@@ -446,9 +447,9 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
           <div>
             <div className="flex items-center gap-1.5 justify-center sm:justify-start">
               <h1 className="font-display font-extrabold text-base sm:text-lg uppercase">Lupanulla AI Hub</h1>
-              <span className="bg-purple-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-widest animate-pulse">SMART TUTOR</span>
+              <span className="bg-purple-600 text-white text-xs font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-widest animate-pulse">SMART TUTOR</span>
             </div>
-            <p className="text-slate-300 text-[10px] sm:text-xs">
+            <p className="text-slate-300 text-xs">
               {SHOW_IMAGE_GENERATOR
                 ? 'Msaidizi binafsi wa masomo na Mchora picha za elimu aliyezoezwa mtaala wa NECTA & TIE.'
                 : 'Msaidizi binafsi wa masomo aliyezoezwa mtaala wa NECTA & TIE.'}
@@ -477,14 +478,14 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
         {/* Level Filter and Premium status configuration tabs */}
         <div className="flex flex-wrap items-center gap-3">
           {isPremium ? (
-            <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/35 text-[10px] font-extrabold uppercase tracking-wider">
+            <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/35 text-xs font-extrabold uppercase tracking-wider">
               <Crown size={11} className="animate-pulse text-amber-300" />
               Premium AI Active
             </div>
           ) : (
             <button
               onClick={() => onNavigate('premium')}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-amber-950 text-[10px] font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer animate-pulse"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-amber-950 text-xs font-extrabold uppercase tracking-wider shadow-sm transition-all cursor-pointer animate-pulse"
             >
               <Crown size={11} />
               Upgrade Premium
@@ -545,7 +546,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                         {/* Thinking indicators */}
                         {isAi && msg.isThinking && (
-                          <div className="flex items-center gap-1 text-[10px] text-purple-600 font-extrabold uppercase tracking-widest mt-2 border-t border-purple-100 pt-1">
+                          <div className="flex items-center gap-1 text-xs text-purple-600 font-extrabold uppercase tracking-widest mt-2 border-t border-purple-100 pt-1">
                             <Brain size={10} className="animate-pulse" />
                             Imefikiriwa na Gemini Pro
                           </div>
@@ -682,7 +683,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                       <h4 className="text-xs sm:text-sm font-black uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
                         Lupanulla Premium Inahitajika 🚀
                       </h4>
-                      <p className="text-[11px] sm:text-xs text-amber-900/90 font-bold leading-relaxed">
+                      <p className="text-xs text-amber-900/90 font-bold leading-relaxed">
                         {SHOW_IMAGE_GENERATOR
                           ? 'Umefikia kikomo cha maswali ya bure (maswali 5). Jiunge na Premium sasa upate majibu yasiyo na kikomo, uchoraji picha kwa AI, na mbinu zote za ufaulu wa NECTA!'
                           : 'Umefikia kikomo cha maswali ya bure (maswali 5). Jiunge na Premium sasa upate majibu yasiyo na kikomo na mbinu zote za ufaulu wa NECTA!'}
@@ -713,7 +714,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Level / Class selection */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Ngazi ya Elimu</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Ngazi ya Elimu</label>
                   <select 
                     value={selectedLevel}
                     onChange={(e: any) => setSelectedLevel(e.target.value)}
@@ -727,7 +728,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Persona choice */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mwalimu Persona</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mwalimu Persona</label>
                   <select 
                     value={persona}
                     onChange={(e: any) => setPersona(e.target.value)}
@@ -742,7 +743,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Model Selection */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Uwezo wa Model</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Uwezo wa Model</label>
                   <select 
                     value={modelChoice}
                     disabled={thinking}
@@ -761,7 +762,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                     <Brain size={16} className="text-purple-600" />
                     <div>
                       <span className="text-xs font-extrabold text-slate-900 block">Fikra Kina (Thinking)</span>
-                      <span className="text-[9px] text-purple-600 font-semibold block">Gemini 3.1 Pro High</span>
+                      <span className="text-xs text-purple-600 font-semibold block">Gemini 3.1 Pro High</span>
                     </div>
                   </div>
                   <input 
@@ -779,19 +780,19 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Grounding Option dropdown */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Hali ya Grounding (Mtandao)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Hali ya Grounding (Mtandao)</label>
                   <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
                     <button
                       type="button"
                       onClick={() => setGrounding('none')}
-                      className={`py-1.5 text-[9px] font-bold rounded-lg transition-all ${grounding === 'none' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all ${grounding === 'none' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
                     >
                       Kawaida
                     </button>
                     <button
                       type="button"
                       onClick={() => setGrounding('search')}
-                      className={`py-1.5 text-[9px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${grounding === 'search' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${grounding === 'search' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
                       title="Google Search Grounding"
                     >
                       Search
@@ -799,7 +800,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                     <button
                       type="button"
                       onClick={() => setGrounding('maps')}
-                      className={`py-1.5 text-[9px] font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${grounding === 'maps' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
+                      className={`py-1.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${grounding === 'maps' ? 'bg-cyan-500 text-slate-950' : 'text-slate-500 hover:text-slate-800'}`}
                       title="Google Maps Grounding"
                     >
                       Maps
@@ -811,7 +812,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
               {/* Suggestions items */}
               <div className="space-y-3">
-                <h3 className="font-display font-extrabold text-[10px] text-slate-400 uppercase tracking-widest block">Mifano ya Kuanza</h3>
+                <h3 className="font-display font-extrabold text-xs text-slate-400 uppercase tracking-widest block">Mifano ya Kuanza</h3>
                 <div className="space-y-3">
                   {suggestions.map((sug, i) => (
                     <div 
@@ -823,7 +824,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                         <span className="text-sm">{sug.icon}</span>
                         <h4 className="font-bold text-slate-900 text-xs">{sug.title}</h4>
                       </div>
-                      <p className="text-slate-500 text-[10px] leading-relaxed line-clamp-2 font-semibold">
+                      <p className="text-slate-500 text-xs leading-relaxed line-clamp-2 font-semibold">
                         &quot;{sug.text}&quot;
                       </p>
                     </div>
@@ -849,7 +850,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Prompt box */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Eleza picha unayotaka (Swahili au English)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Eleza picha unayotaka (Swahili au English)</label>
                   <textarea 
                     value={imgPrompt}
                     onChange={(e) => setImgPrompt(e.target.value)}
@@ -861,7 +862,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
 
                 {/* Model quality choice */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Ubora wa Mchoro (Model)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Ubora wa Mchoro (Model)</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -869,7 +870,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                       className={`p-3 rounded-2xl border text-xs font-bold transition-all flex flex-col gap-1 text-left ${imgQuality === 'standard' ? 'bg-cyan-50 border-cyan-300 text-cyan-950 shadow-sm' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                     >
                       <span className="block">Kawaida (General)</span>
-                      <span className="text-[9px] opacity-75 font-medium block">gemini-3.1-flash-image</span>
+                      <span className="text-xs opacity-75 font-medium block">gemini-3.1-flash-image</span>
                     </button>
                     
                     <button
@@ -878,14 +879,14 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                       className={`p-3 rounded-2xl border text-xs font-bold transition-all flex flex-col gap-1 text-left ${imgQuality === 'studio' ? 'bg-amber-50 border-amber-300 text-amber-950 shadow-sm' : 'border-slate-200 text-slate-500 hover:bg-slate-50'}`}
                     >
                       <span className="block flex items-center gap-1 text-amber-900"><Crown size={12} /> Studio Quality</span>
-                      <span className="text-[9px] opacity-75 font-medium block">gemini-3-pro-image</span>
+                      <span className="text-xs opacity-75 font-medium block">gemini-3-pro-image</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Aspect Ratio selections */}
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Chagua Uwiano wa Picha (Aspect Ratio)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Chagua Uwiano wa Picha (Aspect Ratio)</label>
                   <div className="grid grid-cols-4 gap-2">
                     {[
                       { value: '1:1', label: '1:1 (Square)', desc: 'Instagram' },
@@ -901,10 +902,10 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                         key={ratio.value}
                         type="button"
                         onClick={() => setImgRatio(ratio.value)}
-                        className={`p-2 rounded-xl border text-[10px] font-bold transition-all flex flex-col items-center justify-center text-center leading-tight ${imgRatio === ratio.value ? 'bg-cyan-500 border-cyan-600 text-slate-950 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                        className={`p-2 rounded-xl border text-xs font-bold transition-all flex flex-col items-center justify-center text-center leading-snug ${imgRatio === ratio.value ? 'bg-cyan-500 border-cyan-600 text-slate-950 shadow-sm' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}
                       >
                         <span className="block">{ratio.value}</span>
-                        <span className="text-[8px] opacity-75 font-medium block">{ratio.desc}</span>
+                        <span className="text-xs opacity-75 font-medium block">{ratio.desc}</span>
                       </button>
                     ))}
                   </div>
@@ -933,7 +934,7 @@ Unajua kikamilifu mtaala wa TIE (Tanzania Institute of Education). `;
                   <button
                     type="button"
                     onClick={() => {
-                      alert('🔒 Kipengele cha kuchora picha kwa AI kinahitaji akaunti ya Lupanulla Premium.');
+                      appToast('Kipengele cha kuchora picha kwa AI kinahitaji akaunti ya Lupanulla Premium.', 'warning', 6000);
                       onNavigate('premium');
                     }}
                     className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-amber-950 font-extrabold text-xs py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 uppercase tracking-wider cursor-pointer transform hover:scale-[1.01] active:scale-95"

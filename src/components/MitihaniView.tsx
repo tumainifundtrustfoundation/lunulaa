@@ -1,5 +1,6 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
+import { appToast } from '../utils/appToast';
 
 import RichTextEditor from './LazyRichTextEditor';
 
@@ -53,6 +54,7 @@ import EducationalDisclaimerBox from './EducationalDisclaimerBox';
 import { 
   fetchDocuments,
   fetchDocumentsPage,
+  searchDocumentsDeep,
   countApprovedExams,
   fetchPracticalExams,
   fetchExamResultByCode, 
@@ -94,6 +96,9 @@ export default function MitihaniView({
   const [loadingMore, setLoadingMore] = useState(false);
   const [totalExamsCount, setTotalExamsCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deepSearching, setDeepSearching] = useState(false);
+  const [deepSearchProgress, setDeepSearchProgress] = useState<{ scanned: number; matched: number } | null>(null);
+  const stopDeepSearchRef = useRef(false);
 
   // Advanced Filtering States
   const [selectedType, setSelectedType] = useState<string>(''); // 'NECTA', 'Mock', 'Terminal', 'Majaribio'
@@ -489,11 +494,11 @@ export default function MitihaniView({
 
     try {
       await deleteDocumentMetadata(id);
-      alert('Mtihani umefutwa kikamilifu!');
+      appToast('Mtihani umefutwa kikamilifu!', 'success');
       await loadDocs();
     } catch (err: any) {
       console.error('Error deleting exam:', err);
-      alert('Imeshindikana kufuta mtihani: ' + (err.message || err));
+      appToast('Imeshindikana kufuta mtihani: ' + (err.message || err), 'error');
     }
   };
 
@@ -592,7 +597,7 @@ export default function MitihaniView({
 
       const waUrl = getPaymentWhatsAppUrl(waMessage);
 
-      alert(`Agizo limetengenezwa! Unahamishiwa WhatsApp kukamilisha malipo...`);
+      appToast('Agizo limetengenezwa! Unahamishiwa WhatsApp kukamilisha malipo...', 'success');
       setShowPurchaseModal(false);
 
       setTimeout(() => {
@@ -601,7 +606,7 @@ export default function MitihaniView({
 
     } catch (err) {
       console.error('Purchase order saving error:', err);
-      alert('Imeshindwa kutengeneza agizo. Tafadhali jaribu tena.');
+      appToast('Imeshindwa kutengeneza agizo. Tafadhali jaribu tena.', 'error');
     } finally {
       setOrderSaving(false);
     }
@@ -799,6 +804,56 @@ export default function MitihaniView({
     if (norm === 'a-level') return 'advanced';
     if (norm === 'colleges') return 'colleges';
     return undefined;
+  };
+
+  const handleDeepSearchExams = async () => {
+    const qText = searchQuery.trim();
+    if (!qText || deepSearching) return;
+    stopDeepSearchRef.current = false;
+    setDeepSearching(true);
+    setDeepSearchProgress({ scanned: 0, matched: 0 });
+    try {
+      const filters: Record<string, any> = { status: 'approved' };
+      if (selectedSubject) {
+        filters.subject = selectedSubject;
+      } else if (selectedYear) {
+        filters.year = Number(selectedYear);
+      } else if (selectedLevel) {
+        const slug = mapLevelToCategorySlug(selectedLevel);
+        if (slug) filters.categorySlug = slug;
+      } else if (selectedType !== 'Practical') {
+        filters.documentType = 'Past Papers';
+      }
+
+      const result = await searchDocumentsDeep(filters, qText, {
+        maxScanned: 2400,
+        pageSize: 200,
+        shouldStop: () => stopDeepSearchRef.current,
+        onProgress: ({ scanned, matched }) => setDeepSearchProgress({ scanned, matched }),
+      });
+
+      if (result.items.length > 0) {
+        setDocuments((prev) => {
+          const seen = new Set(prev.map((d) => d.id));
+          const merged = [...prev];
+          for (const item of result.items) {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
+        appToast(`Zimepatikana nyaraka ${result.items.length} kutoka kwenye kumbukumbu za mitihani.`, 'success');
+      } else if (!result.stopped) {
+        appToast(`Hakuna matokeo zaidi ndani ya mitihani ${result.scanned.toLocaleString()} iliyokaguliwa.`, 'info');
+      }
+    } catch (err) {
+      console.warn('Deep search error:', err);
+      appToast('Hitilafu imetokea wakati wa kutafuta. Jaribu tena.', 'error');
+    } finally {
+      setDeepSearching(false);
+    }
   };
 
   const loadDocs = async (append = false) => {
@@ -1227,12 +1282,12 @@ export default function MitihaniView({
             {typeLabel}
           </span>
           {completedExamIds.includes(doc.id) ? (
-            <span className="text-[8px] font-extrabold text-emerald-300 bg-emerald-950/85 px-1.5 py-0.5 rounded border border-emerald-400/50 backdrop-blur-xs flex items-center gap-0.5" title="Mtihani huu umekamilika">
+            <span className="text-xs font-extrabold text-emerald-300 bg-emerald-950/85 px-1.5 py-0.5 rounded border border-emerald-400/50 backdrop-blur-xs flex items-center gap-0.5" title="Mtihani huu umekamilika">
               <CheckCircle2 size={9} className="text-emerald-400" />
               ✓
             </span>
           ) : (
-            <span className="text-[8px] font-mono font-black text-white bg-slate-950/75 px-1.5 py-0.5 rounded border border-white/15 backdrop-blur-xs">
+            <span className="text-xs font-mono font-black text-white bg-slate-950/75 px-1.5 py-0.5 rounded border border-white/15 backdrop-blur-xs">
               {year}
             </span>
           )}
@@ -1246,7 +1301,7 @@ export default function MitihaniView({
             ) : (
               <BookOpen size={11} className="text-cyan-200 shrink-0" />
             )}
-            <span className="text-[8px] font-black uppercase tracking-wide leading-tight truncate text-white">
+            <span className="text-xs font-black uppercase tracking-wide leading-snug truncate text-white">
               {subject.replace(/\s*\(.*\)/, '')}
             </span>
           </div>
@@ -1420,27 +1475,27 @@ export default function MitihaniView({
                 {/* Details */}
                 <div className="flex-1 flex flex-col justify-between min-w-0">
                   <div className="space-y-1.5">
-                    <div className="flex justify-between items-center text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                    <div className="flex justify-between items-center text-xs text-slate-400 font-bold uppercase tracking-wider">
                       <span>{paper.type || 'NECTA'} &bull; {paper.year || 2023}</span>
-                      <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[8px]">{paper.category}</span>
+                      <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-xs">{paper.category}</span>
                     </div>
                     <div>
                       <h3 className="font-bold text-slate-950 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-cyan-600 transition-colors">
                         {paper.title}
                       </h3>
-                      <p className="text-slate-500 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
+                      <p className="text-slate-500 text-xs line-clamp-2 leading-normal mt-0.5 font-medium">
                         {paper.documentExcerpt || paper.description}
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-1.5 mt-1.5">
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] text-slate-400 font-bold gap-2">
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400 font-bold gap-2">
                       <span>{paper.views} views</span>
                       <button
                         onClick={(e) => handleToggleCompletedExam(paper, e)}
                         title={completedExamIds.includes(paper.id) ? "Weka alama kama haujakamilisha" : "Weka alama kama mtihani umekamilika"}
-                        className={`px-2 py-0.5 rounded-lg text-[9px] font-extrabold flex items-center gap-1 border transition-all shrink-0 cursor-pointer ${
+                        className={`px-2 py-0.5 rounded-lg text-xs font-extrabold flex items-center gap-1 border transition-all shrink-0 cursor-pointer ${
                           completedExamIds.includes(paper.id) 
                             ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 shadow-2xs' 
                             : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-700'
@@ -1461,14 +1516,14 @@ export default function MitihaniView({
                         <button
                           type="button"
                           onClick={() => handleOpenEditModal(paper)}
-                          className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                          className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                         >
                           <Edit size={10} /> Hariri / Link ya Blob
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteDoc(paper.id, paper.title)}
-                          className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                          className="bg-red-50 hover:bg-red-100 text-red-600 px-2 py-1 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 size={10} /> Futa
                         </button>
@@ -1481,6 +1536,10 @@ export default function MitihaniView({
           })}
         </div>
       </section>
+
+      {adsenseActive && (
+        <GoogleAdSenseUnit slot="1377068250" className="my-2" />
+      )}
 
       {/* ── Advanced Search & Filter Workspace ── */}
       <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
@@ -1503,7 +1562,7 @@ export default function MitihaniView({
         <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 pt-1">
           
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Aina ya Mtihani</label>
+            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Aina ya Mtihani</label>
             <select 
               value={selectedType} 
               onChange={(e) => setSelectedType(e.target.value)}
@@ -1521,7 +1580,7 @@ export default function MitihaniView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Ngazi ya Shule</label>
+            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Ngazi ya Shule</label>
             <select 
               value={selectedLevel} 
               onChange={(e) => setSelectedLevel(e.target.value)}
@@ -1536,7 +1595,7 @@ export default function MitihaniView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Somo (Subject)</label>
+            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Somo (Subject)</label>
             <select 
               value={selectedSubject} 
               onChange={(e) => setSelectedSubject(e.target.value)}
@@ -1571,7 +1630,7 @@ export default function MitihaniView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mwaka (Year)</label>
+            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mwaka (Year)</label>
             <select 
               value={selectedYear} 
               onChange={(e) => setSelectedYear(e.target.value)}
@@ -1585,7 +1644,7 @@ export default function MitihaniView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Panga kwa (Sort)</label>
+            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Panga kwa (Sort)</label>
             <select 
               value={sortBy} 
               onChange={(e) => setSortBy(e.target.value)}
@@ -1613,18 +1672,39 @@ export default function MitihaniView({
               </span>
             )}
           </p>
-          <button 
-            onClick={() => {
-              setSelectedType('');
-              setSelectedLevel('');
-              setSelectedSubject('');
-              setSelectedYear('');
-              onSearchChange('');
-            }}
-            className="text-cyan-600 hover:underline"
-          >
-            Futa Vichujio Vyote
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            {trimmedSearch && (
+              deepSearching ? (
+                <button
+                  type="button"
+                  onClick={() => { stopDeepSearchRef.current = true; }}
+                  className="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs cursor-pointer"
+                >
+                  Simamisha ({deepSearchProgress?.scanned ?? 0} zimekaguliwa)
+                </button>
+              ) : hasMoreDocs ? (
+                <button
+                  type="button"
+                  onClick={() => void handleDeepSearchExams()}
+                  className="px-3 py-1 rounded-lg bg-[#0F3D75] text-white hover:bg-[#0B2D57] font-bold text-xs cursor-pointer"
+                >
+                  Tafuta Kwenye Mitihani Yote
+                </button>
+              ) : null
+            )}
+            <button 
+              onClick={() => {
+                setSelectedType('');
+                setSelectedLevel('');
+                setSelectedSubject('');
+                setSelectedYear('');
+                onSearchChange('');
+              }}
+              className="text-cyan-600 hover:underline"
+            >
+              Futa Vichujio Vyote
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -1681,21 +1761,21 @@ export default function MitihaniView({
                                     />
                                   )}
                                   {isPremium && (
-                                    <span className="bg-amber-400 text-amber-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+                                    <span className="bg-amber-400 text-amber-950 text-xs font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
                                       <Crown size={10} /> PRO
                                     </span>
                                   )}
                                   {doc.isForSale ? (
-                                    <span className="bg-amber-400 text-amber-950 text-[9px] font-black px-1.5 py-0.5 rounded-md">
+                                    <span className="bg-amber-400 text-amber-950 text-xs font-black px-1.5 py-0.5 rounded-md">
                                       TSh {(doc.price || 0).toLocaleString()}
                                     </span>
                                   ) : (
-                                    <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-md">
+                                    <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-1.5 py-0.5 rounded-md">
                                       BURE
                                     </span>
                                   )}
                                   {hasVisibleCustomCover(doc) && (
-                                    <span className="bg-slate-100 text-slate-600 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md">
+                                    <span className="bg-slate-100 text-slate-600 text-xs font-bold uppercase px-1.5 py-0.5 rounded-md">
                                       {typeLabel}{doc.year ? ` · ${doc.year}` : ''}
                                     </span>
                                   )}
@@ -1705,7 +1785,7 @@ export default function MitihaniView({
                                   <button
                                     onClick={(e) => handleToggleCompletedExam(doc, e)}
                                     title={completedExamIds.includes(doc.id) ? "Weka alama kama haujakamilisha" : "Weka alama kama mtihani umekamilika"}
-                                    className={`px-2 py-1 rounded-xl text-[10px] font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                                    className={`px-2 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
                                       completedExamIds.includes(doc.id) 
                                         ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 shadow-2xs' 
                                         : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
@@ -1732,7 +1812,7 @@ export default function MitihaniView({
                                 <h3 className="font-bold text-slate-950 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-cyan-600 transition-colors">
                                   {doc.title}
                                 </h3>
-                                <p className="text-slate-600 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
+                                <p className="text-slate-600 text-xs line-clamp-2 leading-normal mt-0.5 font-medium">
                                   {doc.documentExcerpt || doc.description}
                                 </p>
                                 <div className="text-[9.5px] text-slate-400 font-bold flex items-center gap-1 pt-1.5">
@@ -1742,8 +1822,8 @@ export default function MitihaniView({
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] text-slate-400 font-bold mt-1.5">
-                              <span className="flex items-center gap-0.5 text-[9px]">
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400 font-bold mt-1.5">
+                              <span className="flex items-center gap-0.5 text-xs">
                                 {fileKB} KB
                               </span>
                               <span className="text-cyan-600 font-extrabold inline-flex items-center gap-0.5 hover:underline">
@@ -1755,13 +1835,13 @@ export default function MitihaniView({
                               <div className="flex gap-2 justify-end pt-2 border-t border-slate-100 mt-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   onClick={() => handleOpenEditModal(doc)}
-                                  className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                                  className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1.5 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                                 >
                                   <Edit size={10} /> Hariri
                                 </button>
                                 <button
                                   onClick={() => handleDeleteDoc(doc.id, doc.title)}
-                                  className="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                                  className="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                                 >
                                   <Trash2 size={10} /> Futa
                                 </button>
@@ -1807,21 +1887,21 @@ export default function MitihaniView({
                               />
                             )}
                             {isPremium && (
-                              <span className="bg-amber-400 text-amber-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
+                              <span className="bg-amber-400 text-amber-950 text-xs font-extrabold px-1.5 py-0.5 rounded-md flex items-center gap-0.5">
                                 <Crown size={10} /> PRO
                               </span>
                             )}
                             {doc.isForSale ? (
-                              <span className="bg-amber-400 text-amber-950 text-[9px] font-black px-1.5 py-0.5 rounded-md">
+                              <span className="bg-amber-400 text-amber-950 text-xs font-black px-1.5 py-0.5 rounded-md">
                                 TSh {(doc.price || 0).toLocaleString()}
                               </span>
                             ) : (
-                              <span className="bg-emerald-100 text-emerald-800 text-[9px] font-bold px-1.5 py-0.5 rounded-md">
+                              <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-1.5 py-0.5 rounded-md">
                                 BURE
                               </span>
                             )}
                             {hasVisibleCustomCover(doc) && (
-                              <span className="bg-slate-100 text-slate-600 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-md">
+                              <span className="bg-slate-100 text-slate-600 text-xs font-bold uppercase px-1.5 py-0.5 rounded-md">
                                 {typeLabel}{doc.year ? ` · ${doc.year}` : ''}
                               </span>
                             )}
@@ -1831,7 +1911,7 @@ export default function MitihaniView({
                             <button
                               onClick={(e) => handleToggleCompletedExam(doc, e)}
                               title={completedExamIds.includes(doc.id) ? "Weka alama kama haujakamilisha" : "Weka alama kama mtihani umekamilika"}
-                              className={`px-2 py-1 rounded-xl text-[10px] font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                              className={`px-2 py-1 rounded-xl text-xs font-extrabold flex items-center gap-1.5 border transition-all cursor-pointer ${
                                 completedExamIds.includes(doc.id) 
                                   ? 'bg-emerald-500/10 text-emerald-700 border-emerald-300 shadow-2xs' 
                                   : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 hover:text-slate-800'
@@ -1858,7 +1938,7 @@ export default function MitihaniView({
                           <h3 className="font-bold text-slate-950 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-cyan-600 transition-colors">
                             {doc.title}
                           </h3>
-                          <p className="text-slate-600 text-[10.5px] line-clamp-2 leading-normal mt-0.5 font-medium">
+                          <p className="text-slate-600 text-xs line-clamp-2 leading-normal mt-0.5 font-medium">
                             {doc.documentExcerpt || doc.description}
                           </p>
                           <div className="text-[9.5px] text-slate-400 font-bold flex items-center gap-1 pt-1.5">
@@ -1868,8 +1948,8 @@ export default function MitihaniView({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[10px] text-slate-400 font-bold mt-1.5">
-                        <span className="flex items-center gap-0.5 text-[9px]">
+                      <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400 font-bold mt-1.5">
+                        <span className="flex items-center gap-0.5 text-xs">
                           {fileKB} KB
                         </span>
                         <span className="text-cyan-600 font-extrabold inline-flex items-center gap-0.5 hover:underline">
@@ -1881,13 +1961,13 @@ export default function MitihaniView({
                         <div className="flex gap-2 justify-end pt-2 border-t border-slate-100 mt-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                           <button
                             onClick={() => handleOpenEditModal(doc)}
-                            className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                            className="bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2.5 py-1.5 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                           >
                             <Edit size={10} /> Hariri
                           </button>
                           <button
                             onClick={() => handleDeleteDoc(doc.id, doc.title)}
-                            className="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-[10px] font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
+                            className="bg-red-50 hover:bg-red-100 text-red-600 px-2.5 py-1.5 rounded-xl text-xs font-black uppercase transition-all flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 size={10} /> Futa
                           </button>
@@ -1909,18 +1989,29 @@ export default function MitihaniView({
             <p className="text-slate-400 text-xs max-w-sm leading-relaxed font-medium">
               Sikuweza kupata past papers au mitihani yoyote inayolingana na vichujio vyako vya sasa. Tafadhali jaribu kufuta au kubadilisha masharti ya utafutaji.
             </p>
-            <button 
-              onClick={() => {
-                setSelectedType('');
-                setSelectedLevel('');
-                setSelectedSubject('');
-                setSelectedYear('');
-                onSearchChange('');
-              }}
-              className="mt-2 py-2 px-4 text-xs font-bold bg-slate-950 text-white rounded-xl"
-            >
-              FUTA VICHUJIO VYOTE
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+              {trimmedSearch && hasMoreDocs && !deepSearching && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeepSearchExams()}
+                  className="py-2 px-4 text-xs font-bold bg-[#0F3D75] hover:bg-[#0B2D57] text-white rounded-xl cursor-pointer"
+                >
+                  Tafuta &ldquo;{trimmedSearch}&rdquo; Kwenye Mitihani Yote
+                </button>
+              )}
+              <button 
+                onClick={() => {
+                  setSelectedType('');
+                  setSelectedLevel('');
+                  setSelectedSubject('');
+                  setSelectedYear('');
+                  onSearchChange('');
+                }}
+                className="py-2 px-4 text-xs font-bold bg-slate-950 text-white rounded-xl cursor-pointer"
+              >
+                FUTA VICHUJIO VYOTE
+              </button>
+            </div>
           </div>
         )}
 
@@ -1938,14 +2029,18 @@ export default function MitihaniView({
         )}
       </div>
 
+      {adsenseActive && (
+        <GoogleAdSenseUnit slot="1377068250" className="my-2" />
+      )}
+
       <EducationalDisclaimerBox onNavigate={onNavigate} />
 
       {/* ── Footer Copyright ── */}
       <footer className="pt-8 pb-6 border-t border-slate-200 text-center space-y-2">
-        <p className="text-[10px] text-slate-400 font-medium tracking-wide">
+        <p className="text-xs text-slate-400 font-medium tracking-wide">
           © 2026 Lupanulla Foundation. Haki miliki zote zimehifadhiwa na kulindwa.
         </p>
-        <p className="text-[9px] text-slate-300 italic max-w-md mx-auto">
+        <p className="text-xs text-slate-300 italic max-w-md mx-auto">
           Maudhui haya ya mitihani yanatolewa kwa madhumuni ya kitaaluma pekee kusaidia wanafunzi wa Kitanzania katika maandalizi yao ya mitihani.
         </p>
       </footer>
@@ -1968,7 +2063,7 @@ export default function MitihaniView({
             </button>
 
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase tracking-widest border border-amber-200">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-widest border border-amber-200">
                 <Sparkles size={10} /> Nyenzo Inauzwa
               </span>
               <h3 className="font-sans font-extrabold text-slate-900 text-base sm:text-lg">
@@ -1981,7 +2076,7 @@ export default function MitihaniView({
 
             <form onSubmit={handleConfirmPurchase} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Jina Lako Kamili</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Jina Lako Kamili</label>
                 <input 
                   type="text" 
                   required
@@ -1993,7 +2088,7 @@ export default function MitihaniView({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Namba yako ya Simu ya Malipo</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Namba yako ya Simu ya Malipo</label>
                 <input 
                   type="tel" 
                   required
@@ -2005,7 +2100,7 @@ export default function MitihaniView({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mtandao wa Malipo</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mtandao wa Malipo</label>
                 <select 
                   value={buyerNetwork}
                   onChange={(e) => setBuyerNetwork(e.target.value)}
@@ -2018,7 +2113,7 @@ export default function MitihaniView({
                 </select>
               </div>
 
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-[10px] text-slate-500 leading-relaxed space-y-1 font-semibold">
+              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-xs text-slate-500 leading-relaxed space-y-1 font-semibold">
                 <p className="font-extrabold text-slate-700">📌 Jinsi ya kukamilisha:</p>
                 <p>1. Bonyeza "Agiza Sasa hapa chini" ili kuhifadhi agizo lako.</p>
                 <p>2. Utaelekezwa moja kwa moja kwenye WhatsApp ya kituo cha huduma Lupanulla.</p>
@@ -2076,12 +2171,12 @@ export default function MitihaniView({
                 {/* Title */}
                 <div className="md:col-span-2 space-y-1">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kichwa cha Mtihani (Title) *</label>
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Kichwa cha Mtihani (Title) *</label>
                     <button
                       type="button"
                       onClick={() => handleAutoDetectExam()}
                       disabled={examAutoDetecting}
-                      className="text-[10px] text-emerald-700 hover:text-emerald-800 font-extrabold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 cursor-pointer disabled:opacity-50"
+                      className="text-xs text-emerald-700 hover:text-emerald-800 font-extrabold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 cursor-pointer disabled:opacity-50"
                     >
                       {examAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
                       <span>Utambuzi wa Moja kwa Moja (Auto-Detect)</span>
@@ -2120,7 +2215,7 @@ export default function MitihaniView({
 
                 {/* Subject */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Somo (Subject)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Somo (Subject)</label>
                   <select 
                     value={examSubject}
                     onChange={(e) => setExamSubject(e.target.value)}
@@ -2144,7 +2239,7 @@ export default function MitihaniView({
 
                 {/* Year */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Mwaka (Year)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Mwaka (Year)</label>
                   <input 
                     type="number" 
                     required
@@ -2157,7 +2252,7 @@ export default function MitihaniView({
 
                 {/* Education Level */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kiwango cha Elimu (Level)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Kiwango cha Elimu (Level)</label>
                   <select 
                     value={examLevel}
                     onChange={(e) => setExamLevel(e.target.value)}
@@ -2171,7 +2266,7 @@ export default function MitihaniView({
 
                 {/* Class Level */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Darasa (Class Level)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Darasa (Class Level)</label>
                   <select 
                     value={examClassLevel}
                     onChange={(e) => setExamClassLevel(e.target.value)}
@@ -2190,7 +2285,7 @@ export default function MitihaniView({
 
                 {/* Direct PDF Upload + Google Drive PDF URL */}
                 <div className="md:col-span-2 space-y-2.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                     Pakia Faili la PDF Moja kwa Moja (Hiari - Hadi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB)
                   </label>
                   <div
@@ -2219,7 +2314,7 @@ export default function MitihaniView({
                           <FileCheck size={20} className="shrink-0" />
                           <div className="min-w-0">
                             <p className="text-xs font-bold truncate">{examFile.name}</p>
-                            <p className="text-[10px] font-mono text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
+                            <p className="text-xs font-mono text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
                           </div>
                         </div>
                         <button
@@ -2228,7 +2323,7 @@ export default function MitihaniView({
                             ev.stopPropagation();
                             setExamFile(null);
                           }}
-                          className="px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 cursor-pointer"
+                          className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0 cursor-pointer"
                         >
                           Ondoa
                         </button>
@@ -2243,7 +2338,7 @@ export default function MitihaniView({
 
                   {examIsUploading && (
                     <div className="bg-slate-900 rounded-xl p-3 text-white space-y-1">
-                      <div className="flex justify-between text-[10px] font-mono font-bold">
+                      <div className="flex justify-between text-xs font-mono font-bold">
                         <span className="text-cyan-400">INAPAKIA PDF KWENYE FIREBASE STORAGE...</span>
                         <span>{examFileProgress}%</span>
                       </div>
@@ -2254,14 +2349,14 @@ export default function MitihaniView({
                   )}
 
                   <div className="flex justify-between items-center pt-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                       {examFile ? 'AU Link ya Blob / Google Drive / PDF (Si Lazima)' : 'Link ya PDF — Vercel Blob, Google Drive au Direct URL *'}
                     </label>
                     <button
                       type="button"
                       onClick={() => handleAutoDetectExam(examDriveUrl)}
                       disabled={!examDriveUrl || examAutoDetecting}
-                      className="text-[10px] text-emerald-700 hover:text-emerald-800 font-extrabold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 cursor-pointer disabled:opacity-50"
+                      className="text-xs text-emerald-700 hover:text-emerald-800 font-extrabold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 cursor-pointer disabled:opacity-50"
                     >
                       {examAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
                       <span>Utambuzi wa Kiungo (Auto-Detect Link)</span>
@@ -2269,7 +2364,7 @@ export default function MitihaniView({
                   </div>
                   {(examExcerptLoading || examExcerpt) && (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 space-y-1.5 text-left">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                      <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
                         <span>Maandishi Halisi Kutoka Kwenye Document</span>
                         {examExcerptLoading && <span className="text-emerald-600">Inasoma PDF...</span>}
                       </div>
@@ -2311,14 +2406,14 @@ export default function MitihaniView({
                   {/* Cover Image / Vercel Blob Image Link */}
                   <div className="pt-2 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                         Picha ya Kifuniko / Cover Image — Link ya Vercel Blob au URL (Hiari)
                       </label>
                       {examThumbnailUrl.trim() && (
                         <button
                           type="button"
                           onClick={() => setExamThumbnailUrl('')}
-                          className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                          className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
                         >
                           Ondoa picha
                         </button>
@@ -2343,8 +2438,8 @@ export default function MitihaniView({
                           }}
                         />
                         <div className="min-w-0 text-left">
-                          <p className="text-[11px] font-bold text-slate-700">Hakiki ya Picha ya Kifuniko</p>
-                          <p className="text-[10px] text-slate-500 truncate">{examThumbnailUrl.trim()}</p>
+                          <p className="text-xs font-bold text-slate-700">Hakiki ya Picha ya Kifuniko</p>
+                          <p className="text-xs text-slate-500 truncate">{examThumbnailUrl.trim()}</p>
                         </div>
                       </div>
                     )}
@@ -2353,7 +2448,7 @@ export default function MitihaniView({
 
                 {/* Category */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kundi la Mtihani (Category)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Kundi la Mtihani (Category)</label>
                   <select 
                     value={examCategory}
                     onChange={(e) => setExamCategory(e.target.value)}
@@ -2369,7 +2464,7 @@ export default function MitihaniView({
 
                 {/* Paper Number */}
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Namba ya Karatasi (Paper No)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Namba ya Karatasi (Paper No)</label>
                   <input 
                     type="text" 
                     value={examPaperNo}
@@ -2381,7 +2476,7 @@ export default function MitihaniView({
 
                 {/* Tags */}
                 <div className="md:col-span-2 space-y-1">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Lebo (Tags) - Tenganisha kwa mkato</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Lebo (Tags) - Tenganisha kwa mkato</label>
                   <input 
                     type="text" 
                     value={examTagsInput}
@@ -2408,7 +2503,7 @@ export default function MitihaniView({
                 {/* Price (if for sale) */}
                 {examIsForSale && (
                   <div className="md:col-span-2 space-y-1 animate-fade-in">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Bei ya Mtihani (TSh) *</label>
+                    <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Bei ya Mtihani (TSh) *</label>
                     <input 
                       type="number" 
                       required={examIsForSale}
@@ -2497,13 +2592,13 @@ export default function MitihaniView({
                     <div className="flex items-center gap-4 sm:gap-5 bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800">
                       {renderBookCover(quickViewDoc, 'modal')}
                       <div className="space-y-2 text-left min-w-0 flex-1">
-                        <span className="inline-block bg-cyan-500/15 text-cyan-300 text-[10px] font-black px-2 py-0.5 rounded-md border border-cyan-400/25 uppercase tracking-widest">
+                        <span className="inline-block bg-cyan-500/15 text-cyan-300 text-xs font-black px-2 py-0.5 rounded-md border border-cyan-400/25 uppercase tracking-widest">
                           {quickViewDoc.type || 'Nyaraka ya PDF'} · {quickViewDoc.year || 2026}
                         </span>
                         <h4 className="font-display font-extrabold text-white text-xs sm:text-sm uppercase tracking-tight leading-snug line-clamp-3">
                           {quickViewDoc.title}
                         </h4>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
                           <span className="inline-flex items-center gap-1">
                             <BookOpen size={12} className="text-cyan-400" />
                             {getDocSubject(quickViewDoc)}
@@ -2517,12 +2612,12 @@ export default function MitihaniView({
                     {/* Verbatim Excerpt directly from the PDF document */}
                     <div className="p-4 bg-slate-900 rounded-2xl border border-slate-800 space-y-2 text-left">
                       <div className="flex items-center justify-between gap-2">
-                        <h5 className="text-[10.5px] font-black text-cyan-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <h5 className="text-xs font-black text-cyan-400 uppercase tracking-widest flex items-center gap-1.5">
                           <FileText size={12} />
                           Maandishi Halisi Kutoka Kwenye Document
                         </h5>
                         {loadingQuickViewExcerpt && (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+                          <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                             <Loader size={11} className="animate-spin" />
                             Inasoma PDF...
                           </span>
@@ -2557,14 +2652,14 @@ export default function MitihaniView({
                     {/* Verified metadata summary */}
                     <div className="grid grid-cols-2 gap-3 text-center">
                       <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-100 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-md">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-slate-100 bg-slate-800 border border-slate-700 px-2 py-0.5 rounded-md">
                           {quickViewDoc.educationLevel || 'Sekondari / Elimu'}
                         </span>
                       </div>
                       <div className="p-3 bg-slate-900 rounded-2xl border border-slate-800 space-y-1">
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Mtaala Rasmi</span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-400/20 px-2 py-0.5 rounded-md">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Mtaala Rasmi</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold text-cyan-400 bg-cyan-500/10 border border-cyan-400/20 px-2 py-0.5 rounded-md">
                           <ShieldCheck size={12} /> Umethibitishwa
                         </span>
                       </div>
@@ -2583,7 +2678,7 @@ export default function MitihaniView({
                           <div className="w-full h-full rounded-2xl bg-slate-900 border border-slate-800 flex flex-col items-center justify-center p-6 text-center space-y-2">
                             <FileText size={32} className="text-slate-500" />
                             <p className="text-xs font-bold text-slate-300">Faili la PDF halijaambatanishwa bado</p>
-                            <p className="text-[11px] text-slate-400 max-w-xs">
+                            <p className="text-xs text-slate-400 max-w-xs">
                               Tumia tab ya Muhtasari wa Maswali au wasiliana na msimamizi ili kupata nakala kamili.
                             </p>
                           </div>
@@ -2592,7 +2687,7 @@ export default function MitihaniView({
 
                       return (
                         <div className="w-full h-full rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 flex flex-col min-h-[260px] md:min-h-0">
-                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 text-[11px] shrink-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 text-xs shrink-0">
                             <span className="text-slate-200 font-bold flex items-center gap-1.5">
                               <FileText size={12} className="text-cyan-400" />
                               PDF Viewer
@@ -2640,14 +2735,14 @@ export default function MitihaniView({
                 {/* Header Badge & Completed Checkbox */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="bg-cyan-100 text-cyan-800 text-[10px] font-black px-2.5 py-1 rounded-lg border border-cyan-200 uppercase tracking-widest">
+                    <span className="bg-cyan-100 text-cyan-800 text-xs font-black px-2.5 py-1 rounded-lg border border-cyan-200 uppercase tracking-widest">
                       {quickViewDoc.type || 'NECTA'}
                     </span>
-                    <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2.5 py-1 rounded-lg border border-slate-200">
+                    <span className="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-lg border border-slate-200">
                       Mwaka {quickViewDoc.year || 2024}
                     </span>
                     {quickViewDoc.tags?.includes('premium') && (
-                      <span className="bg-amber-100 text-amber-800 text-[10px] font-black px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-0.5">
+                      <span className="bg-amber-100 text-amber-800 text-xs font-black px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-0.5">
                         <Crown size={11} /> PRO
                       </span>
                     )}
@@ -2672,7 +2767,7 @@ export default function MitihaniView({
 
                 {/* Title & Verbatim Excerpt */}
                 <div className="space-y-2 text-left">
-                  <h3 className="font-sans font-black text-slate-950 text-base sm:text-lg tracking-tight leading-tight">
+                  <h3 className="font-sans font-black text-slate-950 text-base sm:text-lg tracking-tight leading-snug">
                     {quickViewDoc.title}
                   </h3>
                   <p className="text-slate-600 text-xs leading-relaxed font-semibold whitespace-pre-line">
@@ -2683,17 +2778,17 @@ export default function MitihaniView({
                 {/* Stats block with Rating and Views */}
                 <div className="grid grid-cols-3 gap-4 border-y border-slate-100 py-4 text-center">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Watazamaji</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Watazamaji</span>
                     <span className="text-slate-900 font-black text-xs sm:text-sm">{quickViewDoc.views?.toLocaleString() || '1,500'}</span>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Ukubwa</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Ukubwa</span>
                     <span className="text-slate-900 font-black text-xs sm:text-sm">{(quickViewDoc.sizeKB ? (quickViewDoc.sizeKB / 1024).toFixed(1) : '1.2')} MB</span>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>
                     <span className="text-amber-500 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-0.5">
-                      ★ 4.9 <span className="text-slate-400 text-[10px] font-bold">(85)</span>
+                      ★ 4.9 <span className="text-slate-400 text-xs font-bold">(85)</span>
                     </span>
                   </div>
                 </div>
@@ -2701,11 +2796,11 @@ export default function MitihaniView({
                 {/* Information Grid */}
                 <div className="grid grid-cols-2 gap-4 text-xs font-semibold text-left">
                   <div className="space-y-1 p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Somo</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Somo</span>
                     <span className="text-slate-900 text-xs font-extrabold">{getDocSubject(quickViewDoc)}</span>
                   </div>
                   <div className="space-y-1 p-3 bg-slate-50 rounded-2xl border border-slate-100">
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Kundi</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Kundi</span>
                     <span className="text-slate-900 text-xs font-extrabold">{quickViewDoc.category || 'Past Papers'}</span>
                   </div>
                 </div>
@@ -2719,7 +2814,7 @@ export default function MitihaniView({
                   if (related.length === 0) return null;
                   return (
                     <div className="space-y-2 pt-2 text-left">
-                      <span className="text-[10px] text-slate-500 font-black uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="text-xs text-slate-500 font-black uppercase tracking-wider flex items-center gap-1.5">
                         <BookOpen size={12} className="text-cyan-600" />
                         Nyaraka Zinazohusiana (Related Documents)
                       </span>
@@ -2732,7 +2827,7 @@ export default function MitihaniView({
                             className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 hover:border-cyan-300 transition-all cursor-pointer flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <span className="text-[9px] font-extrabold text-cyan-700 uppercase block">
+                              <span className="text-xs font-extrabold text-cyan-700 uppercase block">
                                 {getDocSubject(rel)} · {rel.year || 2024}
                               </span>
                               <span className="text-xs font-bold text-slate-900 line-clamp-1">

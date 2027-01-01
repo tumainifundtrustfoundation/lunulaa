@@ -363,15 +363,15 @@ export default function AdminBulkImportTab({
           </div>
           <div className="flex items-center gap-2 text-xs">
             <div className="px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-              <div className="text-[10px] uppercase font-bold text-slate-500">Total in DB</div>
+              <div className="text-xs uppercase font-bold text-slate-500">Total in DB</div>
               <div className="font-extrabold text-[#0F3D75]">{dbCounts.total ?? '—'}</div>
             </div>
             <div className="px-3 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
-              <div className="text-[10px] uppercase font-bold text-emerald-700">Published</div>
+              <div className="text-xs uppercase font-bold text-emerald-700">Published</div>
               <div className="font-extrabold text-emerald-800">{dbCounts.approved ?? '—'}</div>
             </div>
             <div className="px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-center">
-              <div className="text-[10px] uppercase font-bold text-amber-700">Pending Review</div>
+              <div className="text-xs uppercase font-bold text-amber-700">Pending Review</div>
               <div className="font-extrabold text-amber-800">{dbCounts.pending ?? '—'}</div>
             </div>
           </div>
@@ -443,7 +443,7 @@ export default function AdminBulkImportTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100">
               {CSV_FIELD_SPECS.map((spec) => (
                 <label key={spec.key} className="block space-y-1">
-                  <span className="text-[11px] font-bold text-slate-600">
+                  <span className="text-xs font-bold text-slate-600">
                     {spec.label} {spec.required ? '*' : ''}
                   </span>
                   <select
@@ -471,30 +471,30 @@ export default function AdminBulkImportTab({
         <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="text-[10px] font-bold uppercase text-slate-500">Total Rows</div>
+              <div className="text-xs font-bold uppercase text-slate-500">Total Rows</div>
               <div className="text-lg font-extrabold text-slate-900">{dataset.counts.total.toLocaleString()}</div>
             </div>
             <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <div className="text-[10px] font-bold uppercase text-emerald-700">Matched Ready</div>
+              <div className="text-xs font-bold uppercase text-emerald-700">Matched Ready</div>
               <div className="text-lg font-extrabold text-emerald-800">{dataset.counts.matchedReady.toLocaleString()}</div>
             </div>
             <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
-              <div className="text-[10px] font-bold uppercase text-amber-700">Unmatched Excl.</div>
+              <div className="text-xs font-bold uppercase text-amber-700">Unmatched Excl.</div>
               <div className="text-lg font-extrabold text-amber-800">{dataset.counts.unmatched.toLocaleString()}</div>
             </div>
             <div className="p-3 rounded-2xl bg-orange-50 border border-orange-200">
-              <div className="text-[10px] font-bold uppercase text-orange-700">Ambiguous Excl.</div>
+              <div className="text-xs font-bold uppercase text-orange-700">Ambiguous Excl.</div>
               <div className="text-lg font-extrabold text-orange-800">{dataset.counts.ambiguous.toLocaleString()}</div>
             </div>
             <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200">
-              <div className="text-[10px] font-bold uppercase text-purple-700">CSV Duplicates</div>
+              <div className="text-xs font-bold uppercase text-purple-700">CSV Duplicates</div>
               <div className="text-lg font-extrabold text-purple-800">{dataset.counts.duplicatesInCsv.toLocaleString()}</div>
             </div>
             <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
-              <div className="text-[10px] font-bold uppercase text-blue-700">Verified Rights</div>
+              <div className="text-xs font-bold uppercase text-blue-700">Verified Rights</div>
               <div className="text-lg font-extrabold text-blue-900">
                 {dataset.counts.verifiedRedistribution.toLocaleString()}
-                <span className="text-[10px] font-semibold text-slate-500 block">
+                <span className="text-xs font-semibold text-slate-500 block">
                   {dataset.counts.unverifiedRedistribution.toLocaleString()} unverified (pending)
                 </span>
               </div>
@@ -651,7 +651,7 @@ export default function AdminBulkImportTab({
               </h3>
               <div className="overflow-x-auto border border-slate-200 rounded-2xl">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 uppercase text-[10px]">
+                  <thead className="bg-slate-50 text-slate-600 uppercase text-xs">
                     <tr>
                       <th className="px-3 py-2">Doc ID (Drive)</th>
                       <th className="px-3 py-2">Title</th>
@@ -664,14 +664,14 @@ export default function AdminBulkImportTab({
                   <tbody className="divide-y divide-slate-100">
                     {dataset.readyDocs.slice(0, 8).map((item) => (
                       <tr key={item.id} className="hover:bg-slate-50/70">
-                        <td className="px-3 py-2 font-mono text-[10px] text-slate-500">{item.id.slice(0, 22)}...</td>
+                        <td className="px-3 py-2 font-mono text-xs text-slate-500">{item.id.slice(0, 22)}...</td>
                         <td className="px-3 py-2 font-semibold text-slate-900 max-w-xs truncate">{item.title}</td>
                         <td className="px-3 py-2 text-slate-600">{[item.subject, item.classLevel].filter(Boolean).join(' · ') || '—'}</td>
                         <td className="px-3 py-2 text-slate-600">{item.year || '—'}</td>
                         <td className="px-3 py-2 text-slate-600">{item.sourceName || 'TETEA'}</td>
                         <td className="px-3 py-2">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                               item.status === 'approved'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-amber-100 text-amber-800'

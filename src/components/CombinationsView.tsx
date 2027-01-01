@@ -992,7 +992,7 @@ export default function CombinationsView() {
         <div className="absolute left-0 bottom-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
         
         <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider">
             <Trophy size={12} /> Sekondari Kidato cha V &amp; VI
           </div>
           <h1 className="text-3xl sm:text-5xl font-display font-black uppercase tracking-tight leading-none text-white">
@@ -1010,7 +1010,7 @@ export default function CombinationsView() {
           
           {/* Main Search input */}
           <div className="lg:col-span-6 relative">
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1.5">Tafuta Kombination au Somo</label>
+            <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">Tafuta Kombination au Somo</label>
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
               <input 
@@ -1025,7 +1025,7 @@ export default function CombinationsView() {
 
           {/* Career Path matching dropdown */}
           <div className="lg:col-span-6">
-            <label className="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1.5">Chuja kwa Lengo la Fani (Career Goal)</label>
+            <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">Chuja kwa Lengo la Fani (Career Goal)</label>
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={() => setSelectedFieldFilter('')}
@@ -1066,7 +1066,7 @@ export default function CombinationsView() {
             </div>
             <button 
               onClick={() => setSelectedFieldFilter('')}
-              className="text-[10px] font-black uppercase text-cyan-600 hover:underline"
+              className="text-xs font-black uppercase text-cyan-600 hover:underline"
             >
               Futa Kichujio
             </button>
@@ -1116,10 +1116,10 @@ export default function CombinationsView() {
                 {/* Header Row */}
                 <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] bg-slate-200 text-slate-600 font-bold px-2 py-0.5 rounded-lg">
+                    <span className="text-xs bg-slate-200 text-slate-600 font-bold px-2 py-0.5 rounded-lg">
                       S/N: {combo.sn}
                     </span>
-                    <span className="text-[10px] bg-indigo-50 text-indigo-700 font-extrabold px-2 py-0.5 rounded-lg">
+                    <span className="text-xs bg-indigo-50 text-indigo-700 font-extrabold px-2 py-0.5 rounded-lg">
                       {combo.categoryName}
                     </span>
                   </div>
@@ -1144,7 +1144,7 @@ export default function CombinationsView() {
                     <h3 className="font-display font-black text-3xl tracking-tight text-red-600 uppercase group-hover:scale-105 transition-transform duration-300">
                       {combo.code}
                     </h3>
-                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
+                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">
                       Mchanganyiko wa Masomo
                     </span>
                   </div>
@@ -1152,22 +1152,22 @@ export default function CombinationsView() {
                   {/* List of subjects */}
                   <div className="grid grid-cols-3 gap-2 py-1.5 border-y border-slate-100">
                     <div className="text-center">
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 block">Somo 1</span>
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">Somo 1</span>
                       <p className="text-xs font-extrabold text-slate-800 mt-0.5 truncate" title={combo.sub1}>{combo.sub1}</p>
                     </div>
                     <div className="text-center border-x border-slate-100">
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 block">Somo 2</span>
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">Somo 2</span>
                       <p className="text-xs font-extrabold text-slate-800 mt-0.5 truncate" title={combo.sub2}>{combo.sub2}</p>
                     </div>
                     <div className="text-center">
-                      <span className="text-[8px] font-black uppercase tracking-wider text-slate-400 block">Somo 3</span>
+                      <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">Somo 3</span>
                       <p className="text-xs font-extrabold text-slate-800 mt-0.5 truncate" title={combo.sub3}>{combo.sub3}</p>
                     </div>
                   </div>
 
                   {/* Expected Careers Field */}
                   <div className="space-y-1">
-                    <span className="text-[9px] font-black text-cyan-600 uppercase tracking-widest flex items-center gap-1">
+                    <span className="text-xs font-black text-cyan-600 uppercase tracking-widest flex items-center gap-1">
                       <Briefcase size={10} /> Fani/Ajira Inayotarajiwa:
                     </span>
                     <p className="text-xs text-slate-600 leading-relaxed font-medium line-clamp-3 group-hover:line-clamp-none transition-all duration-300">
@@ -1178,9 +1178,9 @@ export default function CombinationsView() {
 
                 {/* Bottom interactive action */}
                 <div className="px-6 py-4.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">Toleo la NECTA 2025</span>
+                  <span className="text-xs uppercase font-bold text-slate-400">Toleo la NECTA 2025</span>
                   <div className="flex gap-1.5">
-                    <span className="text-cyan-600 group-hover:translate-x-1 transition-transform flex items-center gap-0.5 cursor-pointer text-[11px]">
+                    <span className="text-cyan-600 group-hover:translate-x-1 transition-transform flex items-center gap-0.5 cursor-pointer text-xs">
                       Kamilisha Ndoto <ChevronRight size={12} />
                     </span>
                   </div>

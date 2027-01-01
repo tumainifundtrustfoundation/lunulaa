@@ -959,6 +959,93 @@ export const fetchDocumentsPage = async (
   }
 };
 
+export interface DeepSearchOptions {
+  maxScanned?: number;
+  pageSize?: number;
+  shouldStop?: () => boolean;
+  onProgress?: (progress: { scanned: number; matched: number; done: boolean }) => void;
+}
+
+/**
+ * Cancellable, quota-bounded full-catalog search over paginated Firestore pages.
+ * Helps students locate documents beyond the initial 60–250 loaded batch without
+ * downloading the entire 7,000+ collection on page load.
+ */
+export const searchDocumentsDeep = async (
+  filters: DocumentPageFilters,
+  queryText: string,
+  options: DeepSearchOptions = {}
+): Promise<{ items: DocumentMetadata[]; scanned: number; stopped: boolean; hasMore: boolean }> => {
+  const maxScanned = Math.max(200, Math.min(options.maxScanned ?? 2000, 8000));
+  const pageSize = Math.max(50, Math.min(options.pageSize ?? 200, 200));
+  const tokens = queryText
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (tokens.length === 0) {
+    return { items: [], scanned: 0, stopped: false, hasMore: false };
+  }
+
+  let cursor: QueryDocumentSnapshot<DocumentData> | null = null;
+  let scanned = 0;
+  let hasMore = true;
+  let stopped = false;
+  const matched: DocumentMetadata[] = [];
+  const seen = new Set<string>();
+
+  while (hasMore && scanned < maxScanned) {
+    if (options.shouldStop?.()) {
+      stopped = true;
+      break;
+    }
+
+    const page = await fetchDocumentsPage(filters, pageSize, cursor);
+    if (page.items.length === 0) {
+      hasMore = false;
+      break;
+    }
+
+    scanned += page.items.length;
+    for (const docItem of page.items) {
+      if (seen.has(docItem.id)) continue;
+      const haystack = [
+        docItem.title,
+        docItem.subject,
+        docItem.description,
+        docItem.category,
+        docItem.educationLevel,
+        docItem.classLevel,
+        docItem.examinationType,
+        docItem.year,
+        docItem.region,
+        docItem.schoolName,
+        docItem.fileName,
+        Array.isArray(docItem.tags) ? docItem.tags.join(' ') : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      if (tokens.every((token) => haystack.includes(token))) {
+        seen.add(docItem.id);
+        matched.push(docItem);
+      }
+    }
+
+    cursor = page.lastDoc;
+    hasMore = page.hasMore;
+    options.onProgress?.({ scanned, matched: matched.length, done: !hasMore || scanned >= maxScanned });
+    if (!cursor) {
+      hasMore = false;
+      break;
+    }
+  }
+
+  return { items: matched, scanned, stopped, hasMore };
+};
+
 /**
  * Quota-efficient server-side document count (cached 5 min & deduplicated).
  */
@@ -1701,11 +1788,30 @@ export const deleteVideo = async (id: string): Promise<void> => {
  */
 export const saveOrder = async (orderData: Order): Promise<string> => {
   try {
+    const rawItems = Array.isArray(orderData?.items) ? orderData.items : [];
+    const safeItems = rawItems
+      .slice(0, 100)
+      .map((item: any) => ({
+        ...item,
+        price: Number.isFinite(Number(item?.price)) ? Math.max(0, Number(item.price)) : 0,
+        quantity: Number.isFinite(Number(item?.quantity))
+          ? Math.max(1, Math.min(999, Math.floor(Number(item.quantity))))
+          : 1,
+      }));
+    if (safeItems.length === 0) {
+      throw new Error('Agizo halina bidhaa yoyote.');
+    }
+    const computedTotal = safeItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
     const colRef = collection(db, 'orders');
-    const payload = {
+    const payload: Record<string, any> = {
       ...orderData,
+      items: safeItems,
+      status: 'pending',
       createdAt: Date.now()
     };
+    if ('total' in orderData) payload.total = computedTotal;
+    if ('totalAmount' in orderData) payload.totalAmount = computedTotal;
     const docRef = await addDoc(colRef, payload);
     return docRef.id;
   } catch (err: any) {
@@ -2144,8 +2250,18 @@ export const deleteEducationalResource = async (id: string): Promise<void> => {
 export const saveQuickBuyOrder = async (order: Omit<QuickBuyOrder, 'id'>): Promise<string> => {
   const path = 'quick_buy_orders';
   try {
+    const amount = Number(order.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error('Kiasi cha malipo si sahihi.');
+    }
+    const safeOrder = {
+      ...order,
+      amount,
+      status: 'pending' as const,
+      transactionId: String(order.transactionId || '').trim().slice(0, 120),
+    };
     const colRef = collection(db, path);
-    const docRef = await addDoc(colRef, order);
+    const docRef = await addDoc(colRef, safeOrder);
     return docRef.id;
   } catch (err: any) {
     handleFirestoreError(err, OperationType.CREATE, path);
@@ -2258,19 +2374,16 @@ export const toggleRecommendResource = async (id: string, userId: string): Promi
     const data = snap.data();
     const recommendedByUsers: string[] = data.recommendedByUsers || [];
     let updatedUsers = [...recommendedByUsers];
-    let recCount = data.recommendationsCount || 0;
 
     if (updatedUsers.includes(userId)) {
       updatedUsers = updatedUsers.filter(uid => uid !== userId);
-      recCount = Math.max(0, recCount - 1);
     } else {
       updatedUsers.push(userId);
-      recCount += 1;
     }
 
     await updateDoc(docRef, {
       recommendedByUsers: updatedUsers,
-      recommendationsCount: recCount
+      recommendationsCount: updatedUsers.length
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

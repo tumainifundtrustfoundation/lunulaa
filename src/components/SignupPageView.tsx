@@ -247,7 +247,7 @@ export default function SignupPageView({
           {/* COMPACT MOBILE TOP ACCENT BAR */}
           <div className="lg:hidden bg-[#1239B5] px-6 py-4 flex items-center justify-between text-white">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+              <p className="text-xs font-bold uppercase tracking-wider text-blue-200">
                 Lupanulla Elimu Hub
               </p>
               <p className="text-sm font-bold text-white">
@@ -264,7 +264,7 @@ export default function SignupPageView({
             <div className="w-full max-w-[340px] mx-auto">
               {/* Heading & Subtitle */}
               <div className="text-center mb-6">
-                <h1 className="font-sans font-extrabold text-[28px] sm:text-[32px] text-[#1239B5] tracking-normal leading-tight">
+                <h1 className="font-sans font-extrabold text-[28px] sm:text-[32px] text-[#1239B5] tracking-normal leading-snug">
                   Student Signup
                 </h1>
                 <p className="mt-1.5 text-xs text-slate-500 font-medium">
@@ -379,7 +379,7 @@ export default function SignupPageView({
 
               {/* Or Signup with */}
               <div className="mt-6 space-y-3">
-                <p className="text-center text-[11px] font-semibold text-slate-600">
+                <p className="text-center text-xs font-semibold text-slate-600">
                   Or Signup with
                 </p>
 
@@ -424,7 +424,7 @@ export default function SignupPageView({
                   </button>
                 </p>
 
-                <p className="text-[11px] text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-400 leading-relaxed">
                   By signing up you agree to our{' '}
                   <button
                     type="button"

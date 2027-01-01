@@ -246,7 +246,7 @@ export default function LoggedInMemberHub({
               >
                 {tab.num && (
                   <span
-                    className={`w-5 h-5 rounded-md text-[11px] font-black inline-flex items-center justify-center ${
+                    className={`w-5 h-5 rounded-md text-xs font-black inline-flex items-center justify-center ${
                       active ? 'bg-white/20 text-white' : 'bg-[#FEF3B3] text-[#0F3D75]'
                     }`}
                   >
@@ -256,7 +256,7 @@ export default function LoggedInMemberHub({
                 <span>{tab.label}</span>
                 {typeof tab.count === 'number' && (
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md ${
+                    className={`text-xs font-mono px-1.5 py-0.5 rounded-md ${
                       active ? 'bg-white/15 text-blue-100' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
@@ -335,12 +335,12 @@ export default function LoggedInMemberHub({
                             <NewPostBadge title={`Video mpya: ${vid.title}`} />
                           </div>
                         )}
-                        <span className="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
+                        <span className="absolute bottom-2 right-2 bg-black/80 text-white text-xs px-1.5 py-0.5 rounded font-mono font-bold">
                           {vid.duration || '10:00'}
                         </span>
                       </div>
                       <div className="p-4 space-y-1.5 flex-1">
-                        <p className="text-[11px] font-bold text-red-600 uppercase">
+                        <p className="text-xs font-bold text-red-600 uppercase">
                           {vid.subject || 'Masomo'} · {vid.level || 'O-Level'}
                         </p>
                         <h4 className="font-bold text-sm text-slate-900 line-clamp-2 group-hover:text-red-600">
@@ -417,11 +417,11 @@ export default function LoggedInMemberHub({
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-extrabold uppercase">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-xs font-extrabold uppercase">
                             <Lock size={11} />
                             Mficho
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-500">
+                          <span className="text-xs font-semibold text-slate-500">
                             {res.classOrForm} · {res.year}
                           </span>
                         </div>
@@ -432,7 +432,7 @@ export default function LoggedInMemberHub({
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-slate-500">{res.fileSize}</span>
+                        <span className="text-xs font-mono text-slate-500">{res.fileSize}</span>
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -532,7 +532,7 @@ export default function LoggedInMemberHub({
                         ) : (
                           <BookOpen size={36} className="text-[#0F3D75]/50" />
                         )}
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-900/85 text-white text-[10px] font-bold">
+                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-900/85 text-white text-xs font-bold">
                           {book.category}
                         </span>
                         {isRecentlyPosted(book.createdAt, idx) && (
@@ -630,7 +630,7 @@ export default function LoggedInMemberHub({
                       className="card-lift bg-white border border-slate-200 hover:border-[#16803C] hover:shadow-md rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs"
                     >
                       <div className="space-y-1.5">
-                        <p className="text-[11px] font-bold text-[#16803C] uppercase">
+                        <p className="text-xs font-bold text-[#16803C] uppercase">
                           {res.resourceType} · {res.classOrForm}
                         </p>
                         <h4 className="font-display font-bold text-sm sm:text-base text-slate-900 line-clamp-2">
@@ -640,7 +640,7 @@ export default function LoggedInMemberHub({
                       </div>
 
                       <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono text-slate-500">{res.fileSize}</span>
+                        <span className="text-xs font-mono text-slate-500">{res.fileSize}</span>
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -682,7 +682,7 @@ export default function LoggedInMemberHub({
                       className="bg-white border border-slate-200 hover:border-[#16803C] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xs transition-all"
                     >
                       <div className="space-y-1.5">
-                        <p className="text-[11px] font-bold text-[#0F3D75] uppercase flex items-center gap-1">
+                        <p className="text-xs font-bold text-[#0F3D75] uppercase flex items-center gap-1">
                           <FileText size={12} />
                           <span>{entry.category || 'Mwongozo wa Mwalimu'}</span>
                         </p>
@@ -754,7 +754,7 @@ export default function LoggedInMemberHub({
           <div className="relative bg-white border border-slate-200 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] z-10">
             <div className="px-5 py-4 bg-[#0F3D75] text-white flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] text-blue-200 font-semibold">
+                <p className="text-xs text-blue-200 font-semibold">
                   {selectedTeacherArticle.category || 'Nyaraka za Mwalimu'}
                 </p>
                 <h3 className="font-display font-bold text-base sm:text-lg truncate">

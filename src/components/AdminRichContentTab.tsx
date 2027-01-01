@@ -655,7 +655,7 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                               setSlug(preset.slug);
                               if (!title) setTitle(preset.label);
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded bg-blue-50 text-[#0F3D75] hover:bg-blue-100 font-semibold border border-blue-200"
+                            className="text-xs px-2 py-0.5 rounded bg-blue-50 text-[#0F3D75] hover:bg-blue-100 font-semibold border border-blue-200"
                           >
                             {preset.slug}
                           </button>
@@ -824,12 +824,12 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F3D75] text-[11px] font-bold border border-blue-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#0F3D75] text-xs font-bold border border-blue-200">
                             {meta.icon}
                             {meta.badge}
                           </span>
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${
                               entry.status === 'published'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -843,7 +843,7 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                             {entry.status === 'published' ? 'Published' : 'Draft'}
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-400">
+                        <span className="text-xs font-mono text-slate-400">
                           /{entry.slug}
                         </span>
                       </div>
@@ -868,7 +868,7 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         Updated {new Date(entry.updatedAt || entry.createdAt).toLocaleDateString()}
                         {entry.updatedByName ? ` · ${entry.updatedByName}` : ''}
                       </span>
@@ -992,7 +992,7 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                           e.currentTarget.style.opacity = '0.25';
                         }}
                       />
-                      <span className="text-[11px] text-slate-500 leading-snug">
+                      <span className="text-xs text-slate-500 leading-snug">
                         Hakikisha picha ya Google Drive imewekwa <strong>Anyone with the link</strong> au tumia link ya moja kwa moja (mf. Vercel Blob).
                       </span>
                     </div>
@@ -1077,10 +1077,10 @@ const AdminRichContentTab: React.FC<AdminRichContentTabProps> = ({
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                         Tangazo
                       </span>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-xs text-slate-400">
                         {new Date(ann.createdAt).toLocaleDateString()}
                       </span>
                     </div>

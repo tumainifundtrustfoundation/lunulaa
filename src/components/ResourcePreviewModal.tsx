@@ -179,7 +179,7 @@ export default function ResourcePreviewModal({
                     <button
                       type="button"
                       onClick={() => setUseGoogleViewer((prev) => !prev)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] text-[11px] font-semibold text-slate-700 hover:text-[#0F3D75] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] text-xs font-semibold text-slate-700 hover:text-[#0F3D75] transition-colors cursor-pointer"
                     >
                       <Globe size={12} />
                       {useGoogleViewer ? 'Direct PDF View' : 'Google PDF Viewer'}
@@ -190,7 +190,7 @@ export default function ResourcePreviewModal({
                       href={directUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-[11px] font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors"
                     >
                       <ExternalLink size={12} />
                       Open Tab
@@ -199,7 +199,7 @@ export default function ResourcePreviewModal({
                   <button
                     type="button"
                     onClick={() => setShowSummary((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#16803C] text-[11px] font-semibold text-slate-700 hover:text-[#16803C] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#16803C] text-xs font-semibold text-slate-700 hover:text-[#16803C] transition-colors cursor-pointer"
                   >
                     <Eye size={12} />
                     {showSummary ? 'Ficha Maelezo' : 'Maelezo Mafupi'}
@@ -234,7 +234,7 @@ export default function ResourcePreviewModal({
               <h3 className="font-serif text-sm font-bold text-slate-900">Muhtasari wa Nyaraka</h3>
               {activeResource.documentExcerpt && (
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D75] block">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#0F3D75] block">
                     Maandishi Halisi Kutoka Kwenye Document
                   </span>
                   <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line font-reading">
@@ -287,7 +287,7 @@ export default function ResourcePreviewModal({
                     className="text-left p-3 rounded-xl border border-slate-200 hover:border-[#0F3D75] bg-slate-50/70 hover:bg-blue-50/40 transition-all cursor-pointer group flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#0F3D75]">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F3D75]">
                         <span className="truncate">{rel.subject}</span>
                         <span>·</span>
                         <span className="text-slate-500">{rel.year}</span>

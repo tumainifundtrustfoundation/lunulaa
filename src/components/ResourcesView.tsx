@@ -1,4 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   Search, 
   Plus, 
@@ -1066,10 +1067,10 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
         });
       }
       await loadResources();
-      alert(language === 'sw' ? 'Vyanzo vimesajiliwa vyema kwenye Database!' : 'Resources seeded successfully to database!');
+      appToast(language === 'sw' ? 'Vyanzo vimesajiliwa vyema kwenye Database!' : 'Resources seeded successfully to database!', 'success');
     } catch (err) {
       console.error('Error seeding resources:', err);
-      alert('Error seeding resources to database.');
+      appToast('Error seeding resources to database.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -1100,7 +1101,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
   // Toggle recommendation
   const handleRecommend = async (res: EducationalResource) => {
     if (!userProfile) {
-      alert(language === 'sw' ? 'Tafadhali ingia kwenye akaunti ili kupendekeza vyanzo.' : 'Please log in to recommend resources.');
+      appToast(language === 'sw' ? 'Tafadhali ingia kwenye akaunti ili kupendekeza vyanzo.' : 'Please log in to recommend resources.', 'warning');
       return;
     }
 
@@ -1163,7 +1164,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       setResources(prev => prev.filter(r => r.id !== id));
     } catch (err) {
       console.error('Failed to delete resource:', err);
-      alert('Failed to delete resource.');
+      appToast('Failed to delete resource.', 'error');
     }
   };
 
@@ -1296,9 +1297,9 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       }
       setIsFormOpen(false);
       if (!isAdmin) {
-        alert(language === 'sw' 
+        appToast(language === 'sw' 
           ? 'Asante! Pendekezo lako la kiungo limetumwa kwa mafanikio. Kiungo hiki kitakaguliwa na msimamizi kabla ya kuchapishwa.' 
-          : 'Thank you! Your suggested educational link has been submitted successfully and is awaiting review by administrators before going live.');
+          : 'Thank you! Your suggested educational link has been submitted successfully and is awaiting review by administrators before going live.', 'success', 6000);
       }
     } catch (err: any) {
       console.error('Error saving educational resource:', err);
@@ -1346,10 +1347,10 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <Library size={320} className="text-cyan-400" />
         </div>
         <div className="relative z-10 space-y-4 max-w-3xl">
-          <span className="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-black uppercase px-3 py-1 rounded-full tracking-wider">
+          <span className="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-black uppercase px-3 py-1 rounded-full tracking-wider">
             {language === 'sw' ? 'Kitovu cha Elimu na Taarifa' : 'Official Educational Directories'}
           </span>
-          <h1 className="text-3xl sm:text-4xl font-display font-black tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl font-display font-black tracking-tight leading-snug">
             {language === 'sw' 
               ? 'Vyanzo Rasmi vya Elimu Tanzania & Kimataifa' 
               : 'Verified Educational Resource Hub'}
@@ -1396,47 +1397,47 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       {/* 2. STATS OVERVIEW BENTO GRID */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm space-y-1">
-          <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
+          <p className="text-xs text-slate-400 font-extrabold uppercase tracking-wider">
             {language === 'sw' ? 'Jumla ya Vyanzo' : 'Total Resources'}
           </p>
           <p className="text-2xl font-display font-black text-slate-900">{resources.length}</p>
-          <div className="flex items-center gap-1 text-[9px] text-slate-550 font-semibold">
+          <div className="flex items-center gap-1 text-xs text-slate-550 font-semibold">
             <Globe size={11} className="text-slate-400" />
             <span>{language === 'sw' ? 'Tovuti zilizosajiliwa' : 'Registered links'}</span>
           </div>
         </div>
 
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm space-y-1">
-          <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
+          <p className="text-xs text-slate-400 font-extrabold uppercase tracking-wider">
             {language === 'sw' ? 'Vilivyothibitishwa' : 'Verified links'}
           </p>
           <p className="text-2xl font-display font-black text-emerald-650 flex items-center gap-1.5">
             {totalVerifiedCount}
             <ShieldCheck size={20} className="stroke-[2.5]" />
           </p>
-          <div className="flex items-center gap-1 text-[9px] text-emerald-600 font-semibold">
+          <div className="flex items-center gap-1 text-xs text-emerald-600 font-semibold">
             <span>{language === 'sw' ? 'Uhifadhi salama na halali' : 'Trusted & secure portals'}</span>
           </div>
         </div>
 
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm space-y-1">
-          <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
+          <p className="text-xs text-slate-400 font-extrabold uppercase tracking-wider">
             {language === 'sw' ? 'Vyanzo vya Nyumbani' : 'Tanzanian Portals'}
           </p>
           <p className="text-2xl font-display font-black text-indigo-650">🇹🇿 {tanzaniaCount}</p>
-          <p className="text-[9px] text-indigo-600 font-semibold">
+          <p className="text-xs text-indigo-600 font-semibold">
             {language === 'sw' ? 'Serikali & Vyuo vya TZ' : 'TZ Government & Colleges'}
           </p>
         </div>
 
         <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-sm space-y-1 col-span-2 md:col-span-1">
-          <p className="text-[10px] text-slate-400 font-extrabold uppercase tracking-wider">
+          <p className="text-xs text-slate-400 font-extrabold uppercase tracking-wider">
             {language === 'sw' ? 'Kipendwa Zaidi' : 'Top Recommended'}
           </p>
           <p className="text-xs font-bold text-slate-800 line-clamp-1 mt-1.5" title={topRecommended?.title}>
             {topRecommended ? topRecommended.title : '—'}
           </p>
-          <div className="flex items-center gap-1 text-[9px] text-amber-600 font-bold uppercase tracking-wider pt-0.5">
+          <div className="flex items-center gap-1 text-xs text-amber-600 font-bold uppercase tracking-wider pt-0.5">
             <ThumbsUp size={10} />
             <span>{topRecommended ? `${topRecommended.recommendationsCount} mapendekezo` : 'Hakuna kura bado'}</span>
           </div>
@@ -1447,7 +1448,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       <div id="necta-results-2026-portal" className="bg-gradient-to-br from-indigo-50/70 via-white to-sky-50/50 border border-indigo-150 rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 text-[10px] font-black uppercase tracking-wider animate-pulse">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 text-xs font-black uppercase tracking-wider animate-pulse">
               ● MATOKEO MPYA 2026
             </span>
             <h2 className="text-xl sm:text-2xl font-display font-black text-slate-900 tracking-tight">
@@ -1476,17 +1477,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-md">
                   Kidato cha 6
                 </span>
-                <span className="text-[9px] font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
+                <span className="text-xs font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
                   Hivi Sasa
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya ACSEE 2026
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya Mtihani wa Utimilifu wa Elimu ya Sekondari ya Juu (ACSEE) kwa mwaka 2026.
               </p>
             </div>
@@ -1494,7 +1495,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://matokeo.necta.go.tz/results/2026/acsee/index.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1505,17 +1506,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-md">
                   Ualimu Msingi
                 </span>
-                <span className="text-[9px] font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
+                <span className="text-xs font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
                   Mpya 2026
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya DPEE 2026
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya stashahada ya ualimu elimu ya msingi (Diploma in Primary Education).
               </p>
             </div>
@@ -1523,7 +1524,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://matokeo.necta.go.tz/results/2026/dpee/index.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Angalia Matokeo' : 'View Results'}</span>
               <ExternalLink size={11} />
@@ -1534,17 +1535,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-teal-50 text-teal-700 border border-teal-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-teal-50 text-teal-700 border border-teal-100 px-2 py-0.5 rounded-md">
                   Ualimu Awali
                 </span>
-                <span className="text-[9px] font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
+                <span className="text-xs font-black uppercase bg-rose-50 text-rose-600 border border-rose-100 px-1.5 py-0.5 rounded-full tracking-wide">
                   Mpya 2026
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya DPPEE 2026
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya stashahada ya ualimu elimu ya awali (Diploma in Pre-Primary Education).
               </p>
             </div>
@@ -1552,7 +1553,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://matokeo.necta.go.tz/results/2026/dppee/index.html"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Angalia Matokeo' : 'View Results'}</span>
               <ExternalLink size={11} />
@@ -1563,17 +1564,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-violet-50 text-violet-700 border border-violet-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-violet-50 text-violet-700 border border-violet-100 px-2 py-0.5 rounded-md">
                   Ualimu Sekondari
                 </span>
-                <span className="text-[9px] font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
                   Diploma
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya DSEE (Ualimu)
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya Mtihani wa Stashahada ya Ualimu Ngazi ya Sekondari (Diploma in Secondary Education).
               </p>
 
@@ -1583,7 +1584,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://necta.go.tz/results/view/dsee"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1594,17 +1595,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-md">
                   Kidato cha 4
                 </span>
-                <span className="text-[9px] font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
                   Kila Mwaka
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya CSEE
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Mkusanyiko rasmi wa matokeo yote ya mitihani ya Kidato cha Nne kutoka NECTA.
               </p>
 
@@ -1614,7 +1615,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://necta.go.tz/results/view/csee"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1625,17 +1626,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-md">
                   Kidato cha 2
                 </span>
-                <span className="text-[9px] font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
                   Upimaji
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya FTNA
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya Upimaji wa Kitaifa wa Kidato cha Pili (Form Two National Assessment).
               </p>
 
@@ -1645,7 +1646,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1656,17 +1657,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-md">
                   Darasa la 7
                 </span>
-                <span className="text-[9px] font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
                   Kila Mwaka
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya PSLE
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya Mtihani wa Kumaliza Elimu ya Msingi (Primary School Leaving).
               </p>
 
@@ -1676,7 +1677,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://necta.go.tz/results/view/psle"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1687,17 +1688,17 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           <div className="bg-white border border-slate-150 hover:border-indigo-400 rounded-2xl p-4.5 transition-all duration-200 shadow-sm hover:shadow-md flex flex-col justify-between gap-3 group">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-black uppercase bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-md">
                   Darasa la 4
                 </span>
-                <span className="text-[9px] font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs font-black uppercase bg-slate-50 text-slate-500 border border-slate-100 px-1.5 py-0.5 rounded-full">
                   Upimaji
                 </span>
               </div>
               <h3 className="font-display font-black text-sm text-slate-900 group-hover:text-indigo-600 transition-colors leading-snug">
                 Matokeo ya SFNA
               </h3>
-              <p className="text-[11px] text-slate-500 leading-normal font-semibold">
+              <p className="text-xs text-slate-500 leading-normal font-semibold">
                 Matokeo ya Upimaji wa Kitaifa wa Darasa la Nne (Standard Four Assessment).
               </p>
 
@@ -1707,7 +1708,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 w-full py-2 px-3 text-center text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
+              className="mt-2 w-full py-2 px-3 text-center text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg flex items-center justify-center gap-1.5 transition-all group-hover:bg-indigo-600 cursor-pointer"
             >
               <span>{language === 'sw' ? 'Portal Rasmi ya NECTA' : 'Official NECTA Portal'}</span>
               <ExternalLink size={11} />
@@ -1717,13 +1718,13 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           {/* Official news portal */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4.5 flex flex-col justify-between gap-3 sm:col-span-2 lg:col-span-3 xl:col-span-2">
             <div className="space-y-1.5">
-              <span className="text-[9px] font-black uppercase bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full w-fit">
+              <span className="text-xs font-black uppercase bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full w-fit">
                 Tangazo Rasmi #71
               </span>
               <h4 className="font-display font-black text-xs sm:text-sm text-slate-900 leading-snug">
                 Taarifa Kuhusu Matokeo ya ACSEE na Ualimu 2026
               </h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed font-semibold">
+              <p className="text-xs text-slate-500 leading-relaxed font-semibold">
                 Soma ripoti kamili ya takwimu, wasichana na wavulana waliofaulu, mabadiliko ya kiwango cha ufaulu, na muhtasari wa usahihishaji kutoka kwa Baraza la Mitihani la Tanzania.
               </p>
             </div>
@@ -1731,7 +1732,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               href="https://necta.go.tz/news/read/71"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-2 px-3 text-center text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/50 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-2 px-3 text-center text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/50 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <span>Soma Taarifa Rasmi (News 71)</span>
               <ExternalLink size={11} />
@@ -1798,11 +1799,11 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
       {/* 3.5 POPULAR CATEGORY PILLS (High-polished touch-friendly selector for students) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
             <Sparkles size={12} className="text-amber-500 animate-pulse" />
             {language === 'sw' ? 'Chujio Haraka cha Makundi' : 'Popular Categories & Quick Filters'}
           </p>
-          <span className="text-[10px] text-slate-400 font-extrabold bg-slate-100/80 px-2 py-0.5 rounded">
+          <span className="text-xs text-slate-400 font-extrabold bg-slate-100/80 px-2 py-0.5 rounded">
             {language === 'sw' ? 'Bofya kuchuja' : 'Click to filter'}
           </span>
         </div>
@@ -1819,7 +1820,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
           >
             <Library size={13} className={selectedCategory === 'all' ? 'text-slate-950' : 'text-slate-400'} />
             <span>{language === 'sw' ? 'Vyote kwa Pamoja' : 'All Resources'}</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
+            <span className={`text-xs font-mono px-1.5 py-0.2 rounded-md ${
               selectedCategory === 'all' ? 'bg-slate-950/20 text-slate-950 font-black' : 'bg-slate-100 text-slate-500'
             }`}>
               {resources.length}
@@ -1863,7 +1864,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                     <span className="w-1.5 h-1.5 rounded-full bg-cyan-550 inline-block animate-ping" />
                   )}
                 </span>
-                <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md ${
+                <span className={`text-xs font-mono px-1.5 py-0.2 rounded-md ${
                   isActive 
                     ? 'bg-white/20 text-white font-black' 
                     : isSpecialGroup
@@ -1883,7 +1884,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
         
         {/* SIDEBAR CATEGORIES NAVIGATION (Quick filter tabs) */}
         <div className="bg-white border border-slate-150 rounded-2xl p-4 shadow-sm space-y-2.5 hidden lg:block">
-          <h3 className="font-display font-extrabold text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2 flex items-center gap-1.5">
+          <h3 className="font-display font-extrabold text-xs uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-2 flex items-center gap-1.5">
             <Library size={12} className="text-cyan-650" />
             {language === 'sw' ? 'Makundi ya Vyanzo' : 'Filter by Category'}
           </h3>
@@ -1897,7 +1898,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
               }`}
             >
               <span>{language === 'sw' ? 'Vyote kwa Pamoja' : 'All Categories'}</span>
-              <span className="text-[10px] opacity-70">({resources.length})</span>
+              <span className="text-xs opacity-70">({resources.length})</span>
             </button>
 
             {CATEGORIES_LIST.map(cat => {
@@ -1918,7 +1919,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                     <Icon size={14} className={isActive ? 'text-slate-950' : 'text-slate-400'} />
                     <span className="truncate">{language === 'sw' ? cat.swLabel : cat.enLabel}</span>
                   </div>
-                  <span className="text-[10px] opacity-70 font-mono">({count})</span>
+                  <span className="text-xs opacity-70 font-mono">({count})</span>
                 </button>
               );
             })}
@@ -1981,14 +1982,14 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                     <div className="space-y-3">
                       {/* Badge / Metadata Header */}
                       <div className="flex items-center justify-between">
-                        <span className="bg-slate-100 text-slate-600 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md flex items-center gap-1 font-mono">
+                        <span className="bg-slate-100 text-slate-600 text-xs font-extrabold uppercase px-2 py-0.5 rounded-md flex items-center gap-1 font-mono">
                           {catObj ? (language === 'sw' ? catObj.swLabel : catObj.enLabel) : res.category}
                         </span>
 
                         <div className="flex items-center gap-1.5">
                           {res.isVerified && (
                             <span 
-                              className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-[8px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-0.5"
+                              className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-0.5"
                               title={language === 'sw' ? 'Chanzo kimehakikiwa kitaalamu na walimu' : 'This educational directory link is verified safe & official'}
                             >
                               <ShieldCheck size={11} className="stroke-[2.5]" />
@@ -1996,7 +1997,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                             </span>
                           )}
 
-                          <span className="text-[10px] font-semibold text-slate-500">
+                          <span className="text-xs font-semibold text-slate-500">
                             {res.region === 'Tanzania' ? '🇹🇿 TZ' : res.region === 'International' ? '🌐 Global' : '🌍 Combined'}
                           </span>
                         </div>
@@ -2009,7 +2010,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                         </h4>
                         
                         {res.institution && (
-                          <p className="text-[10px] font-bold text-slate-400 flex items-center gap-1 uppercase tracking-tight">
+                          <p className="text-xs font-bold text-slate-400 flex items-center gap-1 uppercase tracking-tight">
                             <Building2 size={11} />
                             {res.institution}
                           </p>
@@ -2021,7 +2022,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                           fallbackText={res.description}
                           compact
                           clampLines={3}
-                          className="text-[11px] text-slate-600"
+                          className="text-xs text-slate-600"
                         />
                       </div>
 
@@ -2029,7 +2030,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                       {res.tags && res.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-1">
                           {res.tags.map((tag, i) => (
-                            <span key={i} className="text-[9px] bg-slate-50 text-slate-500 border border-slate-100/80 px-1.5 py-0.2 rounded font-medium">
+                            <span key={i} className="text-xs bg-slate-50 text-slate-500 border border-slate-100/80 px-1.5 py-0.2 rounded font-medium">
                               #{tag}
                             </span>
                           ))}
@@ -2046,7 +2047,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                         {/* Recommend Button */}
                         <button
                           onClick={() => handleRecommend(res)}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase transition-all ${
                             isRecommended 
                               ? 'bg-amber-100 text-amber-700 border border-amber-200' 
                               : 'bg-slate-50 text-slate-500 border border-slate-150 hover:bg-slate-100 hover:text-slate-700'
@@ -2058,7 +2059,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                         </button>
 
                         {/* Click counts (read-only tracking metric) */}
-                        <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider font-mono">
+                        <span className="text-xs text-slate-400 font-bold uppercase tracking-wider font-mono">
                           🖱 {res.clicksCount || 0} {language === 'sw' ? 'Clicks' : 'Visits'}
                         </span>
                       </div>
@@ -2087,7 +2088,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
 
                         <button
                           onClick={() => handleVisitResource(res)}
-                          className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] px-3 py-1.5 rounded-lg uppercase tracking-wide transition-all flex items-center gap-1 hover:gap-1.5"
+                          className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg uppercase tracking-wide transition-all flex items-center gap-1 hover:gap-1.5"
                         >
                           <span>{language === 'sw' ? 'Fungua' : 'Visit'}</span>
                           <ExternalLink size={10} />
@@ -2112,7 +2113,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
         <section className="bg-white rounded-3xl border border-blue-200 p-6 sm:p-8 shadow-sm space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#16803C]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#16803C]">
                 {language === 'sw' ? 'Miongozo ya Vyuo & Kozi' : 'Course & College Guides'}
               </span>
               <h3 className="text-lg sm:text-xl font-black text-[#0F3D75] mt-0.5">
@@ -2124,10 +2125,10 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
             {courseGuides.map((guide) => (
               <article key={guide.id} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0F3D75] border border-blue-200">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#0F3D75] border border-blue-200">
                     {guide.category || 'Course Guide'}
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     {new Date(guide.updatedAt || guide.createdAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -2209,9 +2210,9 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="e.g. https://necta.go.tz"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-mono text-[11px] text-slate-800 focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-mono text-xs text-slate-800 focus:outline-none focus:border-cyan-500"
                 />
-                <p className="text-[10px] text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-400 leading-relaxed">
                   {language === 'sw' ? 'Anwani itakaguliwa kabla ya kuchapishwa. Hakikisha inaanza na http:// au https://' : 'URL will be validated before publication. Must start with http:// or https://.'}
                 </p>
               </div>
@@ -2311,7 +2312,7 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                       <ShieldCheck size={14} className="text-emerald-600" />
                       {language === 'sw' ? 'Weka beji iliyohakikiwa (Verified)' : 'Show Verified Shield Badge'}
                     </p>
-                    <p className="text-[10px] text-slate-450 max-w-xs">
+                    <p className="text-xs text-slate-450 max-w-xs">
                       {language === 'sw' ? 'Thibitisha kuwa kiungo hiki kiko salama na ni tovuti halali.' : 'Verify that this link is active, authentic and highly beneficial.'}
                     </p>
                   </div>
@@ -2333,14 +2334,14 @@ export default function ResourcesView({ language, userProfile }: ResourcesViewPr
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsFormOpen(false)}
-                  className="px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] rounded-xl uppercase tracking-wider transition-all"
+                  className="px-5 py-2.5 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl uppercase tracking-wider transition-all"
                 >
                   {language === 'sw' ? 'Ghairi' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[11px] rounded-xl uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-md disabled:opacity-50"
+                  className="px-6 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs rounded-xl uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-md disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

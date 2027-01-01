@@ -402,7 +402,7 @@ export default function LoginPageView({
           <div className="w-full max-w-[420px] bg-[#8CAFF8] rounded-[28px] px-7 sm:px-10 py-10 sm:py-14 shadow-[0_24px_50px_rgba(15,61,117,0.22)] border border-white/30">
             {/* Heading */}
             <div className="text-center mb-8">
-              <h1 className="font-sans font-extrabold text-3xl sm:text-[32px] text-white tracking-normal leading-tight">
+              <h1 className="font-sans font-extrabold text-3xl sm:text-[32px] text-white tracking-normal leading-snug">
                 {cardTitle}
               </h1>
             </div>
@@ -550,13 +550,13 @@ export default function LoginPageView({
             ) : authTab === 'verify' ? (
               <div className="space-y-5">
                 <div className="bg-white/90 rounded-xl p-3.5 text-center space-y-1">
-                  <p className="text-[11px] font-bold text-slate-500">Verification code sent to</p>
+                  <p className="text-xs font-bold text-slate-500">Verification code sent to</p>
                   <p className="text-xs font-extrabold text-[#0F3D75] truncate">{unverifiedEmail}</p>
                 </div>
 
                 {simulatedOtp && (
                   <div className="bg-white rounded-xl p-3 text-center space-y-0.5">
-                    <p className="text-[10px] font-bold text-slate-500">Verification Code</p>
+                    <p className="text-xs font-bold text-slate-500">Verification Code</p>
                     <p className="text-xl font-mono font-black text-[#003CA8] tracking-[6px]">
                       {simulatedOtp}
                     </p>
@@ -762,7 +762,7 @@ export default function LoginPageView({
                   )}
 
                   {authTab === 'signup' && (
-                    <p className="text-[11px] text-[#0F172A]/80 leading-relaxed">
+                    <p className="text-xs text-[#0F172A]/80 leading-relaxed">
                       By signing up you agree to our{' '}
                       <button
                         type="button"

@@ -995,7 +995,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
               <p className="text-xs font-bold text-slate-900">
                 Orodha ya Udhamini wa Masomo (Tovuti 240+)
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Ufadhili wa Ulaya, Marekani, Kanada, Asia, Australia na Afrika.
               </p>
             </div>
@@ -1349,7 +1349,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit }: 
             </p>
             <h2
               id="school-portal-heading"
-              className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-tight"
+              className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-snug"
             >
               Lupanulla School Portal kwa shule, wazazi na wanafunzi
             </h2>

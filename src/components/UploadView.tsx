@@ -1188,7 +1188,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                     Maandishi Halisi Kutoka Kwenye Document (Auto-Extracted)
                   </span>
                   {extractingExcerpt && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F3D75]">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F3D75]">
                       <Loader2 size={12} className="animate-spin" />
                       Inasoma PDF...
                     </span>
@@ -1200,7 +1200,7 @@ export default function UploadView({ onNavigate, userProfile }: UploadViewProps)
                   </blockquote>
                 ) : null}
                 {excerptStatusNote && (
-                  <p className="text-[11px] text-slate-600">{excerptStatusNote}</p>
+                  <p className="text-xs text-slate-600">{excerptStatusNote}</p>
                 )}
               </div>
             )}

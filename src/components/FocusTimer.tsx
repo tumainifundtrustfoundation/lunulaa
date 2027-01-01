@@ -410,7 +410,7 @@ export default function FocusTimer({ language = 'sw', userProfile, onAwardPoints
             <span className="text-4xl font-extrabold text-slate-800 font-mono tracking-tighter">
               {formatTime(timeLeft)}
             </span>
-            <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mt-1 flex items-center justify-center gap-1">
+            <div className="text-xs uppercase font-bold text-slate-400 tracking-wider mt-1 flex items-center justify-center gap-1">
               {mode === 'focus' ? (
                 <>
                   <Sparkles className="w-3 h-3 text-cyan-500" /> Focus Mode
@@ -468,7 +468,7 @@ export default function FocusTimer({ language = 'sw', userProfile, onAwardPoints
               setIsActive(false);
               setMode(m.id as TimerMode);
             }}
-            className={`py-2 text-[11px] font-bold rounded-xl text-center transition-all ${
+            className={`py-2 text-xs font-bold rounded-xl text-center transition-all ${
               mode === m.id 
                 ? m.activeColor 
                 : 'text-slate-500 hover:text-slate-700'
@@ -481,7 +481,7 @@ export default function FocusTimer({ language = 'sw', userProfile, onAwardPoints
 
       {/* Duration Adjustments (Collapsible / Advanced settings) */}
       <div className="border-t border-slate-100 pt-4 space-y-3">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Muda wa Dakika</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Muda wa Dakika</span>
         <div className="space-y-2 text-xs">
           {/* Focus Adjustment */}
           <div className="flex items-center justify-between">

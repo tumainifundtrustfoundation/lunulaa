@@ -193,14 +193,14 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
               className="space-y-3"
             >
               <div className="flex items-center gap-2">
-                <span className={`inline-flex items-center gap-1 bg-white/10 ${activeSlide.badgeBg} ${activeSlide.badgeText} text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest border`}>
+                <span className={`inline-flex items-center gap-1 bg-white/10 ${activeSlide.badgeBg} ${activeSlide.badgeText} text-xs font-black px-3 py-1 rounded-full uppercase tracking-widest border`}>
                   {activeSlide.badge}
                 </span>
-                <span className="text-[10px] text-slate-400 font-extrabold tracking-wider uppercase">• Tukio Muhimu</span>
+                <span className="text-xs text-slate-400 font-extrabold tracking-wider uppercase">• Tukio Muhimu</span>
               </div>
 
               <div className="space-y-1">
-                <h2 className="text-lg sm:text-2xl font-display font-black text-white leading-tight uppercase tracking-tight">
+                <h2 className="text-lg sm:text-2xl font-display font-black text-white leading-snug uppercase tracking-tight">
                   {activeSlide.title}
                 </h2>
                 <p className="text-cyan-400 text-xs sm:text-sm font-bold tracking-wide uppercase">
@@ -256,7 +256,7 @@ export default function RotatingBanner({ onNavigate }: RotatingBannerProps) {
         </button>
         
         {/* Visual indicators */}
-        <div className="flex items-center gap-1 px-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl text-[10px] font-mono font-bold text-slate-400">
+        <div className="flex items-center gap-1 px-2.5 bg-slate-900/60 border border-slate-800/80 rounded-xl text-xs font-mono font-bold text-slate-400">
           <span>{currentIndex + 1}</span>
           <span className="opacity-50">/</span>
           <span>{slides.length}</span>

@@ -313,7 +313,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
       {/* ── MATUKIO MUHIMU: FLOATING LEFT-TO-RIGHT MARQUEE TICKER ── */}
       <div className="bg-amber-500/10 border-b border-slate-100 py-2.5 px-4 overflow-hidden relative flex items-center gap-3">
         {/* Fixed Title Label on the left to indicate what it is */}
-        <div className="bg-amber-600 text-white text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-md shadow-sm shrink-0 flex items-center gap-1 z-20">
+        <div className="bg-amber-600 text-white text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-md shadow-sm shrink-0 flex items-center gap-1 z-20">
           <Sparkles size={11} className="animate-spin-slow text-amber-100" />
           <span>Matukio Muhimu</span>
         </div>
@@ -322,7 +322,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
         <div className="relative w-full overflow-hidden flex items-center h-6">
           <div className="animate-marquee-ltr flex items-center gap-12 select-none">
             {getScrollingEvents().length === 0 ? (
-              <span className="text-[11px] font-bold text-slate-500">
+              <span className="text-xs font-bold text-slate-500">
                 Hakuna matukio yaliyopangwa kwa sasa. Ongeza ratiba yako mpya sasa!
               </span>
             ) : (
@@ -335,12 +335,12 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   className="inline-flex items-center gap-2 hover:scale-[1.02] transition-all text-left group cursor-pointer"
                   title="Bofya kufungua tukio hili"
                 >
-                  <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${ev.color} tracking-wider shrink-0`}>
+                  <span className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${ev.color} tracking-wider shrink-0`}>
                     {ev.badge}
                   </span>
                   <span className="text-xs font-bold text-slate-700 group-hover:text-cyan-600 transition-colors flex items-center gap-1.5 whitespace-nowrap">
                     {ev.title} 
-                    <span className="text-[10px] text-cyan-600 font-mono">({getCountdownString(ev.rawDate)})</span>
+                    <span className="text-xs text-cyan-600 font-mono">({getCountdownString(ev.rawDate)})</span>
                   </span>
                   <span className="text-slate-300 font-bold ml-1">|</span>
                 </button>
@@ -358,7 +358,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
               <BellRing size={20} className="text-white" />
             </div>
             <div className="space-y-0.5">
-              <span className="inline-block bg-white/25 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded mb-1">
+              <span className="inline-block bg-white/25 text-xs font-black uppercase tracking-widest px-2 py-0.5 rounded mb-1">
                 Kumbusho la Siku 1 Kabla!
               </span>
               <h4 className="text-xs sm:text-sm font-black leading-snug">
@@ -375,7 +375,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 ))}
                 {" "}kesho tarehe {new Date(new Date().setDate(new Date().getDate() + 1)).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'long', year: 'numeric' })}!
               </h4>
-              <p className="text-[11px] text-white/90 font-medium">
+              <p className="text-xs text-white/90 font-medium">
                 Kipindi hiki kimekaribia! Fanya mazoezi ya mitihani au pitia dondoo zako sasa ili ujiandae kikamilifu.
               </p>
             </div>
@@ -387,7 +387,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 // Open the first tomorrow event details
                 setActiveDetailEvent(getTomorrowEvents()[0]);
               }}
-              className="bg-white text-rose-700 font-black text-[11px] uppercase tracking-wider px-3.5 py-2 rounded-xl shadow hover:bg-rose-50 transition-all cursor-pointer"
+              className="bg-white text-rose-700 font-black text-xs uppercase tracking-wider px-3.5 py-2 rounded-xl shadow hover:bg-rose-50 transition-all cursor-pointer"
             >
               Maelezo
             </button>
@@ -407,7 +407,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.15),rgba(255,255,255,0))] pointer-events-none"></div>
         
         <div className="space-y-2 relative z-10">
-          <span className="inline-flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full border border-cyan-400/20">
+          <span className="inline-flex items-center gap-1.5 bg-cyan-500/20 text-cyan-300 text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full border border-cyan-400/20">
             <Clock size={12} className="animate-pulse" /> Kalenda na Ratiba Halisi
           </span>
           <h2 className="text-xl sm:text-2xl font-display font-black tracking-tight text-white uppercase">
@@ -437,14 +437,14 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
               <BellOff size={16} className="text-rose-400 shrink-0" />
             )}
             <div>
-              <span className="block text-[8px] font-black uppercase text-slate-400 tracking-wider">Kumbusho</span>
-              <span className="text-[10px] font-black">{globalRemindersEnabled ? "ZIMEWASHWA" : "ZIMEZIMWA"}</span>
+              <span className="block text-xs font-black uppercase text-slate-400 tracking-wider">Kumbusho</span>
+              <span className="text-xs font-black">{globalRemindersEnabled ? "ZIMEWASHWA" : "ZIMEZIMWA"}</span>
             </div>
           </button>
 
           <div className="flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2.5 rounded-2xl shrink-0 backdrop-blur-md">
             <div className="text-right">
-              <span className="block text-[9px] font-black uppercase text-slate-400 tracking-wider">Malengo ya Kusoma</span>
+              <span className="block text-xs font-black uppercase text-slate-400 tracking-wider">Malengo ya Kusoma</span>
               <span className="text-xs font-black text-slate-100">{totalCompletedEvents} / {events.length} Mazoezi Mapishi</span>
             </div>
             <CheckCircle2 size={22} className="text-cyan-400" />
@@ -478,7 +478,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   setCurrentMonth(now.getMonth());
                   setCurrentYear(now.getFullYear());
                 }}
-                className="px-2.5 py-1 text-[10px] font-bold text-slate-500 hover:bg-slate-100 rounded-lg transition-colors"
+                className="px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 Leo
               </button>
@@ -494,7 +494,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
           {/* Calendar Grid Header (Days of week) */}
           <div className="grid grid-cols-7 gap-1 text-center border-b border-slate-100 pb-2">
             {['Jp', 'Jt', 'Jn', 'Jt', 'Al', 'Ij', 'Jm'].map((d, index) => (
-              <span key={index} className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+              <span key={index} className="text-xs font-black uppercase text-slate-400 tracking-wider">
                 {d}
               </span>
             ))}
@@ -558,10 +558,10 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 return (
                   <div key={exam.id} className="bg-white border border-slate-200 p-3 rounded-xl flex flex-col justify-between space-y-1">
                     <div>
-                      <span className="block text-[10px] font-black uppercase text-slate-800">{exam.name}</span>
-                      <span className="text-[9px] text-slate-400 font-semibold">{exam.desc}</span>
+                      <span className="block text-xs font-black uppercase text-slate-800">{exam.name}</span>
+                      <span className="text-xs text-slate-400 font-semibold">{exam.desc}</span>
                     </div>
-                    <span className="block text-[10px] font-black text-cyan-700 font-mono mt-1">
+                    <span className="block text-xs font-black text-cyan-700 font-mono mt-1">
                       {getCountdownString(exam.date)}
                     </span>
                   </div>
@@ -580,7 +580,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
             {/* Header for selected day */}
             <div className="flex items-center justify-between">
               <div>
-                <span className="block text-[9px] font-black uppercase text-slate-400 tracking-wider">Ratiba ya Siku</span>
+                <span className="block text-xs font-black uppercase text-slate-400 tracking-wider">Ratiba ya Siku</span>
                 <span className="text-sm font-black text-slate-900 uppercase">
                   {selectedDate ? new Date(selectedDate).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
                 </span>
@@ -600,7 +600,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 <h4 className="text-xs font-black uppercase text-slate-900">Sajili Kipindi Kipya</h4>
                 
                 <div className="space-y-1">
-                  <label className="block text-[9px] font-extrabold uppercase text-slate-400">Jina la Kipindi (e.g. Maswali ya Optics)</label>
+                  <label className="block text-xs font-extrabold uppercase text-slate-400">Jina la Kipindi (e.g. Maswali ya Optics)</label>
                   <input
                     type="text"
                     required
@@ -613,7 +613,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="block text-[9px] font-extrabold uppercase text-slate-400">Somo (e.g. Physics)</label>
+                    <label className="block text-xs font-extrabold uppercase text-slate-400">Somo (e.g. Physics)</label>
                     <input
                       type="text"
                       placeholder="e.g. Chemistry"
@@ -623,7 +623,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-[9px] font-extrabold uppercase text-slate-400">Tarehe ya Tukio</label>
+                    <label className="block text-xs font-extrabold uppercase text-slate-400">Tarehe ya Tukio</label>
                     <input
                       type="date"
                       required
@@ -635,7 +635,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-[9px] font-extrabold uppercase text-slate-400">Maelezo/Malengo binafsi</label>
+                  <label className="block text-xs font-extrabold uppercase text-slate-400">Maelezo/Malengo binafsi</label>
                   <textarea
                     placeholder="e.g. Kupima uwezo kwenye mada ya Organic Chemistry"
                     value={eventNotes}
@@ -653,7 +653,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                     onChange={(e) => setEventWantsReminder(e.target.checked)}
                     className="w-4 h-4 text-cyan-600 border-slate-300 rounded focus:ring-cyan-500 cursor-pointer"
                   />
-                  <label htmlFor="eventWantsReminder" className="text-[10px] font-black uppercase text-slate-600 cursor-pointer flex items-center gap-1">
+                  <label htmlFor="eventWantsReminder" className="text-xs font-black uppercase text-slate-600 cursor-pointer flex items-center gap-1">
                     <Bell size={12} className="text-cyan-600" />
                     Nikumbushe siku 1 kabla ya tukio hili
                   </label>
@@ -684,10 +684,10 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                 ) : activeDayEvents.length === 0 ? (
                   <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl bg-white/60 space-y-2">
                     <ListTodo className="mx-auto text-slate-300" size={32} />
-                    <p className="text-[10px] text-slate-400 font-extrabold uppercase">Hakuna ratiba leo</p>
+                    <p className="text-xs text-slate-400 font-extrabold uppercase">Hakuna ratiba leo</p>
                     <button 
                       onClick={() => setShowEventForm(true)}
-                      className="text-[10px] font-black text-cyan-600 hover:text-cyan-700 uppercase"
+                      className="text-xs font-black text-cyan-600 hover:text-cyan-700 uppercase"
                     >
                       Bofya kuongeza ratiba mpya
                     </button>
@@ -717,18 +717,18 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                           </button>
                           
                           <div className="space-y-0.5">
-                            <p className={`text-xs font-bold leading-tight ${
+                            <p className={`text-xs font-bold leading-snug ${
                               ev.isCompleted ? 'line-through text-slate-400' : 'text-slate-800'
                             }`}>
                               {ev.title}
                             </p>
                             {ev.subject && (
-                              <span className="inline-block text-[8px] uppercase font-black tracking-wider bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
+                              <span className="inline-block text-xs uppercase font-black tracking-wider bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">
                                 {ev.subject}
                               </span>
                             )}
                             {ev.notes && (
-                              <p className="text-[10px] text-slate-500 font-medium italic mt-0.5">
+                              <p className="text-xs text-slate-500 font-medium italic mt-0.5">
                                 {ev.notes}
                               </p>
                             )}
@@ -753,7 +753,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
           </div>
 
           {/* Quick study Tip display */}
-          <div className="border-t border-slate-150 pt-3 mt-4 text-[10px] text-slate-500 leading-relaxed font-semibold flex items-center gap-1.5">
+          <div className="border-t border-slate-150 pt-3 mt-4 text-xs text-slate-500 leading-relaxed font-semibold flex items-center gap-1.5">
             <BookOpen size={12} className="text-cyan-600" />
             <span>Chagua siku kwenye kalenda kuona na kupanga vipindi vyako binafsi vya kujiandaa.</span>
           </div>
@@ -774,10 +774,10 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
               >
                 <Plus size={16} className="rotate-45" />
               </button>
-              <span className={`inline-block text-[9px] font-black uppercase px-2.5 py-1 rounded-full ${activeDetailEvent.color} tracking-wider mb-2`}>
+              <span className={`inline-block text-xs font-black uppercase px-2.5 py-1 rounded-full ${activeDetailEvent.color} tracking-wider mb-2`}>
                 {activeDetailEvent.badge}
               </span>
-              <h3 className="text-base font-black tracking-tight uppercase leading-tight">
+              <h3 className="text-base font-black tracking-tight uppercase leading-snug">
                 {activeDetailEvent.title.replace('🚨 MTIIHANI WA TAIFA: ', '').replace('📅 RATIBA: ', '')}
               </h3>
             </div>
@@ -789,7 +789,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   <Calendar size={18} className="text-cyan-600" />
                 </div>
                 <div>
-                  <span className="block text-[9px] font-black uppercase text-slate-400">Tarehe ya Tukio</span>
+                  <span className="block text-xs font-black uppercase text-slate-400">Tarehe ya Tukio</span>
                   <span className="text-xs font-black text-slate-800">
                     {new Date(activeDetailEvent.rawDate).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })}
                   </span>
@@ -801,7 +801,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   <Clock size={18} className="text-rose-600 animate-pulse" />
                 </div>
                 <div>
-                  <span className="block text-[9px] font-black uppercase text-rose-400">Muda Unaobaki (Countdown)</span>
+                  <span className="block text-xs font-black uppercase text-rose-400">Muda Unaobaki (Countdown)</span>
                   <span className="text-xs font-black text-rose-700 font-mono">
                     {getCountdownString(activeDetailEvent.rawDate)}
                   </span>
@@ -809,7 +809,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
               </div>
 
               <div className="space-y-1 bg-slate-50 p-4 rounded-2xl">
-                <span className="block text-[9px] font-black uppercase text-slate-400">Maelezo ya Tukio</span>
+                <span className="block text-xs font-black uppercase text-slate-400">Maelezo ya Tukio</span>
                 <p className="text-xs text-slate-700 font-semibold leading-relaxed">
                   {activeDetailEvent.desc}
                 </p>
@@ -821,7 +821,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   <div className="flex items-center gap-2">
                     <BellRing size={16} className={registeredReminders.includes(activeDetailEvent.id) ? "text-cyan-600 animate-bounce" : "text-slate-400"} />
                     <div>
-                      <span className="block text-[9px] font-black uppercase text-slate-500">Majiandikisho ya Kumbusho</span>
+                      <span className="block text-xs font-black uppercase text-slate-500">Majiandikisho ya Kumbusho</span>
                       <span className="text-xs font-black text-slate-800">
                         {registeredReminders.includes(activeDetailEvent.id) ? 'Kumbusho Siku 1 Kabla Lipo Active' : 'Kumbusho Halipo Active'}
                       </span>
@@ -831,7 +831,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                   <button
                     type="button"
                     onClick={() => toggleReminderRegistration(activeDetailEvent.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                       registeredReminders.includes(activeDetailEvent.id)
                         ? 'bg-rose-100 hover:bg-rose-200 text-rose-700'
                         : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm'
@@ -840,7 +840,7 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
                     {registeredReminders.includes(activeDetailEvent.id) ? 'Zima Kumbusho' : 'Washa Kumbusho'}
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-500 font-medium leading-relaxed">
+                <p className="text-xs text-slate-500 font-medium leading-relaxed">
                   Ukisajili kumbusho hili, mfumo utakukumbusha hapa masaa 24 kabla ya tukio kuanza. Taarifa hizi zinatunzwa salama kwenye kifaa chako binafsi.
                 </p>
               </div>
@@ -849,8 +849,8 @@ export default function CalendarBanner({ userProfile, onNavigate }: CalendarBann
               <div className="bg-emerald-50/60 border border-emerald-100 p-4 rounded-2xl flex gap-3">
                 <Sparkles className="text-emerald-600 shrink-0 mt-0.5" size={16} />
                 <div className="space-y-1">
-                  <span className="block text-[9px] font-black uppercase text-emerald-800">Ushauri na Hamasa</span>
-                  <p className="text-[11px] text-emerald-800 font-semibold leading-relaxed">
+                  <span className="block text-xs font-black uppercase text-emerald-800">Ushauri na Hamasa</span>
+                  <p className="text-xs text-emerald-800 font-semibold leading-relaxed">
                     {activeDetailEvent.type === 'necta_exam' 
                       ? "Nguvu ya kufanikiwa ipo mikononi mwako! Anza kujiandaa mapema kupitia Zoezi la Saa na ufanye mitihani ya miaka iliyopita. Ukweli ni kwamba kufanya mazoezi kwa bidii ndio siri ya kupata daraja bora zaidi (Division I / Distinctions)."
                       : "Panga muda wako vizuri na ufuate ratiba yako kwa uaminifu. Kila hatua ndogo unayopiga leo inakusogeza karibu na ushindi wako mkubwa wa kitaifa!"

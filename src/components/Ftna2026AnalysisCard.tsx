@@ -43,7 +43,7 @@ export default function Ftna2026AnalysisCard() {
       {/* Top Accent Header */}
       <div className="bg-[#0F3D75] text-white px-5 py-6 sm:px-7 sm:py-7 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#FDE047]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#FDE047]">
             <Clock size={12} />
             <span>{FTNA_2026_ANALYSIS_META.publishedDate} · Ripoti Maalum</span>
           </span>
@@ -51,7 +51,7 @@ export default function Ftna2026AnalysisCard() {
             href={FTNA_2026_ANALYSIS_META.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-slate-200 hover:text-[#FDE047] underline decoration-slate-400/60"
+            className="inline-flex items-center gap-1 text-xs font-bold text-slate-200 hover:text-[#FDE047] underline decoration-slate-400/60"
           >
             <span>Chanzo Rasmi: NECTA 2026</span>
             <ExternalLink size={11} />
@@ -106,34 +106,34 @@ export default function Ftna2026AnalysisCard() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl bg-[#F6F8FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
-              <p className="text-[10px] font-bold uppercase text-slate-500">GPA Bora (#1)</p>
+              <p className="text-xs font-bold uppercase text-slate-500">GPA Bora (#1)</p>
               <p className="font-display font-extrabold text-xl text-[#0F3D75] dark:text-white tabular-nums">
                 {FTNA_2026_ANALYSIS_META.gpaMin}
               </p>
-              <p className="text-[10px] text-slate-500">St. Francis Girls&apos;</p>
+              <p className="text-xs text-slate-500">St. Francis Girls&apos;</p>
             </div>
             <div className="rounded-xl bg-[#F6F8FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
-              <p className="text-[10px] font-bold uppercase text-slate-500">Ufaulu Div I (Top 50)</p>
+              <p className="text-xs font-bold uppercase text-slate-500">Ufaulu Div I (Top 50)</p>
               <p className="font-display font-extrabold text-xl text-[#16803C] tabular-nums">
                 {FTNA_2026_ANALYSIS_META.div1Percent}
               </p>
-              <p className="text-[10px] text-slate-500 tabular-nums">
+              <p className="text-xs text-slate-500 tabular-nums">
                 5,628 / 5,667 (Div 0: 0)
               </p>
             </div>
             <div className="rounded-xl bg-[#F6F8FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
-              <p className="text-[10px] font-bold uppercase text-slate-500">Mikoa Kinara</p>
+              <p className="text-xs font-bold uppercase text-slate-500">Mikoa Kinara</p>
               <p className="font-display font-extrabold text-xl text-[#0F3D75] dark:text-white tabular-nums">
                 Dar &amp; Pwani
               </p>
-              <p className="text-[10px] text-slate-500">Shule 10 kila mkoa (40%)</p>
+              <p className="text-xs text-slate-500">Shule 10 kila mkoa (40%)</p>
             </div>
             <div className="rounded-xl bg-[#F6F8FA] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
-              <p className="text-[10px] font-bold uppercase text-slate-500">Shule za Serikali</p>
+              <p className="text-xs font-bold uppercase text-slate-500">Shule za Serikali</p>
               <p className="font-display font-extrabold text-xl text-[#0F3D75] dark:text-white tabular-nums">
                 {FTNA_2026_ANALYSIS_META.govtCount} / 50
               </p>
-              <p className="text-[10px] text-slate-500">GPA wastani 1.3185</p>
+              <p className="text-xs text-slate-500">GPA wastani 1.3185</p>
             </div>
           </div>
 
@@ -271,7 +271,7 @@ export default function Ftna2026AnalysisCard() {
                       <p className="font-display font-bold text-sm text-[#0F3D75] dark:text-white">
                         {group.label}
                       </p>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
                         {group.summary}
                       </p>
                     </div>
@@ -323,7 +323,7 @@ export default function Ftna2026AnalysisCard() {
                                     {s.name}
                                   </a>
                                   {s.ownership === 'government' && (
-                                    <span className="ml-1.5 inline-block text-[10px] font-bold text-[#16803C] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded">
+                                    <span className="ml-1.5 inline-block text-xs font-bold text-[#16803C] bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded">
                                       Serikali
                                     </span>
                                   )}
@@ -350,7 +350,7 @@ export default function Ftna2026AnalysisCard() {
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 leading-relaxed">
             Kumbuka: Nafasi ya 16 (Bethel Sabs Girls&apos;, S0268) na nafasi ya 17 (Bright Future, S7071) zilifungana kwa GPA ya <strong>1.2129</strong>.
           </p>
         </section>
@@ -444,7 +444,7 @@ export default function Ftna2026AnalysisCard() {
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 leading-relaxed">
             Shule za binafsi ziliongoza kwa wastani wa GPA ({FTNA_2026_ANALYSIS_META.privateAvgGpa}) dhidi ya shule za serikali ({FTNA_2026_ANALYSIS_META.govtAvgGpa}), tofauti ya <strong>0.0634</strong> tu — ikionyesha kuwa shule maalum za serikali zina ushindani mkubwa sana.
           </p>
         </section>

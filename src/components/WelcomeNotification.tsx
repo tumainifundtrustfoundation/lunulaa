@@ -112,14 +112,14 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
               <div className="flex justify-between items-start mb-4 pt-2 shrink-0">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="bg-cyan-100 text-cyan-800 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg tracking-wider flex items-center gap-1">
+                    <span className="bg-cyan-100 text-cyan-800 text-xs font-black uppercase px-2.5 py-1 rounded-lg tracking-wider flex items-center gap-1">
                       <Sparkles size={12} className="animate-pulse" /> Karibu Lupanulla Elimu Hub
                     </span>
-                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg tracking-wider flex items-center gap-1">
+                    <span className="bg-emerald-100 text-emerald-800 text-xs font-black uppercase px-2.5 py-1 rounded-lg tracking-wider flex items-center gap-1">
                       <Gift size={12} /> 100% Bure & Kidijitali
                     </span>
                   </div>
-                  <h2 className="font-display font-black text-xl sm:text-2xl text-slate-900 leading-tight uppercase mt-2">
+                  <h2 className="font-display font-black text-xl sm:text-2xl text-slate-900 leading-snug uppercase mt-2">
                     Gundua Faida za Kipekee za Lupanulla!
                   </h2>
                 </div>
@@ -155,7 +155,7 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
                           {b.title}
                           <CheckCircle2 size={13} className="text-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity" />
                         </h4>
-                        <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed font-bold">
+                        <p className="text-xs text-slate-500 leading-relaxed font-bold">
                           {b.description}
                         </p>
                       </div>
@@ -169,7 +169,7 @@ export default function WelcomeNotification({ onNavigate, isOpenExternal, onClos
                     <p className="text-xs font-black text-cyan-950 flex items-center gap-1">
                       <TrendingUp size={14} className="text-cyan-600" /> Malengo Yetu Kuu (Vision & Mission)
                     </p>
-                    <p className="text-[11px] text-cyan-900/80 leading-relaxed font-semibold italic">
+                    <p className="text-xs text-cyan-900/80 leading-relaxed font-semibold italic">
                       "Kuwaunganisha watu (walimu, wanafunzi na wasio wanafunzi katika ujifunzaji na fursa)."
                     </p>
                   </div>

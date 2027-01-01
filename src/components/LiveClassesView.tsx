@@ -224,17 +224,17 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
               >
                 {/* Live glow header badge */}
                 {c.status === 'live' && (
-                  <div className="absolute top-0 right-0 bg-red-600 text-white font-black text-[8px] uppercase tracking-widest px-3 py-1 rounded-bl-xl animate-pulse">
+                  <div className="absolute top-0 right-0 bg-red-600 text-white font-black text-xs uppercase tracking-widest px-3 py-1 rounded-bl-xl animate-pulse">
                     {dict.liveBadge}
                   </div>
                 )}
                 
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <span className="bg-slate-100 text-slate-700 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                    <span className="bg-slate-100 text-slate-700 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded">
                       {c.subject}
                     </span>
-                    <span className="bg-slate-100 text-slate-700 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                    <span className="bg-slate-100 text-slate-700 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded">
                       {c.grade}
                     </span>
                   </div>
@@ -245,7 +245,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
                   <div className="space-y-1.5 text-xs text-slate-500 font-semibold pt-1">
                     <p className="flex items-center gap-1.5 text-slate-700">
-                      <span className="font-bold text-[10px] text-slate-400 uppercase">{dict.teacher}:</span> {c.teacher}
+                      <span className="font-bold text-xs text-slate-400 uppercase">{dict.teacher}:</span> {c.teacher}
                     </p>
                     <p className="flex items-center gap-1.5">
                       <Calendar size={13} className="text-slate-400" /> {new Date(c.date).toLocaleDateString()}
@@ -257,7 +257,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                       <Users size={13} className="text-slate-400" /> {c.enrolledStudentsCount} {dict.enrolled}
                     </p>
                     <p className="flex items-center gap-1.5 text-indigo-600">
-                      <span className="font-bold text-[10px] text-slate-400 uppercase">{dict.platform}:</span> {c.platform}
+                      <span className="font-bold text-xs text-slate-400 uppercase">{dict.platform}:</span> {c.platform}
                     </p>
                   </div>
                 </div>
@@ -266,7 +266,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                   <button 
                     disabled={c.isCheckedIn}
                     onClick={() => handleCheckIn(c.id)}
-                    className={`flex-1 py-2 rounded-xl text-[11px] font-bold uppercase transition-all border ${
+                    className={`flex-1 py-2 rounded-xl text-xs font-bold uppercase transition-all border ${
                       c.isCheckedIn 
                         ? 'bg-green-150 border-green-200 text-green-800 font-black flex items-center justify-center gap-1' 
                         : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
@@ -285,7 +285,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                     href={c.url === '#' ? undefined : c.url}
                     target="_blank"
                     rel="noreferrer"
-                    className={`flex-1 py-2 rounded-xl text-[11px] font-black uppercase text-center transition-all shadow-sm flex items-center justify-center gap-1 ${
+                    className={`flex-1 py-2 rounded-xl text-xs font-black uppercase text-center transition-all shadow-sm flex items-center justify-center gap-1 ${
                       c.status === 'live' 
                         ? 'bg-red-600 hover:bg-red-700 text-white shadow-red-600/10' 
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -335,19 +335,19 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                       <Play size={18} className="fill-current ml-0.5" />
                     </div>
                   </div>
-                  <span className="absolute bottom-2 right-2 bg-slate-950/80 text-white text-[10px] font-extrabold px-2 py-0.5 rounded">
+                  <span className="absolute bottom-2 right-2 bg-slate-950/80 text-white text-xs font-extrabold px-2 py-0.5 rounded">
                     {r.duration}
                   </span>
                 </div>
                 
                 <div className="p-4 space-y-1.5">
-                  <span className="bg-cyan-50 text-cyan-800 text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                  <span className="bg-cyan-50 text-cyan-800 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded">
                     {r.subject}
                   </span>
                   <h4 className="font-display font-bold text-slate-950 text-sm leading-snug group-hover:text-cyan-600 transition-colors line-clamp-2">
                     {r.title}
                   </h4>
-                  <div className="flex justify-between items-center text-[10px] text-slate-400 font-bold pt-1.5">
+                  <div className="flex justify-between items-center text-xs text-slate-400 font-bold pt-1.5">
                     <span>{r.teacher}</span>
                     <span>{r.views.toLocaleString()} {dict.views}</span>
                   </div>
@@ -378,7 +378,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
             <form onSubmit={handleScheduleClass} className="space-y-4 text-xs sm:text-sm font-semibold text-slate-700">
               <div className="space-y-1.5">
-                <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.topicLabel}</label>
+                <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.topicLabel}</label>
                 <input 
                   type="text"
                   required
@@ -391,7 +391,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.subjectLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.subjectLabel}</label>
                   <select
                     value={scheduledSubject}
                     onChange={(e: any) => setScheduledSubject(e.target.value)}
@@ -409,7 +409,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.teacherLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.teacherLabel}</label>
                   <input 
                     type="text"
                     required
@@ -423,7 +423,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.dateLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.dateLabel}</label>
                   <input 
                     type="date"
                     required
@@ -434,7 +434,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.timeLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.timeLabel}</label>
                   <input 
                     type="time"
                     required
@@ -447,7 +447,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.durationLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.durationLabel}</label>
                   <input 
                     type="number"
                     required
@@ -458,7 +458,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.platform}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.platform}</label>
                   <select
                     value={scheduledPlatform}
                     onChange={(e: any) => setScheduledPlatform(e.target.value)}
@@ -471,7 +471,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
                 </div>
 
                 <div className="space-y-1.5 col-span-1">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.gradeLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.gradeLabel}</label>
                   <select
                     value={scheduledGrade}
                     onChange={(e) => setScheduledGrade(e.target.value)}
@@ -486,7 +486,7 @@ export default function LiveClassesView({ language, userProfile }: LiveClassesVi
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">
+                <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">
                   {language === 'sw' ? 'Kiungo cha Darasa (Meeting URL)' : 'Live Meeting URL'}
                 </label>
                 <input

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   FileText, 
   ArrowLeft, 
@@ -176,7 +177,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
   const handleOpenNoteModal = (pageNumber?: number, existingNote?: PDFPageNote) => {
     if (!userProfile?.uid) {
-      alert('🔒 TAFADHALI INGIA KWENYE AKAUNTI:\nKuhifadhi notisi za ukurasa ni huduma inayohitaji uwe umeingia kwenye akaunti yako ya Lupanulla.');
+      appToast('Tafadhali ingia kwenye akaunti yako ili kuhifadhi notisi za ukurasa.', 'warning');
       return;
     }
     if (existingNote) {
@@ -194,11 +195,11 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   const handleSavePageNote = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!userProfile?.uid) {
-      alert('🔒 TAFADHALI INGIA KWENYE AKAUNTI:\nKuhifadhi notisi za ukurasa ni huduma inayohitaji uwe umeingia kwenye akaunti yako ya Lupanulla.');
+      appToast('Tafadhali ingia kwenye akaunti yako ili kuhifadhi notisi za ukurasa.', 'warning');
       return;
     }
     if (!noteText.trim()) {
-      alert('Tafadhali andika maelezo au notisi yako.');
+      appToast('Tafadhali andika maelezo au notisi yako.', 'warning');
       return;
     }
 
@@ -217,7 +218,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
       await loadPageNotes();
     } catch (err: any) {
       console.error('Error saving PDF page note:', err);
-      alert('Kuna tatizo wakati wa kuhifadhi notisi: ' + (err.message || err));
+      appToast('Kuna tatizo wakati wa kuhifadhi notisi: ' + (err.message || err), 'error');
     } finally {
       setIsSavingNote(false);
     }
@@ -245,7 +246,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
   const handleOpenVocabModal = (prefillWord?: string, existingItem?: VocabularyItem) => {
     if (!userProfile?.uid) {
-      alert('🔒 TAFADHALI INGIA KWENYE AKAUNTI:\nKuhifadhi msamiati ni huduma inayohitaji uwe umeingia kwenye akaunti yako ya Lupanulla.');
+      appToast('Tafadhali ingia kwenye akaunti yako ili kuhifadhi msamiati.', 'warning');
       return;
     }
     if (existingItem) {
@@ -265,12 +266,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   const handleSaveVocabulary = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!userProfile?.uid) {
-      alert('🔒 TAFADHALI INGIA KWENYE AKAUNTI:\nKuhifadhi msamiati ni huduma inayohitaji uwe umeingia kwenye akaunti yako ya Lupanulla.');
+      appToast('Tafadhali ingia kwenye akaunti yako ili kuhifadhi msamiati.', 'warning');
       return;
     }
     const word = vocabWordInput.trim();
     if (!word) {
-      alert('Tafadhali ingiza neno au kishazi cha msamiati.');
+      appToast('Tafadhali ingiza neno au kishazi cha msamiati.', 'warning');
       return;
     }
 
@@ -292,7 +293,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
       await loadVocabulary();
     } catch (err: any) {
       console.error('Error saving vocabulary item:', err);
-      alert('Kuna tatizo wakati wa kuhifadhi msamiati: ' + (err.message || err));
+      appToast('Kuna tatizo wakati wa kuhifadhi msamiati: ' + (err.message || err), 'error');
     } finally {
       setIsSavingVocab(false);
     }
@@ -300,7 +301,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
   const handleQuickAddSelectionToVocab = async () => {
     if (!selectedText.trim()) {
-      alert('Tafadhali chagua neno kwenye maelezo kwanza.');
+      appToast('Tafadhali chagua neno kwenye maelezo kwanza.', 'warning');
       return;
     }
     handleOpenVocabModal(selectedText.trim());
@@ -319,7 +320,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   const handleAutoDefineWord = async () => {
     const wordToDefine = vocabWordInput.trim();
     if (!wordToDefine) {
-      alert('Ingiza neno hapo juu kwanza ili kupata maana ya AI!');
+      appToast('Ingiza neno hapo juu kwanza ili kupata maana ya AI!', 'warning');
       return;
     }
 
@@ -363,11 +364,11 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
   const handleSaveHighlight = async () => {
     if (!selectedText.trim()) {
-      alert('Tafadhali chagua maandishi kwenye upande wa "Smart Notes" kwanza!');
+      appToast('Tafadhali chagua maandishi kwenye upande wa "Smart Notes" kwanza!', 'warning');
       return;
     }
     if (!userProfile?.uid) {
-      alert('🔒 TAFADHALI INGIA KWENYE AKAUNTI:\nKuhifadhi highlights na maelezo (annotations) ni huduma inayohitaji uwe umeingia kwenye akaunti yako ya Lupanulla.');
+      appToast('Tafadhali ingia kwenye akaunti yako ili kuhifadhi highlights na maelezo.', 'warning');
       return;
     }
 
@@ -557,7 +558,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           >
             {p.text}
             {p.note && (
-              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-slate-950 text-white text-[10px] font-semibold py-1 px-2.5 rounded-lg whitespace-nowrap shadow-xl z-30">
+              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block bg-slate-950 text-white text-xs font-semibold py-1 px-2.5 rounded-lg whitespace-nowrap shadow-xl z-30">
                 📝 {p.note}
               </span>
             )}
@@ -749,7 +750,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
       setReportSuccess(true);
     } catch (err) {
       console.error('Failed to submit copyright report:', err);
-      alert('Imeshindikana kuwasilisha ripoti. Tafadhali jaribu tena baada ya muda mfupi au wasiliana nasi moja kwa moja.');
+      appToast('Imeshindikana kuwasilisha ripoti. Tafadhali jaribu tena baada ya muda mfupi au wasiliana nasi moja kwa moja.', 'error');
     } finally {
       setReportLoading(false);
     }
@@ -772,7 +773,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
   const generateOfflinePDF = () => {
     try {
       if (!doc) {
-        alert('Nyaraka haikupatikana au bado inapakia!');
+        appToast('Nyaraka haikupatikana au bado inapakia!', 'warning');
         return;
       }
 
@@ -936,11 +937,11 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
       const sanitizedTitle = doc.title.toLowerCase().replace(/[^a-z0-9]+/g, '_');
       pdf.save(`Lupanulla_${sanitizedTitle}_SmartNotes.pdf`);
 
-      alert('🎉 Hati yako ya PDF imetengenezwa kwa ufanisi na imepakuliwa nje ya mtandao! Unaweza kuisoma wakati wowote bila kuwa na bando la internet.');
+      appToast('Hati yako ya PDF imetengenezwa na imepakuliwa kwa usomaji wa offline!', 'success', 6000);
 
     } catch (err: any) {
       console.error('Error generating PDF:', err);
-      alert('Imeshindwa kutengeneza PDF: ' + (err.message || err));
+      appToast('Imeshindwa kutengeneza PDF: ' + (err.message || err), 'error');
     }
   };
 
@@ -997,7 +998,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
             <span className="hidden sm:inline">Note ya Ukurasa</span>
             <span className="sm:hidden">Note</span>
             {pageNotes.length > 0 && (
-              <span className="px-1.5 py-0.2 bg-emerald-950 text-emerald-300 font-black text-[10px] rounded-full">
+              <span className="px-1.5 py-0.2 bg-emerald-950 text-emerald-300 font-black text-xs rounded-full">
                 {pageNotes.length}
               </span>
             )}
@@ -1013,7 +1014,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
             <span className="hidden sm:inline">Msamiati Wangu</span>
             <span className="sm:hidden">Msamiati</span>
             {vocabularyItems.length > 0 && (
-              <span className="px-1.5 py-0.2 bg-purple-950 text-purple-200 font-black text-[10px] rounded-full">
+              <span className="px-1.5 py-0.2 bg-purple-950 text-purple-200 font-black text-xs rounded-full">
                 {vocabularyItems.length}
               </span>
             )}
@@ -1030,7 +1031,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           <button 
             onClick={() => {
               navigator.clipboard.writeText(window.location.href);
-              alert('Kiungo cha ukurasa huu kimenakiliwa! Unaweza kuwashirikisha rafiki zako.');
+              appToast('Kiungo cha ukurasa huu kimenakiliwa! Unaweza kuwashirikisha rafiki zako.', 'success');
             }}
             className="p-2 rounded-xl border bg-slate-50 border-slate-150 text-slate-400 hover:text-slate-600 transition-all"
             title="Shirikisha"
@@ -1142,23 +1143,23 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     <Sparkles className="text-amber-500 animate-pulse" size={18} />
                     Notisi na Muhtasari wa Somo
                   </h3>
-                  <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Kitabu cha Dijitali &bull; Lupanulla Elimu Hub</p>
+                  <p className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-0.5">Kitabu cha Dijitali &bull; Lupanulla Elimu Hub</p>
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="text-[10px] bg-cyan-50 border border-cyan-100 text-cyan-700 px-3 py-2 rounded-xl font-bold max-w-xs leading-tight">
+                  <div className="text-xs bg-cyan-50 border border-cyan-100 text-cyan-700 px-3 py-2 rounded-xl font-bold max-w-xs leading-snug">
                     💡 TIP: Chagua maandishi hapa chini kuweka highlight!
                   </div>
                   <button
                     onClick={generateOfflinePDF}
-                    className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-[10px] font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
                     title="Pakua notisi hizi kama faili la PDF kwa kusoma bila bando"
                   >
                     <Download size={13} /> Pakua Notisi (PDF)
                   </button>
                   <button
                     onClick={() => window.print()}
-                    className="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-[10px] font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    className="px-3.5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
                     title="Chapa au Hamisha Notisi hizi kwenda PDF"
                   >
                     <Printer size={13} /> Chapa / Hamisha PDF
@@ -1197,14 +1198,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               {selectedText ? (
                 <div className="space-y-4 animate-fade-in">
                   <div className="space-y-1">
-                    <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Maandishi Uliyochagua:</span>
+                    <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wider block">Maandishi Uliyochagua:</span>
                     <div className="bg-slate-50 border-l-4 border-cyan-500 p-2.5 rounded-r-xl max-h-24 overflow-y-auto text-xs text-slate-600 font-semibold italic">
                       "{selectedText}"
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Rangi ya Highlighter:</span>
+                    <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wider block">Rangi ya Highlighter:</span>
                     <div className="flex gap-2">
                       {[
                         { id: 'bg-yellow-100 text-yellow-900 border-yellow-300', colorClass: 'bg-yellow-200 border-yellow-400' },
@@ -1226,7 +1227,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[9px] text-slate-400 font-extrabold uppercase tracking-wider block">Ongeza Nota/Maelezo Fupi:</span>
+                    <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wider block">Ongeza Nota/Maelezo Fupi:</span>
                     <input
                       type="text"
                       placeholder="Mf. Neno hili linaulizwa sana..."
@@ -1240,14 +1241,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     <button
                       onClick={handleSaveHighlight}
                       disabled={savingHighlight}
-                      className="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="flex-1 py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <Plus size={13} />
                       {savingHighlight ? 'Inahifadhi...' : 'Highlight'}
                     </button>
                     <button
                       onClick={handleQuickAddSelectionToVocab}
-                      className="flex-1 py-2.5 px-3 bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="flex-1 py-2.5 px-3 bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                       title="Weka neno hili kwenye Msamiati Wangu"
                     >
                       <BookOpen size={13} />
@@ -1255,7 +1256,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     </button>
                     <button
                       onClick={() => setSelectedText('')}
-                      className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-[10px] font-extrabold uppercase transition-all"
+                      className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-extrabold uppercase transition-all"
                     >
                       Ghairi
                     </button>
@@ -1266,7 +1267,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   <div className="w-10 h-10 bg-slate-50 border border-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
                     <Highlighter size={16} />
                   </div>
-                  <p className="text-[10px] text-slate-400 font-bold leading-relaxed max-w-[180px] mx-auto uppercase tracking-wide">
+                  <p className="text-xs text-slate-400 font-bold leading-relaxed max-w-[180px] mx-auto uppercase tracking-wide">
                     CHAGUA MAANDISHI KATIKA NOTISI ILI KUWEKA HIGHLIGHT!
                   </p>
                 </div>
@@ -1283,7 +1284,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   Annotations ({highlights.length})
                 </span>
               </div>
-              <span className="text-[8px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
+              <span className="text-xs bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full uppercase flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
                 Firestore
               </span>
@@ -1297,17 +1298,17 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   placeholder="Tafuta kwenye notes & highlights..."
                   value={annotationSearchQuery}
                   onChange={e => setAnnotationSearchQuery(e.target.value)}
-                  className="w-full text-[10px] pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium"
+                  className="w-full text-xs pl-7 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-cyan-500 font-medium"
                 />
               </div>
             )}
 
             {highlights.length === 0 ? (
               <div className="py-4 text-center space-y-1.5">
-                <p className="text-[10px] text-slate-400 font-semibold uppercase">
+                <p className="text-xs text-slate-400 font-semibold uppercase">
                   Bado hujatengeneza annotation kwa nyaraka hii.
                 </p>
-                <p className="text-[9px] text-slate-400 italic">
+                <p className="text-xs text-slate-400 italic">
                   Chagua neno au sentensi yoyote na ubonyeze Highlight.
                 </p>
               </div>
@@ -1322,7 +1323,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   .map(h => (
                     <div key={h.id} className="p-3 bg-slate-50/80 border border-slate-200/70 rounded-2xl relative group space-y-2 hover:border-cyan-300 transition-all">
                       <div className="flex items-start justify-between gap-2">
-                        <div className={`${h.color.split(' ')[0]} p-1.5 px-2 rounded-xl text-[11px] font-medium text-slate-800 italic leading-snug flex-1 border border-slate-200/50`}>
+                        <div className={`${h.color.split(' ')[0]} p-1.5 px-2 rounded-xl text-xs font-medium text-slate-800 italic leading-snug flex-1 border border-slate-200/50`}>
                           "{h.text}"
                         </div>
                         <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
@@ -1363,13 +1364,13 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setEditingHighlightId(null)}
-                              className="px-2.5 py-1 text-[9px] font-bold text-slate-500 hover:text-slate-800 uppercase"
+                              className="px-2.5 py-1 text-xs font-bold text-slate-500 hover:text-slate-800 uppercase"
                             >
                               Ghairi
                             </button>
                             <button
                               onClick={() => handleUpdateHighlight(h.id)}
-                              className="px-3 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-[9px] font-bold uppercase tracking-wider"
+                              className="px-3 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold uppercase tracking-wider"
                             >
                               Hifadhi
                             </button>
@@ -1377,14 +1378,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         </div>
                       ) : (
                         h.note && (
-                          <div className="text-[10px] text-slate-700 font-semibold bg-white border border-slate-200/80 p-2 rounded-xl flex items-start gap-1.5 shadow-2xs">
+                          <div className="text-xs text-slate-700 font-semibold bg-white border border-slate-200/80 p-2 rounded-xl flex items-start gap-1.5 shadow-2xs">
                             <span className="text-cyan-600 shrink-0">📝</span>
                             <span className="leading-snug">{h.note}</span>
                           </div>
                         )
                       )}
 
-                      <div className="flex items-center justify-between pt-0.5 text-[8px] text-slate-400 font-semibold uppercase">
+                      <div className="flex items-center justify-between pt-0.5 text-xs text-slate-400 font-semibold uppercase">
                         <span>{new Date(h.createdAt).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                         {!h.note && editingHighlightId !== h.id && (
                           <button
@@ -1402,10 +1403,10 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           </div>
 
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
-            <span className="text-[10px] bg-cyan-50 border border-cyan-100 text-cyan-700 font-extrabold px-2.5 py-0.5 rounded-full uppercase block w-fit">
+            <span className="text-xs bg-cyan-50 border border-cyan-100 text-cyan-700 font-extrabold px-2.5 py-0.5 rounded-full uppercase block w-fit">
               {doc.type || 'NECTA'} &bull; {doc.year || 2024}
             </span>
-            <h2 className="font-display font-extrabold text-slate-950 text-base sm:text-lg leading-tight uppercase">{doc.title}</h2>
+            <h2 className="font-display font-extrabold text-slate-950 text-base sm:text-lg leading-snug uppercase">{doc.title}</h2>
             <RichTextRenderer
               html={doc.descriptionHtml}
               json={doc.descriptionJson}
@@ -1447,7 +1448,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               {doc.redistributionStatus && (
                 <div className="flex justify-between gap-2">
                   <span>Haki za Usambazaji:</span>
-                  <span className={`font-bold text-[10px] uppercase px-2 py-0.5 rounded-full ${doc.redistributionVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  <span className={`font-bold text-xs uppercase px-2 py-0.5 rounded-full ${doc.redistributionVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                     {doc.redistributionStatus}
                   </span>
                 </div>
@@ -1456,7 +1457,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
             {doc.learningInstructions && (
               <div className="border-t border-slate-100 pt-3 space-y-1">
-                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-[#0F3D75]">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0F3D75]">
                   Maelekezo ya Kujifunzia
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -1467,10 +1468,10 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
             {doc.copyrightAttribution && (
               <div className="border-t border-slate-100 pt-3 space-y-1">
-                <h3 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                   Hakimiliki na Shukrani (Attribution)
                 </h3>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 leading-relaxed">
                   {doc.copyrightAttribution}
                 </p>
               </div>
@@ -1479,7 +1480,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
           {/* Copyright Notice and Report Infringement trigger */}
           <div className="bg-amber-50/40 border border-amber-200/50 rounded-2xl p-4 space-y-2.5">
-            <div className="flex items-start gap-1.5 text-[10.5px] text-amber-800 font-bold leading-normal">
+            <div className="flex items-start gap-1.5 text-xs text-amber-800 font-bold leading-normal">
               <ShieldAlert size={15} className="mt-0.5 flex-shrink-0 text-amber-600" />
               <div>
                 Je, wewe ni mmiliki wa nyaraka hii na unataka iondolewe? Lupanulla inaheshimu hakimiliki na kufuata miongozo ya DMCA/Safe Harbor.
@@ -1493,7 +1494,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 setReportSuccess(false);
                 setIsReportingOpen(true);
               }}
-              className="w-full py-2 bg-amber-600/10 hover:bg-amber-600/20 text-amber-800 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-amber-200/40"
+              className="w-full py-2 bg-amber-600/10 hover:bg-amber-600/20 text-amber-800 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer border border-amber-200/40"
             >
               Ripoti Ukiukaji wa Hakimiliki (DMCA)
             </button>
@@ -1507,12 +1508,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               </div>
               <h4 className="font-display font-extrabold text-xs uppercase tracking-wider">Mazoezi ya Flashcards</h4>
             </div>
-            <p className="text-white/80 text-[10px] leading-relaxed font-semibold">
+            <p className="text-white/80 text-xs leading-relaxed font-semibold">
               Soma kwa makini kisha jipime uelewa wako! Bofya hapa chini ili kutengeneza kadi mahiri za kujisomea kwa msaada wa Lupanulla AI.
             </p>
             <button
               onClick={() => setIsFlashcardsOpen(true)}
-              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 text-indigo-950 font-extrabold text-[10px] uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 text-indigo-950 font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Sparkles size={13} className="text-amber-500 animate-pulse" />
               Tengeneza Flashcards
@@ -1523,7 +1524,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
             <h4 className="font-bold text-slate-900 text-xs uppercase">Lebo za Somo (Tags)</h4>
             <div className="flex flex-wrap gap-1.5">
               {(doc.tags || []).map(t => (
-                <span key={t} className="text-[10px] bg-slate-50 border border-slate-150 text-slate-500 font-bold px-2 py-0.5 rounded">#{t}</span>
+                <span key={t} className="text-xs bg-slate-50 border border-slate-150 text-slate-500 font-bold px-2 py-0.5 rounded">#{t}</span>
               ))}
             </div>
           </div>
@@ -1538,7 +1539,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               <button
                 type="button"
                 onClick={() => onNavigate('library')}
-                className="text-[10px] font-bold text-cyan-700 hover:underline cursor-pointer"
+                className="text-xs font-bold text-cyan-700 hover:underline cursor-pointer"
               >
                 Zote &rarr;
               </button>
@@ -1559,10 +1560,10 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     className="w-full text-left p-2.5 rounded-2xl border border-slate-100 hover:border-cyan-300 bg-slate-50/70 hover:bg-cyan-50/50 transition-all group cursor-pointer space-y-1"
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-cyan-700">
+                      <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded bg-white border border-slate-200 text-cyan-700">
                         {rel.subject || rel.category}
                       </span>
-                      <span className="text-[9px] font-semibold text-slate-400">
+                      <span className="text-xs font-semibold text-slate-400">
                         {rel.year || 2024}
                       </span>
                     </div>
@@ -1573,7 +1574,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] text-slate-500 leading-relaxed">
+              <p className="text-xs text-slate-500 leading-relaxed">
                 Hakuna nyaraka nyingine zilizohusiana kwa sasa. Bofya &ldquo;Zote&rdquo; kuvinjari maktaba.
               </p>
             )}
@@ -1619,10 +1620,10 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               >
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0F3D75] border border-blue-100">
+                    <span className="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0F3D75] border border-blue-100">
                       {rel.subject || rel.category}
                     </span>
-                    <span className="text-[10px] font-mono font-bold text-slate-400">
+                    <span className="text-xs font-mono font-bold text-slate-400">
                       {rel.type || 'PDF'} · {rel.year || 2024}
                     </span>
                   </div>
@@ -1636,7 +1637,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-[11px] font-bold">
+                <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 text-xs font-bold">
                   <span className="text-slate-400 flex items-center gap-1">
                     <Eye size={12} /> {(rel.views || 0).toLocaleString()}
                   </span>
@@ -1726,7 +1727,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                       📝 Maelezo yangu: {h.note}
                     </p>
                   )}
-                  <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                  <span className="text-xs text-slate-400 font-semibold block uppercase">
                     Imehifadhiwa: {new Date(h.createdAt).toLocaleDateString('sw-TZ')}
                   </span>
                 </div>
@@ -1735,7 +1736,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
           </div>
         )}
 
-        <div className="border-t border-slate-200 pt-6 mt-8 text-center text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+        <div className="border-t border-slate-200 pt-6 mt-8 text-center text-xs text-slate-400 font-bold uppercase tracking-wider">
           Hati hii imetengenezwa na Lupanulla Elimu Hub. © {new Date().getFullYear()} Lupanulla Elimu Hub. Haki zote zimehifadhiwa.
         </div>
       </div>
@@ -1756,7 +1757,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               </div>
               <div>
                 <h3 className="font-display font-extrabold text-slate-950 text-sm uppercase">Ripoti ya Hakimiliki (DMCA)</h3>
-                <p className="text-[10px] text-slate-400 font-semibold uppercase">Lupanulla Content Safety & Safe Harbor</p>
+                <p className="text-xs text-slate-400 font-semibold uppercase">Lupanulla Content Safety & Safe Harbor</p>
               </div>
             </div>
 
@@ -1767,7 +1768,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 </div>
                 <div className="space-y-1">
                   <h4 className="font-bold text-slate-900 text-xs uppercase">Ripoti Imewasilishwa!</h4>
-                  <p className="text-slate-500 text-[10.5px] leading-relaxed max-w-xs mx-auto font-medium">
+                  <p className="text-slate-500 text-xs leading-relaxed max-w-xs mx-auto font-medium">
                     Asante kwa taarifa yako. Timu yetu ya usalama inakagua ripoti hii ndani ya masaa 24 na kuchukua hatua za haraka, ikiwemo kuondoa nyenzo hii ikiwa inakiuka masharti.
                   </p>
                 </div>
@@ -1781,12 +1782,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               </div>
             ) : (
               <form onSubmit={handleSendCopyrightReport} className="space-y-4">
-                <p className="text-[11px] text-slate-550 leading-relaxed font-semibold">
+                <p className="text-xs text-slate-550 leading-relaxed font-semibold">
                   Tafadhali weka taarifa zako na maelezo ya hakimiliki yako ili tuweze kuthibitisha na kuondoa nyaraka hii mara moja ikiwa inakiuka haki zako.
                 </p>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Barua Pepe Yako (Email)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Barua Pepe Yako (Email)</label>
                   <input
                     type="email"
                     required
@@ -1798,7 +1799,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Maelezo ya Ukiukaji (Claim Details)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Maelezo ya Ukiukaji (Claim Details)</label>
                   <textarea
                     required
                     rows={4}
@@ -1813,14 +1814,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   <button
                     type="button"
                     onClick={() => setIsReportingOpen(false)}
-                    className="flex-1 py-2.5 border border-slate-200 text-slate-500 font-bold text-[10.5px] uppercase tracking-wider rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
+                    className="flex-1 py-2.5 border border-slate-200 text-slate-500 font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
                   >
                     Ghairi (Cancel)
                   </button>
                   <button
                     type="submit"
                     disabled={reportLoading}
-                    className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-[10.5px] uppercase tracking-wider rounded-xl transition-all shadow-md shadow-amber-600/15 flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-amber-600/15 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     {reportLoading ? 'Inawasilisha...' : 'Ripoti (Submit)'}
                   </button>
@@ -1843,7 +1844,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 </div>
                 <div>
                   <h3 className="font-display font-black text-base uppercase tracking-wide">Notisi za Kurasa za PDF</h3>
-                  <p className="text-[11px] text-emerald-100 font-medium truncate max-w-md">{doc?.title || 'Weka maelezo kwenye kurasa za PDF'}</p>
+                  <p className="text-xs text-emerald-100 font-medium truncate max-w-md">{doc?.title || 'Weka maelezo kwenye kurasa za PDF'}</p>
                 </div>
               </div>
               <button
@@ -1874,7 +1875,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         setEditingNoteId(null);
                         setNoteText('');
                       }}
-                      className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
                     >
                       Ghairi Uhariri
                     </button>
@@ -1883,7 +1884,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-1 space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">Ukurasa Namba:</label>
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Ukurasa Namba:</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -1898,7 +1899,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   </div>
 
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">Dokezo / Maelezo Yako:</label>
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Dokezo / Maelezo Yako:</label>
                     <textarea
                       rows={2}
                       value={noteText}
@@ -1938,14 +1939,14 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     <FileText size={15} className="text-emerald-600" />
                     Notisi Zilizohifadhiwa ({pageNotes.length})
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-medium">Zimepangwa kwa Ukurasa</span>
+                  <span className="text-xs text-slate-400 font-medium">Zimepangwa kwa Ukurasa</span>
                 </div>
 
                 {pageNotes.length === 0 ? (
                   <div className="bg-slate-50 border border-slate-200/60 rounded-2xl p-8 text-center space-y-2">
                     <StickyNote size={32} className="text-slate-300 mx-auto" />
                     <p className="text-xs font-bold text-slate-600">Haujaweka notisi yoyote kwenye PDF hii bado.</p>
-                    <p className="text-[11px] text-slate-400">Tumia fomu hapo juu kuandika notisi au bonyeza "Note Uk. X" wakati unasoma.</p>
+                    <p className="text-xs text-slate-400">Tumia fomu hapo juu kuandika notisi au bonyeza "Note Uk. X" wakati unasoma.</p>
                   </div>
                 ) : (
                   <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
@@ -1955,11 +1956,11 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         className="bg-white border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 transition-all space-y-2 shadow-sm relative group"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold text-[10px] rounded-lg tracking-wider uppercase flex items-center gap-1">
+                          <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold text-xs rounded-lg tracking-wider uppercase flex items-center gap-1">
                             <FileText size={11} /> Ukurasa {n.pageNumber}
                           </span>
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-slate-400 font-medium">
+                            <span className="text-xs text-slate-400 font-medium">
                               {new Date(n.createdAt).toLocaleDateString('sw-TZ')}
                             </span>
                             <button
@@ -1991,7 +1992,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
             {/* Modal Footer */}
             <div className="bg-slate-50 border-t border-slate-100 p-4 shrink-0 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500 font-medium">
+              <span className="text-xs text-slate-500 font-medium">
                 Notisi zote zinahifadhiwa mtandaoni (Firestore) na zinaweza kufikiwa wakati wowote.
               </span>
               <button
@@ -2025,11 +2026,11 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-display font-black text-base uppercase tracking-wider">Msamiati Wangu</h3>
-                    <span className="px-2 py-0.5 bg-purple-950/80 text-purple-200 font-black text-[11px] rounded-full border border-purple-400/30">
+                    <span className="px-2 py-0.5 bg-purple-950/80 text-purple-200 font-black text-xs rounded-full border border-purple-400/30">
                       {vocabularyItems.length}
                     </span>
                   </div>
-                  <p className="text-[11px] text-purple-200 font-medium">Orodha binafsi ya maneno kwa marudio na maandalizi ya mitihani</p>
+                  <p className="text-xs text-purple-200 font-medium">Orodha binafsi ya maneno kwa marudio na maandalizi ya mitihani</p>
                 </div>
               </div>
 
@@ -2087,7 +2088,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
               </div>
 
               {/* Document filter options */}
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl">
                   <button
                     onClick={() => setFilterDocOption('current')}
@@ -2123,7 +2124,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         setRevealedVocabIds(next);
                       }
                     }}
-                    className="text-[10px] font-bold text-purple-700 hover:text-purple-900 underline cursor-pointer"
+                    className="text-xs font-bold text-purple-700 hover:text-purple-900 underline cursor-pointer"
                   >
                     {Object.keys(revealedVocabIds).length === vocabularyItems.length ? 'Ficha Maana Zote' : 'Onyesha Maana Zote'}
                   </button>
@@ -2149,7 +2150,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         setVocabDefInput('');
                         setVocabContextInput('');
                       }}
-                      className="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
+                      className="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
                     >
                       Ghairi Uhariri
                     </button>
@@ -2159,7 +2160,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                 <div className="space-y-3">
                   {/* Word Input */}
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">Neno au Kishazi (Term / Word):</label>
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1">Neno au Kishazi (Term / Word):</label>
                     <input
                       type="text"
                       value={vocabWordInput}
@@ -2173,12 +2174,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                   {/* Definition Input + AI Auto Define */}
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">Fasili / Maana (Definition):</label>
+                      <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Fasili / Maana (Definition):</label>
                       <button
                         type="button"
                         onClick={handleAutoDefineWord}
                         disabled={isGeneratingDef || !vocabWordInput.trim()}
-                        className="text-[10px] font-extrabold text-purple-700 hover:text-purple-900 bg-purple-100/80 hover:bg-purple-200 px-2 py-0.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                        className="text-xs font-extrabold text-purple-700 hover:text-purple-900 bg-purple-100/80 hover:bg-purple-200 px-2 py-0.5 rounded-lg transition-all flex items-center gap-1 cursor-pointer disabled:opacity-40"
                         title="Tafuta maana ya neno hili moja kwa moja kwa kutumia Lupanulla AI"
                       >
                         <Sparkles size={11} className={isGeneratingDef ? 'animate-spin' : ''} />
@@ -2196,7 +2197,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
                   {/* Context Sentence */}
                   <div>
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block mb-1">Sentensi au Muktadha wa Matumizi (Context Sentence):</label>
+                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block mb-1">Sentensi au Muktadha wa Matumizi (Context Sentence):</label>
                     <input
                       type="text"
                       value={vocabContextInput}
@@ -2242,7 +2243,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                     )
                   </h4>
                   {revisionMode && (
-                    <span className="text-[10px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">
+                    <span className="text-xs bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">
                       🧠 Hali ya Marudio Imewashwa
                     </span>
                   )}
@@ -2260,7 +2261,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                         <p className="text-xs font-bold text-slate-700">
                           {vocabSearchQuery ? 'Hakuna msamiati unaofanana na utafutaji wako.' : 'Bado haujahifadhi maneno ya msamiati hapa.'}
                         </p>
-                        <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                        <p className="text-xs text-slate-400 max-w-xs mx-auto">
                           Chagua neno lolote katika notisi na ubonyeze "+ Msamiati" au tumia fomu hapo juu kuongeza maneno yako.
                         </p>
                       </div>
@@ -2292,7 +2293,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                                   </button>
                                 </div>
                                 {item.documentTitle && (
-                                  <span className="inline-block text-[9px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-xs">
+                                  <span className="inline-block text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate max-w-xs">
                                     📚 {item.documentTitle}
                                   </span>
                                 )}
@@ -2322,10 +2323,10 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
                                 {isRevealed ? (
                                   <div className="bg-purple-50/70 border border-purple-200/70 rounded-xl p-3 space-y-1 animate-fade-in">
                                     <div className="flex items-center justify-between">
-                                      <span className="text-[10px] font-extrabold text-purple-800 uppercase tracking-wider">Fasili / Maana:</span>
+                                      <span className="text-xs font-extrabold text-purple-800 uppercase tracking-wider">Fasili / Maana:</span>
                                       <button
                                         onClick={() => setRevealedVocabIds(prev => ({ ...prev, [item.id]: false }))}
-                                        className="text-[9px] font-bold text-slate-400 hover:text-slate-600 underline"
+                                        className="text-xs font-bold text-slate-400 hover:text-slate-600 underline"
                                       >
                                         Ficha Tena
                                       </button>
@@ -2358,12 +2359,12 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
                             {/* Context Sentence */}
                             {item.contextSentence && (
-                              <div className="text-[11px] text-slate-500 italic bg-purple-50/30 p-2 rounded-lg border-l-2 border-purple-300">
+                              <div className="text-xs text-slate-500 italic bg-purple-50/30 p-2 rounded-lg border-l-2 border-purple-300">
                                 "{item.contextSentence}"
                               </div>
                             )}
 
-                            <div className="text-[9px] text-slate-400 text-right pt-0.5">
+                            <div className="text-xs text-slate-400 text-right pt-0.5">
                               Ilihifadhiwa: {new Date(item.createdAt).toLocaleDateString('sw-TZ')}
                             </div>
                           </div>
@@ -2377,7 +2378,7 @@ export default function ReaderView({ documentId, onNavigate, userProfile }: Read
 
             {/* Drawer Footer */}
             <div className="bg-slate-50 border-t border-slate-200 p-4 shrink-0 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500 font-medium">
+              <span className="text-xs text-slate-500 font-medium">
                 Msamiati wako unahifadhiwa kwenye akaunti yako na unaweza kuusoma tena wakati wowote.
               </span>
               <button

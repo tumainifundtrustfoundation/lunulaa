@@ -44,7 +44,7 @@ export default function PremiumLock({
           </div>
 
           <div className="space-y-2 relative">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 text-amber-300 text-[10px] font-extrabold uppercase tracking-widest border border-amber-400/20">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 text-amber-300 text-xs font-extrabold uppercase tracking-widest border border-amber-400/20">
               <Sparkles size={10} className="text-amber-400 animate-pulse" />
               LUPANULLA PREMIUM REQUIRED
             </span>
@@ -65,7 +65,7 @@ export default function PremiumLock({
               <ArrowRight size={14} />
             </button>
             
-            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+            <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
               Anza kwa gharama nafuu ya TZS 3,000 tu kwa mwezi!
             </p>
           </div>

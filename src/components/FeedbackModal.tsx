@@ -145,7 +145,7 @@ export default function FeedbackModal({ isOpen, onClose, user, userProfile }: Fe
                 {!user && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Jina Lako (Hiari)</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-1">Jina Lako (Hiari)</label>
                       <input 
                         type="text" 
                         value={guestName}
@@ -155,7 +155,7 @@ export default function FeedbackModal({ isOpen, onClose, user, userProfile }: Fe
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-600 block mb-1">Barua Pepe / Email (Hiari)</label>
+                      <label className="text-xs font-bold text-slate-600 block mb-1">Barua Pepe / Email (Hiari)</label>
                       <input 
                         type="email" 
                         value={guestEmail}
@@ -239,7 +239,7 @@ export default function FeedbackModal({ isOpen, onClose, user, userProfile }: Fe
                   </button>
                 </div>
 
-                <p className="text-[10px] text-center text-slate-400 font-medium pt-1">
+                <p className="text-xs text-center text-slate-400 font-medium pt-1">
                   Barua pepe rasmi: <a href={`mailto:${officialEmail}`} className="text-cyan-600 hover:underline font-bold">{officialEmail}</a>
                 </p>
               </form>

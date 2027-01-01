@@ -102,21 +102,21 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
             {/* Status Panel */}
             <div className="bg-slate-50 border border-slate-150 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">Hali ya Uhakiki</span>
+                <span className="text-xs font-black uppercase text-slate-400 tracking-wider block">Hali ya Uhakiki</span>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                   <span className="text-sm font-black text-slate-900 uppercase">
                     {isExternal ? "IMEHAKIKIWA MTANDAONI" : "IMEHAKIKIWA KWENYE LEDGER"}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 font-semibold leading-relaxed">
+                <p className="text-xs text-slate-500 font-semibold leading-relaxed">
                   {isExternal 
                     ? "Matokeo haya yamepatikana kwa wakati halisi kupitia search grounding kutoka tovuti rasmi ya NECTA."
                     : "Matokeo haya yapo salama kwenye hifadhidata ya ufaulu ya Lupanulla Elimu Hub."
                   }
                 </p>
               </div>
-              <div className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-wider self-start sm:self-auto shrink-0 flex items-center gap-1">
+              <div className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider self-start sm:self-auto shrink-0 flex items-center gap-1">
                 <Star className="w-3 h-3 text-amber-500 fill-amber-500" /> Verified
               </div>
             </div>
@@ -127,14 +127,14 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
               <div className="border border-slate-150 rounded-2xl p-4 space-y-2 bg-white hover:bg-slate-50/40 transition-colors">
                 <div className="flex items-center gap-1.5 text-slate-400">
                   <Globe className="w-4 h-4 text-cyan-500" />
-                  <span className="text-[10px] font-black uppercase tracking-wider">Chanzo cha Data</span>
+                  <span className="text-xs font-black uppercase tracking-wider">Chanzo cha Data</span>
                 </div>
                 <p className="text-xs font-extrabold text-slate-800 line-clamp-1">{isExternal ? "NECTA Result Server" : "Lupanulla Academic Registry"}</p>
                 <a 
                   href={sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
                 >
                   Fungua kiungo rasmi <ExternalLink className="w-3 h-3" />
                 </a>
@@ -144,16 +144,16 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
               <div className="border border-slate-150 rounded-2xl p-4 space-y-2 bg-white hover:bg-slate-50/40 transition-colors">
                 <div className="flex items-center gap-1.5 text-slate-400">
                   <Calendar className="w-4 h-4 text-indigo-500" />
-                  <span className="text-[10px] font-black uppercase tracking-wider">Muda wa Uhakiki</span>
+                  <span className="text-xs font-black uppercase tracking-wider">Muda wa Uhakiki</span>
                 </div>
                 <p className="text-xs font-extrabold text-slate-800">{timestamp}</p>
-                <span className="text-[10px] text-slate-400 font-semibold italic block">Muda wa Afrika Mashariki (EAT)</span>
+                <span className="text-xs text-slate-400 font-semibold italic block">Muda wa Afrika Mashariki (EAT)</span>
               </div>
             </div>
 
             {/* Digital Ledger Signature */}
             <div className="bg-indigo-50/45 border border-indigo-100 rounded-2xl p-4 space-y-1">
-              <span className="text-[9px] font-black uppercase text-indigo-400 tracking-wider block">Sahihi ya Kidijitali (Verification Hash)</span>
+              <span className="text-xs font-black uppercase text-indigo-400 tracking-wider block">Sahihi ya Kidijitali (Verification Hash)</span>
               <div className="flex items-center justify-between gap-4">
                 <code className="text-xs font-mono font-bold text-indigo-900 break-all">{verificationHash}</code>
                 <button
@@ -175,32 +175,32 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
               <div className="p-4 space-y-3.5 text-xs">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Jina Kamili</span>
+                    <span className="text-slate-400 text-xs uppercase font-bold block">Jina Kamili</span>
                     <span className="text-slate-800 font-black">{result.studentName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Namba ya Mtihani</span>
+                    <span className="text-slate-400 text-xs uppercase font-bold block">Namba ya Mtihani</span>
                     <span className="text-slate-800 font-mono font-black">{result.candidateCode}</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Ngazi na Aina ya Mtihani</span>
+                    <span className="text-slate-400 text-xs uppercase font-bold block">Ngazi na Aina ya Mtihani</span>
                     <span className="text-slate-800 font-semibold">{result.level} - {result.examType} ({result.year})</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] uppercase font-bold block">Matokeo</span>
+                    <span className="text-slate-400 text-xs uppercase font-bold block">Matokeo</span>
                     <span className="text-indigo-600 font-black">{result.division} (GPA: {result.gpa})</span>
                   </div>
                 </div>
 
                 {/* Subject list inline recap */}
                 <div className="pt-2">
-                  <span className="text-slate-400 text-[10px] uppercase font-bold block mb-1.5">Masomo na Alama</span>
+                  <span className="text-slate-400 text-xs uppercase font-bold block mb-1.5">Masomo na Alama</span>
                   <div className="flex flex-wrap gap-1.5">
                     {result.subjects.map((s, i) => (
-                      <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-150 font-semibold text-[11px] text-slate-700">
+                      <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-150 font-semibold text-xs text-slate-700">
                         <span>{s.subject}</span>
                         <strong className="text-indigo-600 font-mono">{s.grade}</strong>
                       </span>
@@ -211,7 +211,7 @@ export default function MatokeoValidationModal({ isOpen, onClose, result }: Mato
             </div>
 
             {/* Disclaimer */}
-            <p className="text-[10px] text-slate-400 leading-normal italic text-center">
+            <p className="text-xs text-slate-400 leading-normal italic text-center">
               * Uhakiki huu umekamilika kidijitali na unaungwa mkono na ulinzi wa rekodi za kitaaluma wa Lupanulla Elimu Hub. 
             </p>
           </div>

@@ -506,7 +506,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                     {/* Launch Picker Banner */}
                     <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4 border border-slate-700/30">
                       <div className="space-y-1">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-extrabold uppercase tracking-widest">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-extrabold uppercase tracking-widest">
                           Google Picker Integration
                         </span>
                         <h3 className="font-bold text-lg font-display">Tafuta kwa Google Picker Visual Utility</h3>
@@ -566,7 +566,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                               <div className="flex flex-col justify-between py-1 flex-1 min-w-0">
                                 <div>
                                   <h3 className="font-bold text-slate-900 line-clamp-2 text-xs leading-snug mb-1 pr-6 group-hover:text-cyan-600 transition-colors">{file.name}</h3>
-                                  <p className="text-[10px] text-cyan-600 uppercase font-extrabold tracking-wider">
+                                  <p className="text-xs text-cyan-600 uppercase font-extrabold tracking-wider">
                                     {file.mimeType.split('.').pop() || 'Drive file'}
                                   </p>
                                 </div>
@@ -611,7 +611,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                             <div className="flex flex-col justify-between py-1">
                               <div>
                                 <h3 className="font-bold text-slate-900 line-clamp-2 text-sm mb-1">{file.name}</h3>
-                                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                                <p className="text-xs text-slate-400 uppercase font-bold tracking-wider">
                                   {file.mimeType.split('.').pop()}
                                 </p>
                               </div>
@@ -679,7 +679,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                                 <span className="inline-block text-xs font-extrabold text-slate-800 line-clamp-1 max-w-[200px]">
                                   {email.from.split('<')[0] || email.from}
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-medium shrink-0">
+                                <span className="text-xs text-slate-400 font-medium shrink-0">
                                   {new Date(email.date).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short' })}
                                 </span>
                               </div>
@@ -691,7 +691,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                               </p>
                             </div>
                             <div className="flex items-center gap-2 md:self-center">
-                              <span className="text-[10px] font-bold text-cyan-600 bg-cyan-50 px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              <span className="text-xs font-bold text-cyan-600 bg-cyan-50 px-2 py-0.5 rounded-full uppercase tracking-wider">
                                 Gmail
                               </span>
                             </div>
@@ -723,11 +723,11 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                                 <FileText className="w-6 h-6" />
                               </div>
                               <div className="space-y-1">
-                                <h3 className="font-bold text-slate-900 group-hover:text-cyan-600 transition-colors text-sm line-clamp-2 leading-tight">
+                                <h3 className="font-bold text-slate-900 group-hover:text-cyan-600 transition-colors text-sm line-clamp-2 leading-snug">
                                   {doc.name}
                                 </h3>
                                 {doc.modifiedTime && (
-                                  <p className="text-[10px] text-slate-400 font-medium">
+                                  <p className="text-xs text-slate-400 font-medium">
                                     Ilibadilishwa mwisho: {new Date(doc.modifiedTime).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' })}
                                   </p>
                                 )}
@@ -735,7 +735,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                             </div>
                             
                             <div className="flex items-center justify-between pt-2 border-t border-slate-50 mt-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Google Doc
                               </span>
                               <a 
@@ -771,8 +771,8 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                 <Palette className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-slate-900 leading-tight">Mada ya Jukwaa</h3>
-                <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">Badili mwonekano wako</p>
+                <h3 className="font-bold text-sm text-slate-900 leading-snug">Mada ya Jukwaa</h3>
+                <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mt-0.5">Badili mwonekano wako</p>
               </div>
             </div>
 
@@ -799,7 +799,7 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                   >
                     <div>
                       <p className="text-xs font-bold text-slate-900 group-hover:text-cyan-600 transition-colors">{t.label}</p>
-                      <p className="text-[10px] text-slate-500 font-medium mt-0.5">{t.desc}</p>
+                      <p className="text-xs text-slate-500 font-medium mt-0.5">{t.desc}</p>
                     </div>
                     <div className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 ${
                       isActive ? 'border-cyan-500 bg-cyan-600 text-white' : 'border-slate-200'
@@ -824,8 +824,8 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-slate-900 leading-tight">Andika Barua Pepe (Gmail)</h3>
-                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Tuma kwenda popote duniani</p>
+                  <h3 className="font-bold text-lg text-slate-900 leading-snug">Andika Barua Pepe (Gmail)</h3>
+                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Tuma kwenda popote duniani</p>
                 </div>
               </div>
               <button 
@@ -914,8 +914,8 @@ export default function WorkspaceView({ theme, onChangeTheme }: WorkspaceViewPro
                   <PlusCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-slate-900 leading-tight">Google Doc Mpya</h3>
-                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Tengeneza mazingira ya kuandikia</p>
+                  <h3 className="font-bold text-lg text-slate-900 leading-snug">Google Doc Mpya</h3>
+                  <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mt-0.5">Tengeneza mazingira ya kuandikia</p>
                 </div>
               </div>
               <button 

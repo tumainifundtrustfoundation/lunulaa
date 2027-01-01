@@ -368,14 +368,14 @@ export default function RichTextEditor({
               {label}
             </span>
           ) : (
-            <span className="text-[11px] font-bold text-[#0F3D75] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#0F3D75] uppercase tracking-wider">
               Rich Text Editor
             </span>
           )}
           {!compact && (
             <>
               <span className="hidden sm:inline-block h-3.5 w-px bg-slate-300 shrink-0" />
-              <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-[#16803C] whitespace-nowrap shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-[#16803C] whitespace-nowrap shrink-0">
                 <Check size={11} /> XSS Sanitized
               </span>
             </>
@@ -385,18 +385,18 @@ export default function RichTextEditor({
         <div className="flex items-center gap-2 flex-wrap">
           {/* Save State Indicator */}
           {saveState === 'saving' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F3D75] bg-[#EDF4FC] px-2.5 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F3D75] bg-[#EDF4FC] px-2.5 py-1 rounded-lg">
               <Loader2 size={12} className="animate-spin" /> Saving...
             </span>
           )}
           {saveState === 'saved' && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16803C] bg-[#ECFDF3] px-2.5 py-1 rounded-lg">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#16803C] bg-[#ECFDF3] px-2.5 py-1 rounded-lg">
               <Check size={12} /> Saved
             </span>
           )}
           {saveState === 'error' && (
             <span
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-50 px-2.5 py-1 rounded-lg"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 px-2.5 py-1 rounded-lg"
               title={saveErrorMessage || 'Could not save changes'}
             >
               <AlertCircle size={12} /> {saveErrorMessage || 'Save error'}
@@ -414,7 +414,7 @@ export default function RichTextEditor({
                 type="button"
                 onClick={() => setViewMode('edit')}
                 aria-pressed={viewMode === 'edit'}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                   viewMode === 'edit'
                     ? 'bg-[#0F3D75] text-white'
                     : 'text-slate-600 hover:text-[#0F3D75]'
@@ -428,7 +428,7 @@ export default function RichTextEditor({
                   type="button"
                   onClick={() => setViewMode('split')}
                   aria-pressed={viewMode === 'split'}
-                  className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                     viewMode === 'split'
                       ? 'bg-[#0F3D75] text-white'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -442,7 +442,7 @@ export default function RichTextEditor({
                 type="button"
                 onClick={() => setViewMode('preview')}
                 aria-pressed={viewMode === 'preview'}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer ${
                   viewMode === 'preview'
                     ? 'bg-[#16803C] text-white'
                     : 'text-slate-600 hover:text-[#16803C]'
@@ -599,7 +599,7 @@ export default function RichTextEditor({
                   <button
                     type="button"
                     onClick={() => handleApplyFontSize(customFontSize)}
-                    className="px-2 py-1 rounded-md bg-[#0F3D75] text-white text-[11px] font-bold cursor-pointer"
+                    className="px-2 py-1 rounded-md bg-[#0F3D75] text-white text-xs font-bold cursor-pointer"
                   >
                     Set
                   </button>
@@ -607,7 +607,7 @@ export default function RichTextEditor({
                 <button
                   type="button"
                   onClick={() => handleApplyFontSize('')}
-                  className="w-full py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-900 text-center cursor-pointer"
+                  className="w-full py-1 text-xs font-semibold text-slate-500 hover:text-slate-900 text-center cursor-pointer"
                 >
                   Reset to Default Size
                 </button>
@@ -759,7 +759,7 @@ export default function RichTextEditor({
                   aria-label="Text color picker"
                   className="absolute left-0 top-full mt-1.5 z-50 w-56 rounded-xl border border-slate-200 bg-white shadow-xl p-3 space-y-2.5"
                 >
-                  <p className="text-[11px] font-bold text-slate-700">Text Color</p>
+                  <p className="text-xs font-bold text-slate-700">Text Color</p>
                   <div className="grid grid-cols-6 gap-1.5">
                     {RICH_TEXT_COLORS.map((c) => (
                       <button
@@ -782,7 +782,7 @@ export default function RichTextEditor({
                     ))}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
                       <span>Custom:</span>
                       <input
                         type="color"
@@ -801,7 +801,7 @@ export default function RichTextEditor({
                         editor.chain().focus().unsetColor().run();
                         setOpenMenu(null);
                       }}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                      className="text-xs font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
                     >
                       Reset
                     </button>
@@ -834,7 +834,7 @@ export default function RichTextEditor({
                   aria-label="Highlight color picker"
                   className="absolute left-0 top-full mt-1.5 z-50 w-56 rounded-xl border border-slate-200 bg-white shadow-xl p-3 space-y-2.5"
                 >
-                  <p className="text-[11px] font-bold text-slate-700">Highlight / Background</p>
+                  <p className="text-xs font-bold text-slate-700">Highlight / Background</p>
                   <div className="grid grid-cols-6 gap-1.5">
                     {RICH_TEXT_HIGHLIGHTS.map((h) => (
                       <button
@@ -853,7 +853,7 @@ export default function RichTextEditor({
                     ))}
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
                       <span>Custom:</span>
                       <input
                         type="color"
@@ -872,7 +872,7 @@ export default function RichTextEditor({
                         editor.chain().focus().unsetHighlight().unsetBackgroundColor().run();
                         setOpenMenu(null);
                       }}
-                      className="text-[11px] font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
+                      className="text-xs font-semibold text-slate-500 hover:text-red-600 cursor-pointer"
                     >
                       Remove
                     </button>
@@ -990,7 +990,7 @@ export default function RichTextEditor({
                   className="absolute right-0 sm:left-0 top-full mt-1.5 z-50 w-72 rounded-xl border border-slate-200 bg-white shadow-xl p-3 space-y-2.5"
                 >
                   <label className="block space-y-1">
-                    <span className="text-[11px] font-bold text-slate-700">Hyperlink URL</span>
+                    <span className="text-xs font-bold text-slate-700">Hyperlink URL</span>
                     <input
                       type="text"
                       value={linkUrlInput}
@@ -1009,7 +1009,7 @@ export default function RichTextEditor({
                     />
                   </label>
                   {linkError && (
-                    <p className="text-[11px] font-semibold text-red-600 leading-snug">{linkError}</p>
+                    <p className="text-xs font-semibold text-red-600 leading-snug">{linkError}</p>
                   )}
                   <div className="flex items-center justify-between gap-2">
                     <button
@@ -1018,7 +1018,7 @@ export default function RichTextEditor({
                         editor.chain().focus().extendMarkRange('link').unsetLink().run();
                         setOpenMenu(null);
                       }}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
                     >
                       <Unlink size={12} /> Remove
                     </button>
@@ -1169,9 +1169,9 @@ export default function RichTextEditor({
                 <div
                   role="dialog"
                   aria-label="Keyboard shortcuts"
-                  className="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-xl border border-slate-200 bg-white shadow-xl p-3 text-[11px] space-y-1.5 text-slate-700"
+                  className="absolute right-0 top-full mt-1.5 z-50 w-64 rounded-xl border border-slate-200 bg-white shadow-xl p-3 text-xs space-y-1.5 text-slate-700"
                 >
-                  <p className="font-extrabold text-[#0F3D75] uppercase tracking-wider text-[10px]">
+                  <p className="font-extrabold text-[#0F3D75] uppercase tracking-wider text-xs">
                     Keyboard Shortcuts
                   </p>
                   <div className="flex justify-between"><span>Bold</span><kbd className="font-mono bg-slate-100 px-1.5 rounded">Ctrl+B</kbd></div>
@@ -1205,7 +1205,7 @@ export default function RichTextEditor({
         {(viewMode === 'preview' || viewMode === 'split') && (
           <div className="bg-[#FEF9D9]/70 p-4 flex flex-col gap-3 max-h-[520px] overflow-y-auto overflow-x-hidden min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#16803C] flex items-center gap-1.5">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#16803C] flex items-center gap-1.5">
                 <Eye size={13} /> Public Live Preview
               </span>
               <div
@@ -1219,7 +1219,7 @@ export default function RichTextEditor({
                   aria-label="Desktop preview"
                   aria-pressed={previewViewport === 'desktop'}
                   title="Desktop Preview"
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                     previewViewport === 'desktop'
                       ? 'bg-[#0F3D75] text-white'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -1234,7 +1234,7 @@ export default function RichTextEditor({
                   aria-label="Tablet preview"
                   aria-pressed={previewViewport === 'tablet'}
                   title="Tablet Preview (768px)"
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                     previewViewport === 'tablet'
                       ? 'bg-[#0F3D75] text-white'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -1249,7 +1249,7 @@ export default function RichTextEditor({
                   aria-label="Mobile preview"
                   aria-pressed={previewViewport === 'mobile'}
                   title="Mobile Preview (375px)"
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold cursor-pointer ${
                     previewViewport === 'mobile'
                       ? 'bg-[#0F3D75] text-white'
                       : 'text-slate-600 hover:text-[#0F3D75]'
@@ -1272,7 +1272,7 @@ export default function RichTextEditor({
       </div>
 
       {/* Footer Status Bar: Word Count & Character Count */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-[#F8FAFC] border-t border-slate-200 rounded-b-2xl text-[11px] font-medium text-slate-500 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-[#F8FAFC] border-t border-slate-200 rounded-b-2xl text-xs font-medium text-slate-500 tabular-nums">
         <div className="flex items-center gap-3">
           <span>
             <strong className="text-slate-800">{wordCount}</strong> {wordCount === 1 ? 'word' : 'words'}
@@ -1282,7 +1282,7 @@ export default function RichTextEditor({
             <strong className="text-slate-800">{charCount}</strong> {charCount === 1 ? 'character' : 'characters'}
           </span>
         </div>
-        <span className="text-[10px] text-slate-400">
+        <span className="text-xs text-slate-400">
           Lupanulla Global Rich Text Publishing
         </span>
       </div>

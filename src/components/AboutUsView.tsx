@@ -56,7 +56,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               About Lupanulla Elimu Hub
             </p>
           </div>
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-tight text-balance">
+          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-snug text-balance">
             Built to Make Quality Tanzanian Education Accessible to Every Learner
           </h1>
           {aboutIntro ? (

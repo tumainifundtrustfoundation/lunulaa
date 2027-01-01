@@ -221,7 +221,7 @@ export default function ScholarshipsView({
                 ? 'Kanzidata ya Kimataifa ya Ufadhili wa Elimu · Tanzania & Dunia Nzima'
                 : 'Global Educational Scholarships Directory · Tanzania & Worldwide'}
             </p>
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-tight">
+            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-snug">
               {language === 'sw'
                 ? 'Tovuti 240+ za Ufadhili wa Masomo (Scholarships) Duniani kwa Elimu ya Tanzania'
                 : '240+ Global Scholarship Websites for Tanzanian Education'}
@@ -513,7 +513,7 @@ export default function ScholarshipsView({
                   {/* Top clean metadata line (Zero-pill discipline) */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold text-[#16803C] truncate">
+                      <p className="text-xs font-bold text-[#16803C] truncate">
                         {item.region}
                       </p>
                       <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 truncate">
@@ -583,7 +583,7 @@ export default function ScholarshipsView({
 
                 {/* Action Footer */}
                 <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500 truncate">
+                  <span className="text-xs text-slate-500 truncate">
                     {item.eligibilitySummary}
                   </span>
                   <a

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -24,6 +24,7 @@ import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import {
   countDocumentsByStatus,
   fetchDocumentsPage,
+  searchDocumentsDeep,
   incrementDocumentDownloads,
 } from '../firebase';
 import { UserProfile } from '../types';
@@ -31,6 +32,8 @@ import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
+import AdSenseWidget from './AdSenseWidget';
+import { appToast } from '../utils/appToast';
 
 interface ResourceLibraryViewProps {
   onNavigate: (view: string, id?: string) => void;
@@ -70,6 +73,9 @@ export default function ResourceLibraryView({
   const [serverTotalCount, setServerTotalCount] = useState<number | null>(null);
   const [previewResource, setPreviewResource] = useState<PortalResource | null>(null);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
+  const [deepSearching, setDeepSearching] = useState(false);
+  const [deepSearchScanned, setDeepSearchScanned] = useState(0);
+  const stopDeepSearchRef = useRef(false);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -165,6 +171,56 @@ export default function ResourceLibraryView({
       console.warn('Could not load more resources:', err);
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  const handleDeepSearch = async () => {
+    const qText = query.trim();
+    if (!qText || deepSearching) return;
+    stopDeepSearchRef.current = false;
+    setDeepSearching(true);
+    setDeepSearchScanned(0);
+    try {
+      const filters: {
+        status: 'approved';
+        categorySlug?: string;
+        subject?: string;
+        year?: number;
+      } = { status: 'approved' };
+      if (subject !== 'All') {
+        filters.subject = subject;
+      } else if (year !== 'All' && /^\d{4}$/.test(year)) {
+        filters.year = Number(year);
+      } else if (activeCategorySlug) {
+        filters.categorySlug = activeCategorySlug;
+      }
+
+      const result = await searchDocumentsDeep(filters, qText, {
+        maxScanned: 2400,
+        pageSize: 200,
+        shouldStop: () => stopDeepSearchRef.current,
+        onProgress: ({ scanned }) => setDeepSearchScanned(scanned),
+      });
+
+      if (result.items.length > 0) {
+        const mapped = result.items.map(mapDocumentToPortalResource);
+        setFirestoreResources((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          const next = [...prev];
+          for (const item of mapped) {
+            if (!seen.has(item.id)) next.push(item);
+          }
+          return next;
+        });
+        appToast(`Zimepatikana nyaraka ${mapped.length} kwenye maktaba.`, 'success');
+      } else if (!result.stopped) {
+        appToast(`Hakuna matokeo zaidi ndani ya nyaraka ${result.scanned.toLocaleString()} zilizokaguliwa.`, 'info');
+      }
+    } catch (err) {
+      console.warn('Deep library search failed:', err);
+      appToast('Hitilafu imetokea wakati wa kutafuta. Jaribu tena.', 'error');
+    } finally {
+      setDeepSearching(false);
     }
   };
 
@@ -319,7 +375,7 @@ export default function ResourceLibraryView({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Education Level</span>
+            <span className="text-xs font-semibold text-slate-500">Education Level</span>
             <select
               value={educationLevel}
               onChange={(e) => setEducationLevel(e.target.value)}
@@ -335,7 +391,7 @@ export default function ResourceLibraryView({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Class / Form</span>
+            <span className="text-xs font-semibold text-slate-500">Class / Form</span>
             <select
               value={classOrForm}
               onChange={(e) => setClassOrForm(e.target.value)}
@@ -351,7 +407,7 @@ export default function ResourceLibraryView({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Subject</span>
+            <span className="text-xs font-semibold text-slate-500">Subject</span>
             <select
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -367,7 +423,7 @@ export default function ResourceLibraryView({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Year</span>
+            <span className="text-xs font-semibold text-slate-500">Year</span>
             <select
               value={year}
               onChange={(e) => setYear(e.target.value)}
@@ -383,7 +439,7 @@ export default function ResourceLibraryView({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Region</span>
+            <span className="text-xs font-semibold text-slate-500">Region</span>
             <select
               value={region}
               onChange={(e) => setRegion(e.target.value)}
@@ -399,7 +455,7 @@ export default function ResourceLibraryView({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-slate-500">Examination Type</span>
+            <span className="text-xs font-semibold text-slate-500">Examination Type</span>
             <select
               value={examinationType}
               onChange={(e) => setExaminationType(e.target.value)}
@@ -416,14 +472,37 @@ export default function ResourceLibraryView({
         </div>
       </section>
 
+      <AdSenseWidget slotId="1377068250" className="my-2" />
+
       {/* Results Count Header */}
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
           <SlidersHorizontal size={14} className="text-[#0F3D75]" />
           Showing <strong className="text-slate-900">{filtered.length.toLocaleString()}</strong> of{' '}
           {(serverTotalCount ?? allResources.length).toLocaleString()} educational resources
         </span>
-        {loadingLive && <span>Syncing latest community uploads...</span>}
+        <div className="flex items-center gap-2">
+          {query.trim() && (
+            deepSearching ? (
+              <button
+                type="button"
+                onClick={() => { stopDeepSearchRef.current = true; }}
+                className="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-semibold cursor-pointer"
+              >
+                Stop ({deepSearchScanned.toLocaleString()} scanned)
+              </button>
+            ) : hasMoreDocs ? (
+              <button
+                type="button"
+                onClick={() => void handleDeepSearch()}
+                className="px-3 py-1 rounded-lg bg-[#0F3D75] text-white hover:bg-[#0B2D57] font-semibold cursor-pointer"
+              >
+                Search All Resources
+              </button>
+            ) : null
+          )}
+          {loadingLive && <span>Syncing latest community uploads...</span>}
+        </div>
       </div>
 
       {downloadNotice && (
@@ -531,13 +610,24 @@ export default function ResourceLibraryView({
           <p className="text-sm text-slate-600 max-w-md mx-auto">
             Try widening your search query or clearing one of your active filters.
           </p>
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className="mt-2 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
-          >
-            Reset All Filters
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+            {query.trim() && hasMoreDocs && !deepSearching && (
+              <button
+                type="button"
+                onClick={() => void handleDeepSearch()}
+                className="px-5 py-2.5 rounded-lg bg-[#16803C] hover:bg-[#146C33] text-white text-xs font-semibold cursor-pointer"
+              >
+                Search &ldquo;{query.trim()}&rdquo; Across All Resources
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+            >
+              Reset All Filters
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -631,6 +721,8 @@ export default function ResourceLibraryView({
           </button>
         </div>
       )}
+
+      <AdSenseWidget slotId="1377068250" className="my-2" />
 
       <EducationalDisclaimerBox onNavigate={onNavigate} />
 

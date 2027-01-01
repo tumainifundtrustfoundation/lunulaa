@@ -469,7 +469,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
               <Play size={13} className="fill-current" />
               Lupa+ Video Classrooms
             </span>
-            <h1 className="text-3xl sm:text-4xl font-display font-extrabold leading-tight [text-wrap:balance]">
+            <h1 className="text-3xl sm:text-4xl font-display font-extrabold leading-snug [text-wrap:balance]">
               Darasani (Video Tutorials)
             </h1>
             <p className="text-slate-200 text-xs sm:text-sm leading-relaxed">
@@ -579,7 +579,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                   ) : (
                     <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center px-4 text-center">
                       <Film size={28} className="text-slate-500 mb-1" />
-                      <span className="text-[11px] font-medium text-slate-400 line-clamp-1">
+                      <span className="text-xs font-medium text-slate-400 line-clamp-1">
                         {vid.subject || 'Video Classroom'}
                       </span>
                     </div>
@@ -598,7 +598,7 @@ export default function VideosView({ onNavigate, userProfile }: VideosViewProps)
                       <Play size={20} className="fill-current ml-0.5" />
                     </div>
                   </div>
-                  <span className="absolute bottom-2 right-2 bg-black/80 text-white text-[11px] px-2 py-0.5 rounded font-mono tabular-nums font-semibold">
+                  <span className="absolute bottom-2 right-2 bg-black/80 text-white text-xs px-2 py-0.5 rounded font-mono tabular-nums font-semibold">
                     {vid.duration || '15:00'}
                   </span>
                 </div>

@@ -123,7 +123,7 @@ export default function BrowseView({
             <Sparkles size={12} className="text-amber-400 animate-pulse" />
             Maktaba Kuu ya ScribdShare
           </span>
-          <h1 className="text-3xl sm:text-4xl font-sans font-extrabold tracking-tight leading-tight text-white">
+          <h1 className="text-3xl sm:text-4xl font-sans font-extrabold tracking-tight leading-snug text-white">
             Soma na ushiriki <span className="font-serif italic font-medium text-indigo-300">nyaraka</span> za kisomo popote ulipo.
           </h1>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -265,7 +265,7 @@ export default function BrowseView({
                     </span>
                   </div>
                   
-                  <p className="text-[8px] font-bold text-gray-800 line-clamp-2 leading-tight">
+                  <p className="text-xs font-bold text-gray-800 line-clamp-2 leading-snug">
                     {doc.title}
                   </p>
                   
@@ -291,10 +291,10 @@ export default function BrowseView({
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
                       {doc.category}
                     </span>
-                    <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-2 py-0.5 flex items-center gap-0.5">
+                    <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-2 py-0.5 flex items-center gap-0.5">
                       <CheckCircle size={10} />
                       Approved
                     </span>
@@ -309,7 +309,7 @@ export default function BrowseView({
                   </p>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-gray-50 flex items-center justify-between text-[11px] text-gray-400 font-semibold">
+                <div className="mt-5 pt-3 border-t border-gray-50 flex items-center justify-between text-xs text-gray-400 font-semibold">
                   <span className="flex items-center gap-1">
                     <User size={12} className="text-gray-400" />
                     <span className="truncate max-w-[100px] text-gray-500">{doc.uploadedByName}</span>

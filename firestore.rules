@@ -114,7 +114,25 @@ service cloud.firestore {
       allow update: if isValidEducationalResource(request.resource.data) && (
         (isSignedIn() && isAdmin())
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicksCount']) && request.resource.data.clicksCount == resource.data.clicksCount + 1)
-        || (isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recommendedByUsers', 'recommendationsCount']))
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recommendedByUsers', 'recommendationsCount'])
+          && request.resource.data.recommendationsCount == request.resource.data.recommendedByUsers.size()
+          && (
+            (
+              !(request.auth.uid in resource.data.recommendedByUsers)
+              && (request.auth.uid in request.resource.data.recommendedByUsers)
+              && request.resource.data.recommendedByUsers.size() == resource.data.recommendedByUsers.size() + 1
+              && request.resource.data.recommendedByUsers.hasAll(resource.data.recommendedByUsers)
+            )
+            || (
+              (request.auth.uid in resource.data.recommendedByUsers)
+              && !(request.auth.uid in request.resource.data.recommendedByUsers)
+              && request.resource.data.recommendedByUsers.size() == resource.data.recommendedByUsers.size() - 1
+              && resource.data.recommendedByUsers.hasAll(request.resource.data.recommendedByUsers)
+            )
+          )
+        )
       );
       allow delete: if isSignedIn() && isAdmin();
     }
@@ -240,12 +258,10 @@ service cloud.firestore {
 
     // Feedback collection
     match /feedback/{feedbackId} {
-      allow create: if (isSignedIn() || (
-        request.resource.data.status == "new"
+      allow create: if request.resource.data.status == "new"
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
-        && request.resource.data.message.size() <= 2000
-      ));
+        && request.resource.data.message.size() <= 2000;
       allow read, write: if isAdmin();
     }
 
@@ -263,20 +279,72 @@ service cloud.firestore {
 
     // Payment Transactions collection
     match /payment_transactions/{txId} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "pending"
+        && request.resource.data.planId in ['daily', 'monthly', 'term']
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.transactionId is string
+        && request.resource.data.transactionId.size() > 0
+        && request.resource.data.transactionId.size() <= 120;
       allow read, write: if isAdmin();
     }
 
     // Comments collection
     match /comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.documentId is string
+        && request.resource.data.documentId.size() > 0
+        && request.resource.data.documentId.size() <= 128
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000;
       allow update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Orders collection
     match /orders/{orderId} {
-      allow create: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.status == "pending"
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.items.size() <= 100
+        && request.resource.data.items[0].price is number
+        && request.resource.data.items[0].price >= 0
+        && request.resource.data.items[0].quantity is int
+        && request.resource.data.items[0].quantity >= 1
+        && request.resource.data.items[0].quantity <= 999
+        && (
+          (
+            ('name' in request.resource.data)
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 160
+            && ('phone' in request.resource.data)
+            && request.resource.data.phone is string
+            && request.resource.data.phone.size() >= 6
+            && request.resource.data.phone.size() <= 32
+            && ('total' in request.resource.data)
+            && request.resource.data.total is number
+            && request.resource.data.total >= 0
+          )
+          || (
+            ('customerName' in request.resource.data)
+            && request.resource.data.customerName is string
+            && request.resource.data.customerName.size() > 0
+            && request.resource.data.customerName.size() <= 160
+            && ('customerPhone' in request.resource.data)
+            && request.resource.data.customerPhone is string
+            && request.resource.data.customerPhone.size() >= 6
+            && request.resource.data.customerPhone.size() <= 32
+            && ('totalAmount' in request.resource.data)
+            && request.resource.data.totalAmount is number
+            && request.resource.data.totalAmount >= 0
+          )
+        );
       allow read, write: if isAdmin();
     }
 
@@ -295,7 +363,14 @@ service cloud.firestore {
     match /quick_buy_orders/{orderId} {
       allow get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "pending"
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.transactionId is string
+        && request.resource.data.transactionId.size() > 0
+        && request.resource.data.transactionId.size() <= 120;
       allow update, delete: if isAdmin();
     }
 

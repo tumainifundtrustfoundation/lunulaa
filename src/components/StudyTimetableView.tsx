@@ -140,7 +140,7 @@ export default function StudyTimetableView({
                     <FileText size={20} />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <p className="text-[11px] font-semibold text-[#16803C]">
+                    <p className="text-xs font-semibold text-[#16803C]">
                       {item.level} · {item.year} · PDF
                     </p>
                     <h2 className="font-display font-bold text-base text-slate-900 leading-snug">

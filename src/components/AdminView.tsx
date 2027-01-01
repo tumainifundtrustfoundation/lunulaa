@@ -208,7 +208,7 @@ const CustomChartTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-slate-900 border border-slate-800 text-white p-3 rounded-2xl shadow-xl text-xs space-y-1">
-        <p className="font-extrabold text-[10px] uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="font-extrabold text-xs uppercase tracking-wider text-slate-400">{label}</p>
         {payload.map((item: any, idx: number) => (
           <p key={idx} className="font-bold flex items-center gap-1.5 text-slate-200">
             <span style={{ backgroundColor: item.color || item.fill }} className="inline-block w-2.5 h-2.5 rounded-full" />
@@ -3196,7 +3196,7 @@ export default function AdminView({
               <div className="bg-slate-950/50 border border-slate-850 p-4 rounded-2xl text-xs space-y-1">
                 <p className="text-slate-400 font-semibold">Akaunti iliyoingia kwa sasa:</p>
                 <p className="font-bold text-white truncate">{auth.currentUser.email}</p>
-                <p className="text-[10px] text-amber-500 font-extrabold uppercase mt-1">Haina Haki za Admin</p>
+                <p className="text-xs text-amber-500 font-extrabold uppercase mt-1">Haina Haki za Admin</p>
               </div>
               <button
                 onClick={handleAdminLogoutAndRetry}
@@ -3209,7 +3209,7 @@ export default function AdminView({
             /* Direct Admin Login Form */
             <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[9px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
                   <Mail size={12} className="text-slate-400" />
                   Barua Pepe ya Admin
                 </label>
@@ -3224,7 +3224,7 @@ export default function AdminView({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[9px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
                   <Lock size={12} className="text-slate-400" />
                   Nenosiri la Siri
                 </label>
@@ -3250,7 +3250,7 @@ export default function AdminView({
                 <div className="absolute inset-0 flex items-center">
                   <div className="w-full border-t border-slate-800" />
                 </div>
-                <div className="relative flex justify-center text-[10px] uppercase">
+                <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-slate-900 px-2 text-slate-400 font-bold">au</span>
                 </div>
               </div>
@@ -3279,7 +3279,7 @@ export default function AdminView({
 
         {/* Dynamic Support/Contact Badge */}
         <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center space-y-1">
-          <p className="text-[10px] text-slate-500 font-semibold">
+          <p className="text-xs text-slate-500 font-semibold">
             Unahitaji msaada wa kiufundi au umesahau nenosiri lako la usimamizi?
           </p>
           <p className="text-xs font-bold text-slate-700">
@@ -3305,7 +3305,7 @@ export default function AdminView({
             </p>
           </div>
           {freshRole === 'super_admin' && (
-            <span className="self-start sm:self-auto text-[10px] font-black uppercase tracking-widest text-rose-650 bg-rose-50 border border-rose-100 rounded-full px-3 py-1 flex items-center gap-1">
+            <span className="self-start sm:self-auto text-xs font-black uppercase tracking-widest text-rose-650 bg-rose-50 border border-rose-100 rounded-full px-3 py-1 flex items-center gap-1">
               <Crown size={12} className="text-rose-500 animate-pulse" />
               Super Admin Mode Enabled
             </span>
@@ -3355,10 +3355,10 @@ export default function AdminView({
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] bg-indigo-500/20 text-indigo-300 font-extrabold px-2.5 py-1 rounded-lg border border-indigo-500/30">
+              <span className="text-xs bg-indigo-500/20 text-indigo-300 font-extrabold px-2.5 py-1 rounded-lg border border-indigo-500/30">
                 PENDING: {(totalPendingCount ?? pendingDocs.length).toLocaleString()}
               </span>
-              <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+              <span className={`text-xs font-extrabold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
                 adminLocation?.isSecureZone 
                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' 
                   : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
@@ -3405,7 +3405,7 @@ export default function AdminView({
                 </span>
                 <button
                   onClick={() => { bulkStopRef.current = true; }}
-                  className="px-3 py-1 bg-rose-500 hover:bg-rose-400 text-white font-black text-[11px] rounded-lg cursor-pointer"
+                  className="px-3 py-1 bg-rose-500 hover:bg-rose-400 text-white font-black text-xs rounded-lg cursor-pointer"
                 >
                   Simamisha
                 </button>
@@ -3420,7 +3420,7 @@ export default function AdminView({
                   }}
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-[11px] text-indigo-200 font-semibold">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-indigo-200 font-semibold">
                 <span>Imepitia: <strong className="text-white">{bulkReviewProgress.scanned.toLocaleString()}</strong> / {bulkReviewProgress.totalTarget.toLocaleString()}</span>
                 <span>Zilizosasishwa: <strong className="text-emerald-300">{bulkReviewProgress.updatedCount.toLocaleString()}</strong></span>
                 {bulkReviewProgress.skippedUnverified > 0 && (
@@ -3442,7 +3442,7 @@ export default function AdminView({
               <span>{bulkReviewFeedback.message}</span>
               <button
                 onClick={() => setBulkReviewFeedback(null)}
-                className="text-[10px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+                className="text-xs underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
               >
                 Funga
               </button>
@@ -3480,7 +3480,7 @@ export default function AdminView({
                     )}
                   </>
                 )}
-                <p className="text-indigo-200/80 text-[11px]">
+                <p className="text-indigo-200/80 text-xs">
                   Inapitia Firestore yote kwa vikundi vya 250 (unaweza kusimamisha muda wowote) na kurekodi GPS kwenye Audit Logs.
                 </p>
               </div>
@@ -3522,7 +3522,7 @@ export default function AdminView({
                 <div key={doc.id} className="bg-indigo-950/45 border border-indigo-900/40 hover:border-indigo-850 rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all text-left">
                   <div className="space-y-1 max-w-xl">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[9px] bg-amber-400 text-amber-950 font-black px-1.5 py-0.5 rounded uppercase">
+                      <span className="text-xs bg-amber-400 text-amber-950 font-black px-1.5 py-0.5 rounded uppercase">
                         {doc.category || 'Nyaraka'}
                       </span>
                       <h4 className="font-extrabold text-xs sm:text-sm text-gray-100 hover:text-indigo-300 hover:underline cursor-pointer" onClick={() => onNavigate('reader', doc.id)}>
@@ -3530,14 +3530,14 @@ export default function AdminView({
                       </h4>
                     </div>
                     <p className="text-xs text-indigo-200/80 line-clamp-1 font-medium">{doc.description || 'Hakuna maelezo yaliyotolewa.'}</p>
-                    <div className="flex items-center gap-3 text-[10px] text-indigo-300/75 font-semibold">
+                    <div className="flex items-center gap-3 text-xs text-indigo-300/75 font-semibold">
                       <span>Mwandishi: <strong className="text-white">{doc.uploadedByName || 'Mgeni'}</strong></span>
                       <span>•</span>
                       <span>Tarehe: {getFormatDate(doc.createdAt)}</span>
                       {doc.uploadedBy && (
                         <>
                           <span>•</span>
-                          <span className="font-mono text-[9px] bg-indigo-950 px-1 rounded">UID: {doc.uploadedBy.substring(0, 6)}...</span>
+                          <span className="font-mono text-xs bg-indigo-950 px-1 rounded">UID: {doc.uploadedBy.substring(0, 6)}...</span>
                         </>
                       )}
                     </div>
@@ -3545,8 +3545,8 @@ export default function AdminView({
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto shrink-0">
                     <div className="text-left md:text-right hidden sm:block">
-                      <p className="text-[8px] text-indigo-300 font-black uppercase tracking-wider">Eneo la Idhini (Authorize GPS)</p>
-                      <p className="text-[10px] text-emerald-400 font-bold flex items-center justify-end gap-1">
+                      <p className="text-xs text-indigo-300 font-black uppercase tracking-wider">Eneo la Idhini (Authorize GPS)</p>
+                      <p className="text-xs text-emerald-400 font-bold flex items-center justify-end gap-1">
                         <MapPin size={10} />
                         {adminLocation?.city ? `${adminLocation.city}, ${adminLocation.country}` : 'Dar es Salaam, TZ'}
                       </p>
@@ -3591,7 +3591,7 @@ export default function AdminView({
           <Clock size={16} />
           Uhakiki wa Faili
           {(totalPendingCount ?? pendingDocs.length) > 0 && (
-            <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-amber-400 text-amber-950 font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {(totalPendingCount ?? pendingDocs.length).toLocaleString()}
             </span>
           )}
@@ -3695,7 +3695,7 @@ export default function AdminView({
           <CreditCard size={16} />
           Uhakiki wa Malipo (Premium)
           {dbTransactions.filter(t => t.status === 'pending').length > 0 && (
-            <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-amber-400 text-amber-950 font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {dbTransactions.filter(t => t.status === 'pending').length}
             </span>
           )}
@@ -3711,7 +3711,7 @@ export default function AdminView({
           <Newspaper size={16} />
           Kusimamia Habari
           {dbNews.filter(n => n.status === 'pending').length > 0 && (
-            <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-amber-400 text-amber-950 font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {dbNews.filter(n => n.status === 'pending').length}
             </span>
           )}
@@ -3727,7 +3727,7 @@ export default function AdminView({
           <Library size={16} />
           Uhakiki wa Vyanzo
           {dbResources.filter(r => !r.isVerified).length > 0 && (
-            <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-amber-400 text-amber-950 font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {dbResources.filter(r => !r.isVerified).length}
             </span>
           )}
@@ -3787,7 +3787,7 @@ export default function AdminView({
           <MessageSquare size={16} />
           Maoni ya Watumiaji
           {dbFeedbacks.filter(f => f.status === 'new').length > 0 && (
-            <span className="bg-rose-500 text-white font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-rose-500 text-white font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {dbFeedbacks.filter(f => f.status === 'new').length}
             </span>
           )}
@@ -3803,7 +3803,7 @@ export default function AdminView({
           <ShoppingBag size={16} />
           Mauzo ya Vitabu (Quick Buy)
           {dbQuickBuyOrders.filter(o => o.status === 'pending').length > 0 && (
-            <span className="bg-amber-400 text-amber-950 font-extrabold text-[10px] px-1.5 py-0.5 rounded-full leading-none">
+            <span className="bg-amber-400 text-amber-950 font-extrabold text-xs px-1.5 py-0.5 rounded-full leading-none">
               {dbQuickBuyOrders.filter(o => o.status === 'pending').length}
             </span>
           )}
@@ -3917,7 +3917,7 @@ export default function AdminView({
                     </span>
                     <button
                       onClick={() => { bulkStopRef.current = true; }}
-                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-black text-[11px] rounded-lg cursor-pointer"
+                      className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-lg cursor-pointer"
                     >
                       Simamisha
                     </button>
@@ -3932,7 +3932,7 @@ export default function AdminView({
                       }}
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-indigo-900 font-semibold">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-indigo-900 font-semibold">
                     <span>Imepitia: <strong>{bulkReviewProgress.scanned.toLocaleString()}</strong> / {bulkReviewProgress.totalTarget.toLocaleString()}</span>
                     <span>Zilizosasishwa: <strong className="text-emerald-700">{bulkReviewProgress.updatedCount.toLocaleString()}</strong></span>
                     {bulkReviewProgress.skippedUnverified > 0 && (
@@ -3954,7 +3954,7 @@ export default function AdminView({
                   <span>{bulkReviewFeedback.message}</span>
                   <button
                     onClick={() => setBulkReviewFeedback(null)}
-                    className="text-[10px] underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+                    className="text-xs underline opacity-80 hover:opacity-100 cursor-pointer shrink-0"
                   >
                     Funga
                   </button>
@@ -4044,11 +4044,11 @@ export default function AdminView({
                           <td className="px-4 py-4">
                             <div className="flex flex-col cursor-pointer" onClick={() => onNavigate('reader', doc.id)}>
                               <p className="font-extrabold text-gray-800 hover:text-indigo-600 hover:underline">{doc.title}</p>
-                              <p className="text-[10px] text-gray-400 line-clamp-1">{doc.description || 'No description provided'}</p>
+                              <p className="text-xs text-gray-400 line-clamp-1">{doc.description || 'No description provided'}</p>
                             </div>
                           </td>
                           <td className="px-4 py-4">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
+                            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md px-2 py-0.5">
                               {doc.category}
                             </span>
                           </td>
@@ -4152,7 +4152,7 @@ export default function AdminView({
                       >
                         <span>{label}</span>
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                          className={`text-xs px-1.5 py-0.5 rounded-full font-mono ${
                             active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -4163,7 +4163,7 @@ export default function AdminView({
                   })}
                 </div>
                 {totalAllDocsCount !== null && totalAllDocsCount > allDocs.length && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
                     <span>
                       Zinaonyeshwa nyaraka <strong>{allDocs.length.toLocaleString()}</strong> kwenye jedwali kati ya jumla halisi <strong>{totalAllDocsCount.toLocaleString()}</strong>
                       {totalExamsCount !== null ? ` (mitihani iliyoidhinishwa: ${totalExamsCount.toLocaleString()})` : ''}.
@@ -4311,21 +4311,21 @@ export default function AdminView({
                         <td className="px-4 py-4">
                           <div className="flex flex-col cursor-pointer" onClick={() => onNavigate('reader', doc.id)}>
                             <p className="font-extrabold text-gray-800 hover:text-indigo-600 hover:underline">{doc.title}</p>
-                            <p className="text-[10px] text-gray-400 font-mono">ID: {doc.id}</p>
+                            <p className="text-xs text-gray-400 font-mono">ID: {doc.id}</p>
                           </div>
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-col">
                             <span className="text-xs font-bold text-gray-700">{(doc as any).subject || 'Mathematics'}</span>
-                            <span className="text-[10px] text-gray-400 font-semibold">{(doc as any).classLevel || 'Form 1'} ({(doc as any).educationLevel || 'O-Level'})</span>
+                            <span className="text-xs text-gray-400 font-semibold">{(doc as any).classLevel || 'Form 1'} ({(doc as any).educationLevel || 'O-Level'})</span>
                           </div>
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex flex-col items-start gap-1">
-                            <span className={`text-[10px] font-extrabold uppercase tracking-wider border rounded-md px-2 py-0.5 ${sectionBadgeStyle}`}>
+                            <span className={`text-xs font-extrabold uppercase tracking-wider border rounded-md px-2 py-0.5 ${sectionBadgeStyle}`}>
                               {getDocumentSectionLabel(docSection)}
                             </span>
-                            <span className="text-[10px] font-semibold text-gray-500">
+                            <span className="text-xs font-semibold text-gray-500">
                               {doc.resourceType || doc.category}
                             </span>
                           </div>
@@ -4356,7 +4356,7 @@ export default function AdminView({
                                   console.error('Failed to toggle visibility:', err);
                                 }
                               }}
-                              className={`p-1.5 rounded-lg transition-all text-[11px] font-bold ${
+                              className={`p-1.5 rounded-lg transition-all text-xs font-bold ${
                                 doc.status === 'hidden'
                                   ? 'bg-purple-50 text-purple-700 hover:bg-purple-100'
                                   : 'hover:bg-purple-50 text-gray-400 hover:text-purple-700'
@@ -4548,7 +4548,7 @@ export default function AdminView({
                                   <FileCheck size={20} className="shrink-0" />
                                   <div className="min-w-0">
                                     <p className="text-xs font-bold truncate">{docFile.name}</p>
-                                    <p className="text-[10px] font-mono text-gray-500">{(docFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
+                                    <p className="text-xs font-mono text-gray-500">{(docFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
                                   </div>
                                 </div>
                                 <button
@@ -4557,7 +4557,7 @@ export default function AdminView({
                                     ev.stopPropagation();
                                     setDocFile(null);
                                   }}
-                                  className="px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
+                                  className="px-2.5 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0"
                                 >
                                   Ondoa
                                 </button>
@@ -4571,7 +4571,7 @@ export default function AdminView({
                           </div>
                           {docIsUploading && (
                             <div className="bg-slate-900 rounded-xl p-3 text-white space-y-1">
-                              <div className="flex justify-between text-[10px] font-mono font-bold">
+                              <div className="flex justify-between text-xs font-mono font-bold">
                                 <span className="text-cyan-400">INAPAKIA PDF...</span>
                                 <span>{docFileProgress}%</span>
                               </div>
@@ -4582,7 +4582,7 @@ export default function AdminView({
                           )}
                           {(docExcerptLoading || docExcerpt) && (
                             <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
+                              <div className="flex items-center justify-between text-xs font-bold text-indigo-800">
                                 <span>Maandishi Halisi Kutoka Kwenye Document</span>
                                 {docExcerptLoading && <span className="text-indigo-500">Inasoma PDF...</span>}
                               </div>
@@ -4658,7 +4658,7 @@ export default function AdminView({
                                   e.currentTarget.style.opacity = '0.25';
                                 }}
                               />
-                              <span className="text-[10px] text-gray-500 leading-snug">
+                              <span className="text-xs text-gray-500 leading-snug">
                                 Kwa Google Drive hakikisha imeshirikiwa kama <strong>Anyone with the link</strong>.
                               </span>
                             </div>
@@ -5188,18 +5188,18 @@ export default function AdminView({
                   <div className="absolute -left-16 -bottom-16 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
                   <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2 max-w-3xl">
-                      <span className="bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 text-[10px] font-mono font-extrabold uppercase px-3 py-1 rounded-full inline-flex items-center gap-1.5">
+                      <span className="bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 text-xs font-mono font-extrabold uppercase px-3 py-1 rounded-full inline-flex items-center gap-1.5">
                         <GraduationCap size={12} className="animate-pulse" />
                         MFUMO WA USIMAMIZI WA MITIHANI (EXAM MANAGER)
                       </span>
-                      <h2 className="text-xl sm:text-2xl font-sans font-black text-white leading-tight uppercase">Upload &amp; Tag Mitihani (NECTA, Mock &amp; Terminal)</h2>
+                      <h2 className="text-xl sm:text-2xl font-sans font-black text-white leading-snug uppercase">Upload &amp; Tag Mitihani (NECTA, Mock &amp; Terminal)</h2>
                       <p className="text-xs text-slate-300 leading-relaxed font-semibold font-sans">
                         Kama msimamizi, hapa unaweza kupakia PDF moja kwa moja au kuweka link ya Drive na kutag masomo, madarasa, na miaka kwa ajili ya mitihani yote. Nyaraka hizi zitasawazishwa moja kwa moja na Maktaba ya Mitihani.
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
                       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl px-5 py-3 text-center">
-                        <p className="text-[10px] text-slate-400 font-mono uppercase font-black tracking-wider font-sans">Mitihani Iliyopo</p>
+                        <p className="text-xs text-slate-400 font-mono uppercase font-black tracking-wider font-sans">Mitihani Iliyopo</p>
                         <p className="text-xl font-mono font-black text-cyan-400 mt-1">
                           {(totalExamsCount ?? filteredExams.length).toLocaleString()}
                         </p>
@@ -5303,7 +5303,7 @@ export default function AdminView({
                           <button
                             type="button"
                             onClick={() => setExamTitle(autoGeneratedTitle)}
-                            className="text-[10px] text-indigo-600 hover:underline font-bold"
+                            className="text-xs text-indigo-600 hover:underline font-bold"
                           >
                             Tumia jina la kiotomatiki
                           </button>
@@ -5372,13 +5372,13 @@ export default function AdminView({
                               <div className="space-y-2 text-emerald-600 animate-fade-in">
                                 <FileCheck className="mx-auto" size={28} />
                                 <p className="text-xs font-bold truncate px-2">{examFile.name}</p>
-                                <p className="text-[10px] font-mono font-black text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
+                                <p className="text-xs font-mono font-black text-slate-500">{(examFile.size / 1024).toFixed(1)} KB · PDF Halali</p>
                               </div>
                             ) : (
                               <div className="space-y-2 text-gray-400">
                                 <Upload className="mx-auto text-gray-300" size={28} />
                                 <p className="text-xs font-bold text-gray-700">Buruta &amp; dondosha au bofya kuchagua PDF</p>
-                                <p className="text-[10px] text-gray-400">PDF pekee, isiyozidi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB</p>
+                                <p className="text-xs text-gray-400">PDF pekee, isiyozidi {Math.round(MAX_PDF_SIZE_BYTES / (1024 * 1024))}MB</p>
                               </div>
                             )}
                           </div>
@@ -5387,7 +5387,7 @@ export default function AdminView({
                             <button
                               type="button"
                               onClick={() => setExamFile(null)}
-                              className="w-full py-1.5 text-[11px] font-black uppercase text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
+                              className="w-full py-1.5 text-xs font-black uppercase text-rose-600 hover:bg-rose-50 rounded-xl transition-all"
                             >
                               Futa faili lililochaguliwa
                             </button>
@@ -5396,7 +5396,7 @@ export default function AdminView({
 
                         {(examExcerptLoading || examExcerpt) && (
                           <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-1.5">
-                            <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
+                            <div className="flex items-center justify-between text-xs font-bold text-indigo-800">
                               <span>Maandishi Halisi Kutoka Kwenye Document</span>
                               {examExcerptLoading && <span className="text-indigo-500">Inasoma PDF...</span>}
                             </div>
@@ -5410,7 +5410,7 @@ export default function AdminView({
 
                         {/* Fallback Vercel Blob / Google Drive / Direct URL */}
                         <div className="space-y-1.5">
-                          <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">— AU weka Link ya Vercel Blob, Google Drive au Direct PDF URL —</label>
+                          <label className="text-xs text-gray-500 font-bold uppercase tracking-wide block">— AU weka Link ya Vercel Blob, Google Drive au Direct PDF URL —</label>
                           <input
                             type="text"
                             placeholder="https://...public.blob.vercel-storage.com/mtihani.pdf au https://drive.google.com/file/d/..."
@@ -5441,12 +5441,12 @@ export default function AdminView({
                         {/* Cover Image / Vercel Blob Image URL */}
                         <div className="space-y-1.5 pt-1">
                           <div className="flex items-center justify-between">
-                            <label className="text-[10px] text-gray-500 font-bold uppercase tracking-wide block">Picha ya Kifuniko / Cover Image (Link ya Vercel Blob au URL — Hiari)</label>
+                            <label className="text-xs text-gray-500 font-bold uppercase tracking-wide block">Picha ya Kifuniko / Cover Image (Link ya Vercel Blob au URL — Hiari)</label>
                             {examThumbnailUrl.trim() && (
                               <button
                                 type="button"
                                 onClick={() => setExamThumbnailUrl('')}
-                                className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
                               >
                                 Ondoa picha
                               </button>
@@ -5471,8 +5471,8 @@ export default function AdminView({
                                 }}
                               />
                               <div className="min-w-0">
-                                <p className="text-[11px] font-bold text-gray-700">Hakiki ya Picha ya Kifuniko</p>
-                                <p className="text-[10px] text-gray-500 truncate">{examThumbnailUrl.trim()}</p>
+                                <p className="text-xs font-bold text-gray-700">Hakiki ya Picha ya Kifuniko</p>
+                                <p className="text-xs text-gray-500 truncate">{examThumbnailUrl.trim()}</p>
                               </div>
                             </div>
                           )}
@@ -5494,7 +5494,7 @@ export default function AdminView({
                       {/* Real Firebase Storage upload progress bar */}
                       {examIsUploading && (
                         <div className="space-y-1.5 bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white">
-                          <div className="flex justify-between items-center text-[10px] font-mono font-bold">
+                          <div className="flex justify-between items-center text-xs font-mono font-bold">
                             <span className="text-cyan-400 flex items-center gap-1.5">
                               <RefreshCw size={10} className="animate-spin" />
                               INAPAKIA PDF KWENYE FIREBASE STORAGE...
@@ -5557,7 +5557,7 @@ export default function AdminView({
                           </h3>
                           <p className="text-xs text-gray-400 mt-1">Orodha ya mitihani yote halisi iliyosajiliwa na kuhifadhiwa kwenye database ya Firestore.</p>
                         </div>
-                        <span className="self-start sm:self-auto px-3 py-1 bg-cyan-50 border border-cyan-100 rounded-full text-[10px] font-mono font-extrabold uppercase text-cyan-700 whitespace-nowrap">
+                        <span className="self-start sm:self-auto px-3 py-1 bg-cyan-50 border border-cyan-100 rounded-full text-xs font-mono font-extrabold uppercase text-cyan-700 whitespace-nowrap">
                           {totalExamsCount !== null && totalExamsCount > filteredExams.length
                             ? `Zimepakiwa ${filteredExams.length.toLocaleString()} / Jumla: ${totalExamsCount.toLocaleString()}`
                             : `Jumla: ${(totalExamsCount ?? filteredExams.length).toLocaleString()}`}
@@ -5572,7 +5572,7 @@ export default function AdminView({
                                 ? `Inapakia mitihani yote: ${filteredExams.length.toLocaleString()} / ${(totalExamsCount ?? filteredExams.length).toLocaleString()}...`
                                 : `Bonyeza "Pakia Zote" kuona mitihani yote ${(totalExamsCount ?? filteredExams.length).toLocaleString()} mara moja`}
                             </p>
-                            <p className="text-[10px] text-indigo-700/80">
+                            <p className="text-xs text-indigo-700/80">
                               Inabaki kwenye kumbukumbu mpaka u-refresh (reads ~7,200 kati ya quota ya 50,000/siku).
                             </p>
                             {adminExamsLoadingAll && totalExamsCount ? (
@@ -5796,7 +5796,7 @@ export default function AdminView({
                     {/* Catalog Listing Table */}
                     <div className="overflow-x-auto rounded-2xl border border-gray-100">
                       <table className="w-full text-xs text-left text-gray-500">
-                        <thead className="bg-gray-50 text-[10px] text-gray-500 uppercase font-black tracking-wide font-sans">
+                        <thead className="bg-gray-50 text-xs text-gray-500 uppercase font-black tracking-wide font-sans">
                           <tr>
                             <th scope="col" className="px-4 py-3">Mtihani &amp; Kundi</th>
                             <th scope="col" className="px-4 py-3">Ngazi ya Elimu &amp; Mwaka</th>
@@ -5831,19 +5831,19 @@ export default function AdminView({
                                   <td className="px-4 py-3.5 space-y-1 max-w-[240px]">
                                     <p className="font-extrabold text-gray-900 line-clamp-2">{docItem.title}</p>
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="bg-indigo-50 text-indigo-700 text-[9px] font-mono px-1.5 py-0.5 rounded uppercase">
+                                      <span className="bg-indigo-50 text-indigo-700 text-xs font-mono px-1.5 py-0.5 rounded uppercase">
                                         {(docItem as any).subject || 'General'}
                                       </span>
-                                      <span className="bg-emerald-50 text-emerald-700 text-[9px] px-1.5 py-0.5 rounded">
+                                      <span className="bg-emerald-50 text-emerald-700 text-xs px-1.5 py-0.5 rounded">
                                         VERIFIED
                                       </span>
                                     </div>
                                   </td>
                                   <td className="px-4 py-3.5">
                                     <p className="text-gray-900 font-bold">{levelName}</p>
-                                    <p className="text-[10px] text-gray-400 font-mono mt-0.5">Mwaka: {docItem.year || 2023}</p>
+                                    <p className="text-xs text-gray-400 font-mono mt-0.5">Mwaka: {docItem.year || 2023}</p>
                                   </td>
-                                  <td className="px-4 py-3.5 font-mono text-[10px] text-gray-500 space-y-0.5">
+                                  <td className="px-4 py-3.5 font-mono text-xs text-gray-500 space-y-0.5">
                                     <p className="font-sans">Matazamaji: <strong className="text-gray-800 font-mono">{docItem.views || 0}</strong></p>
                                     <p className="font-sans">Upakuaji: <strong className="text-gray-800 font-mono">{docItem.downloadsCount || 0}</strong></p>
                                   </td>
@@ -5886,7 +5886,7 @@ export default function AdminView({
                     {/* Pagination + Load All Controls for all 7,207 exams */}
                     <div className="space-y-3 pt-2">
                       {filteredExams.length > 100 && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
                           <span>
                             {adminExamsShowAllRows
                               ? `Zinaonyeshwa zote ${filteredExams.length.toLocaleString()} kwenye jedwali`
@@ -5931,7 +5931,7 @@ export default function AdminView({
                               Zimepakiwa <strong className="text-indigo-700">{filteredExams.length.toLocaleString()}</strong> kati ya jumla ya mitihani <strong>{(totalExamsCount ?? filteredExams.length).toLocaleString()}</strong>
                               {adminExamsLoadingAll ? ' — inapakia zote sasa...' : ''}
                             </p>
-                            <p className="text-[10px] text-slate-500">
+                            <p className="text-xs text-slate-500">
                               Kumbuka: Kupakia mitihani yote 7,207 mara moja hutumia takriban reads 7,200 kutoka quota ya 50,000/siku ya Firestore (inabaki kwenye kumbukumbu mpaka u-refresh).
                             </p>
                           </div>
@@ -6105,7 +6105,7 @@ export default function AdminView({
                   <p className="text-xs text-gray-400 mt-0.5">Dhibiti haki na viwango vya uanachama pamoja na kusimamisha watumiaji.</p>
                 </div>
                 {freshRole !== 'super_admin' && (
-                  <span className="text-[10px] font-bold text-amber-650 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1">
+                  <span className="text-xs font-bold text-amber-650 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1">
                     ⚠️ Udhibiti wa watumiaji unahitaji mamlaka ya Super Admin.
                   </span>
                 )}
@@ -6135,12 +6135,12 @@ export default function AdminView({
                           <td className="px-4 py-4">
                             <div className="flex flex-col">
                               <p className="font-extrabold text-gray-800">{u.name}</p>
-                              <p className="text-[10px] text-gray-400">{u.email}</p>
+                              <p className="text-xs text-gray-400">{u.email}</p>
                             </div>
                           </td>
                           <td className="px-4 py-4">
                             {u.role === 'super_admin' && u.uid === userProfile?.uid ? (
-                              <span className="text-[9px] font-black uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-black uppercase tracking-wider bg-rose-600 text-white px-2 py-0.5 rounded-md">
                                 Super Admin (Wewe)
                               </span>
                             ) : (
@@ -6175,13 +6175,13 @@ export default function AdminView({
                             <div className="flex items-center justify-end gap-2">
                               {u.isSuspended ? (
                                 <>
-                                  <span className="text-[9px] font-black tracking-wider uppercase text-red-600 bg-red-50 border border-red-100 rounded-md px-1.5 py-0.5 cursor-help" title={`Sababu: ${u.suspensionReason}`}>
+                                  <span className="text-xs font-black tracking-wider uppercase text-red-600 bg-red-50 border border-red-100 rounded-md px-1.5 py-0.5 cursor-help" title={`Sababu: ${u.suspensionReason}`}>
                                     Suspended
                                   </span>
                                   {freshRole === 'super_admin' && (
                                     <button
                                       onClick={() => handleToggleSuspension(u.uid)}
-                                      className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-wider rounded-lg transition-all"
+                                      className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider rounded-lg transition-all"
                                     >
                                       Rejesha
                                     </button>
@@ -6189,13 +6189,13 @@ export default function AdminView({
                                 </>
                               ) : (
                                 <>
-                                  <span className="text-[9px] font-black tracking-wider uppercase text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-1.5 py-0.5">
+                                  <span className="text-xs font-black tracking-wider uppercase text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-md px-1.5 py-0.5">
                                     Active
                                   </span>
                                   {freshRole === 'super_admin' && u.uid !== userProfile?.uid && (
                                     <button
                                       onClick={() => handleToggleSuspension(u.uid)}
-                                      className="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[10px] uppercase tracking-wider rounded-lg transition-all"
+                                      className="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs uppercase tracking-wider rounded-lg transition-all"
                                     >
                                       Zuia
                                     </button>
@@ -6219,41 +6219,41 @@ export default function AdminView({
               {/* Analytics widgets */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Watumiaji Jumla</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Watumiaji Jumla</p>
                   <p className="text-3xl font-sans font-extrabold text-gray-900">{allUsers.length}</p>
-                  <span className="text-[10px] font-semibold text-indigo-600 flex items-center gap-0.5 leading-none">
+                  <span className="text-xs font-semibold text-indigo-600 flex items-center gap-0.5 leading-none">
                     <UserPlus size={10} />
                     Registered users
                   </span>
                 </div>
 
                 <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Nyaraka Zote</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Nyaraka Zote</p>
                   <p className="text-3xl font-sans font-extrabold text-gray-900">
                     {(totalAllDocsCount ?? allDocs.length).toLocaleString()}
                   </p>
-                  <span className="text-[10px] font-semibold text-gray-400 leading-none">
+                  <span className="text-xs font-semibold text-gray-400 leading-none">
                     Jumla kwenye Firestore
                   </span>
                 </div>
 
                 <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Jumla ya Views</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Jumla ya Views</p>
                   <p className="text-3xl font-sans font-extrabold text-gray-900">
                     {allDocs.reduce((sum, d) => sum + (d.views || 0), 0).toLocaleString()}
                   </p>
-                  <span className="text-[10px] font-semibold text-emerald-600 flex items-center gap-0.5 leading-none">
+                  <span className="text-xs font-semibold text-emerald-600 flex items-center gap-0.5 leading-none">
                     <Eye size={10} />
                     Overall platform views
                   </span>
                 </div>
 
                 <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-1.5">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Premium Tiers</p>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Premium Tiers</p>
                   <p className="text-3xl font-sans font-extrabold text-amber-500">
                     {allUsers.filter(u => u.subscription === 'premium').length}
                   </p>
-                  <span className="text-[10px] font-semibold text-amber-600 flex items-center gap-0.5 leading-none">
+                  <span className="text-xs font-semibold text-amber-600 flex items-center gap-0.5 leading-none">
                     <Crown size={10} className="fill-amber-50" />
                     Paid members count
                   </span>
@@ -6273,9 +6273,9 @@ export default function AdminView({
                     <div className="flex justify-between items-center">
                       <div>
                         <h3 className="text-sm font-extrabold text-slate-800">Ukuaji wa Watumiaji</h3>
-                        <p className="text-[10px] text-slate-400">Jumla ya wanachama waliosajiliwa kwa mwezi</p>
+                        <p className="text-xs text-slate-400">Jumla ya wanachama waliosajiliwa kwa mwezi</p>
                       </div>
-                      <span className="text-[10px] bg-indigo-50 border border-indigo-100 font-extrabold text-indigo-650 rounded-full px-2.5 py-1">
+                      <span className="text-xs bg-indigo-50 border border-indigo-100 font-extrabold text-indigo-650 rounded-full px-2.5 py-1">
                         Ukuaji wa Jumla
                       </span>
                     </div>
@@ -6341,9 +6341,9 @@ export default function AdminView({
                     <div className="flex justify-between items-center">
                       <div>
                         <h3 className="text-sm font-extrabold text-slate-800">Kasi ya Upakiaji Nyaraka</h3>
-                        <p className="text-[10px] text-slate-400">Idadi ya vitabu, notisi na mitihani iliyoongezwa kwa mwezi</p>
+                        <p className="text-xs text-slate-400">Idadi ya vitabu, notisi na mitihani iliyoongezwa kwa mwezi</p>
                       </div>
-                      <span className="text-[10px] bg-emerald-50 border border-emerald-100 font-extrabold text-emerald-600 rounded-full px-2.5 py-1">
+                      <span className="text-xs bg-emerald-50 border border-emerald-100 font-extrabold text-emerald-600 rounded-full px-2.5 py-1">
                         Shughuli ya Maktaba
                       </span>
                     </div>
@@ -6393,9 +6393,9 @@ export default function AdminView({
                     <div className="flex justify-between items-center">
                       <div>
                         <h3 className="text-sm font-extrabold text-slate-800">Mchango wa Masomo (Uploads by Subject)</h3>
-                        <p className="text-[10px] text-slate-400">Mgawanyiko wa nyaraka zilizopakiwa kulingana na masomo makuu</p>
+                        <p className="text-xs text-slate-400">Mgawanyiko wa nyaraka zilizopakiwa kulingana na masomo makuu</p>
                       </div>
-                      <span className="text-[10px] bg-purple-50 border border-purple-100 font-extrabold text-purple-650 rounded-full px-2.5 py-1">
+                      <span className="text-xs bg-purple-50 border border-purple-100 font-extrabold text-purple-650 rounded-full px-2.5 py-1">
                         Kundi la Masomo
                       </span>
                     </div>
@@ -6571,7 +6571,7 @@ export default function AdminView({
 
                   <form onSubmit={handleAddCertificateSubmit} className="space-y-3 text-xs text-gray-700">
                     <div>
-                      <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Chagua Mtumiaji Aliyesajiliwa</label>
+                      <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Chagua Mtumiaji Aliyesajiliwa</label>
                       <select 
                         value={selectedStudentUid}
                         onChange={(e) => handleSelectStudentChange(e.target.value)}
@@ -6586,7 +6586,7 @@ export default function AdminView({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Jina la Mwanafunzi (Custom)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Jina la Mwanafunzi (Custom)</label>
                         <input 
                           type="text"
                           required
@@ -6597,7 +6597,7 @@ export default function AdminView({
                         />
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Barua Pepe ya Mwanafunzi</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Barua Pepe ya Mwanafunzi</label>
                         <input 
                           type="email"
                           value={certStudentEmail}
@@ -6609,7 +6609,7 @@ export default function AdminView({
                     </div>
 
                     <div>
-                      <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Jina la Kozi/Mafunzo (Course Name)</label>
+                      <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Jina la Kozi/Mafunzo (Course Name)</label>
                       <input 
                         type="text"
                         required
@@ -6622,7 +6622,7 @@ export default function AdminView({
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Somo (Subject)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Somo (Subject)</label>
                         <select 
                           value={certSubject}
                           onChange={(e) => setCertSubject(e.target.value)}
@@ -6637,7 +6637,7 @@ export default function AdminView({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Alama (Score)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Alama (Score)</label>
                         <input 
                           type="number"
                           required
@@ -6647,7 +6647,7 @@ export default function AdminView({
                         />
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Daraja (Grade)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Daraja (Grade)</label>
                         <input 
                           type="text"
                           required
@@ -6660,7 +6660,7 @@ export default function AdminView({
 
                     <div className="flex gap-2 items-end">
                       <div className="flex-1">
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Nambari ya Uhakiki (Verification Code)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Nambari ya Uhakiki (Verification Code)</label>
                         <input 
                           type="text"
                           required
@@ -6705,7 +6705,7 @@ export default function AdminView({
                   <form onSubmit={handleAddExamResultSubmit} className="space-y-3.5 text-xs text-gray-700">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Mwanafunzi (Student Name)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Mwanafunzi (Student Name)</label>
                         <input 
                           type="text"
                           required
@@ -6716,7 +6716,7 @@ export default function AdminView({
                         />
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Namba ya Mtihani (Candidate Code)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Namba ya Mtihani (Candidate Code)</label>
                         <input 
                           type="text"
                           required
@@ -6730,7 +6730,7 @@ export default function AdminView({
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Aina ya Mtihani</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Aina ya Mtihani</label>
                         <select 
                           value={resExamType}
                           onChange={(e) => setResExamType(e.target.value)}
@@ -6743,7 +6743,7 @@ export default function AdminView({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Darasa (Level)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Darasa (Level)</label>
                         <input 
                           type="text"
                           required
@@ -6754,7 +6754,7 @@ export default function AdminView({
                         />
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Mwaka (Year)</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Mwaka (Year)</label>
                         <input 
                           type="number"
                           required
@@ -6764,7 +6764,7 @@ export default function AdminView({
                         />
                       </div>
                       <div>
-                        <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Divisheni Kuu</label>
+                        <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Divisheni Kuu</label>
                         <select 
                           value={resDivision}
                           onChange={(e) => setResDivision(e.target.value)}
@@ -6781,21 +6781,21 @@ export default function AdminView({
 
                     {/* Subjects and Grades Builder */}
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4.5 space-y-3">
-                      <h4 className="font-extrabold text-[10px] text-slate-500 uppercase tracking-widest flex items-center justify-between border-b border-slate-200 pb-1.5">
+                      <h4 className="font-extrabold text-xs text-slate-500 uppercase tracking-widest flex items-center justify-between border-b border-slate-200 pb-1.5">
                         <span>Mada na Alama (Subjects List)</span>
                         <span className="text-indigo-600">Jumla ya masomo: {resSubjects.length}</span>
                       </h4>
 
                       {/* Render Current Added Subjects */}
                       {resSubjects.length === 0 ? (
-                        <p className="text-slate-400 italic text-[11px] text-center">Hakuna masomo yaliyoongezwa bado.</p>
+                        <p className="text-slate-400 italic text-xs text-center">Hakuna masomo yaliyoongezwa bado.</p>
                       ) : (
                         <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
                           {resSubjects.map((sub, idx) => (
                             <div key={idx} className="flex justify-between items-center bg-white border border-slate-200/60 rounded-xl p-2 shadow-sm">
-                              <span className="font-extrabold text-[11px] text-slate-700">{sub.subject}</span>
+                              <span className="font-extrabold text-xs text-slate-700">{sub.subject}</span>
                               <div className="flex items-center gap-3">
-                                <span className="bg-indigo-50 text-indigo-700 font-black text-[10px] px-2 py-0.5 rounded-md">Daraja: {sub.grade} ({sub.score}%)</span>
+                                <span className="bg-indigo-50 text-indigo-700 font-black text-xs px-2 py-0.5 rounded-md">Daraja: {sub.grade} ({sub.score}%)</span>
                                 <button 
                                   type="button" 
                                   onClick={() => handleRemoveSubjectRow(idx)}
@@ -6843,7 +6843,7 @@ export default function AdminView({
                         <button
                           type="button"
                           onClick={handleAddSubjectRow}
-                          className="w-full bg-slate-900 hover:bg-slate-850 text-white font-extrabold rounded-xl py-1.5 transition-all text-[11px] uppercase tracking-wide"
+                          className="w-full bg-slate-900 hover:bg-slate-850 text-white font-extrabold rounded-xl py-1.5 transition-all text-xs uppercase tracking-wide"
                         >
                           Weka Somo hili
                         </button>
@@ -6873,7 +6873,7 @@ export default function AdminView({
                       <QrCode size={18} className="text-amber-500" />
                       Daftari la Vyeti Vyote vilivyotolewa
                     </h3>
-                    <span className="bg-amber-100 text-amber-800 font-extrabold text-[10px] px-2 py-0.5 rounded-full">
+                    <span className="bg-amber-100 text-amber-800 font-extrabold text-xs px-2 py-0.5 rounded-full">
                       Vyeti: {dbCerts.length}
                     </span>
                   </div>
@@ -6899,9 +6899,9 @@ export default function AdminView({
                       ).map(c => (
                         <div key={c.id} className="border border-gray-100 rounded-2xl p-3.5 flex justify-between items-start gap-4 hover:border-amber-300 transition-all bg-amber-50/5 text-xs">
                           <div className="space-y-1">
-                            <p className="font-sans font-black text-slate-800 uppercase text-[11px] tracking-tight">{c.studentName}</p>
-                            <p className="text-[10px] text-slate-500 font-medium leading-tight">{c.courseName}</p>
-                            <div className="flex gap-2 pt-1 font-mono text-[9px] text-amber-700 font-extrabold uppercase">
+                            <p className="font-sans font-black text-slate-800 uppercase text-xs tracking-tight">{c.studentName}</p>
+                            <p className="text-xs text-slate-500 font-medium leading-snug">{c.courseName}</p>
+                            <div className="flex gap-2 pt-1 font-mono text-xs text-amber-700 font-extrabold uppercase">
                               <span>CODE: {c.verificationCode}</span>
                               <span>•</span>
                               <span>Somo: {c.subject} ({c.score}%)</span>
@@ -6927,7 +6927,7 @@ export default function AdminView({
                       <GraduationCap size={18} className="text-indigo-500" />
                       Daftari la Matokeo ya Mitihani
                     </h3>
-                    <span className="bg-indigo-100 text-indigo-800 font-extrabold text-[10px] px-2 py-0.5 rounded-full">
+                    <span className="bg-indigo-100 text-indigo-800 font-extrabold text-xs px-2 py-0.5 rounded-full">
                       Matokeo: {dbResults.length}
                     </span>
                   </div>
@@ -6953,11 +6953,11 @@ export default function AdminView({
                       ).map(r => (
                         <div key={r.id} className="border border-gray-100 rounded-2xl p-3.5 flex justify-between items-start gap-4 hover:border-indigo-300 transition-all bg-indigo-50/5 text-xs">
                           <div className="space-y-1">
-                            <p className="font-sans font-black text-slate-800 uppercase text-[11px] tracking-tight">{r.studentName}</p>
-                            <p className="text-[10px] text-slate-500 font-medium leading-none">Namba: {r.candidateCode} • {r.examType} ({r.year})</p>
+                            <p className="font-sans font-black text-slate-800 uppercase text-xs tracking-tight">{r.studentName}</p>
+                            <p className="text-xs text-slate-500 font-medium leading-none">Namba: {r.candidateCode} • {r.examType} ({r.year})</p>
                             <div className="flex gap-2 pt-1.5">
-                              <span className="bg-indigo-50 text-indigo-700 font-black text-[9px] px-1.5 py-0.5 rounded-md">{r.division} (GPA: {r.gpa})</span>
-                              <span className="text-slate-400 text-[9px] font-medium">Masomo: {r.subjects.map(s => `${s.subject}: ${s.grade}`).join(', ')}</span>
+                              <span className="bg-indigo-50 text-indigo-700 font-black text-xs px-1.5 py-0.5 rounded-md">{r.division} (GPA: {r.gpa})</span>
+                              <span className="text-slate-400 text-xs font-medium">Masomo: {r.subjects.map(s => `${s.subject}: ${s.grade}`).join(', ')}</span>
                             </div>
                           </div>
                           <button 
@@ -7044,7 +7044,7 @@ export default function AdminView({
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left text-gray-700">
-                      <thead className="text-[10px] uppercase bg-slate-50 text-slate-400 font-extrabold border-b border-slate-100">
+                      <thead className="text-xs uppercase bg-slate-50 text-slate-400 font-extrabold border-b border-slate-100">
                         <tr>
                           <th className="px-4 py-3">Mtumiaji & Kifurushi</th>
                           <th className="px-4 py-3">Muamala / ID</th>
@@ -7066,8 +7066,8 @@ export default function AdminView({
                             <tr key={t.id} className="hover:bg-slate-50/50">
                               <td className="px-4 py-3.5">
                                 <div className="font-bold text-slate-900">{t.userName}</div>
-                                <div className="text-[10px] text-slate-400">{t.userEmail}</div>
-                                <span className="inline-block mt-1 bg-indigo-50 text-indigo-700 font-black text-[8px] px-1.5 py-0.5 rounded uppercase">
+                                <div className="text-xs text-slate-400">{t.userEmail}</div>
+                                <span className="inline-block mt-1 bg-indigo-50 text-indigo-700 font-black text-xs px-1.5 py-0.5 rounded uppercase">
                                   {t.planName}
                                 </span>
                               </td>
@@ -7078,23 +7078,23 @@ export default function AdminView({
                               </td>
                               <td className="px-4 py-3.5">
                                 <div className="font-bold text-slate-900">TSh {t.amount.toLocaleString()}</div>
-                                <div className="text-[9px] uppercase font-semibold text-slate-500">{t.payMethod}</div>
+                                <div className="text-xs uppercase font-semibold text-slate-500">{t.payMethod}</div>
                               </td>
                               <td className="px-4 py-3.5 text-slate-400 font-medium">
                                 {new Date(t.createdAt).toLocaleString('sw-TZ', { dateStyle: 'short', timeStyle: 'short' })}
                               </td>
                               <td className="px-4 py-3.5">
                                 {t.status === 'pending' && (
-                                  <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[9px] uppercase tracking-wider animate-pulse">Inasubiri</span>
+                                  <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-xs uppercase tracking-wider animate-pulse">Inasubiri</span>
                                 )}
                                 {t.status === 'approved' && (
-                                  <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded font-bold text-[9px] uppercase tracking-wider">Imethibitishwa</span>
+                                  <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded font-bold text-xs uppercase tracking-wider">Imethibitishwa</span>
                                 )}
                                 {t.status === 'rejected' && (
                                   <div>
-                                    <span className="px-2 py-0.5 bg-red-100 text-red-800 rounded font-bold text-[9px] uppercase tracking-wider">Imekataliwa</span>
+                                    <span className="px-2 py-0.5 bg-red-100 text-red-800 rounded font-bold text-xs uppercase tracking-wider">Imekataliwa</span>
                                     {t.rejectionReason && (
-                                      <p className="text-[9px] text-red-500 mt-1 italic font-medium">{t.rejectionReason}</p>
+                                      <p className="text-xs text-red-500 mt-1 italic font-medium">{t.rejectionReason}</p>
                                     )}
                                   </div>
                                 )}
@@ -7104,13 +7104,13 @@ export default function AdminView({
                                   <div className="flex justify-end gap-1.5">
                                     <button
                                       onClick={() => handleUpdateTransaction(t.id!, 'approved')}
-                                      className="px-2 py-1 bg-green-600 hover:bg-green-500 text-white font-extrabold text-[10px] rounded uppercase cursor-pointer"
+                                      className="px-2 py-1 bg-green-600 hover:bg-green-500 text-white font-extrabold text-xs rounded uppercase cursor-pointer"
                                     >
                                       Kubali
                                     </button>
                                     <button
                                       onClick={() => handleUpdateTransaction(t.id!, 'rejected')}
-                                      className="px-2 py-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px] rounded uppercase cursor-pointer"
+                                      className="px-2 py-1 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs rounded uppercase cursor-pointer"
                                     >
                                       Kataa
                                     </button>
@@ -7123,7 +7123,7 @@ export default function AdminView({
                                       )}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-emerald-600 hover:text-emerald-500 font-extrabold text-[10px] hover:underline flex items-center gap-0.5"
+                                      className="text-emerald-600 hover:text-emerald-500 font-extrabold text-xs hover:underline flex items-center gap-0.5"
                                     >
                                       Chat WhatsApp
                                     </a>
@@ -7158,9 +7158,13 @@ export default function AdminView({
                     </div>
                   </div>
 
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+                    <strong>Kumbuka:</strong> Takwimu za mapato, <em>impressions</em>, na <em>clicks</em> hapa chini ni za majaribio ya kivinjari tu (<code>localStorage</code>). Mapato na malipo halisi huonekana tu kwenye akaunti yako ya <strong>Google AdSense (adsense.google.com)</strong> baada ya <code>lupanulla.co.tz</code> kuidhinishwa.
+                  </div>
+
                   <form onSubmit={handleSaveAdsenseSettings} className="space-y-4 text-xs text-gray-700">
                     <div>
-                      <label className="block text-gray-400 font-extrabold uppercase text-[9px] mb-1">Google Publisher ID (ca-pub-xxxx)</label>
+                      <label className="block text-gray-400 font-extrabold uppercase text-xs mb-1">Google Publisher ID (ca-pub-xxxx)</label>
                       <input 
                         type="text"
                         required
@@ -7169,15 +7173,15 @@ export default function AdminView({
                         placeholder="ca-pub-9798571631883634"
                         className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-gray-50 focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-xs text-gray-800"
                       />
-                      <p className="text-[10px] text-gray-400 mt-1 leading-normal">
+                      <p className="text-xs text-gray-400 mt-1 leading-normal">
                         Nambari hii ya kipekee itatumiwa kuunda na kuunganisha matangazo yote ya `<ins className="adsbygoogle"></ins>` katika kurasa za masomo, maktaba na matokeo.
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between bg-slate-50 rounded-2xl p-4 border border-slate-100">
                       <div className="space-y-0.5">
-                        <span className="font-extrabold text-[11px] text-slate-800 uppercase tracking-tight">Ruhusu Matangazo ya Moja kwa Moja</span>
-                        <p className="text-[10px] text-slate-400">Ruhusu matangazo kuanza kurushwa na kuonekana kwa wasomaji wote</p>
+                        <span className="font-extrabold text-xs text-slate-800 uppercase tracking-tight">Ruhusu Matangazo ya Moja kwa Moja</span>
+                        <p className="text-xs text-slate-400">Ruhusu matangazo kuanza kurushwa na kuonekana kwa wasomaji wote</p>
                       </div>
                       <input 
                         type="checkbox"
@@ -7203,7 +7207,7 @@ export default function AdminView({
                       <TrendingUp size={18} className="text-emerald-500" />
                       Dashibodi ya Mapato (AdSense Reports)
                     </h3>
-                    <span className="bg-emerald-100 text-emerald-800 font-extrabold text-[10px] px-2 py-0.5 rounded-full">
+                    <span className="bg-emerald-100 text-emerald-800 font-extrabold text-xs px-2 py-0.5 rounded-full">
                       Mwezi Huu
                     </span>
                   </div>
@@ -7214,19 +7218,19 @@ export default function AdminView({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center">
-                      <span className="text-gray-400 uppercase font-extrabold text-[9px] tracking-wider block mb-1">Estimated Earnings</span>
+                      <span className="text-gray-400 uppercase font-extrabold text-xs tracking-wider block mb-1">Estimated Earnings</span>
                       <span className="font-mono text-lg sm:text-xl font-black text-emerald-600">${adsenseEarnings.toFixed(2)}</span>
                     </div>
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center">
-                      <span className="text-gray-400 uppercase font-extrabold text-[9px] tracking-wider block mb-1">Ad Impressions</span>
+                      <span className="text-gray-400 uppercase font-extrabold text-xs tracking-wider block mb-1">Ad Impressions</span>
                       <span className="font-mono text-lg sm:text-xl font-black text-indigo-600">{adsenseImpressions.toLocaleString()}</span>
                     </div>
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center">
-                      <span className="text-gray-400 uppercase font-extrabold text-[9px] tracking-wider block mb-1">Ad Clicks</span>
+                      <span className="text-gray-400 uppercase font-extrabold text-xs tracking-wider block mb-1">Ad Clicks</span>
                       <span className="font-mono text-lg sm:text-xl font-black text-amber-600">{adsenseClicks}</span>
                     </div>
                     <div className="bg-slate-50 border border-slate-100 rounded-2xl p-3.5 text-center">
-                      <span className="text-gray-400 uppercase font-extrabold text-[9px] tracking-wider block mb-1">Page CTR</span>
+                      <span className="text-gray-400 uppercase font-extrabold text-xs tracking-wider block mb-1">Page CTR</span>
                       <span className="font-mono text-lg sm:text-xl font-black text-rose-500">
                         {adsenseImpressions > 0 ? ((adsenseClicks / adsenseImpressions) * 100).toFixed(2) : '0.00'}%
                       </span>
@@ -7267,28 +7271,28 @@ export default function AdminView({
                     </div>
                     <div className="space-y-1 max-w-sm mx-auto">
                       <p className="text-xs font-black text-slate-800 uppercase tracking-tight">Kitalu cha Google AdSense Active Unit</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs text-slate-400">
                         Mchapishaji: <span className="font-mono font-bold text-slate-600">{adsensePubId}</span>
                       </p>
                     </div>
 
                     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm max-w-sm mx-auto space-y-2 text-left relative overflow-hidden">
-                      <div className="absolute top-1.5 right-1.5 bg-indigo-600/10 text-indigo-700 text-[8px] px-1.5 py-0.5 rounded font-extrabold uppercase">
+                      <div className="absolute top-1.5 right-1.5 bg-indigo-600/10 text-indigo-700 text-xs px-1.5 py-0.5 rounded font-extrabold uppercase">
                         Sponsor Ad
                       </div>
-                      <span className="text-[10px] text-indigo-600 font-extrabold uppercase">Lupanulla Elimu Premium</span>
+                      <span className="text-xs text-indigo-600 font-extrabold uppercase">Lupanulla Elimu Premium</span>
                       <h4 className="font-display font-black text-xs text-slate-900 leading-snug">
                         Jiunge na ScribdShare Pro &amp; NECTA Prep Mastery!
                       </h4>
-                      <p className="text-[10px] text-slate-400 leading-tight">
+                      <p className="text-xs text-slate-400 leading-snug">
                         Pata vitabu vyote, majibu ya mitihani ya miaka iliyopita na notes zote bila kikomo leo!
                       </p>
-                      <div className="bg-slate-900 text-white font-extrabold text-[9px] py-1.5 rounded-lg text-center uppercase tracking-wide mt-2">
+                      <div className="bg-slate-900 text-white font-extrabold text-xs py-1.5 rounded-lg text-center uppercase tracking-wide mt-2">
                         Jifunze Sasa hivi
                       </div>
                     </div>
 
-                    <p className="text-[9px] text-slate-400">
+                    <p className="text-xs text-slate-400">
                       * Matangazo haya ni salama, yanahifadhi nishati ya macho ya wanafunzi, na hayavurugi usomaji.
                     </p>
                   </div>
@@ -7404,7 +7408,7 @@ export default function AdminView({
                 const CustomChartTooltip = ({ active, payload }: any) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="bg-slate-900 text-white text-[10px] p-2 rounded-xl shadow-lg border border-slate-800 font-sans">
+                      <div className="bg-slate-900 text-white text-xs p-2 rounded-xl shadow-lg border border-slate-800 font-sans">
                         <p className="font-extrabold">{payload[0].payload.name}</p>
                         <p className="font-mono mt-0.5">Matendo: {payload[0].value}</p>
                       </div>
@@ -7419,12 +7423,15 @@ export default function AdminView({
                     <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="bg-rose-50 text-rose-600 text-[10px] font-black uppercase px-2.5 py-1 rounded-md tracking-wider border border-rose-100">
+                          <span className="bg-rose-50 text-rose-600 text-xs font-black uppercase px-2.5 py-1 rounded-md tracking-wider border border-rose-100">
                             🔒 Super Admin Security Console
                           </span>
                         </div>
                         <h2 className="text-xl font-sans font-black text-gray-900 mt-2">Dhibiti na Uhakiki Shajara za Usalama</h2>
                         <p className="text-xs text-gray-400 mt-0.5">Uchunguzi kamili wa maeneo ya ufikiaji (Login Locations) na Mifumo ya IP kwa wasimamizi wote.</p>
+                        <p className="mt-2 inline-block rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900">
+                          <strong>Kumbuka:</strong> Orodha za IP na swichi za firewall hapa zinahifadhiwa kwenye kivinjari hiki pekee (<code>localStorage</code>) kwa ufuatiliaji wa ndani; ulinzi halisi unafanyika kwenye <strong>Firestore Security Rules</strong> na kikomo cha maombi kwenye seva.
+                        </p>
                       </div>
 
                       <div className="flex flex-wrap gap-2 w-full md:w-auto">
@@ -7461,41 +7468,41 @@ export default function AdminView({
                       {/* Stat 1: Total actions */}
                       <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-2">
                         <div className="flex justify-between items-center text-gray-400">
-                          <span className="text-[10px] font-bold uppercase tracking-wider">Jumla ya Shajara</span>
+                          <span className="text-xs font-bold uppercase tracking-wider">Jumla ya Shajara</span>
                           <Activity size={16} className="text-slate-500" />
                         </div>
                         <p className="text-3xl font-sans font-extrabold text-slate-900">{totalActions}</p>
-                        <p className="text-[10px] text-gray-400">Matendo yote ya usimamizi yaliyohifadhiwa.</p>
+                        <p className="text-xs text-gray-400">Matendo yote ya usimamizi yaliyohifadhiwa.</p>
                       </div>
 
                       {/* Stat 2: Unique IPs */}
                       <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-2">
                         <div className="flex justify-between items-center text-gray-400">
-                          <span className="text-[10px] font-bold uppercase tracking-wider">Anwani za IP za Kipekee</span>
+                          <span className="text-xs font-bold uppercase tracking-wider">Anwani za IP za Kipekee</span>
                           <Fingerprint size={16} className="text-indigo-500" />
                         </div>
                         <p className="text-3xl font-sans font-extrabold text-indigo-650">{uniqueIps.length}</p>
-                        <p className="text-[10px] text-gray-400">Wasimamizi waliounganishwa kwenye mifumo tofauti.</p>
+                        <p className="text-xs text-gray-400">Wasimamizi waliounganishwa kwenye mifumo tofauti.</p>
                       </div>
 
                       {/* Stat 3: Geographic diversity */}
                       <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-2">
                         <div className="flex justify-between items-center text-gray-400">
-                          <span className="text-[10px] font-bold uppercase tracking-wider">Miji Iliyorekodiwa</span>
+                          <span className="text-xs font-bold uppercase tracking-wider">Miji Iliyorekodiwa</span>
                           <MapPin size={16} className="text-teal-500" />
                         </div>
                         <p className="text-3xl font-sans font-extrabold text-teal-650">{uniqueLocations.length}</p>
-                        <p className="text-[10px] text-gray-400">Maeneo ya ufikiaji nchini Tanzania.</p>
+                        <p className="text-xs text-gray-400">Maeneo ya ufikiaji nchini Tanzania.</p>
                       </div>
 
                       {/* Stat 4: Security Shield Rating */}
                       <div className={`border rounded-2xl p-5 shadow-sm space-y-2 ${shieldColor}`}>
                         <div className="flex justify-between items-center">
-                          <span className="text-[10px] font-bold uppercase tracking-wider">Daraja la Ulinzi (Shield)</span>
+                          <span className="text-xs font-bold uppercase tracking-wider">Daraja la Ulinzi (Shield)</span>
                           <Shield size={16} />
                         </div>
                         <p className="text-3xl font-sans font-black tracking-tight">{shieldStatus}</p>
-                        <p className="text-[10px] opacity-85">
+                        <p className="text-xs opacity-85">
                           {safetyPercent}% ya ufikiaji imetokea kupitia IP zinazoaminika.
                         </p>
                       </div>
@@ -7507,7 +7514,7 @@ export default function AdminView({
                       <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
                         <div>
                           <h3 className="text-sm font-extrabold text-slate-800">Uchambuzi wa Maeneo (Login Locations Density)</h3>
-                          <p className="text-[10px] text-slate-400">Mgawanyiko wa matendo ya usimamizi kwa kila mkoa wa Tanzania.</p>
+                          <p className="text-xs text-slate-400">Mgawanyiko wa matendo ya usimamizi kwa kila mkoa wa Tanzania.</p>
                         </div>
                         
                         {locationData.length === 0 ? (
@@ -7537,7 +7544,7 @@ export default function AdminView({
                       <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
                         <div>
                           <h3 className="text-sm font-extrabold text-slate-800">Mifumo na Historia za IP (IP Pattern Intelligence)</h3>
-                          <p className="text-[10px] text-slate-400">Anwani za IP zinazofanya matendo mengi zaidi na uaminifu wao.</p>
+                          <p className="text-xs text-slate-400">Anwani za IP zinazofanya matendo mengi zaidi na uaminifu wao.</p>
                         </div>
 
                         <div className="space-y-3.5">
@@ -7546,7 +7553,7 @@ export default function AdminView({
                               <div className="space-y-1">
                                 <div className="flex items-center gap-1.5">
                                   <span className="font-mono font-extrabold text-slate-800">{item.ip}</span>
-                                  <span className={`text-[9px] font-black uppercase px-1.5 py-0.2 rounded ${
+                                  <span className={`text-xs font-black uppercase px-1.5 py-0.2 rounded ${
                                     item.rating === 'safe' ? 'bg-emerald-100 text-emerald-800' :
                                     item.rating === 'danger' ? 'bg-rose-100 text-rose-800 animate-pulse' :
                                     'bg-amber-100 text-amber-800'
@@ -7554,15 +7561,15 @@ export default function AdminView({
                                     {item.rating === 'safe' ? 'Inaaminika' : item.rating === 'danger' ? 'Imezuiliwa' : 'Mgeni'}
                                   </span>
                                 </div>
-                                <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                                <div className="flex items-center gap-1 text-xs text-gray-400">
                                   <span>Mtandao:</span>
                                   <span className="font-bold text-gray-500">{item.carrier}</span>
                                 </div>
                               </div>
 
                               <div className="text-right space-y-0.5">
-                                <p className="font-black text-slate-800 font-mono text-sm">{item.actionsCount} <span className="text-[10px] text-gray-400 font-sans font-medium">matendo</span></p>
-                                <p className="text-[9px] text-gray-400 font-mono">Lengo: {new Date(item.lastActive).toLocaleTimeString('en-GB')}</p>
+                                <p className="font-black text-slate-800 font-mono text-sm">{item.actionsCount} <span className="text-xs text-gray-400 font-sans font-medium">matendo</span></p>
+                                <p className="text-xs text-gray-400 font-mono">Lengo: {new Date(item.lastActive).toLocaleTimeString('en-GB')}</p>
                               </div>
                             </div>
                           ))}
@@ -7637,7 +7644,7 @@ export default function AdminView({
                       ) : (
                         <div className="overflow-x-auto rounded-2xl border border-gray-100">
                           <table className="w-full text-xs text-left text-gray-500">
-                            <thead className="text-[10px] text-gray-400 uppercase font-black tracking-wider bg-gray-50/70 border-b border-gray-100">
+                            <thead className="text-xs text-gray-400 uppercase font-black tracking-wider bg-gray-50/70 border-b border-gray-100">
                               <tr>
                                 <th scope="col" className="px-4 py-3.5">Muda / Tarehe</th>
                                 <th scope="col" className="px-4 py-3.5">Msimamizi</th>
@@ -7657,7 +7664,7 @@ export default function AdminView({
                                 return (
                                   <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
                                     {/* Timestamp */}
-                                    <td className="px-4 py-4 whitespace-nowrap font-mono text-gray-400 text-[10px]">
+                                    <td className="px-4 py-4 whitespace-nowrap font-mono text-gray-400 text-xs">
                                       {log.timestamp ? new Date(log.timestamp).toLocaleString('en-GB') : '—'}
                                     </td>
                                     
@@ -7666,11 +7673,11 @@ export default function AdminView({
                                       <div className="flex flex-col gap-0.5">
                                         <span className="font-extrabold text-slate-800 flex items-center gap-1">
                                           <span>{log.adminName}</span>
-                                          <span className="text-[8px] bg-slate-100 text-slate-500 px-1 py-0.2 rounded font-mono font-medium">
+                                          <span className="text-xs bg-slate-100 text-slate-500 px-1 py-0.2 rounded font-mono font-medium">
                                             {uaParsed.os}
                                           </span>
                                         </span>
-                                        <span className="text-[10px] text-gray-400 font-mono">{log.adminEmail}</span>
+                                        <span className="text-xs text-gray-400 font-mono">{log.adminEmail}</span>
                                       </div>
                                     </td>
 
@@ -7681,7 +7688,7 @@ export default function AdminView({
                                           <span>{log.ipAddress || '102.223.120.4'}</span>
                                           <span className={`inline-block w-1.5 h-1.5 rounded-full ${isTrustedIp ? 'bg-emerald-500' : 'bg-amber-400'}`} />
                                         </span>
-                                        <span className="text-[10px] text-slate-400 font-medium">{carrierName}</span>
+                                        <span className="text-xs text-slate-400 font-medium">{carrierName}</span>
                                       </div>
                                     </td>
 
@@ -7692,7 +7699,7 @@ export default function AdminView({
                                           <MapPin size={11} className="text-slate-400 shrink-0" />
                                           <span className="truncate max-w-[120px]">{log.locationName || 'Dar es Salaam, TZ'}</span>
                                         </span>
-                                        <span className={`text-[9px] font-black uppercase tracking-wider rounded px-1.5 py-0.2 w-fit ${
+                                        <span className={`text-xs font-black uppercase tracking-wider rounded px-1.5 py-0.2 w-fit ${
                                           isSpannedSz ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-amber-50 text-amber-700 border border-amber-100'
                                         }`}>
                                           {isSpannedSz ? 'Zone Salama' : 'Zone Angalizo'}
@@ -7703,7 +7710,7 @@ export default function AdminView({
                                     {/* Action & Target */}
                                     <td className="px-4 py-4">
                                       <div className="flex flex-col gap-1.5">
-                                        <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md w-fit ${
+                                        <span className={`text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md w-fit ${
                                           log.action.includes('login') ? 'bg-emerald-600 text-white' :
                                           log.action === 'suspend_user' ? 'bg-red-500 text-white' :
                                           log.action === 'update_role' ? 'bg-indigo-600 text-white' :
@@ -7712,7 +7719,7 @@ export default function AdminView({
                                         }`}>
                                           {log.action}
                                         </span>
-                                        <span className="text-[10px] text-gray-500 font-semibold truncate max-w-[140px]" title={log.targetName}>
+                                        <span className="text-xs text-gray-500 font-semibold truncate max-w-[140px]" title={log.targetName}>
                                           Lengo: {log.targetName}
                                         </span>
                                       </div>
@@ -7747,7 +7754,7 @@ export default function AdminView({
                               <Shield size={18} className="text-indigo-400" />
                               <div>
                                 <h3 className="font-sans font-black text-sm uppercase tracking-wider">Uchunguzi wa Kina wa Shajara</h3>
-                                <p className="text-[10px] text-indigo-300">ID: {selectedAuditLog.id}</p>
+                                <p className="text-xs text-indigo-300">ID: {selectedAuditLog.id}</p>
                               </div>
                             </div>
                             <button
@@ -7763,12 +7770,12 @@ export default function AdminView({
                             {/* Visual Geolocation and Safe status banner */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Eneo la GPS na Usahihi</p>
+                                <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Eneo la GPS na Usahihi</p>
                                 <p className="text-base font-extrabold text-slate-800 flex items-center gap-1.5">
                                   <MapPin size={16} className="text-indigo-600 shrink-0" />
                                   <span>{selectedAuditLog.locationName || 'Dar es Salaam, Tanzania'}</span>
                                 </p>
-                                <div className="grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-500 pt-1">
+                                <div className="grid grid-cols-2 gap-2 text-xs font-mono text-slate-500 pt-1">
                                   <div>Lat: {selectedAuditLog.lat?.toFixed(5) || '-6.79240'}</div>
                                   <div>Lng: {selectedAuditLog.lng?.toFixed(5) || '39.20830'}</div>
                                   <div className="col-span-2">Usahihi wa GPS: ±{Math.round(selectedAuditLog.accuracy || 1500)}m</div>
@@ -7776,7 +7783,7 @@ export default function AdminView({
                               </div>
 
                               <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl flex flex-col justify-between">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Kiwango cha Usalama wa Kijiografia</p>
+                                <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Kiwango cha Usalama wa Kijiografia</p>
                                 <div className="flex items-center gap-3 mt-1">
                                   <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-lg shadow-sm shrink-0 ${
                                     selectedAuditLog.isSecureZone 
@@ -7789,7 +7796,7 @@ export default function AdminView({
                                     <p className="font-extrabold text-slate-800">
                                       {selectedAuditLog.isSecureZone ? 'Eneo Lililoidhinishwa' : 'Eneo Lisilojulikana'}
                                     </p>
-                                    <p className="text-[10px] text-slate-400 leading-normal">
+                                    <p className="text-xs text-slate-400 leading-normal">
                                       {selectedAuditLog.isSecureZone 
                                         ? 'Ndani ya eneo rasmi la usalama (Secure Zone).' 
                                         : 'Nje ya mipaka ya maeneo ya usalama.'}
@@ -7802,7 +7809,7 @@ export default function AdminView({
                             {/* Network and Device Specs */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                               <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Maelezo ya Kifaa na OS (User Agent)</p>
+                                <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Maelezo ya Kifaa na OS (User Agent)</p>
                                 {(() => {
                                   const parsed = parseUserAgent(selectedAuditLog.userAgent);
                                   return (
@@ -7815,7 +7822,7 @@ export default function AdminView({
                                         <Sliders size={13} className="text-slate-500" />
                                         <span>Mfumo (OS): {parsed.os}</span>
                                       </div>
-                                      <div className="text-[10px] text-slate-400 italic break-all font-mono">
+                                      <div className="text-xs text-slate-400 italic break-all font-mono">
                                         {selectedAuditLog.userAgent || 'Mozilla/5.0'}
                                       </div>
                                     </div>
@@ -7824,7 +7831,7 @@ export default function AdminView({
                               </div>
 
                               <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Mwasiliani wa Mtandao (IP Metadata)</p>
+                                <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Mwasiliani wa Mtandao (IP Metadata)</p>
                                 <div className="space-y-1.5">
                                   <div className="flex items-center gap-1.5 font-mono font-extrabold text-slate-800">
                                     <Fingerprint size={13} className="text-indigo-600" />
@@ -7834,7 +7841,7 @@ export default function AdminView({
                                     <Activity size={13} className="text-indigo-600" />
                                     <span>Mtandao wa Simu: {getIpCarrier(selectedAuditLog.ipAddress)}</span>
                                   </div>
-                                  <span className={`inline-flex text-[9px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                  <span className={`inline-flex text-xs font-black uppercase px-2 py-0.5 rounded-full ${
                                     securityWhitelistIps.includes(selectedAuditLog.ipAddress || '') 
                                       ? 'bg-emerald-100 text-emerald-800' 
                                       : 'bg-amber-100 text-amber-800'
@@ -7847,21 +7854,21 @@ export default function AdminView({
 
                             {/* Full Details Context */}
                             <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
-                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Muktadha na Shughuli Kamili</p>
+                              <p className="text-xs font-black text-slate-400 uppercase tracking-wider">Muktadha na Shughuli Kamili</p>
                               <div className="space-y-2">
                                 <div className="flex items-center gap-2">
                                   <span className="font-extrabold text-slate-800">Kitendo:</span>
-                                  <span className="px-2 py-0.5 bg-slate-900 text-white font-mono font-bold uppercase rounded text-[9px]">
+                                  <span className="px-2 py-0.5 bg-slate-900 text-white font-mono font-bold uppercase rounded text-xs">
                                     {selectedAuditLog.action}
                                   </span>
                                 </div>
                                 <div className="text-slate-750 leading-relaxed font-semibold">
                                   {selectedAuditLog.details}
                                 </div>
-                                <div className="text-[10px] text-gray-400 flex items-center gap-1">
+                                <div className="text-xs text-gray-400 flex items-center gap-1">
                                   <span>Mlengo (Target):</span>
                                   <span className="font-mono text-slate-600">{selectedAuditLog.targetName}</span>
-                                  <span className="text-[9px] text-gray-400">({selectedAuditLog.targetId})</span>
+                                  <span className="text-xs text-gray-400">({selectedAuditLog.targetId})</span>
                                 </div>
                               </div>
                             </div>
@@ -7951,11 +7958,11 @@ export default function AdminView({
                     </div>
                     <div className="relative z-10 space-y-2">
                       <div className="flex items-center gap-2">
-                        <span className="bg-indigo-550 text-[10px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider">
+                        <span className="bg-indigo-550 text-xs font-black uppercase px-2 py-0.5 rounded-md tracking-wider">
                           Enterprise Modular Integrations
                         </span>
                         {systemConfig?.updatedAt && (
-                          <span className="text-[10px] text-indigo-300 font-mono">
+                          <span className="text-xs text-indigo-300 font-mono">
                             Ilikasimiwa mwisho: {new Date(systemConfig.updatedAt).toLocaleString('en-GB')} na {systemConfig.updatedBy}
                           </span>
                         )}
@@ -7976,7 +7983,7 @@ export default function AdminView({
                         <Lock size={18} className="text-indigo-600" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Uthibitisho na Usajili (Auth &amp; MFA)</h3>
-                          <p className="text-[10px] text-gray-400">Google OAuth &amp; Multi-Factor Authentication</p>
+                          <p className="text-xs text-gray-400">Google OAuth &amp; Multi-Factor Authentication</p>
                         </div>
                       </div>
                       <div className="space-y-3.5 text-xs">
@@ -7987,7 +7994,7 @@ export default function AdminView({
                             value={systemConfig?.oauthGoogleClientId || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, oauthGoogleClientId: e.target.value } : null)}
                             placeholder="e.g. 12345678-abc.apps.googleusercontent.com"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -7997,13 +8004,13 @@ export default function AdminView({
                             value={systemConfig?.oauthGoogleClientSecret || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, oauthGoogleClientSecret: e.target.value } : null)}
                             placeholder="••••••••••••••••••••••••••••••••"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div className="flex items-center justify-between bg-slate-50/50 p-3 rounded-2xl border border-dashed border-gray-150 mt-1">
                           <div>
                             <p className="font-extrabold text-gray-800">Multi-Factor Authentication (MFA)</p>
-                            <p className="text-[10px] text-gray-400 max-w-xs">Lazimisha admins wote kupitia OTP kabla ya kuingia kwenye dashboard.</p>
+                            <p className="text-xs text-gray-400 max-w-xs">Lazimisha admins wote kupitia OTP kabla ya kuingia kwenye dashboard.</p>
                           </div>
                           <button
                             type="button"
@@ -8024,7 +8031,7 @@ export default function AdminView({
                         <Cpu size={18} className="text-violet-600" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Akili Mnemba (Gemini API &amp; Tools)</h3>
-                          <p className="text-[10px] text-gray-400">Tafakari ya Kiswahili/English AI Tutor, Quiz, Notes &amp; Essay Marker</p>
+                          <p className="text-xs text-gray-400">Tafakari ya Kiswahili/English AI Tutor, Quiz, Notes &amp; Essay Marker</p>
                         </div>
                       </div>
                       <div className="space-y-3.5 text-xs">
@@ -8035,16 +8042,16 @@ export default function AdminView({
                             value={systemConfig?.geminiApiKey || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, geminiApiKey: e.target.value } : null)}
                             placeholder="AIzaSy..."
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
-                          <p className="text-[9px] text-gray-450 mt-1 leading-relaxed">
+                          <p className="text-xs text-gray-450 mt-1 leading-relaxed">
                             Ufunguo huu unatumika kuendesha moduli zote za Kiswahili AI Tutor, jenereta za maswali (Quiz), mukhtasari wa nyaraka (Notes generator), na usahihishaji otomatiki wa insha.
                           </p>
                         </div>
                         
                         <div className="p-3 bg-violet-50/55 border border-violet-100 rounded-2xl space-y-1">
-                          <p className="font-extrabold text-violet-950 text-[10px] uppercase tracking-wider">Moduli Zilizoamilishwa:</p>
-                          <div className="grid grid-cols-2 gap-1.5 text-[10px] text-violet-850 font-semibold">
+                          <p className="font-extrabold text-violet-950 text-xs uppercase tracking-wider">Moduli Zilizoamilishwa:</p>
+                          <div className="grid grid-cols-2 gap-1.5 text-xs text-violet-850 font-semibold">
                             <span className="flex items-center gap-1">✔ AI Tutor (Kiswahili &amp; EN)</span>
                             <span className="flex items-center gap-1">✔ AI Quiz Generator</span>
                             <span className="flex items-center gap-1">✔ AI Notes Summarizer</span>
@@ -8060,45 +8067,45 @@ export default function AdminView({
                         <DollarSign size={18} className="text-emerald-650" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Ushirikishwaji wa Malipo (Local Mobile Money &amp; Global Gateways)</h3>
-                          <p className="text-[10px] text-gray-400">Lipia uanachama wa Premium na ununue nyaraka kwa M-Pesa, Airtel Money, Stripe au PayPal</p>
+                          <p className="text-xs text-gray-400">Lipia uanachama wa Premium na ununue nyaraka kwa M-Pesa, Airtel Money, Stripe au PayPal</p>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
                         {/* Vodacom M-Pesa Tanzania */}
                         <div className="bg-slate-50/60 p-4 rounded-2xl border border-gray-100 space-y-3">
-                          <p className="font-extrabold text-rose-600 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                          <p className="font-extrabold text-rose-600 flex items-center gap-1.5 text-xs uppercase tracking-wider">
                             Vodacom M-Pesa Tanzania Config
                           </p>
                           <div className="space-y-2.5">
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">M-Pesa Consumer Key</label>
+                              <label className="block font-semibold text-gray-650 text-xs">M-Pesa Consumer Key</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.mpesaConsumerKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, mpesaConsumerKey: e.target.value } : null)}
                                 placeholder="Enter M-Pesa consumer key"
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">M-Pesa Consumer Secret</label>
+                              <label className="block font-semibold text-gray-650 text-xs">M-Pesa Consumer Secret</label>
                               <input 
                                 type="password"
                                 value={systemConfig?.mpesaConsumerSecret || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, mpesaConsumerSecret: e.target.value } : null)}
                                 placeholder="••••••••••••••••••••"
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">M-Pesa Passkey / Lipa na M-Pesa Paybill</label>
+                              <label className="block font-semibold text-gray-650 text-xs">M-Pesa Passkey / Lipa na M-Pesa Paybill</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.mpesaPasskey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, mpesaPasskey: e.target.value } : null)}
                                 placeholder="e.g. bfb279f9aa9e..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-rose-500 font-mono text-xs"
                               />
                             </div>
                           </div>
@@ -8106,38 +8113,38 @@ export default function AdminView({
 
                         {/* Airtel Money & Mix by Yas */}
                         <div className="bg-slate-50/60 p-4 rounded-2xl border border-gray-100 space-y-3">
-                          <p className="font-extrabold text-red-650 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                          <p className="font-extrabold text-red-650 flex items-center gap-1.5 text-xs uppercase tracking-wider">
                             Airtel Money &amp; Mix by Yas
                           </p>
                           <div className="space-y-2.5">
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">Airtel Money Client ID</label>
+                              <label className="block font-semibold text-gray-650 text-xs">Airtel Money Client ID</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.airtelMoneyClientId || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, airtelMoneyClientId: e.target.value } : null)}
                                 placeholder="airtel_client_id_..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-red-500 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-red-500 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">Airtel Money Client Secret</label>
+                              <label className="block font-semibold text-gray-650 text-xs">Airtel Money Client Secret</label>
                               <input 
                                 type="password"
                                 value={systemConfig?.airtelMoneyClientSecret || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, airtelMoneyClientSecret: e.target.value } : null)}
                                 placeholder="••••••••••••••••••••"
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-red-500 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-red-500 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">Mix by Yas (Zantel / Halotel API Key)</label>
+                              <label className="block font-semibold text-gray-650 text-xs">Mix by Yas (Zantel / Halotel API Key)</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.mixByYasApiKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, mixByYasApiKey: e.target.value } : null)}
                                 placeholder="yas_key_39182312..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-amber-550 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-amber-550 font-mono text-xs"
                               />
                             </div>
                           </div>
@@ -8145,28 +8152,28 @@ export default function AdminView({
 
                         {/* Stripe Global Card Gateway */}
                         <div className="bg-slate-50/60 p-4 rounded-2xl border border-gray-100 space-y-3">
-                          <p className="font-extrabold text-indigo-650 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                          <p className="font-extrabold text-indigo-650 flex items-center gap-1.5 text-xs uppercase tracking-wider">
                             Stripe Global Card Gateway
                           </p>
                           <div className="space-y-2.5">
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">Stripe Publishable Key (Public)</label>
+                              <label className="block font-semibold text-gray-650 text-xs">Stripe Publishable Key (Public)</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.stripePublicKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, stripePublicKey: e.target.value } : null)}
                                 placeholder="pk_test_..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-indigo-600 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">Stripe Secret Key (Secret)</label>
+                              <label className="block font-semibold text-gray-650 text-xs">Stripe Secret Key (Secret)</label>
                               <input 
                                 type="password"
                                 value={systemConfig?.stripeSecretKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, stripeSecretKey: e.target.value } : null)}
                                 placeholder="sk_test_..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-indigo-600 font-mono text-xs"
                               />
                             </div>
                           </div>
@@ -8174,28 +8181,28 @@ export default function AdminView({
 
                         {/* PayPal Payment config */}
                         <div className="bg-slate-50/60 p-4 rounded-2xl border border-gray-100 space-y-3">
-                          <p className="font-extrabold text-blue-650 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
+                          <p className="font-extrabold text-blue-650 flex items-center gap-1.5 text-xs uppercase tracking-wider">
                             PayPal Checkout Gateways
                           </p>
                           <div className="space-y-2.5">
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">PayPal Client ID</label>
+                              <label className="block font-semibold text-gray-650 text-xs">PayPal Client ID</label>
                               <input 
                                 type="text"
                                 value={systemConfig?.paypalClientId || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, paypalClientId: e.target.value } : null)}
                                 placeholder="paypal_client_id_..."
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-600 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-600 font-mono text-xs"
                               />
                             </div>
                             <div>
-                              <label className="block font-semibold text-gray-650 text-[10px]">PayPal Secret Key</label>
+                              <label className="block font-semibold text-gray-650 text-xs">PayPal Secret Key</label>
                               <input 
                                 type="password"
                                 value={systemConfig?.paypalSecretKey || ''}
                                 onChange={(e) => setSystemConfig(prev => prev ? { ...prev, paypalSecretKey: e.target.value } : null)}
                                 placeholder="••••••••••••••••••••"
-                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-600 font-mono text-[11px]"
+                                className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:border-blue-600 font-mono text-xs"
                               />
                             </div>
                           </div>
@@ -8209,7 +8216,7 @@ export default function AdminView({
                         <Link size={18} className="text-emerald-600" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Mikutano ya Moja kwa Moja (Google Meet &amp; Zoom)</h3>
-                          <p className="text-[10px] text-gray-400">Sanidi viungo kwa ajili ya vipindi vya masomo na majadiliano ya walimu</p>
+                          <p className="text-xs text-gray-400">Sanidi viungo kwa ajili ya vipindi vya masomo na majadiliano ya walimu</p>
                         </div>
                       </div>
                       <div className="space-y-3.5 text-xs">
@@ -8220,7 +8227,7 @@ export default function AdminView({
                             value={systemConfig?.googleMeetClientId || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, googleMeetClientId: e.target.value } : null)}
                             placeholder="meet_oauth_id_..."
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8230,7 +8237,7 @@ export default function AdminView({
                             value={systemConfig?.zoomClientId || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, zoomClientId: e.target.value } : null)}
                             placeholder="zoom_client_id_..."
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8240,7 +8247,7 @@ export default function AdminView({
                             value={systemConfig?.zoomClientSecret || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, zoomClientSecret: e.target.value } : null)}
                             placeholder="••••••••••••••••••••••••"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                       </div>
@@ -8252,7 +8259,7 @@ export default function AdminView({
                         <Database size={18} className="text-cyan-650" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Uhifadhi Salama (Supabase &amp; Cloudflare R2)</h3>
-                          <p className="text-[10px] text-gray-400">Hifadhi majalada, vitabu, na picha katika kiwango kikubwa salama</p>
+                          <p className="text-xs text-gray-400">Hifadhi majalada, vitabu, na picha katika kiwango kikubwa salama</p>
                         </div>
                       </div>
                       <div className="space-y-3.5 text-xs">
@@ -8263,7 +8270,7 @@ export default function AdminView({
                             value={systemConfig?.supabaseUrl || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, supabaseUrl: e.target.value } : null)}
                             placeholder="https://xyz.supabase.co"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8273,28 +8280,28 @@ export default function AdminView({
                             value={systemConfig?.supabaseServiceKey || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, supabaseServiceKey: e.target.value } : null)}
                             placeholder="eyJhbGciOi..."
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div className="border-t border-gray-50 pt-2 grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block font-bold text-gray-650 text-[10px] mb-1">Cloudflare R2 Bucket</label>
+                            <label className="block font-bold text-gray-650 text-xs mb-1">Cloudflare R2 Bucket</label>
                             <input 
                               type="text"
                               value={systemConfig?.cloudflareR2Bucket || ''}
                               onChange={(e) => setSystemConfig(prev => prev ? { ...prev, cloudflareR2Bucket: e.target.value } : null)}
                               placeholder="lup-files-r2"
-                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                             />
                           </div>
                           <div>
-                            <label className="block font-bold text-gray-650 text-[10px] mb-1">R2 Access Key</label>
+                            <label className="block font-bold text-gray-650 text-xs mb-1">R2 Access Key</label>
                             <input 
                               type="text"
                               value={systemConfig?.cloudflareR2AccessKey || ''}
                               onChange={(e) => setSystemConfig(prev => prev ? { ...prev, cloudflareR2AccessKey: e.target.value } : null)}
                               placeholder="r2_access_key_..."
-                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                             />
                           </div>
                         </div>
@@ -8307,7 +8314,7 @@ export default function AdminView({
                         <Mail size={18} className="text-amber-600" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Arifa za Barua Pepe (SMTP Config)</h3>
-                          <p className="text-[10px] text-gray-400">Usambazaji wa barua pepe za miamala na kampeni kwa wasajiliwa</p>
+                          <p className="text-xs text-gray-400">Usambazaji wa barua pepe za miamala na kampeni kwa wasajiliwa</p>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-3 text-xs">
@@ -8318,7 +8325,7 @@ export default function AdminView({
                             value={systemConfig?.emailSmtpHost || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, emailSmtpHost: e.target.value } : null)}
                             placeholder="smtp.lupanulla.co.tz"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8328,7 +8335,7 @@ export default function AdminView({
                             value={systemConfig?.emailSmtpPort || 587}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, emailSmtpPort: parseInt(e.target.value) || 587 } : null)}
                             placeholder="587"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8338,7 +8345,7 @@ export default function AdminView({
                             value={systemConfig?.emailSmtpUser || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, emailSmtpUser: e.target.value } : null)}
                             placeholder="no-reply@lupanulla.co.tz"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div className="col-span-2">
@@ -8348,7 +8355,7 @@ export default function AdminView({
                             value={systemConfig?.emailSmtpPass || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, emailSmtpPass: e.target.value } : null)}
                             placeholder="••••••••••••••••••••••••"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                       </div>
@@ -8360,29 +8367,29 @@ export default function AdminView({
                         <Shield size={18} className="text-red-600" />
                         <div>
                           <h3 className="text-sm font-sans font-extrabold text-gray-900">Uchambuzi &amp; Usalama (WAF &amp; SEO Analytics)</h3>
-                          <p className="text-[10px] text-gray-400">Google Analytics, Microsoft Clarity, &amp; Cloudflare WAF Shielding</p>
+                          <p className="text-xs text-gray-400">Google Analytics, Microsoft Clarity, &amp; Cloudflare WAF Shielding</p>
                         </div>
                       </div>
                       <div className="space-y-3.5 text-xs">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block font-bold text-gray-650 text-[10px] mb-1">Google Analytics G-ID</label>
+                            <label className="block font-bold text-gray-650 text-xs mb-1">Google Analytics G-ID</label>
                             <input 
                               type="text"
                               value={systemConfig?.googleAnalyticsId || ''}
                               onChange={(e) => setSystemConfig(prev => prev ? { ...prev, googleAnalyticsId: e.target.value } : null)}
                               placeholder="G-12345678"
-                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                             />
                           </div>
                           <div>
-                            <label className="block font-bold text-gray-650 text-[10px] mb-1">Clarity ID</label>
+                            <label className="block font-bold text-gray-650 text-xs mb-1">Clarity ID</label>
                             <input 
                               type="text"
                               value={systemConfig?.clarityId || ''}
                               onChange={(e) => setSystemConfig(prev => prev ? { ...prev, clarityId: e.target.value } : null)}
                               placeholder="Enter Clarity project ID"
-                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                              className="w-full border border-gray-200 rounded-xl px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                             />
                           </div>
                         </div>
@@ -8393,7 +8400,7 @@ export default function AdminView({
                             value={systemConfig?.googleSearchConsoleId || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, googleSearchConsoleId: e.target.value } : null)}
                             placeholder="g-search-console-verification-key"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                         <div>
@@ -8403,7 +8410,7 @@ export default function AdminView({
                             value={systemConfig?.cloudflareWafZoneId || ''}
                             onChange={(e) => setSystemConfig(prev => prev ? { ...prev, cloudflareWafZoneId: e.target.value } : null)}
                             placeholder="cloudflare_waf_zone_id"
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
+                            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 bg-slate-50 focus:outline-none focus:border-indigo-600 font-mono text-xs"
                           />
                         </div>
                       </div>
@@ -8416,7 +8423,7 @@ export default function AdminView({
                     <Shield size={20} className="text-amber-600 mt-0.5 flex-shrink-0" />
                     <div className="space-y-1">
                       <p className="font-extrabold text-[13px]">Ilani ya Usalama wa Kiwango cha Juu (Auditable Action)</p>
-                      <p className="text-[11px] leading-relaxed text-amber-850">
+                      <p className="text-xs leading-relaxed text-amber-850">
                         Marekebisho yoyote kwenye ukurasa huu yanatathminiwa papo hapo na yataandikwa kwenye **Shajara za Matendo (Audit Logs)** pamoja na IP yako, muda kamili, na jina la mhusika kwa ukaguzi wa kiusalama. Hakikisha funguo zilizowekwa ziko sahihi ili kuepusha usumbufu wa mawasiliano ya nje ya mfumo.
                       </p>
                     </div>
@@ -8490,7 +8497,7 @@ export default function AdminView({
                 <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm space-y-4">
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <p className="text-[10px] font-black uppercase text-gray-400 tracking-wider">UTAMBUZI WA GPS &amp; ENEO</p>
+                      <p className="text-xs font-black uppercase text-gray-400 tracking-wider">UTAMBUZI WA GPS &amp; ENEO</p>
                       <h3 className="text-sm font-bold text-gray-800">Msimamo wa Sasa</h3>
                     </div>
                     <div className="p-2 bg-indigo-50 text-indigo-600 rounded-2xl">
@@ -8506,7 +8513,7 @@ export default function AdminView({
                     </div>
 
                     <div className="space-y-1">
-                      <p className="text-[11px] text-gray-450 font-bold">Mji &amp; Nchi:</p>
+                      <p className="text-xs text-gray-450 font-bold">Mji &amp; Nchi:</p>
                       <p className="text-sm font-extrabold text-indigo-900 flex items-center gap-1">
                         <Globe size={14} className="text-indigo-650" />
                         {adminLocation.city}, {adminLocation.country}
@@ -8515,17 +8522,17 @@ export default function AdminView({
                     
                     <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
                       <div>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Latitude</p>
+                        <p className="text-xs text-gray-400 font-bold uppercase">Latitude</p>
                         <p className="text-xs font-mono font-black text-gray-750">{adminLocation.lat.toFixed(6)}</p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-gray-400 font-bold uppercase">Longitude</p>
+                        <p className="text-xs text-gray-400 font-bold uppercase">Longitude</p>
                         <p className="text-xs font-mono font-black text-gray-750">{adminLocation.lng.toFixed(6)}</p>
                       </div>
                     </div>
 
                     <div className="pt-1">
-                      <p className="text-[9px] text-gray-400 font-bold uppercase">Usahihi wa Mita (Accuracy)</p>
+                      <p className="text-xs text-gray-400 font-bold uppercase">Usahihi wa Mita (Accuracy)</p>
                       <p className="text-xs font-bold text-gray-750">± {Math.round(adminLocation.accuracy)}m</p>
                     </div>
                   </div>
@@ -8546,7 +8553,7 @@ export default function AdminView({
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <p className="text-[10px] font-black uppercase text-gray-400 tracking-wider">MFUMO WA MCHORAJI WA JIOGRAFIA (GEOGRAPHICAL SECURITY MAP)</p>
+                        <p className="text-xs font-black uppercase text-gray-400 tracking-wider">MFUMO WA MCHORAJI WA JIOGRAFIA (GEOGRAPHICAL SECURITY MAP)</p>
                       </div>
                       <h3 className="text-sm font-bold text-gray-800">Ramani ya Mitandao Salama na IP ya Tanzania</h3>
                     </div>
@@ -8587,7 +8594,7 @@ export default function AdminView({
                       <div className="flex items-center gap-1.5">
                         <Fingerprint size={16} className="text-rose-500 shrink-0" />
                         <span className="font-extrabold text-slate-500">Device Tag:</span>
-                        <span className="font-mono text-[10px] text-slate-800 font-bold">Chrome-OS-Lup</span>
+                        <span className="font-mono text-xs text-slate-800 font-bold">Chrome-OS-Lup</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Activity size={16} className="text-indigo-600 shrink-0" />
@@ -8602,7 +8609,7 @@ export default function AdminView({
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center text-[10px] text-gray-400 font-bold pt-1">
+                  <div className="flex justify-between items-center text-xs text-gray-400 font-bold pt-1">
                     <span>Mtoa Huduma: TTCL Broadband Core</span>
                     <span>WAF Protection: Active (v3.2)</span>
                   </div>
@@ -8619,7 +8626,7 @@ export default function AdminView({
                     </h3>
                     <p className="text-xs text-gray-400 mt-0.5">Sanidi na ufuatilie mipaka salama ya GPS kwa ajili ya kulinda logins za uongozi na mabadiliko nyeti.</p>
                   </div>
-                  <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg px-2.5 py-1 uppercase tracking-wider">
+                  <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg px-2.5 py-1 uppercase tracking-wider">
                     🛰️ GPS Geofencing Active
                   </span>
                 </div>
@@ -8691,7 +8698,7 @@ export default function AdminView({
                               alert("Tafadhali kagua eneo la GPS kwanza kabla ya kutumia eneo lako.");
                             }
                           }}
-                          className="w-full py-2.5 px-4 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[11px] rounded-xl uppercase tracking-wider transition-all cursor-pointer text-center"
+                          className="w-full py-2.5 px-4 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs rounded-xl uppercase tracking-wider transition-all cursor-pointer text-center"
                         >
                           📍 Tumia Eneo Langu la Sasa
                         </button>
@@ -8764,13 +8771,13 @@ export default function AdminView({
                     {/* Operational Details Panel */}
                     <div className="text-left space-y-3 flex-grow">
                       <div>
-                        <span className="text-[9px] font-black uppercase text-gray-400 tracking-widest block mb-0.5">HALI YA USALAMA (SECURE ZONE CONTAINMENT)</span>
+                        <span className="text-xs font-black uppercase text-gray-400 tracking-widest block mb-0.5">HALI YA USALAMA (SECURE ZONE CONTAINMENT)</span>
                         {(() => {
                           const dist = adminLocation?.lat ? getHaversineDistance(adminLocation.lat, adminLocation.lng, secureZoneLat, secureZoneLng) : 0;
                           const inside = dist <= secureZoneRadius;
                           return (
                             <div className="flex flex-col gap-1.5">
-                              <span className={`inline-flex items-center gap-1 text-[11px] font-extrabold uppercase px-3 py-1 rounded-full w-fit ${
+                              <span className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase px-3 py-1 rounded-full w-fit ${
                                 inside 
                                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-100 animate-pulse' 
                                   : 'bg-amber-50 text-amber-800 border border-amber-100'
@@ -8788,11 +8795,11 @@ export default function AdminView({
 
                       <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-slate-100 text-xs">
                         <div>
-                          <p className="text-[9px] text-gray-400 font-bold uppercase">Mratibu GPS (Current GPS Coords)</p>
+                          <p className="text-xs text-gray-400 font-bold uppercase">Mratibu GPS (Current GPS Coords)</p>
                           <p className="font-mono font-black text-gray-750">{adminLocation?.lat?.toFixed(5) || '-6.79240'}, {adminLocation?.lng?.toFixed(5) || '39.20830'}</p>
                         </div>
                         <div>
-                          <p className="text-[9px] text-gray-400 font-bold uppercase">Eneo lililotambuliwa</p>
+                          <p className="text-xs text-gray-400 font-bold uppercase">Eneo lililotambuliwa</p>
                           <p className="font-extrabold text-gray-750 truncate">{adminLocation?.city || 'Dar es Salaam'}, {adminLocation?.country || 'Tanzania'}</p>
                         </div>
                       </div>
@@ -8805,9 +8812,9 @@ export default function AdminView({
                   <div className="flex justify-between items-center">
                     <div>
                       <h4 className="text-xs font-black text-gray-900 uppercase tracking-wider">Shajara za Mipaka ya GPS (Live Geolocation Security Logs)</h4>
-                      <p className="text-[11px] text-gray-400 mt-0.5">Shajara halisi kutoka hifadhidata ya Firestore ya vitendo vyote nyeti vya usimamizi.</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Shajara halisi kutoka hifadhidata ya Firestore ya vitendo vyote nyeti vya usimamizi.</p>
                     </div>
-                    <span className="text-[10px] bg-slate-100 text-slate-800 font-bold px-2 py-0.5 rounded-full">
+                    <span className="text-xs bg-slate-100 text-slate-800 font-bold px-2 py-0.5 rounded-full">
                       Firestore Source
                     </span>
                   </div>
@@ -8815,7 +8822,7 @@ export default function AdminView({
                   <div className="overflow-x-auto border border-gray-100 rounded-2xl">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-gray-100 text-[10px] text-gray-400 uppercase font-bold">
+                        <tr className="bg-slate-50 border-b border-gray-100 text-xs text-gray-400 uppercase font-bold">
                           <th className="px-4 py-3">Muda / Tarehe</th>
                           <th className="px-4 py-3">Msimamizi</th>
                           <th className="px-4 py-3">Kitendo</th>
@@ -8838,17 +8845,17 @@ export default function AdminView({
                               const isSecure = log.isSecureZone !== false;
                               return (
                                 <tr key={log.id} className="hover:bg-slate-50/50 transition-all">
-                                  <td className="px-4 py-3 whitespace-nowrap text-gray-400 font-mono text-[10px]">
+                                  <td className="px-4 py-3 whitespace-nowrap text-gray-400 font-mono text-xs">
                                     {log.timestamp ? new Date(log.timestamp).toLocaleString('en-GB') : '—'}
                                   </td>
                                   <td className="px-4 py-3">
                                     <div className="flex flex-col">
                                       <span className="font-extrabold text-gray-800">{log.adminName}</span>
-                                      <span className="text-[10px] text-gray-450 font-mono">{log.adminEmail}</span>
+                                      <span className="text-xs text-gray-450 font-mono">{log.adminEmail}</span>
                                     </div>
                                   </td>
                                   <td className="px-4 py-3 whitespace-nowrap">
-                                    <span className="font-extrabold text-indigo-700 font-mono bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md text-[10px] uppercase">
+                                    <span className="font-extrabold text-indigo-700 font-mono bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md text-xs uppercase">
                                       {log.action}
                                     </span>
                                   </td>
@@ -8859,14 +8866,14 @@ export default function AdminView({
                                         {log.locationName || 'Dar es Salaam, Tanzania'}
                                       </span>
                                       {log.lat && (
-                                        <span className="text-[9px] text-slate-450 font-mono">
+                                        <span className="text-xs text-slate-450 font-mono">
                                           ({log.lat.toFixed(4)}, {log.lng?.toFixed(4)}) • Accuracy ±{Math.round(log.accuracy || 10)}m
                                         </span>
                                       )}
                                     </div>
                                   </td>
                                   <td className="px-4 py-3 text-center whitespace-nowrap">
-                                    <span className={`inline-flex items-center gap-1 font-black text-[9px] uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                                    <span className={`inline-flex items-center gap-1 font-black text-xs uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                                       isSecure 
                                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' 
                                         : 'bg-rose-50 text-rose-800 border border-rose-100 animate-pulse'
@@ -8896,7 +8903,7 @@ export default function AdminView({
                   <div className="border border-gray-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-gray-200 transition-all bg-gray-50/30">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securityGeofenceTanzania ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securityGeofenceTanzania ? 'Inalinda' : 'Imezimwa'}
@@ -8905,7 +8912,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-gray-900">Tanzania Geofencing Lock</h4>
-                        <p className="text-[11px] text-gray-400 leading-relaxed mt-1">Zuia kiotomatiki ufikiaji, kuingia au kupakua maudhui kutoka kwa anwani zote za IP zilizo nje ya Tanzania kwa ajili ya kuzuia udukuzi wa kimataifa.</p>
+                        <p className="text-xs text-gray-400 leading-relaxed mt-1">Zuia kiotomatiki ufikiaji, kuingia au kupakua maudhui kutoka kwa anwani zote za IP zilizo nje ya Tanzania kwa ajili ya kuzuia udukuzi wa kimataifa.</p>
                       </div>
                     </div>
                     <button
@@ -8924,7 +8931,7 @@ export default function AdminView({
                   <div className="border border-gray-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-gray-200 transition-all bg-gray-50/30">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securitySqlShield ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securitySqlShield ? 'Kipanga-WAF' : 'Imezimwa'}
@@ -8933,7 +8940,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-gray-900">SQLi &amp; XSS Web Shield</h4>
-                        <p className="text-[11px] text-gray-450 leading-relaxed mt-1">Huzuia dondoo hatarishi (SQL injection queries) na uandishi wa mifumo ya msimbo ya udukuzi wa data (XSS filters) katika visanduku vyote vya maoni au utafutaji.</p>
+                        <p className="text-xs text-gray-450 leading-relaxed mt-1">Huzuia dondoo hatarishi (SQL injection queries) na uandishi wa mifumo ya msimbo ya udukuzi wa data (XSS filters) katika visanduku vyote vya maoni au utafutaji.</p>
                       </div>
                     </div>
                     <button
@@ -8952,7 +8959,7 @@ export default function AdminView({
                   <div className="border border-gray-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-gray-200 transition-all bg-gray-50/30">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securityFileScanner ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securityFileScanner ? 'Inakagua' : 'Imezimwa'}
@@ -8961,7 +8968,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-gray-900">Kiambatanisho File Signature Scanner</h4>
-                        <p className="text-[11px] text-gray-450 leading-relaxed mt-1">Kagua kila faili la mtihani au notisi (PDF, Docx) linalopakiwa na watumiaji ili kuhakikisha halina faili pacha zenye kirusi, malware au ransomware siri.</p>
+                        <p className="text-xs text-gray-450 leading-relaxed mt-1">Kagua kila faili la mtihani au notisi (PDF, Docx) linalopakiwa na watumiaji ili kuhakikisha halina faili pacha zenye kirusi, malware au ransomware siri.</p>
                       </div>
                     </div>
                     <button
@@ -8980,7 +8987,7 @@ export default function AdminView({
                   <div className="border border-gray-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-gray-200 transition-all bg-gray-50/30">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securityMfaMandatory ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securityMfaMandatory ? 'MFA Shuruti' : 'MFA Hiari'}
@@ -8989,7 +8996,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-gray-900">Uthibitishaji wa OTP (2FA Mandate)</h4>
-                        <p className="text-[11px] text-gray-450 leading-relaxed mt-1">Weka sharti thabiti la nambari maalum ya siri ya sekunde 30 (OTP) kwa msimamizi yeyote pindi anapojaribu kufanya mabadiliko nyeti ya kifedha au ufutaji wa watumiaji.</p>
+                        <p className="text-xs text-gray-450 leading-relaxed mt-1">Weka sharti thabiti la nambari maalum ya siri ya sekunde 30 (OTP) kwa msimamizi yeyote pindi anapojaribu kufanya mabadiliko nyeti ya kifedha au ufutaji wa watumiaji.</p>
                       </div>
                     </div>
                     <button
@@ -9008,7 +9015,7 @@ export default function AdminView({
                   <div className="border border-gray-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-gray-200 transition-all bg-gray-50/30">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securityBruteDefense ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securityBruteDefense ? 'Ulinzi Imara' : 'Imezimwa'}
@@ -9017,7 +9024,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-gray-900">Brute Force Defend Policy</h4>
-                        <p className="text-[11px] text-gray-450 leading-relaxed mt-1">Funga kiotomatiki akaunti ya mtumiaji au ya msimamizi kwa dakika 10 ikiwa wataingiza nenosiri lisilo sahihi zaidi ya mara 3 mfululizo kuzuia kamusi udukuzi.</p>
+                        <p className="text-xs text-gray-450 leading-relaxed mt-1">Funga kiotomatiki akaunti ya mtumiaji au ya msimamizi kwa dakika 10 ikiwa wataingiza nenosiri lisilo sahihi zaidi ya mara 3 mfululizo kuzuia kamusi udukuzi.</p>
                       </div>
                     </div>
                     <button
@@ -9036,7 +9043,7 @@ export default function AdminView({
                   <div className="border border-rose-100 rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:border-rose-200 transition-all bg-rose-50/10">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-md font-bold text-[9px] uppercase tracking-wider ${
+                        <span className={`px-2 py-0.5 rounded-md font-bold text-xs uppercase tracking-wider ${
                           securityLockdownMode ? 'bg-rose-500 text-white animate-pulse' : 'bg-gray-100 text-gray-500'
                         }`}>
                           {securityLockdownMode ? 'LOCKDOWN' : 'Salama'}
@@ -9045,7 +9052,7 @@ export default function AdminView({
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-rose-850">Lockdown Server (Kifungo cha Dharura)</h4>
-                        <p className="text-[11px] text-rose-700/80 leading-relaxed mt-1">Kitufe cha dharura kikitokea shambulio la mitandao. Inasimamisha mara moja mifumo yote ya kupakua faili na kuzuia uandishi hadi msimamizi asafishe tishio.</p>
+                        <p className="text-xs text-rose-700/80 leading-relaxed mt-1">Kitufe cha dharura kikitokea shambulio la mitandao. Inasimamisha mara moja mifumo yote ya kupakua faili na kuzuia uandishi hadi msimamizi asafishe tishio.</p>
                       </div>
                     </div>
                     <button
@@ -9072,7 +9079,7 @@ export default function AdminView({
                         <XCircle size={16} className="text-rose-500" />
                         Orodha Nyeusi ya IP (Blacklisted IPs)
                       </h4>
-                      <p className="text-[11px] text-gray-400 mt-0.5">Anwani hizi za IP zimezuiliwa kikamilifu kutembelea tovuti au API.</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Anwani hizi za IP zimezuiliwa kikamilifu kutembelea tovuti au API.</p>
                     </div>
                     <span className="text-xs bg-rose-50 text-rose-600 font-extrabold px-2 py-0.5 rounded-full">
                       {securityBlacklistedIps.length}
@@ -9107,7 +9114,7 @@ export default function AdminView({
                       <div key={ip} className="flex justify-between items-center bg-rose-50/35 border border-rose-100/50 p-2.5 rounded-xl text-xs">
                         <span className="font-mono font-bold text-gray-750">{ip}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[9px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded-md font-bold uppercase">Blocked</span>
+                          <span className="text-xs bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded-md font-bold uppercase">Blocked</span>
                           <button
                             onClick={() => handleRemoveIp('blacklist', ip)}
                             className="text-gray-400 hover:text-rose-600 p-1 transition-all"
@@ -9132,7 +9139,7 @@ export default function AdminView({
                         <CheckCircle size={16} className="text-emerald-500" />
                         Orodha Salama (Whitelisted IPs)
                       </h4>
-                      <p className="text-[11px] text-gray-400 mt-0.5">Anwani hizi hazitapitia uthibitishaji wa Geo-blocking au MFA.</p>
+                      <p className="text-xs text-gray-400 mt-0.5">Anwani hizi hazitapitia uthibitishaji wa Geo-blocking au MFA.</p>
                     </div>
                     <span className="text-xs bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">
                       {securityWhitelistIps.length}
@@ -9167,7 +9174,7 @@ export default function AdminView({
                       <div key={ip} className="flex justify-between items-center bg-emerald-50/20 border border-emerald-100/50 p-2.5 rounded-xl text-xs">
                         <span className="font-mono font-bold text-gray-750">{ip}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-md font-bold uppercase">Trusted</span>
+                          <span className="text-xs bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-md font-bold uppercase">Trusted</span>
                           <button
                             onClick={() => handleRemoveIp('whitelist', ip)}
                             className="text-gray-400 hover:text-rose-600 p-1 transition-all"
@@ -9199,13 +9206,13 @@ export default function AdminView({
                     <button
                       onClick={runWafSimulation}
                       disabled={isWafSimulating}
-                      className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-indigo-650 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 rounded-xl transition-all cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-indigo-650 bg-indigo-50 border border-indigo-100 hover:bg-indigo-100 rounded-xl transition-all cursor-pointer"
                     >
                       {isWafSimulating ? 'Inajaribu ulinzi...' : 'Simulate Hacker Attack'}
                     </button>
                     <button
                       onClick={clearSecurityLogs}
-                      className="px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-gray-500 hover:text-gray-900 border border-gray-100 rounded-xl transition-all cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-gray-500 hover:text-gray-900 border border-gray-100 rounded-xl transition-all cursor-pointer"
                     >
                       Safisha Logs
                     </button>
@@ -9225,10 +9232,10 @@ export default function AdminView({
                     }
                     return (
                       <div key={log.id} className="pb-2 border-b border-slate-900/60 last:border-0 flex items-start gap-3 text-left">
-                        <span className="text-slate-550 font-bold tracking-wider text-[10px] select-none shrink-0">{log.time}</span>
+                        <span className="text-slate-550 font-bold tracking-wider text-xs select-none shrink-0">{log.time}</span>
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <span className={`px-1.5 py-0.2 border rounded font-black uppercase text-[8px] tracking-widest ${bgTag} ${statusColor}`}>{log.action}</span>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className={`px-1.5 py-0.2 border rounded font-black uppercase text-xs tracking-widest ${bgTag} ${statusColor}`}>{log.action}</span>
                             <span className="text-slate-350 font-bold">{log.ip}</span>
                             <span className="text-slate-500">•</span>
                             <span className="text-slate-400">{log.location}</span>
@@ -9299,7 +9306,7 @@ export default function AdminView({
                       <div key={index} className="bg-white border border-indigo-100 rounded-xl p-4 shadow-sm flex flex-col justify-between space-y-3">
                         <div className="space-y-2 text-left">
                           <div className="flex justify-between items-start gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
                               Kutoka: {item.source}
                             </span>
                             {item.url && (
@@ -9316,7 +9323,7 @@ export default function AdminView({
                           <h4 className="font-extrabold text-sm text-gray-900">{item.title}</h4>
                           <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">{item.content}</p>
                           {item.relevanceExplanation && (
-                            <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-2 text-[11px] text-amber-800">
+                            <div className="bg-amber-50/70 border border-amber-100 rounded-lg p-2 text-xs text-amber-800">
                               <span className="font-extrabold">Umuhimu kwa Lupanulla: </span>
                               {item.relevanceExplanation}
                             </div>
@@ -9388,7 +9395,7 @@ export default function AdminView({
                               <div className="flex flex-col max-w-md text-left">
                                 <span className="font-extrabold text-gray-800">{news.title}</span>
                                 {news.relevanceExplanation && (
-                                  <span className="text-[10px] text-amber-600 mt-0.5 italic font-bold">{news.relevanceExplanation}</span>
+                                  <span className="text-xs text-amber-600 mt-0.5 italic font-bold">{news.relevanceExplanation}</span>
                                 )}
                               </div>
                             </td>
@@ -9520,7 +9527,7 @@ export default function AdminView({
                                 e.currentTarget.style.opacity = '0.25';
                               }}
                             />
-                            <span className="text-[10px] text-gray-500 leading-snug">
+                            <span className="text-xs text-gray-500 leading-snug">
                               Kwa Google Drive hakikisha ruhusa ni <strong>Anyone with the link</strong>.
                             </span>
                           </div>
@@ -9645,7 +9652,7 @@ export default function AdminView({
                                   href={res.url} 
                                   target="_blank" 
                                   rel="noopener noreferrer"
-                                  className="text-[11px] text-indigo-600 font-bold hover:underline mt-1 flex items-center gap-0.5"
+                                  className="text-xs text-indigo-600 font-bold hover:underline mt-1 flex items-center gap-0.5"
                                 >
                                   {res.url} <ArrowUpRight size={11} />
                                 </a>
@@ -9886,7 +9893,7 @@ export default function AdminView({
                                 )}
                                 <div className="flex flex-col text-left max-w-md">
                                   <span className="font-extrabold text-gray-800 line-clamp-2">{video.title}</span>
-                                  <span className="text-[10px] text-gray-400 font-mono mt-0.5">{sourceLabel}</span>
+                                  <span className="text-xs text-gray-400 font-mono mt-0.5">{sourceLabel}</span>
                                 </div>
                               </div>
                             </td>
@@ -9899,7 +9906,7 @@ export default function AdminView({
                             <td className="px-4 py-3 text-xs text-left">
                               <div className="flex flex-col">
                                 <span className="font-bold text-gray-700">{video.teacher}</span>
-                                <span className="text-gray-400 font-medium text-[10px] uppercase">{video.duration}</span>
+                                <span className="text-gray-400 font-medium text-xs uppercase">{video.duration}</span>
                               </div>
                             </td>
                             <td className="px-4 py-3 text-right">
@@ -9910,7 +9917,7 @@ export default function AdminView({
                                       type="button"
                                       onClick={() => handleDeleteVideoClick(video)}
                                       disabled={deletingVideoId === video.id}
-                                      className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[10px] font-extrabold rounded-lg cursor-pointer disabled:opacity-50"
+                                      className="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold rounded-lg cursor-pointer disabled:opacity-50"
                                     >
                                       {deletingVideoId === video.id ? 'Inafuta...' : 'Thibitisha Futa'}
                                     </button>
@@ -9918,7 +9925,7 @@ export default function AdminView({
                                       type="button"
                                       onClick={() => setConfirmDeleteVideoId(null)}
                                       disabled={deletingVideoId === video.id}
-                                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold rounded-lg cursor-pointer"
+                                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg cursor-pointer"
                                     >
                                       Ghairi
                                     </button>
@@ -9970,7 +9977,7 @@ export default function AdminView({
                           <h3 className="font-sans font-extrabold text-sm sm:text-base text-gray-900 uppercase tracking-tight">
                             {editingVideo ? 'Hariri Video ya Somo' : 'Pakia Video Mpya'}
                           </h3>
-                          <p className="text-[11px] text-gray-500 font-semibold">
+                          <p className="text-xs text-gray-500 font-semibold">
                             Pakia faili la video moja kwa moja au weka kiungo (YouTube / Google Drive / MP4)
                           </p>
                         </div>
@@ -10040,7 +10047,7 @@ export default function AdminView({
                       {/* Mode 1: Direct Video File Upload */}
                       {adminVideoUploadMode === 'file' ? (
                         <div className="space-y-3 text-left">
-                          <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider block">
+                          <label className="text-xs font-black text-gray-500 uppercase tracking-wider block">
                             Chagua au Buruta Video Kutoka Kifaa Chako (MP4, WebM, MOV — Max {Math.round(MAX_VIDEO_SIZE_BYTES / (1024 * 1024))} MB)
                           </label>
                           <div
@@ -10082,7 +10089,7 @@ export default function AdminView({
                                   </div>
                                   <div className="min-w-0">
                                     <p className="text-xs font-extrabold text-slate-900 truncate">{adminVideoFile.name}</p>
-                                    <p className="text-[11px] font-semibold text-emerald-700">
+                                    <p className="text-xs font-semibold text-emerald-700">
                                       {formatVideoSizeLabel(adminVideoFile.size)} • Muda: {videoDuration}
                                     </p>
                                   </div>
@@ -10093,7 +10100,7 @@ export default function AdminView({
                                     e.stopPropagation();
                                     clearAdminVideoFile();
                                   }}
-                                  className="px-2.5 py-1.5 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer"
+                                  className="px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer"
                                 >
                                   Ondoa
                                 </button>
@@ -10108,7 +10115,7 @@ export default function AdminView({
                                     ? 'Bofya hapa kubadilisha faili la video (au acha ili kubaki na la sasa)'
                                     : 'Bofya kuchagua faili la video au liburute hapa'}
                                 </p>
-                                <p className="text-[11px] text-slate-500">
+                                <p className="text-xs text-slate-500">
                                   Inakubali MP4, WebM, MOV, M4V, OGG • Muda utasomwa kiotomatiki
                                 </p>
                               </div>
@@ -10145,7 +10152,7 @@ export default function AdminView({
                         /* Mode 2: Multi-source External Link */
                         <div className="space-y-2 text-left">
                           <div className="flex justify-between items-center gap-2">
-                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider block">
+                            <label className="text-xs font-black text-gray-500 uppercase tracking-wider block">
                               Kiungo cha Video (YouTube, Google Drive, Vimeo au Direct MP4 URL)
                             </label>
                             {extractYouTubeId(videoUrl) && (
@@ -10153,7 +10160,7 @@ export default function AdminView({
                                 type="button"
                                 onClick={() => handleAutoDetectAdminVideo(videoUrl, true)}
                                 disabled={!videoUrl || isVideoAutoDetecting}
-                                className="text-[10px] text-indigo-600 hover:text-indigo-700 font-extrabold flex items-center gap-1 bg-indigo-50 px-2 py-1 rounded-lg border border-indigo-200 cursor-pointer disabled:opacity-50 shrink-0"
+                                className="text-xs text-indigo-600 hover:text-indigo-700 font-extrabold flex items-center gap-1 bg-indigo-50 px-2 py-1 rounded-lg border border-indigo-200 cursor-pointer disabled:opacity-50 shrink-0"
                               >
                                 {isVideoAutoDetecting ? <Loader size={11} className="animate-spin" /> : <Wand2 size={11} />}
                                 <span>Soma Taarifa</span>
@@ -10187,7 +10194,7 @@ export default function AdminView({
                             const preview = parseExternalVideoLink(videoUrl);
                             if (!preview.valid) {
                               return (
-                                <p className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                                <p className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                                   {preview.error}
                                 </p>
                               );
@@ -10207,7 +10214,7 @@ export default function AdminView({
                                   </div>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-[11px] font-bold text-gray-700 truncate">
+                                  <p className="text-xs font-bold text-gray-700 truncate">
                                     {preview.kind === 'youtube'
                                       ? isVideoAutoDetecting
                                         ? 'Inasoma taarifa za YouTube...'
@@ -10226,7 +10233,7 @@ export default function AdminView({
                       )}
 
                       <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kichwa cha Video / Mada (Title)</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Kichwa cha Video / Mada (Title)</label>
                         <input 
                           type="text" 
                           required
@@ -10238,7 +10245,7 @@ export default function AdminView({
                       </div>
 
                       <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Maelezo Mafupi ya Somo (Hiari)</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Maelezo Mafupi ya Somo (Hiari)</label>
                         <textarea
                           rows={2}
                           maxLength={1000}
@@ -10251,7 +10258,7 @@ export default function AdminView({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Somo (Subject)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Somo (Subject)</label>
                           <select 
                             value={videoSubject}
                             onChange={(e) => setVideoSubject(e.target.value)}
@@ -10264,7 +10271,7 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Ngazi ya Elimu (Level)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Ngazi ya Elimu (Level)</label>
                           <select 
                             value={videoLevel}
                             onChange={(e) => setVideoLevel(e.target.value)}
@@ -10280,7 +10287,7 @@ export default function AdminView({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Jina la Mwalimu</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Jina la Mwalimu</label>
                           <input 
                             type="text" 
                             value={videoTeacher}
@@ -10291,7 +10298,7 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Muda wa Video (Mins)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Muda wa Video (Mins)</label>
                           <input 
                             type="text" 
                             required
@@ -10406,7 +10413,7 @@ export default function AdminView({
                               />
                               <div className="flex flex-col text-left max-w-md">
                                 <span className="font-extrabold text-gray-800 line-clamp-2">{product.name}</span>
-                                <span className="text-[10px] text-gray-400 mt-1 line-clamp-1">{product.description || 'Hakuna maelezo'}</span>
+                                <span className="text-xs text-gray-400 mt-1 line-clamp-1">{product.description || 'Hakuna maelezo'}</span>
                               </div>
                             </div>
                           </td>
@@ -10468,7 +10475,7 @@ export default function AdminView({
                         <h3 className="font-sans font-extrabold text-sm text-gray-900 uppercase tracking-tight">
                           {editingProduct ? 'Hariri Bidhaa ya Duka' : 'Sajili Bidhaa Mpya'}
                         </h3>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+                        <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">
                           Usimamizi wa duka la vitabu, notisi, na majarida ya Lupanulla
                         </p>
                       </div>
@@ -10476,7 +10483,7 @@ export default function AdminView({
 
                     <form onSubmit={handleSaveProductSubmit} className="p-6 space-y-4">
                       <div className="space-y-1 text-left">
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Jina la Kitabu / Bidhaa</label>
+                        <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Jina la Kitabu / Bidhaa</label>
                         <input 
                           type="text" 
                           required
@@ -10509,7 +10516,7 @@ export default function AdminView({
 
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Bei ya Mauzo (TZS)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Bei ya Mauzo (TZS)</label>
                           <input 
                             type="number" 
                             required
@@ -10521,7 +10528,7 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kiasi cha Stoku (Stock Quantity)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Kiasi cha Stoku (Stock Quantity)</label>
                           <input 
                             type="number" 
                             required
@@ -10535,7 +10542,7 @@ export default function AdminView({
 
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Kundi la Bidhaa (Category)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Kundi la Bidhaa (Category)</label>
                           <select 
                             value={productCategory}
                             onChange={(e) => setProductCategory(e.target.value)}
@@ -10550,7 +10557,7 @@ export default function AdminView({
                         </div>
 
                         <div className="space-y-1 text-left">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Picha ya Bidhaa (URL — Drive / Blob / Direct)</label>
+                          <label className="text-xs font-black text-gray-400 uppercase tracking-wider block">Picha ya Bidhaa (URL — Drive / Blob / Direct)</label>
                           <input 
                             type="text" 
                             value={productImageUrl}
@@ -10569,7 +10576,7 @@ export default function AdminView({
                                   e.currentTarget.style.opacity = '0.25';
                                 }}
                               />
-                              <span className="text-[10px] text-gray-500 leading-tight">
+                              <span className="text-xs text-gray-500 leading-snug">
                                 Drive: weka <strong>Anyone with the link</strong>.
                               </span>
                             </div>
@@ -10664,9 +10671,9 @@ export default function AdminView({
                         <div className="flex justify-between items-start gap-2">
                           <div className="flex flex-col text-left">
                             <span className="font-extrabold text-sm text-gray-900">{item.userName}</span>
-                            <span className="text-[10px] text-gray-400 font-semibold">{item.email}</span>
+                            <span className="text-xs text-gray-400 font-semibold">{item.email}</span>
                           </div>
-                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider ${
+                          <span className={`text-xs font-black uppercase px-2 py-0.5 rounded-md tracking-wider ${
                             item.type === 'bug' ? 'bg-rose-50 text-rose-600 border border-rose-100' :
                             item.type === 'missing_notes' ? 'bg-amber-50 text-amber-700 border border-amber-100' :
                             item.type === 'improvement' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' :
@@ -10682,12 +10689,12 @@ export default function AdminView({
                       </div>
 
                       <div className="pt-3 border-t border-gray-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <span className="text-[10px] text-gray-400 font-mono">
+                        <span className="text-xs text-gray-400 font-mono">
                           {new Date(item.createdAt).toLocaleString('en-GB')}
                         </span>
 
                         <div className="flex items-center gap-2 w-full sm:w-auto">
-                          <span className={`text-[10px] font-black uppercase px-2 py-1 rounded-md ${
+                          <span className={`text-xs font-black uppercase px-2 py-1 rounded-md ${
                             item.status === 'resolved' ? 'bg-emerald-50 text-emerald-700' :
                             item.status === 'reviewed' ? 'bg-sky-50 text-sky-700' :
                             'bg-amber-50 text-amber-700 animate-pulse'
@@ -10699,7 +10706,7 @@ export default function AdminView({
                           <select
                             value={item.status}
                             onChange={(e) => handleUpdateFeedbackStatus(item.id!, item.message, e.target.value as any)}
-                            className="bg-slate-50 border border-gray-200 text-[11px] font-bold text-gray-700 rounded-lg px-2 py-1 outline-none cursor-pointer hover:bg-slate-100"
+                            className="bg-slate-50 border border-gray-200 text-xs font-bold text-gray-700 rounded-lg px-2 py-1 outline-none cursor-pointer hover:bg-slate-100"
                           >
                             <option value="new">Weka Mpya</option>
                             <option value="reviewed">Weka Kwenye Uhakiki</option>
@@ -10737,7 +10744,7 @@ export default function AdminView({
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left text-gray-700">
-                      <thead className="text-[10px] uppercase bg-slate-50 text-slate-400 font-extrabold border-b border-slate-100">
+                      <thead className="text-xs uppercase bg-slate-50 text-slate-400 font-extrabold border-b border-slate-100">
                         <tr>
                           <th className="px-4 py-3">Bidhaa / Kitabu</th>
                           <th className="px-4 py-3">Mtumiaji / Simu</th>
@@ -10752,11 +10759,11 @@ export default function AdminView({
                           <tr key={order.id} className="hover:bg-slate-50/50">
                             <td className="px-4 py-3.5">
                               <div className="font-bold text-slate-900">{order.productName}</div>
-                              <div className="text-[10px] text-indigo-600 font-black">TSh {order.amount.toLocaleString()}</div>
+                              <div className="text-xs text-indigo-600 font-black">TSh {order.amount.toLocaleString()}</div>
                             </td>
                             <td className="px-4 py-3.5">
                               <div className="font-bold text-slate-900">{order.phoneNumber}</div>
-                              <div className="text-[10px] text-slate-400">UID: {order.userId.substring(0, 8)}...</div>
+                              <div className="text-xs text-slate-400">UID: {order.userId.substring(0, 8)}...</div>
                             </td>
                             <td className="px-4 py-3.5">
                               <span className="font-mono font-bold text-indigo-900 bg-indigo-50/50 px-2 py-0.5 rounded border border-indigo-100/30">
@@ -10768,13 +10775,13 @@ export default function AdminView({
                             </td>
                             <td className="px-4 py-3.5">
                               {order.status === 'pending' && (
-                                <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[9px] uppercase tracking-wider animate-pulse">Inasubiri</span>
+                                <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-xs uppercase tracking-wider animate-pulse">Inasubiri</span>
                               )}
                               {order.status === 'verified' && (
-                                <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded font-bold text-[9px] uppercase tracking-wider">Imehakikiwa</span>
+                                <span className="px-2 py-0.5 bg-green-100 text-green-800 rounded font-bold text-xs uppercase tracking-wider">Imehakikiwa</span>
                               )}
                               {order.status === 'failed' && (
-                                <span className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-[9px] uppercase tracking-wider">Imefeli</span>
+                                <span className="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-xs uppercase tracking-wider">Imefeli</span>
                               )}
                             </td>
                             <td className="px-4 py-3.5 text-right space-x-2">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { appToast } from '../utils/appToast';
 import { 
   MapPin, 
   Briefcase, 
@@ -198,7 +199,7 @@ export default function AjiraView() {
     if (job.sourceUrl) {
       window.open(job.sourceUrl, '_blank', 'noopener,noreferrer');
     } else {
-      alert(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa barua pepe au kiungo cha shule: ${job.school}.\n\nUnaweza kuwasiliana nasi kwa usaidizi zaidi kupitia barua pepe: lupanulla.co.tz@gmail.com au Simu/WhatsApp: ${PAYMENT_PHONE}.`);
+      appToast(`Tafadhali tuma wasifu wako (CV) na nakala ya vyeti kwa shule: ${job.school}. Msaada: lupanulla.co.tz@gmail.com au WhatsApp ${PAYMENT_PHONE}.`, 'info', 7000);
     }
   };
 
@@ -240,7 +241,7 @@ export default function AjiraView() {
             Pata nafasi za kazi kutoka tovuti mbalimbali zilizohakikiwa. Tumia mfumo wetu kugundua tovuti kuu za ajira, na utafute fursa za walimu zinazojisasisha moja kwa moja hivi sasa!
           </p>
           <div className="flex flex-wrap gap-2.5 pt-2">
-            <span className="inline-flex items-center gap-1 text-[10px] bg-white/10 px-3 py-2 rounded-xl text-slate-300 font-bold border border-white/5">
+            <span className="inline-flex items-center gap-1 text-xs bg-white/10 px-3 py-2 rounded-xl text-slate-300 font-bold border border-white/5">
               <CheckCircle2 size={12} className="text-emerald-400" /> Vyanzo Rasmi na vya Kuaminika 100%
             </span>
           </div>
@@ -350,11 +351,11 @@ export default function AjiraView() {
                       
                       <div className="flex gap-1.5">
                         {portal.isPopular && (
-                          <span className="bg-amber-50 text-amber-600 border border-amber-100 text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wide">
+                          <span className="bg-amber-50 text-amber-600 border border-amber-100 text-xs font-black uppercase px-2 py-0.5 rounded-full tracking-wide">
                             Maarufu
                           </span>
                         )}
-                        <span className={`text-[9px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wide border ${
+                        <span className={`text-xs font-black uppercase px-2.5 py-0.5 rounded-full tracking-wide border ${
                           portal.badge === 'Serikali' 
                             ? 'bg-red-50 text-red-700 border-red-100'
                             : portal.badge === 'Tanzania'
@@ -404,7 +405,7 @@ export default function AjiraView() {
             <button
               onClick={() => fetchJobs(true)}
               disabled={updating || loading}
-              className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 disabled:opacity-50 text-slate-800 text-[10px] font-extrabold rounded-lg transition-all flex items-center gap-1 cursor-pointer uppercase"
+              className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 disabled:opacity-50 text-slate-800 text-xs font-extrabold rounded-lg transition-all flex items-center gap-1 cursor-pointer uppercase"
             >
               <RefreshCw size={11} className={updating ? 'animate-spin' : ''} />
               {updating ? 'Inasasisha...' : 'Sasisha'}
@@ -462,7 +463,7 @@ export default function AjiraView() {
                   className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-emerald-300 hover:shadow-md transition-all space-y-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
                 >
                   <div className="space-y-2.5 flex-grow">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-black">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-black">
                       <span className="bg-emerald-50 text-emerald-700 border border-emerald-150 px-2.5 py-0.5 rounded-full uppercase tracking-wide">
                         {job.type}
                       </span>
@@ -492,14 +493,14 @@ export default function AjiraView() {
                     {job.subjects && job.subjects.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {job.subjects.map((sub, i) => (
-                          <span key={i} className="bg-slate-50 border border-slate-150 font-bold text-[10px] text-slate-500 px-2.5 py-0.5 rounded-lg">
+                          <span key={i} className="bg-slate-50 border border-slate-150 font-bold text-xs text-slate-500 px-2.5 py-0.5 rounded-lg">
                             {sub}
                           </span>
                         ))}
                       </div>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 font-bold pt-1 border-t border-slate-50">
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 font-bold pt-1 border-t border-slate-50">
                       <span className="flex items-center gap-0.5"><MapPin size={12} /> {job.location}</span>
                       <span>•</span>
                       <span className="text-emerald-600">{job.salary}</span>

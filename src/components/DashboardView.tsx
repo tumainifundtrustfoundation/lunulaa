@@ -216,7 +216,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <span>Level {levelInfo.level}: {levelInfo.title}</span>
             </button>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight leading-snug">
             Habari gani, <span className="text-cyan-400">{userProfile?.name || 'Mwanafunzi'}</span>!
           </h1>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -260,12 +260,12 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
               <Flame size={32} className="text-amber-500 animate-pulse" />
               <span className="text-2xl font-extrabold font-display leading-none">{streakCount}</span>
-              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">SIKU STREAK</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">SIKU STREAK</span>
             </div>
           </div>
           <div className="text-xs space-y-1">
             <h4 className="font-bold text-white">Siku ya {streakCount} ya Elimu</h4>
-            <p className="text-[10px] text-slate-400 font-semibold">Soma mada 1 zaidi leo kudumisha streak yako!</p>
+            <p className="text-xs text-slate-400 font-semibold">Soma mada 1 zaidi leo kudumisha streak yako!</p>
           </div>
         </div>
       </section>
@@ -285,7 +285,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             <Bookmark size={20} className="text-cyan-600" />
             Hifadhi Zangu
           </h2>
-          <span className="text-[10px] bg-slate-200 text-slate-600 font-bold px-2 py-0.5 rounded-full uppercase">
+          <span className="text-xs bg-slate-200 text-slate-600 font-bold px-2 py-0.5 rounded-full uppercase">
             {bookmarks.length} Zimehifadhiwa
           </span>
         </div>
@@ -319,7 +319,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
                 </div>
                 
                 <div className="space-y-2">
-                  <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase inline-block ${
+                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full uppercase inline-block ${
                     bookmark.resourceType === 'document' ? 'bg-cyan-100 text-cyan-800' :
                     bookmark.resourceType === 'exam' ? 'bg-purple-100 text-purple-800' :
                     bookmark.resourceType === 'news' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-800'
@@ -329,7 +329,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
                      bookmark.resourceType === 'news' ? 'Habari' : 'Nyingine'}
                   </span>
                   <h3 className="font-bold text-slate-900 text-sm line-clamp-2 pr-6">{bookmark.resourceTitle}</h3>
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-semibold mt-1">
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400 font-semibold mt-1">
                     <Clock size={10} />
                     {new Date(bookmark.addedAt).toLocaleDateString()}
                   </div>
@@ -362,10 +362,10 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 font-extrabold px-2.5 py-0.5 rounded-md border border-amber-400/30 uppercase tracking-wider">
+                <span className="text-xs bg-amber-500/20 text-amber-300 font-extrabold px-2.5 py-0.5 rounded-md border border-amber-400/30 uppercase tracking-wider">
                   Kiwango cha Masomo &bull; Level {levelInfo.level}
                 </span>
-                <span className="text-[10px] bg-cyan-500/20 text-cyan-300 font-bold px-2 py-0.5 rounded-md border border-cyan-400/30">
+                <span className="text-xs bg-cyan-500/20 text-cyan-300 font-bold px-2 py-0.5 rounded-md border border-cyan-400/30">
                   {userXp.toLocaleString()} XP Total
                 </span>
               </div>
@@ -398,7 +398,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               style={{ width: `${levelInfo.progressPercent}%` }}
             ></div>
           </div>
-          <p className="text-[11px] text-slate-400 italic">
+          <p className="text-xs text-slate-400 italic">
             {levelInfo.level < XP_LEVELS.length 
               ? `Unahitaji pointi ${(levelInfo.nextLevelXp - userXp).toLocaleString()} XP zaidi kufungua anwani ya "${XP_LEVELS[levelInfo.level].title}" (Level ${levelInfo.level + 1})!`
               : `Hongera sana! Umefikia kiwango cha juu kabisa cha masomo Lupanulla Elimu Hub!`}
@@ -411,13 +411,13 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="w-10 h-10 bg-cyan-100 text-cyan-700 rounded-xl flex items-center justify-center mb-3"><BookOpen size={20} /></div>
           <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{bookmarks.length}</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Zilizohifadhiwa</span>
+          <span className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Zilizohifadhiwa</span>
         </div>
 
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="w-10 h-10 bg-amber-100 text-amber-700 rounded-xl flex items-center justify-center mb-3"><FileText size={20} /></div>
           <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{recentDocs.length}</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Mpya Maktaba</span>
+          <span className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1 block">Nyaraka Mpya Maktaba</span>
         </div>
 
         <div 
@@ -426,18 +426,18 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
         >
           <div className="flex justify-between items-start mb-2">
             <div className="w-10 h-10 bg-purple-100 text-purple-700 rounded-xl flex items-center justify-center"><Trophy size={20} /></div>
-            <span className="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-2 py-0.5 rounded-full border border-amber-200">
+            <span className="text-xs bg-amber-100 text-amber-800 font-extrabold px-2 py-0.5 rounded-full border border-amber-200">
               Lvl {levelInfo.level}
             </span>
           </div>
           <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{userXp.toLocaleString()} XP</span>
-          <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider mt-1.5 block line-clamp-1">{levelInfo.title}</span>
+          <span className="text-xs text-amber-700 font-bold uppercase tracking-wider mt-1.5 block line-clamp-1">{levelInfo.title}</span>
         </div>
 
         <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="w-10 h-10 bg-green-100 text-green-700 rounded-xl flex items-center justify-center mb-3"><Clock size={20} /></div>
           <span className="text-2xl font-display font-extrabold text-slate-900 block leading-none">{totalMinutes}m</span>
-          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">Muda wa Kujisomea</span>
+          <span className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-1 block">Muda wa Kujisomea</span>
         </div>
       </div>
 
@@ -486,7 +486,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <Clock size={20} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Jumla ya Muda</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Jumla ya Muda</span>
               <span className="text-lg font-display font-extrabold text-slate-950">{totalHours} Masaa</span>
             </div>
           </div>
@@ -496,7 +496,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <Zap size={20} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Siku</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Wastani wa Siku</span>
               <span className="text-lg font-display font-extrabold text-slate-950">{averageMinutes} Dakika</span>
             </div>
           </div>
@@ -506,7 +506,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <Trophy size={20} />
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">XP Jumla (Mwezi huu)</span>
+              <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">XP Jumla (Mwezi huu)</span>
               <span className="text-lg font-display font-extrabold text-slate-950">+{totalXp.toLocaleString()} XP</span>
             </div>
           </div>
@@ -651,7 +651,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
                     className="text-left p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 hover:shadow-sm cursor-pointer transition-all space-y-2.5"
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <span className="text-[10px] bg-cyan-100 text-cyan-800 font-bold px-2 py-0.5 rounded-full uppercase">
+                      <span className="text-xs bg-cyan-100 text-cyan-800 font-bold px-2 py-0.5 rounded-full uppercase">
                         {docItem.subject || docItem.category}
                       </span>
                       <span className="text-xs font-bold text-slate-400">
@@ -669,7 +669,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
           {/* Quick Study Shortcuts */}
           <section className="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1 text-center sm:text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#16803C]">Masomo na Mazoezi</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#16803C]">Masomo na Mazoezi</p>
               <h3 className="font-display font-extrabold text-slate-950 text-lg">Endelea Kujisomea kwa Mpangilio</h3>
               <p className="text-slate-500 text-xs max-w-xl">
                 Tumia Maktaba ya Nyaraka, Kamusi ya Kiswahili/Kiingereza, au Kikokotoo cha GPA kujiandaa kwa mitihani yako.
@@ -755,7 +755,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
             
             <form onSubmit={handleResultsSubmit} className="space-y-3">
               <div className="space-y-1">
-                <label className="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Andika Namba ya Mtihani</label>
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Andika Namba ya Mtihani</label>
                 <input 
                   type="text" 
                   required
@@ -800,7 +800,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <button
                 type="button"
                 onClick={() => onNavigate('leaderboard')}
-                className="text-[11px] font-bold text-cyan-400 hover:underline cursor-pointer"
+                className="text-xs font-bold text-cyan-400 hover:underline cursor-pointer"
               >
                 Tazama &rarr;
               </button>
@@ -810,10 +810,10 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
               <p className="text-xs font-bold text-white">
                 {userProfile?.name || 'Mgeni (Guest)'}
               </p>
-              <p className="text-[11px] text-slate-300">
+              <p className="text-xs text-slate-300">
                 {userXp.toLocaleString()} XP · Level {levelInfo.level} ({levelInfo.title})
               </p>
-              <p className="text-[11px] text-slate-400 pt-1">
+              <p className="text-xs text-slate-400 pt-1">
                 Weekly public rankings update automatically as registered students earn verified study XP.
               </p>
             </div>
@@ -834,7 +834,7 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
                 </div>
                 <div>
                   <h3 className="font-display font-extrabold text-slate-950 text-base uppercase">Mfumo wa Viwango (XP Levels)</h3>
-                  <p className="text-slate-500 text-[11px] font-medium">Anwani na vigezo vya XP vilivyofunguliwa</p>
+                  <p className="text-slate-500 text-xs font-medium">Anwani na vigezo vya XP vilivyofunguliwa</p>
                 </div>
               </div>
               <button
@@ -893,12 +893,12 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
                           <div className="flex items-center gap-1.5">
                             <h5 className="font-bold text-xs text-slate-900">{item.title}</h5>
                             {isCurrent && (
-                              <span className="text-[9px] bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.2 rounded-full uppercase">
+                              <span className="text-xs bg-amber-500 text-slate-950 font-extrabold px-1.5 py-0.2 rounded-full uppercase">
                                 Sasa
                               </span>
                             )}
                           </div>
-                          <span className="text-[10px] text-slate-500 font-medium">
+                          <span className="text-xs text-slate-500 font-medium">
                             {item.minXp.toLocaleString()} - {item.nextLevelXp ? (item.nextLevelXp - 1).toLocaleString() + ' XP' : '+ XP'}
                           </span>
                         </div>
@@ -906,11 +906,11 @@ Hali ya Uhakiki: Imethibitishwa mtandaoni kwa ufanisi! 🌐`);
 
                       <div className="text-right">
                         {isUnlocked ? (
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                          <span className="text-xs bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full border border-emerald-200 inline-flex items-center gap-1">
                             ✓ Imefunguliwa
                           </span>
                         ) : (
-                          <span className="text-[10px] bg-slate-200 text-slate-600 font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="text-xs bg-slate-200 text-slate-600 font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                             Imefungwa ({item.minXp - userXp} XP zaidi)
                           </span>
                         )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,14 +24,17 @@ import ResourcePreviewModal from './ResourcePreviewModal';
 import RichTextRenderer from './RichTextRenderer';
 import NewPostBadge, { isRecentlyPosted } from './NewPostBadge';
 import EducationalDisclaimerBox from './EducationalDisclaimerBox';
+import AdSenseWidget from './AdSenseWidget';
 import { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import {
   countApprovedByCategorySlug,
   fetchDocumentsPage,
+  searchDocumentsDeep,
   fetchSiteContent,
   incrementDocumentDownloads,
 } from '../firebase';
 import { SiteContentEntry } from '../types';
+import { appToast } from '../utils/appToast';
 
 interface CategoryPageViewProps {
   categorySlug: EducationCategorySlug;
@@ -59,6 +62,9 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
   const [pageCursor, setPageCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMoreDocs, setHasMoreDocs] = useState(false);
   const [serverCategoryTotal, setServerCategoryTotal] = useState<number | null>(null);
+  const [deepSearching, setDeepSearching] = useState(false);
+  const [deepSearchScanned, setDeepSearchScanned] = useState(0);
+  const stopDeepSearchRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -128,6 +134,45 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
       console.warn('Failed to load more category resources:', err);
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  const handleDeepSearch = async () => {
+    const qText = query.trim();
+    if (!qText || deepSearching) return;
+    stopDeepSearchRef.current = false;
+    setDeepSearching(true);
+    setDeepSearchScanned(0);
+    try {
+      const result = await searchDocumentsDeep(
+        { status: 'approved', categorySlug: category.slug },
+        qText,
+        {
+          maxScanned: 2400,
+          pageSize: 200,
+          shouldStop: () => stopDeepSearchRef.current,
+          onProgress: ({ scanned }) => setDeepSearchScanned(scanned),
+        }
+      );
+      if (result.items.length > 0) {
+        const mapped = result.items.map(mapDocumentToPortalResource);
+        setAllLiveResources((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          const next = [...prev];
+          for (const item of mapped) {
+            if (!seen.has(item.id)) next.push(item);
+          }
+          return next;
+        });
+        appToast(`Zimepatikana nyaraka ${mapped.length} katika ${category.title}.`, 'success');
+      } else if (!result.stopped) {
+        appToast(`Hakuna matokeo zaidi ndani ya nyaraka ${result.scanned.toLocaleString()} zilizokaguliwa.`, 'info');
+      }
+    } catch (err) {
+      console.warn('Deep category search failed:', err);
+      appToast('Hitilafu imetokea wakati wa kutafuta. Jaribu tena.', 'error');
+    } finally {
+      setDeepSearching(false);
     }
   };
 
@@ -291,6 +336,8 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
         </div>
       </section>
 
+      <AdSenseWidget slotId="1377068250" className="my-2" />
+
       {/* Search Bar & Resources Grid */}
       <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -314,6 +361,25 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
                 className="w-full text-xs text-slate-900 bg-transparent focus:outline-none"
               />
             </div>
+            {query.trim() && (
+              deepSearching ? (
+                <button
+                  type="button"
+                  onClick={() => { stopDeepSearchRef.current = true; }}
+                  className="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 text-xs font-semibold cursor-pointer"
+                >
+                  Stop ({deepSearchScanned.toLocaleString()} scanned)
+                </button>
+              ) : hasMoreDocs ? (
+                <button
+                  type="button"
+                  onClick={() => void handleDeepSearch()}
+                  className="px-3 py-1.5 rounded-lg bg-[#0F3D75] text-white hover:bg-[#0B2D57] text-xs font-semibold cursor-pointer"
+                >
+                  Search All
+                </button>
+              ) : null
+            )}
             {(selectedClass !== 'All' || selectedSubject !== 'All' || query) && (
               <button
                 type="button"
@@ -437,7 +503,16 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
             <p className="text-xs text-slate-600 max-w-md mx-auto">
               Clear your active class or subject filter, or explore the full Resource Library.
             </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {query.trim() && hasMoreDocs && !deepSearching && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeepSearch()}
+                  className="px-4 py-2 rounded-lg bg-[#16803C] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Search &ldquo;{query.trim()}&rdquo; Across All {category.title}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -533,6 +608,8 @@ export default function CategoryPageView({ categorySlug, onNavigate }: CategoryP
           </div>
         )}
       </section>
+
+      <AdSenseWidget slotId="1377068250" className="my-2" />
 
       <EducationalDisclaimerBox onNavigate={onNavigate} />
 

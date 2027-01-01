@@ -218,7 +218,7 @@ export default function KamusiView() {
 
             {/* Level Filter */}
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold text-slate-500 inline-flex items-center gap-1 mr-1">
+              <span className="text-xs font-bold text-slate-500 inline-flex items-center gap-1 mr-1">
                 <GraduationCap size={13} className="text-[#16803C]" /> Ngazi:
               </span>
               {levels.map((lvl) => (
@@ -229,7 +229,7 @@ export default function KamusiView() {
                     setSelectedLevel(lvl);
                     setVisibleCount(PAGE_SIZE);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
                     selectedLevel === lvl
                       ? 'bg-[#16803C] text-white shadow-xs'
                       : 'bg-slate-100 text-slate-600 hover:bg-[#FEF3B3] hover:text-[#0F3D75]'
@@ -258,7 +258,7 @@ export default function KamusiView() {
               >
                 <span>{sub}</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md tabular-nums ${
+                  className={`text-xs px-1.5 py-0.5 rounded-md tabular-nums ${
                     selectedSubject === sub ? 'bg-white/20 text-white' : 'bg-white text-slate-500'
                   }`}
                 >
@@ -271,7 +271,7 @@ export default function KamusiView() {
 
         {/* Alphabet Filter (A-Z) */}
         <div className="space-y-2 pt-2 border-t border-slate-100">
-          <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+          <label className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
             Tafuta kwa Herufi ya Kuanzia (A - Z):
           </label>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -334,7 +334,7 @@ export default function KamusiView() {
                     className="bg-white border border-[#EFE2A6] rounded-2xl p-5 shadow-xs space-y-3 flex flex-col justify-between hover:border-[#0F3D75]/50 hover:shadow-md transition-all group"
                   >
                     <div className="space-y-2">
-                      <div className="flex justify-between items-center gap-2 text-[10px] font-extrabold">
+                      <div className="flex justify-between items-center gap-2 text-xs font-extrabold">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="px-2.5 py-0.5 rounded-md bg-[#EDF4FC] text-[#0F3D75] border border-[#0F3D75]/15 uppercase tracking-wider">
                             {item.subject}
@@ -387,8 +387,8 @@ export default function KamusiView() {
                       </p>
                     </div>
 
-                    <div className="bg-[#FFFDF7] border border-[#EFE2A6]/80 rounded-xl p-3 text-[11px] text-slate-700 leading-relaxed font-medium">
-                      <span className="font-extrabold text-[#0F3D75] uppercase tracking-wider text-[10px] block mb-0.5">
+                    <div className="bg-[#FFFDF7] border border-[#EFE2A6]/80 rounded-xl p-3 text-xs text-slate-700 leading-relaxed font-medium">
+                      <span className="font-extrabold text-[#0F3D75] uppercase tracking-wider text-xs block mb-0.5">
                         Mfano wa Matumizi:
                       </span>
                       &ldquo;{item.example}&rdquo;
@@ -411,7 +411,7 @@ export default function KamusiView() {
                   </span>
                   <ChevronDown size={16} className="group-hover:translate-y-0.5 transition-transform" />
                 </button>
-                <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                <span className="text-xs font-semibold text-slate-500 tabular-nums">
                   Yamebaki {(filteredWords.length - visibleCount).toLocaleString()} maneno zaidi
                 </span>
               </div>

@@ -70,7 +70,7 @@ export default function NectaResultGuideView({
             <CalendarClock size={14} className="shrink-0" />
             <span>{guide.badgeText}</span>
           </p>
-          <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#0F3D75] leading-tight">
+          <h1 className="font-display font-extrabold text-2xl sm:text-4xl text-[#0F3D75] leading-snug">
             {guide.h1}
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-slate-500">{guide.englishSubtitle}</p>
@@ -182,7 +182,7 @@ export default function NectaResultGuideView({
               </tbody>
             </table>
           </div>
-          <p className="text-[11px] text-slate-500 leading-relaxed">
+          <p className="text-xs text-slate-500 leading-relaxed">
             Kumbuka: Lupanulla Elimu Hub si tovuti rasmi ya NECTA; viungo vyote vya matokeo vinakupeleka moja kwa moja kwenye tovuti rasmi za Baraza la Mitihani la Tanzania.
           </p>
         </section>
@@ -258,7 +258,7 @@ export default function NectaResultGuideView({
               className="group bg-white rounded-xl border border-slate-200 hover:border-[#0F3D75] p-5 flex items-start justify-between gap-4 transition-colors"
             >
               <div className="space-y-1">
-                <p className="text-[11px] font-bold text-[#16803C] flex items-center gap-1.5">
+                <p className="text-xs font-bold text-[#16803C] flex items-center gap-1.5">
                   <CheckCircle2 size={12} />
                   <span>{other.code} · {other.yearLabel}</span>
                 </p>

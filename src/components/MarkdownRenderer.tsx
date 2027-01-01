@@ -93,7 +93,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
         parts.push(<strong key={idx} className="font-extrabold text-slate-900">{m.content}</strong>);
       } else if (m.type === 'code') {
         parts.push(
-          <code key={idx} className="bg-slate-100 border border-slate-200 text-cyan-800 text-[11px] sm:text-xs font-mono px-1.5 py-0.5 rounded-md font-semibold">
+          <code key={idx} className="bg-slate-100 border border-slate-200 text-cyan-800 text-xs font-mono px-1.5 py-0.5 rounded-md font-semibold">
             {m.content}
           </code>
         );
@@ -123,7 +123,7 @@ export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
         renderedElements.push(
           <div key={`code-${i}`} className="bg-slate-950 text-slate-100 rounded-xl p-4 my-3 font-mono text-xs overflow-x-auto border border-slate-800 shadow-inner leading-relaxed">
             {codeLanguage && (
-              <div className="text-[10px] uppercase text-cyan-400 font-extrabold tracking-widest border-b border-white/10 pb-1.5 mb-2 select-none">
+              <div className="text-xs uppercase text-cyan-400 font-extrabold tracking-widest border-b border-white/10 pb-1.5 mb-2 select-none">
                 {codeLanguage}
               </div>
             )}

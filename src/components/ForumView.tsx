@@ -277,7 +277,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
             </button>
             <button 
               onClick={handleReportPost}
-              className="text-red-500 hover:text-red-600 text-[10px] font-bold uppercase flex items-center gap-1.5 border border-red-150 rounded-lg px-2.5 py-1.5 bg-red-50/25"
+              className="text-red-500 hover:text-red-600 text-xs font-bold uppercase flex items-center gap-1.5 border border-red-150 rounded-lg px-2.5 py-1.5 bg-red-50/25"
             >
               <Flag size={12} /> Flag
             </button>
@@ -303,16 +303,16 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
 
             {/* Post Content */}
             <div className="flex-1 space-y-3">
-              <span className="inline-block bg-cyan-100 text-cyan-800 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+              <span className="inline-block bg-cyan-100 text-cyan-800 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded">
                 {dict[selectedPost.category]}
               </span>
-              <h2 className="text-xl font-display font-black text-slate-900 leading-tight">
+              <h2 className="text-xl font-display font-black text-slate-900 leading-snug">
                 {selectedPost.title}
               </h2>
-              <div className="flex items-center gap-3 text-[11px] text-slate-400 font-bold">
+              <div className="flex items-center gap-3 text-xs text-slate-400 font-bold">
                 <span className="flex items-center gap-1 text-slate-600">
                   <User size={13} /> {selectedPost.author} 
-                  <span className="text-[8px] bg-slate-200 px-1 py-0.1 rounded text-slate-500 font-extrabold uppercase ml-1">
+                  <span className="text-xs bg-slate-200 px-1 py-0.1 rounded text-slate-500 font-extrabold uppercase ml-1">
                     {dict[`role${selectedPost.role.charAt(0).toUpperCase() + selectedPost.role.slice(1)}` as keyof typeof dict]}
                   </span>
                 </span>
@@ -327,7 +327,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
 
               <div className="flex flex-wrap gap-1.5 pt-2">
                 {selectedPost.tags.map((tag, i) => (
-                  <span key={i} className="text-[10px] text-slate-400 bg-slate-100 border border-slate-200/60 rounded px-2 py-0.5 font-bold">
+                  <span key={i} className="text-xs text-slate-400 bg-slate-100 border border-slate-200/60 rounded px-2 py-0.5 font-bold">
                     #{tag}
                   </span>
                 ))}
@@ -361,16 +361,16 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                     <div>
                       <p className="text-xs font-bold text-slate-900 flex items-center gap-1">
                         {reply.author}
-                        <span className="text-[8px] bg-slate-200/80 text-slate-500 px-1 py-0.1 rounded font-extrabold uppercase">
+                        <span className="text-xs bg-slate-200/80 text-slate-500 px-1 py-0.1 rounded font-extrabold uppercase">
                           {dict[`role${reply.role.charAt(0).toUpperCase() + reply.role.slice(1)}` as keyof typeof dict]}
                         </span>
                       </p>
-                      <p className="text-[10px] text-slate-400 font-semibold">{new Date(reply.createdAt).toLocaleDateString()}</p>
+                      <p className="text-xs text-slate-400 font-semibold">{new Date(reply.createdAt).toLocaleDateString()}</p>
                     </div>
                   </div>
 
                   {reply.isBestAnswer && (
-                    <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg">
+                    <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-lg">
                       <CheckCircle2 size={12} /> {dict.bestAnswer}
                     </span>
                   )}
@@ -378,7 +378,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                   {!reply.isBestAnswer && (userProfile?.role === 'teacher' || userProfile?.role === 'admin') && (
                     <button
                       onClick={() => handleMarkBestAnswer(selectedPost.id, reply.id)}
-                      className="text-slate-400 hover:text-green-600 text-[10px] font-bold uppercase tracking-wider border border-dashed border-slate-300 rounded px-2.5 py-1 hover:bg-green-50 transition-colors"
+                      className="text-slate-400 hover:text-green-600 text-xs font-bold uppercase tracking-wider border border-dashed border-slate-300 rounded px-2.5 py-1 hover:bg-green-50 transition-colors"
                     >
                       {dict.markBest}
                     </button>
@@ -417,7 +417,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
           
           {/* Side categories switcher */}
           <div className="space-y-2 lg:col-span-1">
-            <h3 className="font-display font-extrabold text-slate-400 text-[10px] uppercase tracking-widest pl-2 mb-2 flex items-center gap-1.5">
+            <h3 className="font-display font-extrabold text-slate-400 text-xs uppercase tracking-widest pl-2 mb-2 flex items-center gap-1.5">
               <Filter size={11} /> {language === 'sw' ? 'MAKUNDI' : 'CATEGORIES'}
             </h3>
             <div className="flex flex-row lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0 whitespace-nowrap lg:whitespace-normal">
@@ -480,7 +480,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                     >
                       <ThumbsUp size={14} />
                     </button>
-                    <span className="font-extrabold text-[11px] text-slate-700">{post.votes}</span>
+                    <span className="font-extrabold text-xs text-slate-700">{post.votes}</span>
                     <button 
                       onClick={() => handleVotePost(post.id, 'down')}
                       className={`text-slate-400 hover:text-red-500 ${post.userVote === 'down' ? 'text-red-500 font-black' : ''}`}
@@ -491,11 +491,11 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
 
                   <div className="flex-1 space-y-2 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="bg-cyan-50 text-cyan-700 border border-cyan-100 text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded">
+                      <span className="bg-cyan-50 text-cyan-700 border border-cyan-100 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded">
                         {dict[post.category]}
                       </span>
                       {post.replies.some(r => r.isBestAnswer) && (
-                        <span className="bg-green-50 text-green-700 border border-green-100 text-[8px] font-black uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-0.5">
+                        <span className="bg-green-50 text-green-700 border border-green-100 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded flex items-center gap-0.5">
                           <CheckCircle size={8} /> SOLVED
                         </span>
                       )}
@@ -509,7 +509,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                       {post.content}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-[10px] text-slate-400 font-bold border-t border-slate-50">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-slate-400 font-bold border-t border-slate-50">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-slate-600">{post.author}</span>
                         <span>&bull;</span>
@@ -519,7 +519,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                       </div>
                       <div className="flex gap-1">
                         {post.tags.slice(0, 2).map((tag, i) => (
-                          <span key={i} className="bg-slate-100 text-slate-500 rounded px-1.5 py-0.5 text-[9px]">#{tag}</span>
+                          <span key={i} className="bg-slate-100 text-slate-500 rounded px-1.5 py-0.5 text-xs">#{tag}</span>
                         ))}
                       </div>
                     </div>
@@ -552,7 +552,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
 
             <form onSubmit={handlePublishPost} className="space-y-4 text-xs sm:text-sm font-semibold text-slate-700">
               <div className="space-y-1.5">
-                <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.addPostTitle}</label>
+                <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.addPostTitle}</label>
                 <input 
                   type="text"
                   required
@@ -565,7 +565,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.categoryLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.categoryLabel}</label>
                   <select
                     value={newCategory}
                     onChange={(e: any) => setNewCategory(e.target.value)}
@@ -580,7 +580,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.tagsLabel}</label>
+                  <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.tagsLabel}</label>
                   <input 
                     type="text"
                     value={newTags}
@@ -592,7 +592,7 @@ export default function ForumView({ language, userProfile }: ForumViewProps) {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-slate-700 font-extrabold uppercase text-[10px] tracking-wide block">{dict.addPostDesc}</label>
+                <label className="text-slate-700 font-extrabold uppercase text-xs tracking-wide block">{dict.addPostDesc}</label>
                 <textarea 
                   required
                   rows={4}

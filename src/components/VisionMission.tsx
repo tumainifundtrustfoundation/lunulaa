@@ -14,7 +14,7 @@ export default function VisionMission() {
             <Sparkles size={12} className="animate-pulse" />
             <span>Kuhusu Lupanulla Elimu Hub</span>
           </div>
-          <h2 className="font-display font-black text-2xl sm:text-4xl uppercase tracking-tight text-white leading-tight">
+          <h2 className="font-display font-black text-2xl sm:text-4xl uppercase tracking-tight text-white leading-snug">
             Dira na Dhamira Yetu
           </h2>
           <p className="text-slate-400 text-xs sm:text-sm font-medium leading-relaxed">

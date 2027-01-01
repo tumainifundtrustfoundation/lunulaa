@@ -80,8 +80,8 @@ export default function NewPostBadge({
 }: NewPostBadgeProps) {
   const sizeClasses =
     size === 'md'
-      ? 'px-2.5 py-1 text-[10px] sm:text-[11px] gap-1.5'
-      : 'px-2 py-0.5 text-[9px] sm:text-[10px] gap-1';
+      ? 'px-2.5 py-1 text-[11px] gap-1.5'
+      : 'px-2 py-0.5 text-[10px] sm:text-[11px] gap-1';
 
   const content = (
     <>
@@ -90,7 +90,7 @@ export default function NewPostBadge({
         className="lupanulla-new-badge-glow pointer-events-none absolute -inset-1 rounded-full blur-[5px]"
       />
       <span
-        className={`lupanulla-new-badge relative inline-flex items-center justify-center rounded-full font-accent font-extrabold uppercase tracking-[0.09em] leading-none whitespace-nowrap ${sizeClasses}`}
+        className={`lupanulla-new-badge relative inline-flex items-center justify-center rounded-full font-sans font-extrabold uppercase tracking-[0.04em] leading-none whitespace-nowrap ${sizeClasses}`}
       >
         <span
           aria-hidden="true"

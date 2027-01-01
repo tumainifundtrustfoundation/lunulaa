@@ -422,7 +422,7 @@ export default function Navbar({
           <a
             href={getViewHref('portal')}
             onClick={(e) => handleAnchorClick(e, 'portal')}
-            className="flex items-center gap-2 sm:gap-3 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pr-1"
+            className="flex items-center gap-3 sm:gap-3.5 text-left min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D75] rounded-xl pl-1.5 pr-1"
           >
             <Logo size="sm" className="sm:h-11 sm:w-11 shrink-0" />
             <div className="leading-snug min-w-0">

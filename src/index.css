@@ -71,7 +71,8 @@
   .animate-view-enter,
   .hero-image-settle,
   .lupanulla-new-badge,
-  .lupanulla-new-badge-glow {
+  .lupanulla-new-badge-glow,
+  .logo-red-zoom-ring {
     animation: none !important;
   }
   .card-lift,
@@ -596,6 +597,27 @@ body.theme-transitioning *::after {
   background: radial-gradient(circle, rgba(34, 197, 94, 0.55) 0%, rgba(15, 61, 117, 0.4) 65%, transparent 100%);
   animation: lupanulla-new-glow-aura 2.1s ease-in-out infinite;
   will-change: transform, opacity;
+}
+
+/* Logo thick red ring — smooth continuous zoom in & out animation */
+@keyframes logoRedZoom {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.92;
+    box-shadow: 0 0 6px 1px rgba(220, 38, 38, 0.45);
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+    box-shadow: 0 0 14px 3px rgba(239, 68, 68, 0.72);
+  }
+}
+
+.logo-red-zoom-ring {
+  border-color: #dc2626;
+  animation: logoRedZoom 1.6s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity, box-shadow;
 }
 
 /* Specifically style for clean, readable document printing */

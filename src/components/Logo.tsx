@@ -25,29 +25,41 @@ export default function Logo({ className = '', size = 'md', variant = 'default' 
 
   const ringClass =
     variant === 'inverted'
-      ? 'ring-2 ring-amber-200/80 bg-[#0F3D75] shadow-md'
-      : 'ring-2 ring-[#0F3D75]/25 bg-[#0F3D75] shadow-sm';
+      ? 'ring-[3px] ring-red-600 bg-[#0F3D75] shadow-md'
+      : 'ring-[3px] ring-red-600 bg-[#0F3D75] shadow-sm';
+
+  const outerRingSizeClass = {
+    sm: '-inset-[3px] border-[4px]',
+    md: '-inset-[3.5px] border-[4.5px]',
+    lg: '-inset-[5px] border-[6px]',
+  };
 
   return (
     <div
-      className={`${sizeClasses[size]} shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass} ${className}`}
+      className={`relative ${sizeClasses[size]} shrink-0 inline-flex items-center justify-center rounded-full ${className}`}
       aria-label="Lupanulla Elimu Hub Logo"
     >
-      <img
-        src={imgSrc}
-        alt="Lupanulla Elimu Hub — Tanzania"
-        width={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
-        height={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
-        decoding="async"
-        onError={() => {
-          if (imgSrc === PRIMARY_LOGO_URL) {
-            setImgSrc(FALLBACK_LOGO_URL);
-          } else if (imgSrc === FALLBACK_LOGO_URL) {
-            setImgSrc(ICON_FALLBACK_URL);
-          }
-        }}
-        className="w-full h-full object-cover scale-[1.2] transition-transform duration-300"
+      <span
+        aria-hidden="true"
+        className={`logo-red-zoom-ring pointer-events-none absolute rounded-full ${outerRingSizeClass[size]}`}
       />
+      <div className={`relative w-full h-full inline-flex items-center justify-center rounded-full overflow-hidden ${ringClass}`}>
+        <img
+          src={imgSrc}
+          alt="Lupanulla Elimu Hub — Tanzania"
+          width={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
+          height={size === 'lg' ? 96 : size === 'md' ? 48 : 40}
+          decoding="async"
+          onError={() => {
+            if (imgSrc === PRIMARY_LOGO_URL) {
+              setImgSrc(FALLBACK_LOGO_URL);
+            } else if (imgSrc === FALLBACK_LOGO_URL) {
+              setImgSrc(ICON_FALLBACK_URL);
+            }
+          }}
+          className="w-full h-full object-cover scale-[1.2] transition-transform duration-300"
+        />
+      </div>
     </div>
   );
 }

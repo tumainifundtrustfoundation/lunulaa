@@ -153,6 +153,8 @@ export interface DocumentMetadata {
   importSource?: string;
   importBatchId?: string;
   redistributionVerified?: boolean;
+  schoolName?: string;
+  fileName?: string;
 }
 
 export interface Comment {

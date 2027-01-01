@@ -144,7 +144,13 @@ export const db = dbInstance;
 // Validate Connection to Firestore (Skill Requirement)
 let connectionCheckStarted = false;
 let connectionCheckCompleted = false;
-let connectionRetryScheduled = false;
+let connectionRetryAttempts = 0;
+const MAX_CONNECTION_RETRIES = 2;
+
+function markFirestoreReachable(): void {
+  connectionCheckCompleted = true;
+  connectionRetryAttempts = 0;
+}
 
 async function testConnection(): Promise<void> {
   if (connectionCheckStarted || connectionCheckCompleted) {
@@ -157,26 +163,32 @@ async function testConnection(): Promise<void> {
 
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-    connectionCheckCompleted = true;
+    markFirestoreReachable();
   } catch (error) {
     const code = typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code ?? '')
       : '';
     // PERMISSION_DENIED proves the backend responded and is reachable.
     if (code === 'permission-denied') {
-      connectionCheckCompleted = true;
+      markFirestoreReachable();
       return;
     }
     if (isOfflineConnectivityError(error)) {
       if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        console.warn('Firestore backend unreachable right now; operating with offline fallback.');
-        if (typeof window !== 'undefined' && !connectionRetryScheduled) {
-          connectionRetryScheduled = true;
+        if (typeof window !== 'undefined' && connectionRetryAttempts < MAX_CONNECTION_RETRIES) {
+          connectionRetryAttempts += 1;
+          const retryDelayMs = 15000 * connectionRetryAttempts;
           setTimeout(() => {
-            if (!connectionCheckCompleted) {
-              void testConnection();
+            if (!connectionCheckCompleted && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+              enableNetwork(db)
+                .catch(() => {})
+                .finally(() => {
+                  void testConnection();
+                });
             }
-          }, 12000);
+          }, retryDelayMs);
+        } else {
+          console.warn('Firestore backend unreachable right now; operating with offline fallback.');
         }
       }
     }
@@ -195,6 +207,7 @@ if (typeof window !== 'undefined') {
   });
 
   window.addEventListener('online', () => {
+    connectionRetryAttempts = 0;
     enableNetwork(db)
       .then(() => {
         if (!connectionCheckCompleted) {
@@ -204,10 +217,10 @@ if (typeof window !== 'undefined') {
       .catch(() => {});
   });
 
-  // Defer connection probe slightly so initial app queries can share the first channel cleanly
+  // Defer connection probe so initial portal queries establish the first channel cleanly
   setTimeout(() => {
     void testConnection();
-  }, 4000);
+  }, 6000);
 }
 
 // --- Firestore Error Handling (Skill Requirement) ---
@@ -818,6 +831,7 @@ export const fetchDocuments = async (filters?: {
       q = query(q, limit(effectiveLimit));
 
       const snap = await getDocs(q);
+      markFirestoreReachable();
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentMetadata));
       documentsCache.set(cacheKey, { data: list, fetchedAt: Date.now() });
       return list;
@@ -2870,6 +2884,7 @@ export const fetchWebsiteNews = async (filters?: { status?: 'pending' | 'approve
     constraints.push(limit(100));
     const q = query(colRef, ...constraints);
     const snap = await getDocs(q);
+    markFirestoreReachable();
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() } as WebsiteNews));
     // Sort by createdAt desc in-memory to prevent "missing index" Firestore errors
     return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -3180,6 +3195,7 @@ export const fetchSiteContent = async (options?: {
 
     const q = query(colRef, ...constraints);
     const snap = await getDocs(q);
+    markFirestoreReachable();
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() } as SiteContentEntry))
       .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));

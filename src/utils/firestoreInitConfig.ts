@@ -32,17 +32,15 @@ export function getResilientFirestoreSettings(
     return {};
   }
   // Inside nested AI Studio preview iframes, WebChannel streaming + buffering-proxy
-  // probing can stall past Firestore's 10s OnlineState timeout. Force XHR long-polling
-  // directly on preview hosts so Listen streams establish reliably without tripping
-  // the 10-second offline error.
+  // probing can stall on handshake. Force XHR long-polling directly with a 15s timeout
+  // matching Firestore's server-advertised channel interval so brief latency or proxy
+  // jitter does not prematurely abort the poll with code=unavailable.
   if (isPreviewIframeHost(hostname)) {
     return {
       experimentalForceLongPolling: true,
       useFetchStreams: false,
       experimentalLongPollingOptions: {
-        // Use the minimum supported interval (5s) so buffering proxies flush
-        // responses before Firestore's 10s OnlineState offline alarm fires.
-        timeoutSeconds: 5,
+        timeoutSeconds: 15,
       },
     };
   }

@@ -49,7 +49,7 @@ test('getResilientFirestoreSettings uses auto-detect long polling in production 
   assert.equal(previewDevSettings.experimentalForceLongPolling, true);
   assert.equal(previewDevSettings.useFetchStreams, false);
   assert.equal('experimentalAutoDetectLongPolling' in previewDevSettings, false);
-  assert.equal(previewDevSettings.experimentalLongPollingOptions?.timeoutSeconds, 5);
+  assert.equal(previewDevSettings.experimentalLongPollingOptions?.timeoutSeconds, 15);
 
   const previewPreSettings = getResilientFirestoreSettings(
     true,

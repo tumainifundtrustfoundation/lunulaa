@@ -1494,37 +1494,37 @@ export default function App() {
       </main>
 
       {/* Institutional Education Portal Footer */}
-      <footer className="bg-[#0F294A] text-amber-50/85 border-t-4 border-[#FDEFA4] pt-14 pb-8 text-xs overflow-hidden">
+      <footer className="bg-[#0F294A] text-amber-50/85 border-t-4 border-[#FDEFA4] pt-14 md:pt-16 pb-10 text-[14px] overflow-x-clip">
         <ScrollStagger
           step={0.06}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10"
         >
           {/* Column 1: About & Social Media */}
           <ScrollStaggerItem className="space-y-4">
             <div className="flex items-center gap-3.5 text-white">
               <Logo size="md" variant="inverted" />
               <div>
-                <span className="font-display font-extrabold text-lg tracking-tight block leading-none text-[#FEF9C3]">
+                <span className="font-display font-bold text-lg tracking-tight block leading-snug text-[#FEF9C3]">
                   Lupanulla Elimu Hub
                 </span>
-                <span className="font-hand text-base font-semibold text-amber-200 block mt-0.5">
+                <span className="font-hand text-[14px] font-medium text-amber-200 block mt-0.5 leading-snug">
                   {language === 'sw'
                     ? 'Kituo cha Rasilimali za Elimu Tanzania · Tangu 2026'
                     : 'Tanzania Education Resource Centre · Since 2026'}
                 </span>
               </div>
             </div>
-            <p className="font-reading text-xs text-slate-200/90 leading-relaxed">
+            <p className="font-reading text-[14px] text-slate-200/90 leading-relaxed">
               {language === 'sw'
                 ? 'Kituo chako kamili cha elimu Tanzania kwa notisi za masomo zinazoendana na mtaala, mitihani ya NECTA na Mock ya mikoa, matokeo yaliyothibitishwa, uchaguzi wa TAMISEMI na TCU, zana za walimu, na nyenzo za marudio kwa wanafunzi.'
                 : 'Your complete Tanzanian education resource centre for curriculum-aligned study notes, NECTA & regional mock past papers, verified examination results, TAMISEMI & TCU selections, teachers’ planning tools, and student revision utilities.'}
             </p>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="ds-btn-group pt-1">
               <a
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-action-lift btn-press px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#16803C] text-white text-xs font-semibold transition-colors"
+                className="btn-action-lift btn-press inline-flex items-center justify-center min-h-[42px] px-4 rounded-[10px] bg-white/10 hover:bg-[#16803C] text-white text-[14px] font-semibold transition-colors"
               >
                 WhatsApp
               </a>
@@ -1532,7 +1532,7 @@ export default function App() {
                 href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-action-lift btn-press px-3 py-1.5 rounded-lg bg-white/10 hover:bg-[#0088cc] text-white text-xs font-semibold transition-colors"
+                className="btn-action-lift btn-press inline-flex items-center justify-center min-h-[42px] px-4 rounded-[10px] bg-white/10 hover:bg-[#0088cc] text-white text-[14px] font-semibold transition-colors"
               >
                 Telegram
               </a>
@@ -1541,10 +1541,10 @@ export default function App() {
 
           {/* Column 2: Quick Links */}
           <ScrollStaggerItem>
-            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
+            <h4 className="font-display font-semibold text-[13px] text-[#FEF08A] uppercase tracking-wider mb-4">
               {language === 'sw' ? 'Viungo vya Haraka' : 'Quick Links'}
             </h4>
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-2.5 text-[14px]">
               <li><a href={getViewHref('portal')} onClick={(e) => handleFooterAnchorClick(e, 'portal')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Mwanzo' : 'Home'}</a></li>
               <li><a href={getViewHref('masomo')} onClick={(e) => handleFooterAnchorClick(e, 'masomo')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Notisi' : 'Study Notes'}</a></li>
               <li><a href={getViewHref('mitihani')} onClick={(e) => handleFooterAnchorClick(e, 'mitihani')} className="footer-link-glide hover:text-white transition-colors cursor-pointer">{language === 'sw' ? 'Mitihani ya NECTA & Mock' : 'NECTA & Mock Past Papers'}</a></li>
@@ -1583,10 +1583,10 @@ export default function App() {
 
           {/* Column 3: Educational Categories */}
           <ScrollStaggerItem>
-            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider mb-4">
+            <h4 className="font-display font-semibold text-[13px] text-[#FEF08A] uppercase tracking-wider mb-4">
               {language === 'sw' ? 'Ngazi za Elimu' : 'Education Categories'}
             </h4>
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-2.5 text-[14px]">
               {EDUCATION_CATEGORIES.map((cat) => {
                 const targetView = `category-${cat.slug}`;
                 return (
@@ -1606,10 +1606,10 @@ export default function App() {
 
           {/* Column 4: Contact & Support */}
           <ScrollStaggerItem className="space-y-4">
-            <h4 className="font-sans font-bold text-xs text-[#FEF08A] uppercase tracking-wider">
+            <h4 className="font-display font-semibold text-[13px] text-[#FEF08A] uppercase tracking-wider">
               {language === 'sw' ? 'Taarifa za Mawasiliano' : 'Contact Information'}
             </h4>
-            <div className="space-y-2 text-xs text-slate-200/85">
+            <div className="space-y-2 text-[14px] text-slate-200/85">
               <p>{language === 'sw' ? 'Dar es Salaam, Jamhuri ya Muungano wa Tanzania' : 'Dar es Salaam, United Republic of Tanzania'}</p>
               <p>
                 {language === 'sw' ? 'Barua pepe:' : 'Email:'}{' '}
@@ -1632,16 +1632,16 @@ export default function App() {
               <p>{language === 'sw' ? 'Muda wa Majibu: Ndani ya saa 24–48' : 'Compliance Response: Within 24–48 hours'}</p>
             </div>
 
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="flex flex-col gap-3 pt-1">
               <a
                 href="/contact"
                 onClick={(e) => {
                   e.preventDefault();
                   navigateTo('contact');
                 }}
-                className="btn-action-lift btn-press btn-shimmer group w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="ds-btn btn-action-lift btn-press btn-shimmer group w-full bg-[#16803C] hover:bg-[#15803D] text-white"
               >
-                <Mail className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <Mail className="w-4 h-4 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span>{language === 'sw' ? 'Wasiliana Nasi / DMCA' : 'Contact Us / DMCA Takedown'}</span>
               </a>
 
@@ -1649,30 +1649,30 @@ export default function App() {
                 href="https://whatsapp.com/channel/0029Vb7zr5U0AgWJSliYQe2Q"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#16803C] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="ds-btn btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#16803C] text-white"
               >
-                <MessageCircle className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <MessageCircle className="w-4 h-4 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span>{language === 'sw' ? 'Jiunge na Channel ya WhatsApp' : 'Join WhatsApp Updates Channel'}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-emerald-200 icon-arrow-glide" />
+                <ExternalLink className="w-4 h-4 text-emerald-200 shrink-0 icon-arrow-glide" />
               </a>
 
               <a
                 href="https://t.me/lupanullaelimuhub"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#0088cc] text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
+                className="ds-btn btn-action-lift btn-press group w-full bg-white/10 hover:bg-[#0088cc] text-white"
               >
-                <MessageCircle className="w-4 h-4 text-white transition-transform duration-200 group-hover:scale-110" />
+                <MessageCircle className="w-4 h-4 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span>{language === 'sw' ? 'Jiunge na Channel ya Telegram' : 'Join Telegram Channel'}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-sky-200 icon-arrow-glide" />
+                <ExternalLink className="w-4 h-4 text-sky-200 shrink-0 icon-arrow-glide" />
               </a>
 
               <button
                 type="button"
                 onClick={() => setIsFeedbackOpen(true)}
-                className="btn-action-lift btn-press group w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs py-2.5 px-3.5 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="ds-btn btn-action-lift btn-press group w-full bg-white/10 hover:bg-white/15 border border-white/15 text-white cursor-pointer"
               >
-                <MessageSquare className="w-4 h-4 text-blue-200 transition-transform duration-200 group-hover:scale-110" />
+                <MessageSquare className="w-4 h-4 text-blue-200 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span>{language === 'sw' ? 'Tuma Maoni au Omba Nyenzo' : 'Send Feedback or Request Material'}</span>
               </button>
             </div>
@@ -1684,7 +1684,7 @@ export default function App() {
           direction="up"
           distance={10}
           delay={0.08}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-blue-200/75"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/10 pt-6 mt-10 flex flex-col md:flex-row items-center justify-between gap-4 text-[13px] text-blue-200/75"
         >
           <p>
             &copy; {new Date().getFullYear()} Lupanulla Elimu Hub (Lupanulla Foundation).{' '}

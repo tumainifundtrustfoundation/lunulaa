@@ -49,19 +49,19 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
   ];
 
   return (
-    <div id={`${page}-view`} className="max-w-4xl mx-auto space-y-6 font-sans text-slate-900 pb-12">
+    <div id={`${page}-view`} className="max-w-4xl mx-auto ds-stack font-sans text-slate-900 pb-12">
       {/* Top Breadcrumb & Legal Page Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onNavigate('portal')}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0F3D75] hover:underline cursor-pointer"
         >
           <ArrowLeft size={16} />
           <span>Back to Home</span>
         </button>
 
-        <nav aria-label="Legal documents navigation" className="flex flex-wrap items-center gap-2">
+        <nav aria-label="Legal documents navigation" className="ds-btn-group">
           {navItems.map((item) => {
             const isActive = item.id === page;
             return (
@@ -69,7 +69,7 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
                 key={item.id}
                 href={item.href}
                 onClick={(e) => handleInternalLink(e, item.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] text-[13px] font-semibold border transition-colors whitespace-nowrap ${
                   isActive
                     ? 'bg-[#0F3D75] border-[#0F3D75] text-white'
                     : 'bg-white border-slate-200 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75]'
@@ -83,9 +83,9 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
           <a
             href="/contact"
             onClick={(e) => handleInternalLink(e, 'contact')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#16803C]/30 bg-[#ECFDF3] text-[#16803C] hover:bg-[#16803C] hover:text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] text-[13px] font-semibold border border-[#16803C]/30 bg-[#ECFDF3] text-[#16803C] hover:bg-[#16803C] hover:text-white transition-colors whitespace-nowrap"
           >
-            <Mail size={14} />
+            <Mail size={15} />
             <span>Contact Us</span>
           </a>
         </nav>
@@ -95,20 +95,20 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
       <article className="bg-white rounded-2xl border border-[#EFE2A6] shadow-xs overflow-hidden">
         {page === 'privacy-policy' && (
           <>
-            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-7 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#16803C]">
+            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-8 space-y-3">
+              <div className="flex items-center gap-2 ds-label text-[#16803C]">
                 <ShieldCheck size={16} />
                 <span>Lupanulla Elimu Hub &middot; Compliance &amp; User Privacy</span>
               </div>
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F3D75] tracking-tight">
+              <h1 className="ds-h1 text-[#0F3D75]">
                 Privacy Policy
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="ds-label text-slate-500">
                 Website: www.lupanulla.co.tz &middot; Effective Date: July 2026
               </p>
             </header>
 
-            <div className="px-6 sm:px-10 py-8 space-y-7 font-reading text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+            <div className="px-6 sm:px-10 py-8 space-y-7 ds-body text-slate-700">
               <p className="text-slate-800">
                 At <strong>Lupanulla Elimu Hub</strong> (accessible from{' '}
                 <a href="https://www.lupanulla.co.tz" className="text-[#0F3D75] underline underline-offset-2">
@@ -205,20 +205,20 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
 
         {page === 'dmca' && (
           <>
-            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-7 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#16803C]">
+            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-8 space-y-3">
+              <div className="flex items-center gap-2 ds-label text-[#16803C]">
                 <FileWarning size={16} />
                 <span>Intellectual Property &amp; Safe Harbor Compliance</span>
               </div>
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F3D75] tracking-tight">
+              <h1 className="ds-h1 text-[#0F3D75]">
                 DMCA &amp; Copyright Disclaimer
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="ds-label text-slate-500">
                 Website: www.lupanulla.co.tz &middot; Rapid Takedown Response: 24&ndash;48 Hours
               </p>
             </header>
 
-            <div className="px-6 sm:px-10 py-8 space-y-7 font-reading text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+            <div className="px-6 sm:px-10 py-8 space-y-7 ds-body text-slate-700">
               <section className="rounded-xl border border-[#EFE2A6] bg-[#FFFDF7] p-5 space-y-2">
                 <div className="flex items-center gap-2 font-sans font-bold text-sm text-[#0F3D75]">
                   <BookOpen size={16} className="text-[#16803C]" />
@@ -290,9 +290,9 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
                 <a
                   href="/contact"
                   onClick={(e) => handleInternalLink(e, 'contact')}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                  className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white whitespace-nowrap shrink-0"
                 >
-                  <Mail size={14} />
+                  <Mail size={16} />
                   <span>Submit Takedown Notice</span>
                 </a>
               </section>
@@ -302,20 +302,20 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
 
         {page === 'terms' && (
           <>
-            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-7 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#16803C]">
+            <header className="bg-[#FFFDF7] border-b border-slate-200 px-6 sm:px-10 py-8 space-y-3">
+              <div className="flex items-center gap-2 ds-label text-[#16803C]">
                 <Scale size={16} />
                 <span>Platform Rules &amp; Educational Usage Agreement</span>
               </div>
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F3D75] tracking-tight">
+              <h1 className="ds-h1 text-[#0F3D75]">
                 Terms &amp; Conditions
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="ds-label text-slate-500">
                 Website: www.lupanulla.co.tz &middot; Effective Date: July 2026
               </p>
             </header>
 
-            <div className="px-6 sm:px-10 py-8 space-y-7 font-reading text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+            <div className="px-6 sm:px-10 py-8 space-y-7 ds-body text-slate-700">
               <p className="text-slate-800">
                 Welcome to <strong>Lupanulla Elimu Hub</strong> (www.lupanulla.co.tz). By accessing or using our website, study notes, past papers, or academic tools, you agree to comply with these Terms &amp; Conditions. If you do not agree with any part of these terms, please discontinue use of the platform.
               </p>
@@ -385,14 +385,14 @@ export default function LegalPagesView({ page, onNavigate }: LegalPagesViewProps
                     Reach our administrative team via our Contact Us page or email {OFFICIAL_EMAIL}.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="ds-btn-group shrink-0">
                   <a
                     href="/contact"
                     onClick={(e) => handleInternalLink(e, 'contact')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors"
+                    className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white"
                   >
                     <span>Contact Us</span>
-                    <ExternalLink size={13} />
+                    <ExternalLink size={15} />
                   </a>
                 </div>
               </section>

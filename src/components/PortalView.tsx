@@ -305,7 +305,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
   };
 
   return (
-    <div id="portal-view" className="space-y-16 font-sans text-slate-900 pb-12 overflow-x-clip">
+    <div id="portal-view" className="ds-stack font-sans text-slate-900 pb-12 overflow-x-clip">
       <div className="space-y-4">
       {/* ── Tangazo la Matokeo ya NECTA 2026 (fupi na safi) ── */}
       <motion.section
@@ -356,24 +356,24 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               </a>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="ds-btn-group shrink-0">
             <a
               href="https://matokeo.necta.go.tz/results/2026/ftna/ftna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] text-xs font-bold transition-colors whitespace-nowrap"
+              className="ds-btn bg-[#FDE047] hover:bg-[#FEF08A] text-[#0F3D75] whitespace-nowrap"
             >
               <span>FTNA 2026</span>
-              <ExternalLink size={12} />
+              <ExternalLink size={15} />
             </a>
             <a
               href="https://matokeo.necta.go.tz/results/2026/sfna/sfna.htm"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 text-[#0F3D75] text-xs font-bold transition-colors whitespace-nowrap"
+              className="ds-btn bg-white hover:bg-slate-100 text-[#0F3D75] whitespace-nowrap"
             >
               <span>SFNA 2026</span>
-              <ExternalLink size={12} />
+              <ExternalLink size={15} />
             </a>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(
@@ -383,10 +383,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+              className="ds-btn bg-white/10 hover:bg-white/20 text-white whitespace-nowrap"
             >
               <span>{isSw ? 'Tuma WhatsApp' : 'Share on WhatsApp'}</span>
-              <ExternalLink size={12} />
+              <ExternalLink size={15} />
             </a>
           </div>
         </div>
@@ -411,12 +411,12 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         />
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-6">
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <motion.p
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-                className="text-xs font-medium text-slate-500"
+                className="ds-label text-slate-500"
               >
                 {isSw
                   ? 'Lupanulla Elimu Hub · Awali hadi Chuo Kikuu'
@@ -426,7 +426,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.44, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="font-display font-bold text-3xl sm:text-4xl lg:text-[2.6rem] text-[#0F3D75] leading-[1.14] tracking-tight text-balance"
+                className="ds-h1 text-[#0F3D75]"
               >
                 {isSw
                   ? 'Notisi, mitihani na matokeo ya Tanzania sehemu moja.'
@@ -436,7 +436,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="text-slate-600 text-[15px] leading-relaxed max-w-xl"
+                className="ds-body text-slate-600 max-w-xl"
               >
                 {isSw
                   ? 'Pata notisi za mtaala, mitihani iliyopita ya NECTA, matokeo, uchaguzi wa shule na nyaraka za walimu bila usumbufu.'
@@ -450,10 +450,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.38, delay: 0.28, ease: [0.16, 1, 0.3, 1] }}
               onSubmit={handleHeroSearch}
-              className="flex flex-col sm:flex-row gap-2"
+              className="flex flex-col sm:flex-row gap-3 pt-1"
             >
-              <div className="flex items-center gap-2.5 flex-1 bg-[#F8FAFC] rounded-lg border border-slate-300 px-3.5 py-2.5 focus-within:border-[#0F3D75] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0F3D75]/10">
-                <Search size={17} className="text-slate-400 shrink-0" />
+              <div className="ds-input flex items-center gap-2.5 flex-1 bg-[#F8FAFC] border border-slate-300 px-3.5 focus-within:border-[#0F3D75] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#0F3D75]/10">
+                <Search size={18} className="text-slate-400 shrink-0" />
                 <input
                   type="text"
                   value={heroQuery}
@@ -464,14 +464,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                       : 'Search form, subject, school or year...'
                   }
                   aria-label={isSw ? 'Tafuta rasilimali za elimu' : 'Search education resources'}
-                  className="w-full text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
+                  className="w-full text-[15px] text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
                 />
               </div>
               <select
                 value={heroType}
                 onChange={(e) => setHeroType(e.target.value)}
                 aria-label={isSw ? 'Chuja kwa aina ya nyaraka' : 'Filter by resource type'}
-                className="sm:w-44 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:border-[#0F3D75]"
+                className="ds-input sm:w-44 border border-slate-300 bg-white px-3 text-[14px] font-medium text-slate-700 focus:outline-none focus:border-[#0F3D75]"
               >
                 <option value="All">{isSw ? 'Aina zote' : 'All types'}</option>
                 {RESOURCE_TYPES.map((type) => (
@@ -482,7 +482,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               </select>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer btn-press btn-shimmer"
+                className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white shrink-0 btn-press btn-shimmer"
               >
                 <span>{isSw ? 'Tafuta' : 'Search'}</span>
               </button>
@@ -551,15 +551,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.36, delay: 0.34, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-wrap items-center gap-3 pt-1"
+              className="ds-btn-group pt-1"
             >
               <a
                 href={getViewHref('library')}
                 onClick={(e) => handleAnchorClick(e, 'library')}
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold transition-colors cursor-pointer btn-press btn-shimmer"
+                className="group ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white btn-press btn-shimmer"
               >
                 <span>{isSw ? 'Fungua Maktaba' : 'Open Library'}</span>
-                <ArrowRight size={16} className="icon-arrow-glide" />
+                <ArrowRight size={17} className="icon-arrow-glide shrink-0" />
               </a>
               <a
                 href={getViewHref('matangazo')}
@@ -573,7 +573,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                     onNavigate('matangazo');
                   }
                 }}
-                className="btn-press inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:border-[#0F3D75] text-slate-800 hover:text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
+                className="ds-btn btn-press border border-slate-300 bg-white hover:border-[#0F3D75] text-slate-800 hover:text-[#0F3D75]"
               >
                 <span>{isSw ? 'Habari za Hivi Punde' : 'Latest Updates'}</span>
               </a>
@@ -581,10 +581,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 href="https://portal.lupanulla.co.tz"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-1.5 px-2 py-2.5 text-[#0F3D75] hover:underline text-sm font-semibold transition-colors cursor-pointer"
+                className="group ds-btn text-[#0F3D75] hover:underline px-2"
               >
                 <span>{isSw ? 'Mfumo wa Shule' : 'School Portal'}</span>
-                <ExternalLink size={14} className="icon-arrow-glide" />
+                <ExternalLink size={16} className="icon-arrow-glide shrink-0" />
               </a>
             </motion.div>
 
@@ -662,13 +662,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
       )}
 
       {/* ── 2. NGAZI ZA ELIMU (ZOTE 8) ── */}
-      <section aria-labelledby="categories-heading" className="space-y-6">
-        <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
-          <div className="space-y-1">
-            <h2 id="categories-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+      <section aria-labelledby="categories-heading">
+        <ScrollReveal className="ds-section-header-row flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+          <div className="ds-section-heading-block">
+            <h2 id="categories-heading" className="ds-h2 text-slate-900">
               {isSw ? 'Ngazi za Elimu' : 'Education Levels'}
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="ds-body text-slate-600">
               {isSw
                 ? 'Chagua ngazi yako kupata notisi, mitihani na miongozo inayohusika.'
                 : 'Select your level to find relevant notes, past papers and guides.'}
@@ -677,14 +677,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
           <a
             href={getViewHref('library')}
             onClick={(e) => handleAnchorClick(e, 'library')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
             <span>{isSw ? 'Tazama yote' : 'View all'}</span>
-            <ArrowRight size={15} />
+            <ArrowRight size={16} />
           </a>
         </ScrollReveal>
 
-        <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" step={0.05}>
+        <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ds-grid" step={0.05}>
           {EDUCATION_CATEGORIES.map((category) => {
             const Icon = CATEGORY_ICONS[category.slug];
             const categoryView = `category-${category.slug}`;
@@ -693,21 +693,21 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 <a
                   href={getViewHref(categoryView)}
                   onClick={(e) => handleAnchorClick(e, categoryView)}
-                  className="group card-lift card-accent-top h-full text-left bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-md p-5 flex flex-col justify-between gap-4 cursor-pointer"
+                  className="group card-lift card-accent-top ds-card h-full text-left bg-[#FFFDF7] hover:bg-[#FFFDF2] border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-md flex flex-col justify-between gap-4 cursor-pointer"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] transition-colors">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="ds-h3 text-slate-900 group-hover:text-[#0F3D75] transition-colors">
                         {isSw ? category.swahiliTitle : category.title}
                       </h3>
-                      <Icon size={18} className="text-slate-400 group-hover:text-[#0F3D75] group-hover:scale-110 shrink-0 transition-all duration-200" />
+                      <Icon size={20} className="text-slate-400 group-hover:text-[#0F3D75] group-hover:scale-110 shrink-0 transition-all duration-200" />
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-[14px] text-slate-600 leading-relaxed">
                       {isSw ? CATEGORY_SW_DESC[category.slug] : category.shortDesc}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-[13px]">
                     <span className="text-slate-500 tabular-nums">
                       {(categoryCounts[category.slug] || 0) > 0
                         ? `${categoryCounts[category.slug].toLocaleString()} ${isSw ? 'nyaraka' : 'documents'}`
@@ -715,8 +715,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                           ? `Ngazi ${category.classes.length} · ${category.officialBody}`
                           : `${category.classes.length} levels · ${category.officialBody}`}
                     </span>
-                    <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1">
-                      {isSw ? 'Fungua' : 'Open'} <ArrowRight size={13} className="icon-arrow-glide" />
+                    <span className="font-semibold text-[#0F3D75] inline-flex items-center gap-1.5">
+                      {isSw ? 'Fungua' : 'Open'} <ArrowRight size={14} className="icon-arrow-glide" />
                     </span>
                   </div>
                 </a>
@@ -727,13 +727,13 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
       </section>
 
       {/* ── 3. MAKTABA YA RASILIMALI ── */}
-      <section aria-labelledby="resource-library-heading" className="space-y-6">
-        <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
-          <div className="space-y-1">
-            <h2 id="resource-library-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+      <section aria-labelledby="resource-library-heading" className="space-y-5">
+        <ScrollReveal className="ds-section-header-row flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+          <div className="ds-section-heading-block">
+            <h2 id="resource-library-heading" className="ds-h2 text-slate-900">
               {isSw ? 'Maktaba ya Rasilimali' : 'Resource Library'}
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="ds-body text-slate-600">
               {isSw
                 ? 'Notisi, mitihani ya NECTA, mitihani ya mikoa, vitabu na maandalio ya somo.'
                 : 'Study notes, NECTA past papers, regional mocks, textbooks and lesson plans.'}
@@ -742,10 +742,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
           <a
             href={getViewHref('library')}
             onClick={(e) => handleAnchorClick(e, 'library')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0F3D75] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>{isSw ? 'Fungua maktaba kamili' : 'Open full library'}</span>
-            <ArrowRight size={14} />
+            <ArrowRight size={16} />
           </a>
         </ScrollReveal>
 
@@ -901,20 +901,20 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                   <a
                     href={getViewHref(track.view)}
                     onClick={(e) => handleAnchorClick(e, track.view)}
-                    className="group card-lift card-accent-top h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-md p-5 flex flex-col justify-between gap-4"
+                    className="group card-lift card-accent-top ds-card h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] border border-[#EFE2A6] hover:border-[#0F3D75] hover:shadow-md flex flex-col justify-between gap-4"
                   >
-                    <div className="space-y-2">
-                      <p className="text-xs text-slate-500">{track.badge}</p>
-                      <h3 className="font-display font-bold text-base text-slate-900 group-hover:text-[#0F3D75] leading-snug transition-colors">
+                    <div className="space-y-2.5">
+                      <p className="ds-label text-slate-500">{track.badge}</p>
+                      <h3 className="ds-h3 text-slate-900 group-hover:text-[#0F3D75] transition-colors">
                         {track.title}
                       </h3>
-                      <p className="font-reading text-xs text-slate-600 leading-relaxed">
+                      <p className="text-[14px] text-slate-600 leading-relaxed">
                         {track.desc}
                       </p>
                     </div>
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-xs font-semibold text-[#0F3D75]">
-                      <span className="inline-flex items-center gap-1">
-                        {track.cta} <ArrowRight size={13} className="icon-arrow-glide" />
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-end text-[14px] font-semibold text-[#0F3D75]">
+                      <span className="inline-flex items-center gap-1.5">
+                        {track.cta} <ArrowRight size={15} className="icon-arrow-glide" />
                       </span>
                     </div>
                   </a>
@@ -925,17 +925,17 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         ) : (
           <ScrollStagger
             key={activeResourceFilter}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ds-grid"
             step={0.05}
           >
             {showcasedResources.map((resource, idx) => (
               <ScrollStaggerItem key={resource.id} className="h-full">
                 <article
-                  className="card-lift card-accent-top h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75]/50 hover:shadow-md p-5 flex flex-col justify-between gap-4"
+                  className="card-lift card-accent-top ds-card h-full bg-[#FFFDF7] hover:bg-[#FFFDF2] border border-[#EFE2A6] hover:border-[#0F3D75]/50 hover:shadow-md flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs text-slate-500">
+                      <p className="ds-label text-slate-500">
                         {isSw ? RESOURCE_TYPE_SW_LABELS[resource.resourceType] || resource.resourceType : resource.resourceType} · {resource.classOrForm}
                       </p>
                       {isRecentlyPosted(resource.uploadDate, idx) && (
@@ -945,7 +945,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                         />
                       )}
                     </div>
-                    <h3 className="font-display font-bold text-base text-slate-900 leading-snug">
+                    <h3 className="ds-h3 text-slate-900">
                       {resource.documentId ? (
                         <a
                           href={getViewHref('reader', resource.documentId)}
@@ -958,10 +958,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                         resource.title
                       )}
                     </h3>
-                    <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-2">
+                    <p className="text-[14px] text-slate-600 leading-relaxed line-clamp-2">
                       {resource.summary}
                     </p>
-                    <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+                    <div className="pt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500 tabular-nums">
                       <span>{resource.subject}</span>
                       <span aria-hidden="true">·</span>
                       <span>{resource.educationLevel}</span>
@@ -970,15 +970,15 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500 tabular-nums">{resource.fileSize}</span>
-                    <div className="flex items-center gap-2">
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-[13px] text-slate-500 tabular-nums">{resource.fileSize}</span>
+                    <div className="ds-btn-group">
                       <button
                         type="button"
                         onClick={() => setPreviewResource(resource)}
-                        className="btn-action-lift btn-eye-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0F3D75] hover:shadow-sm text-slate-700 hover:text-[#0F3D75] text-xs font-semibold cursor-pointer"
+                        className="ds-btn btn-action-lift btn-eye-trigger border border-slate-200 bg-white hover:border-[#0F3D75] hover:shadow-sm text-slate-700 hover:text-[#0F3D75] px-4"
                       >
-                        <Eye size={13} className="icon-eye-anim shrink-0" />
+                        <Eye size={15} className="icon-eye-anim shrink-0" />
                         <span>{isSw ? 'Soma' : 'Read'}</span>
                       </button>
                       <button
@@ -990,9 +990,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                             }
                           })
                         }
-                        className="btn-action-lift btn-shimmer btn-dl-trigger inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] hover:shadow-md hover:shadow-[#0F3D75]/25 text-white text-xs font-semibold cursor-pointer"
+                        className="ds-btn btn-action-lift btn-shimmer btn-dl-trigger bg-[#0F3D75] hover:bg-[#0B2D57] hover:shadow-md hover:shadow-[#0F3D75]/25 text-white px-4"
                       >
-                        <Download size={13} className="icon-download-anim shrink-0" />
+                        <Download size={15} className="icon-download-anim shrink-0" />
                         <span>{isSw ? 'Pakua' : 'Download'}</span>
                       </button>
                     </div>
@@ -1008,37 +1008,37 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
       <AdSenseWidget slotId="1377068250" className="my-2" />
 
       {/* ── 4. MATOKEO, UCHAGUZI NA FURSA ── */}
-      <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-x-clip">
-        <ScrollReveal direction="right" distance={16} className="card-accent-top bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
+      <section aria-labelledby="results-selections-heading" className="grid grid-cols-1 lg:grid-cols-2 ds-grid overflow-x-clip">
+        <ScrollReveal direction="right" distance={16} className="card-accent-top ds-panel bg-[#FFFDF2] border border-[#EFE2A6] flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-slate-500">
+              <div className="space-y-1">
+                <p className="ds-label text-slate-500">
                   {isSw ? 'Tovuti rasmi za NECTA' : 'Official NECTA Portals'}
                 </p>
-                <h2 id="results-selections-heading" className="font-display font-bold text-2xl text-slate-900 mt-0.5">
+                <h2 id="results-selections-heading" className="ds-h2 text-slate-900">
                   {isSw ? 'Matokeo ya Mitihani' : 'Examination Results'}
                 </h2>
               </div>
               <a
                 href={getViewHref('results')}
                 onClick={(e) => handleAnchorClick(e, 'results')}
-                className="text-xs font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
+                className="text-[14px] font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
               >
                 {isSw ? 'Tazama yote →' : 'View all →'}
               </a>
             </div>
-            <p className="text-sm text-slate-600">
+            <p className="ds-body text-slate-600">
               {isSw
                 ? 'Viungo vya moja kwa moja vya matokeo ya Darasa la Nne, Saba, Kidato cha Pili, Nne na Sita.'
                 : 'Direct links to Standard Four, Seven, Form Two, Four and Six national results.'}
             </p>
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {RESULTS_DIRECTORY.map((item) => (
-                <div key={item.id} className="py-3 flex items-center justify-between gap-3">
+                <div key={item.id} className="py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{item.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-[15px] font-semibold text-slate-900 truncate">{item.title}</p>
+                    <p className="text-[13px] text-slate-500 mt-0.5">
                       {item.level} · {item.latestYear}
                     </p>
                   </div>
@@ -1046,10 +1046,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                     href={item.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 text-[#0F3D75] hover:underline text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
                     {item.code}
-                    <ExternalLink size={12} />
+                    <ExternalLink size={14} />
                   </a>
                 </div>
               ))}
@@ -1057,34 +1057,34 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
           </div>
         </ScrollReveal>
 
-        <ScrollReveal direction="left" distance={16} delay={0.06} className="card-accent-top bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <ScrollReveal direction="left" distance={16} delay={0.06} className="card-accent-top ds-panel bg-[#FFFDF2] border border-[#EFE2A6] flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs text-slate-500">TAMISEMI · TCU · NACTVET · HESLB</p>
-                <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
+              <div className="space-y-1">
+                <p className="ds-label text-slate-500">TAMISEMI · TCU · NACTVET · HESLB</p>
+                <h2 className="ds-h2 text-slate-900">
                   {isSw ? 'Uchaguzi na Fursa' : 'Selections & Opportunities'}
                 </h2>
               </div>
               <a
                 href={getViewHref('selections')}
                 onClick={(e) => handleAnchorClick(e, 'selections')}
-                className="text-xs font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
+                className="text-[14px] font-semibold text-[#0F3D75] hover:underline whitespace-nowrap cursor-pointer"
               >
                 {isSw ? 'Tazama yote →' : 'View all →'}
               </a>
             </div>
-            <p className="text-sm text-slate-600">
+            <p className="ds-body text-slate-600">
               {isSw
                 ? 'Uchaguzi wa Kidato cha 1 na cha 5, udahili wa vyuo, mikopo ya HESLB na ufadhili wa masomo.'
                 : 'Form One & Five selections, university admissions, HESLB loans and scholarships.'}
             </p>
             <div className="divide-y divide-slate-100 border-t border-slate-100">
               {SELECTIONS_DIRECTORY.slice(0, 5).map((item) => (
-                <div key={item.id} className="py-3 flex items-center justify-between gap-3">
+                <div key={item.id} className="py-3.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">{item.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-[15px] font-semibold text-slate-900 truncate">{item.title}</p>
+                    <p className="text-[13px] text-slate-500 mt-0.5">
                       {item.authority} · {item.cycle}
                     </p>
                   </div>
@@ -1092,10 +1092,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                     href={item.officialUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 text-[#0F3D75] hover:underline text-[14px] font-semibold transition-colors whitespace-nowrap shrink-0"
                   >
                     {isSw ? 'Fungua' : 'Open'}
-                    <ExternalLink size={12} />
+                    <ExternalLink size={14} />
                   </a>
                 </div>
               ))}
@@ -1104,10 +1104,10 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
 
           <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900">
+              <p className="text-[14px] font-semibold text-slate-900">
                 {isSw ? 'Orodha ya Udhamini wa Masomo (Tovuti 240+)' : 'Global Scholarships Directory (240+ Portals)'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-[13px] text-slate-500">
                 {isSw
                   ? 'Ufadhili wa Ulaya, Marekani, Kanada, Asia, Australia na Afrika.'
                   : 'Funding across Europe, USA, Canada, Asia, Australia and Africa.'}
@@ -1116,23 +1116,23 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             <a
               href={getViewHref('scholarships')}
               onClick={(e) => handleAnchorClick(e, 'scholarships')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white shrink-0"
             >
               <span>{isSw ? 'Angalia Udhamini' : 'View Scholarships'}</span>
-              <ArrowRight size={13} />
+              <ArrowRight size={16} />
             </a>
           </div>
         </ScrollReveal>
       </section>
 
       {/* ── 5. HABARI NA MATANGAZO YA HIVI PUNDE ── */}
-      <section id="latest-updates-section" aria-labelledby="latest-updates-heading" className="space-y-6">
-        <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
-          <div className="space-y-1">
-            <h2 id="latest-updates-heading" className="font-display font-bold text-2xl sm:text-[1.75rem] text-slate-900">
+      <section id="latest-updates-section" aria-labelledby="latest-updates-heading">
+        <ScrollReveal className="ds-section-header-row flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#EAD98B] pb-4">
+          <div className="ds-section-heading-block">
+            <h2 id="latest-updates-heading" className="ds-h2 text-slate-900">
               {isSw ? 'Habari na Matangazo ya Elimu' : 'Education News & Announcements'}
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="ds-body text-slate-600">
               {isSw
                 ? 'Taarifa mpya za mitihani, notisi zilizoongezwa, uchaguzi na tarehe muhimu.'
                 : 'Latest exam updates, newly uploaded notes, selections and key dates.'}
@@ -1141,22 +1141,22 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
           <a
             href={getViewHref('matangazo')}
             onClick={(e) => handleAnchorClick(e, 'matangazo')}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0F3D75] hover:underline shrink-0 cursor-pointer"
           >
             <span>{isSw ? 'Habari zote' : 'All news'}</span>
-            <ArrowRight size={15} />
+            <ArrowRight size={16} />
           </a>
         </ScrollReveal>
 
         {loadingNews ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-busy="true">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ds-grid" aria-busy="true">
             {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
                 className="bg-white rounded-xl border border-slate-200 overflow-hidden"
               >
                 <div className="aspect-[4/3] skeleton-shimmer" />
-                <div className="p-5 space-y-2.5">
+                <div className="ds-card space-y-2.5">
                   <div className="h-3 w-28 skeleton-shimmer rounded" />
                   <div className="h-4 w-full skeleton-shimmer rounded" />
                   <div className="h-3 w-4/5 skeleton-shimmer rounded" />
@@ -1165,7 +1165,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             ))}
           </div>
         ) : displayedNewsUpdates.length === 0 ? (
-          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" step={0.06}>
+          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ds-grid" step={0.06}>
             {[
               {
                 id: 'guide-necta',
@@ -1237,28 +1237,28 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                         className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                       />
                     </div>
-                    <div className="p-5 space-y-2">
-                      <p className="text-xs text-slate-500">
+                    <div className="p-[var(--card-padding)] space-y-2.5">
+                      <p className="ds-label text-slate-500">
                         <span>{guide.category}</span>
                         <span aria-hidden="true"> · </span>
                         <span>{guide.date}</span>
                       </p>
-                      <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                      <h3 className="ds-h3 text-slate-900 line-clamp-2">
                         {guide.title}
                       </h3>
-                      <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      <p className="font-reading text-[14px] text-slate-600 leading-relaxed line-clamp-3">
                         {guide.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-5 pb-5">
+                  <div className="px-[var(--card-padding)] pb-[var(--card-padding)]">
                     <a
                       href={getViewHref(guide.view)}
                       onClick={(e) => handleAnchorClick(e, guide.view)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#0F3D75] hover:underline"
                     >
                       <span>{isSw ? 'Soma mwongozo' : 'Read guide'}</span>
-                      <ArrowRight size={13} />
+                      <ArrowRight size={14} />
                     </a>
                   </div>
                 </article>
@@ -1266,7 +1266,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             ))}
           </ScrollStagger>
         ) : (
-          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" step={0.06}>
+          <ScrollStagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ds-grid" step={0.06}>
             {displayedNewsUpdates.map((post, idx) => (
               <ScrollStaggerItem key={post.id} className="h-full">
                 <article
@@ -1298,28 +1298,28 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                         </div>
                       )}
                     </div>
-                    <div className="p-5 space-y-2.5">
-                      <p className="text-xs text-slate-500">
+                    <div className="p-[var(--card-padding)] space-y-2.5">
+                      <p className="ds-label text-slate-500">
                         <span className="font-semibold text-[#0F3D75]">{post.category}</span>
                         <span aria-hidden="true"> · </span>
                         <span>{post.date}</span>
                       </p>
-                      <h3 className="font-display font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                      <h3 className="ds-h3 text-slate-900 line-clamp-2">
                         {post.title}
                       </h3>
-                      <p className="font-reading text-xs text-slate-600 leading-relaxed line-clamp-3">
+                      <p className="font-reading text-[14px] text-slate-600 leading-relaxed line-clamp-3">
                         {post.excerpt}
                       </p>
                     </div>
                   </div>
-                  <div className="px-5 pb-5">
+                  <div className="px-[var(--card-padding)] pb-[var(--card-padding)]">
                       <button
                         type="button"
                         onClick={() => setSelectedArticle(post)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#0F3D75] hover:underline cursor-pointer"
                       >
                         <span>{isSw ? 'Soma zaidi' : 'Read more'}</span>
-                        <ArrowRight size={13} />
+                        <ArrowRight size={14} />
                       </button>
                   </div>
                 </article>
@@ -1330,57 +1330,57 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
       </section>
 
       {/* ── 6. KITUO CHA WALIMU NA ZANA ZA WANAFUNZI ── */}
-      <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-x-clip">
-        <ScrollReveal direction="right" distance={16} className="lg:col-span-5 bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+      <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 ds-grid overflow-x-clip">
+        <ScrollReveal direction="right" distance={16} className="lg:col-span-5 ds-panel bg-[#0F3D75] text-white flex flex-col justify-between gap-6">
           <div className="space-y-4">
-            <p className="text-xs text-blue-200">
+            <p className="ds-label text-blue-200">
               {isSw ? 'Kwa walimu wa Tanzania' : 'For Tanzanian teachers'}
             </p>
-            <h2 id="tools-and-teachers-heading" className="font-display font-bold text-2xl text-white">
+            <h2 id="tools-and-teachers-heading" className="ds-h2 text-white">
               {isSw ? 'Kituo cha Walimu' : 'Teachers’ Resource Centre'}
             </h2>
-            <p className="text-sm text-blue-100 leading-relaxed">
+            <p className="ds-body text-blue-100">
               {isSw
                 ? 'Okoa muda wa maandalizi kwa nyaraka za mtaala, fomu za tathmini na miongozo ya ripoti za wanafunzi.'
                 : 'Save prep time with curriculum templates, assessment forms and student report guides.'}
             </p>
 
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-medium text-blue-50">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-[14px] font-medium text-blue-50">
               <li className="flex items-center gap-2">
-                <FileText size={14} className="text-blue-200 shrink-0" />
+                <FileText size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Maandalio ya Somo' : 'Lesson Plans'}
               </li>
               <li className="flex items-center gap-2">
-                <ClipboardList size={14} className="text-blue-200 shrink-0" />
+                <ClipboardList size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Maudhui ya Mwaka' : 'Schemes of Work'}
               </li>
               <li className="flex items-center gap-2">
-                <FileSpreadsheet size={14} className="text-blue-200 shrink-0" />
+                <FileSpreadsheet size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Ripoti za Taaluma' : 'Academic Reports'}
               </li>
               <li className="flex items-center gap-2">
-                <BookOpen size={14} className="text-blue-200 shrink-0" />
+                <BookOpen size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Zana za Kufundishia' : 'Teaching Aids'}
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 size={14} className="text-blue-200 shrink-0" />
+                <CheckCircle2 size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Vipimo vya Tathmini' : 'Assessment Rubrics'}
               </li>
               <li className="flex items-center gap-2">
-                <Award size={14} className="text-blue-200 shrink-0" />
+                <Award size={16} className="text-blue-200 shrink-0" />
                 {isSw ? 'Violezo vya Mitihani' : 'Exam Templates'}
               </li>
             </ul>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="ds-btn-group pt-2">
             <a
               href={getViewHref('mwalimu-hub')}
               onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-slate-100 text-[#0F3D75] text-sm font-semibold transition-colors cursor-pointer"
+              className="ds-btn bg-white hover:bg-slate-100 text-[#0F3D75]"
             >
               <span>{isSw ? 'Fungua Sehemu ya Walimu' : 'Open Teachers’ Hub'}</span>
-              <ArrowRight size={15} />
+              <ArrowRight size={16} />
             </a>
             <button
               type="button"
@@ -1388,19 +1388,19 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 if (onSearchSubmit) onSearchSubmit('', 'Lesson Plans');
                 else onNavigate('library');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-sm font-medium transition-colors cursor-pointer"
+              className="ds-btn border border-white/30 hover:bg-white/10 text-white"
             >
               {isSw ? 'Angalia violezo' : 'Browse templates'}
             </button>
           </div>
         </ScrollReveal>
 
-        <ScrollReveal direction="left" distance={16} delay={0.06} className="lg:col-span-7 bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 space-y-5">
-          <div>
-            <p className="text-xs text-slate-500">
+        <ScrollReveal direction="left" distance={16} delay={0.06} className="lg:col-span-7 ds-panel bg-[#FFFDF2] border border-[#EFE2A6] space-y-5">
+          <div className="space-y-1">
+            <p className="ds-label text-slate-500">
               {isSw ? 'Kujisomea na maandalizi' : 'Study & revision'}
             </p>
-            <h2 className="font-display font-bold text-2xl text-slate-900 mt-0.5">
+            <h2 className="ds-h2 text-slate-900">
               {isSw ? 'Zana za Wanafunzi' : 'Student Tools'}
             </h2>
           </div>
@@ -1470,11 +1470,11 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <ToolIcon size={17} className="text-[#0F3D75] shrink-0 mt-0.5 group-hover:scale-110 transition-transform duration-200" />
-                    <div className="space-y-0.5 min-w-0">
-                      <h3 className="text-sm font-semibold text-slate-900 group-hover:text-[#0F3D75] transition-colors">
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="font-display text-[16px] sm:text-[17px] font-semibold text-slate-900 group-hover:text-[#0F3D75] transition-colors leading-snug">
                         {tool.title}
                       </h3>
-                      <p className="text-xs text-slate-600 leading-relaxed">{tool.desc}</p>
+                      <p className="text-[14px] text-slate-600 leading-relaxed">{tool.desc}</p>
                     </div>
                   </div>
                   <ArrowRight size={15} className="icon-arrow-glide text-slate-300 group-hover:text-[#0F3D75] shrink-0 transition-colors" />
@@ -1502,25 +1502,25 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-4 max-w-2xl">
-            <p className="text-xs text-blue-200">
+            <p className="ds-label text-blue-200">
               {isSw
                 ? 'portal.lupanulla.co.tz · Mfumo wa usimamizi wa shule'
                 : 'portal.lupanulla.co.tz · School management system'}
             </p>
             <h2
               id="school-portal-heading"
-              className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight leading-snug"
+              className="ds-h2 text-white"
             >
               {isSw
                 ? 'Lupanulla School Portal kwa shule, wazazi na wanafunzi'
                 : 'Lupanulla School Portal for schools, parents and students'}
             </h2>
-            <p className="text-sm text-blue-100 leading-relaxed">
+            <p className="ds-body text-blue-100">
               {isSw
                 ? 'Simamia shule za Awali, Msingi, O-Level na A-Level kwenye mfumo mmoja wenye rekodi za taaluma, alama za NECTA, fedha, maktaba, usafiri, bweni na akaunti za wazazi.'
                 : 'Manage Pre-Primary, Primary, O-Level and A-Level schools in one platform with academic records, NECTA marks, fees, library, transport, hostel and parent portals.'}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/15 text-xs text-blue-50">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/15 text-[13px] text-blue-50">
               <div>
                 <p className="font-semibold text-white">{isSw ? 'Taaluma na NECTA' : 'Academics & NECTA'}</p>
                 <p className="text-blue-200/85 mt-0.5">{isSw ? 'Awali hadi Kidato cha 6' : 'Pre-Primary to Form 6'}</p>
@@ -1540,23 +1540,23 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-60">
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-64">
             <a
               href="https://portal.lupanulla.co.tz"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-[#FFA901] hover:bg-[#e69700] text-[#042954] text-sm font-bold transition-colors text-center"
+              className="ds-btn bg-[#FFA901] hover:bg-[#e69700] text-[#042954]"
             >
               <span>{isSw ? 'Fungua School Portal' : 'Open School Portal'}</span>
-              <ExternalLink size={15} className="shrink-0" />
+              <ExternalLink size={16} className="shrink-0" />
             </a>
             <a
               href={getViewHref('mwalimu-hub')}
               onClick={(e) => handleAnchorClick(e, 'mwalimu-hub')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold transition-colors text-center"
+              className="ds-btn border border-white/30 hover:bg-white/10 text-white"
             >
               <span>{isSw ? 'Nyaraka za Walimu' : 'Teacher Resources'}</span>
-              <ArrowRight size={14} className="shrink-0" />
+              <ArrowRight size={16} className="shrink-0" />
             </a>
           </div>
         </div>
@@ -1568,21 +1568,21 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         distance={20}
         className="bg-[#FFFDF2] rounded-2xl border border-[#EFE2A6] p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
       >
-        <div className="space-y-1.5 max-w-xl">
-          <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900">
+        <div className="space-y-3 max-w-xl">
+          <h2 className="ds-h2 text-slate-900">
             {isSw
               ? 'Pokea matokeo, uchaguzi na mitihani mipya kwa barua pepe'
               : 'Get results, selections and new exams by email'}
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="ds-body text-slate-600">
             {isSw
               ? 'Tutakutumia taarifa kila mitihani mipya, majina ya TAMISEMI, miongozo ya HESLB au notisi zinapowekwa.'
               : 'We will notify you whenever new past papers, TAMISEMI selections, HESLB guides or study notes are posted.'}
           </p>
         </div>
 
-        <div className="w-full lg:w-[420px]">
-          <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-2.5">
+        <div className="w-full lg:w-[440px]">
+          <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3">
             <input
               type="email"
               required
@@ -1590,14 +1590,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               onChange={(e) => setNewsletterEmail(e.target.value)}
               placeholder={isSw ? 'Weka barua pepe yako...' : 'Enter your email address...'}
               aria-label={isSw ? 'Barua pepe ya kupokea taarifa za elimu' : 'Email address for education updates'}
-              className="flex-1 rounded-lg border border-slate-300 bg-[#F8FAFC] px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D75] focus:bg-white"
+              className="ds-input flex-1 border border-slate-300 bg-[#F8FAFC] px-4 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D75] focus:bg-white"
             />
             <button
               type="submit"
               disabled={newsletterSubmitting}
-              className="btn-press btn-shimmer inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white text-sm font-semibold whitespace-nowrap cursor-pointer"
+              className="ds-btn btn-press btn-shimmer bg-[#0F3D75] hover:bg-[#0B2D57] text-white shrink-0"
             >
-              <Mail size={15} />
+              <Mail size={16} />
               <span>
                 {newsletterSubmitting
                   ? isSw ? 'Inahifadhi...' : 'Saving...'
@@ -1606,8 +1606,8 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
             </button>
           </form>
           {newsletterStatus && (
-            <p className="animate-fade-in-up text-xs font-medium text-[#16803C] mt-2 flex items-center gap-1.5">
-              <CheckCircle2 size={14} />
+            <p className="animate-fade-in-up text-[13px] font-medium text-[#16803C] mt-2 flex items-center gap-1.5">
+              <CheckCircle2 size={15} />
               {newsletterStatus}
             </p>
           )}
@@ -1665,14 +1665,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
               </button>
             </div>
             <div className="p-6 sm:p-8 overflow-y-auto space-y-4">
-              <p className="text-xs text-slate-500">
+              <p className="ds-label text-slate-500">
                 <span className="font-semibold text-[#16803C]">{selectedArticle.category}</span>
                 <span aria-hidden="true"> · </span>
                 <span>{selectedArticle.date}</span>
                 <span aria-hidden="true"> · </span>
                 <span>{selectedArticle.readTime}</span>
               </p>
-              <h2 id="article-modal-title" className="font-display font-bold text-xl sm:text-2xl text-slate-900 leading-snug">
+              <h2 id="article-modal-title" className="ds-h2 text-slate-900">
                 {selectedArticle.title}
               </h2>
               {selectedArticle.contentHtml || selectedArticle.contentJson ? (
@@ -1682,14 +1682,14 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                   fallbackText={selectedArticle.body.join('\n\n')}
                 />
               ) : (
-                <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
+                <div className="space-y-3 ds-body text-slate-700">
                   {selectedArticle.body.map((paragraph, idx) => (
                     <p key={idx}>{paragraph}</p>
                   ))}
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 bg-[#F6F8FA] border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="px-6 py-4 bg-[#F6F8FA] border-t border-slate-200 ds-btn-group justify-between">
               <button
                 type="button"
                 onClick={() => {
@@ -1697,20 +1697,20 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
                   setSelectedArticle(null);
                   onNavigate(target);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold cursor-pointer"
+                className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white"
               >
                 <span>{isSw ? 'Fungua rasilimali zinazohusiana' : 'Open related resources'}</span>
-                <ArrowRight size={14} />
+                <ArrowRight size={16} />
               </button>
               {selectedArticle.officialUrl && (
                 <a
                   href={selectedArticle.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D75] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#0F3D75] hover:underline"
                 >
                   {isSw ? 'Tembelea tovuti rasmi' : 'Visit official site'}
-                  <ExternalLink size={13} />
+                  <ExternalLink size={14} />
                 </a>
               )}
             </div>

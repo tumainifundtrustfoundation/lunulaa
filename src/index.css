@@ -2,48 +2,309 @@
 @custom-variant dark (&:where(.theme-night-mode, .theme-night-mode *, .theme-high-contrast, .theme-high-contrast *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-serif: Georgia, Cambria, "Times New Roman", serif;
-  --font-reading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-accent: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-hand: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-reading: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-accent: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-hand: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --tracking-wider: 0.02em;
   --tracking-widest: 0.035em;
+}
+
+/* =========================================================================
+   LUPANULLA GLOBAL DESIGN TOKENS
+   Typography (Poppins + Inter), Buttons, Sections, Cards, Grids & Layout
+   Preserves all existing brand colors.
+   ========================================================================= */
+:root {
+  /* Fonts */
+  --font-heading: "Poppins", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Responsive Typography Scale */
+  /* Main Hero H1: 34px mobile → 52px desktop (targets: 34–40px / 48–56px) */
+  --text-hero-h1: clamp(2.125rem, 1.55rem + 2.15vw, 3.25rem);
+  /* Section H2: 26px mobile → 36px desktop (targets: 26–30px / 32–40px) */
+  --text-section-h2: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+  /* Subheading H3: 18px mobile → 22px desktop (targets: 18–20px / 20–24px) */
+  --text-subheading-h3: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+  /* Body Text: 15px mobile → 17px desktop (targets: 15–16px / 16–18px) */
+  --text-body: clamp(0.9375rem, 0.9rem + 0.22vw, 1.0625rem);
+  /* Small Labels: 13px–14px */
+  --text-label-sm: 0.8125rem;
+  --text-label-md: 0.875rem;
+
+  /* Line Heights & Letter Spacing */
+  --leading-hero: 1.15;
+  --leading-heading: 1.24;
+  --leading-subheading: 1.35;
+  --leading-body: 1.65;
+  --leading-label: 1.4;
+  --tracking-hero: -0.02em;
+  --tracking-heading: -0.015em;
+  --tracking-subheading: -0.01em;
+  --tracking-body: 0;
+
+  /* Responsive Section Vertical Spacing */
+  /* Mobile: 56px (48–64), Tablet: 72px (64–80), Desktop: 88px (80–100) */
+  --section-gap: 3.5rem;
+  --section-heading-gap: 0.875rem; /* 14px (12–16px) */
+  --section-desc-gap: 1.5rem;      /* 24px (20–28px) */
+
+  /* Responsive Card & Grid Spacing */
+  /* Mobile card padding: 17px (16–18), Desktop: 22px (20–24) */
+  --card-padding: 1.0625rem;
+  /* Mobile grid gap: 15px (14–16), Desktop: 22px (20–24) */
+  --grid-gap: 0.9375rem;
+
+  /* Standard Button Tokens */
+  --btn-height: 48px;             /* 46–50px */
+  --btn-px: 1.375rem;             /* 22px (20–24px) */
+  --btn-font-size: 0.96875rem;    /* 15.5px (15–16px) */
+  --btn-font-weight: 600;
+  --btn-radius: 10px;             /* 8–12px */
+  --btn-gap: 0.75rem;             /* 12px between adjacent buttons */
+  --btn-icon-gap: 0.5rem;         /* 8px between icon and label */
+
+  /* Card & Surface Radii */
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  /* Layout Widths */
+  --container-max: 80rem;
+  --prose-max: 46rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --section-gap: 4.5rem;        /* 72px tablet */
+    --card-padding: 1.25rem;      /* 20px tablet */
+    --grid-gap: 1.25rem;          /* 20px tablet */
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --section-gap: 5.5rem;        /* 88px desktop */
+    --card-padding: 1.375rem;     /* 22px desktop */
+    --grid-gap: 1.375rem;         /* 22px desktop */
+  }
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
   }
   body {
-    font-family: var(--font-sans);
-    line-height: 1.55;
-    letter-spacing: 0;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
-  h1, h2, h3 {
-    font-family: var(--font-display);
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
     text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  h1 {
+    font-weight: 700;
+    line-height: var(--leading-hero);
+    letter-spacing: var(--tracking-hero);
+  }
+  h2 {
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-heading);
+  }
+  h3 {
+    font-weight: 600;
+    line-height: var(--leading-subheading);
+    letter-spacing: var(--tracking-subheading);
   }
   h4, h5, h6 {
-    font-family: var(--font-sans);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  p {
+    overflow-wrap: break-word;
   }
   nav button,
   nav a,
   [role="tab"],
-  button[type="submit"],
-  button[type="button"] {
-    font-family: var(--font-sans);
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea {
+    font-family: var(--font-body);
   }
   blockquote {
-    font-family: var(--font-sans);
+    font-family: var(--font-body);
   }
   code, pre, kbd, samp {
     font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  /* Typography Utilities */
+  .ds-h1 {
+    font-family: var(--font-heading);
+    font-size: var(--text-hero-h1);
+    font-weight: 700;
+    line-height: var(--leading-hero);
+    letter-spacing: var(--tracking-hero);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .ds-h2 {
+    font-family: var(--font-heading);
+    font-size: var(--text-section-h2);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-heading);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .ds-h3 {
+    font-family: var(--font-heading);
+    font-size: var(--text-subheading-h3);
+    font-weight: 600;
+    line-height: var(--leading-subheading);
+    letter-spacing: var(--tracking-subheading);
+    overflow-wrap: break-word;
+  }
+  .ds-body {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-body);
+  }
+  .ds-label {
+    font-family: var(--font-body);
+    font-size: var(--text-label-sm);
+    font-weight: 500;
+    line-height: var(--leading-label);
+  }
+  .ds-label-md {
+    font-family: var(--font-body);
+    font-size: var(--text-label-md);
+    font-weight: 500;
+    line-height: var(--leading-label);
+  }
+
+  /* Section Spacing & Header Rhythm */
+  .ds-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+  .ds-section-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-heading-gap);
+    margin-bottom: var(--section-desc-gap);
+  }
+  .ds-section-header-row {
+    margin-bottom: var(--section-desc-gap);
+  }
+  .ds-section-heading-block > * + * {
+    margin-top: var(--section-heading-gap);
+  }
+
+  /* Card & Grid Consistency */
+  .ds-card {
+    padding: var(--card-padding);
+    border-radius: var(--radius-card);
+  }
+  .ds-panel {
+    padding: var(--card-padding);
+    border-radius: var(--radius-panel);
+  }
+  @media (min-width: 640px) {
+    .ds-panel {
+      padding: 2rem;
+    }
+  }
+  .ds-grid {
+    gap: var(--grid-gap);
+  }
+
+  /* Button System */
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--btn-height);
+    padding-inline: var(--btn-px);
+    padding-block: 0.625rem;
+    font-family: var(--font-body);
+    font-size: var(--btn-font-size);
+    font-weight: var(--btn-font-weight);
+    line-height: 1.25;
+    border-radius: var(--btn-radius);
+    gap: var(--btn-icon-gap);
+    transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .ds-btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .ds-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .ds-btn-primary {
+    background-color: var(--color-primary);
+    color: #ffffff;
+    border: 1.5px solid transparent;
+  }
+  .ds-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+  }
+  .ds-btn-secondary {
+    background-color: var(--color-secondary);
+    color: #ffffff;
+    border: 1.5px solid transparent;
+  }
+  .ds-btn-secondary:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+  .ds-btn-outline {
+    background-color: var(--color-card);
+    color: var(--color-primary);
+    border: 1.5px solid var(--color-primary);
+  }
+  .ds-btn-outline:hover:not(:disabled) {
+    background-color: var(--color-primary-light);
+  }
+  .ds-btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--btn-gap);
+  }
+  .ds-input {
+    min-height: var(--btn-height);
+    border-radius: var(--btn-radius);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.4;
   }
 }
 
@@ -916,10 +1177,10 @@ textarea:focus-visible {
    ========================================================================= */
 .lupanulla-richtext {
   color: inherit;
-  font-family: var(--font-reading);
-  font-size: 0.96875rem;
-  line-height: 1.75;
-  letter-spacing: 0.003em;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: 0.002em;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
@@ -933,45 +1194,47 @@ textarea:focus-visible {
 }
 
 .lupanulla-richtext p {
-  font-family: var(--font-reading);
-  margin-top: 0.6em;
-  margin-bottom: 0.6em;
+  font-family: var(--font-body);
+  margin-top: 0.65em;
+  margin-bottom: 0.65em;
 }
 
 .lupanulla-richtext h1 {
-  font-family: var(--font-display);
-  font-size: 1.875rem;
-  font-weight: 800;
-  line-height: 1.25;
+  font-family: var(--font-heading);
+  font-size: var(--text-section-h2);
+  font-weight: 700;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
   color: #0f3d75;
-  margin-top: 1.15em;
-  margin-bottom: 0.5em;
+  margin-top: 1.25em;
+  margin-bottom: 0.6em;
 }
 
 .lupanulla-richtext h2 {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-family: var(--font-heading);
+  font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  font-weight: 700;
   line-height: 1.3;
+  letter-spacing: var(--tracking-heading);
   color: #0f3d75;
-  margin-top: 1.05em;
-  margin-bottom: 0.45em;
+  margin-top: 1.15em;
+  margin-bottom: 0.55em;
 }
 
 .lupanulla-richtext h3 {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.35;
+  font-family: var(--font-heading);
+  font-size: var(--text-subheading-h3);
+  font-weight: 600;
+  line-height: var(--leading-subheading);
   color: #0f172a;
-  margin-top: 0.95em;
-  margin-bottom: 0.4em;
+  margin-top: 1em;
+  margin-bottom: 0.45em;
 }
 
 .lupanulla-richtext h4 {
-  font-family: var(--font-sans);
+  font-family: var(--font-heading);
   font-size: 1.0625rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   color: #16803c;
   margin-top: 0.85em;

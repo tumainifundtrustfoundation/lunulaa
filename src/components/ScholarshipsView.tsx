@@ -211,22 +211,22 @@ export default function ScholarshipsView({
     showSavedOnly;
 
   return (
-    <div id="scholarships-view" className="space-y-8 font-sans text-slate-900 pb-12">
+    <div id="scholarships-view" className="ds-stack font-sans text-slate-900 pb-12">
       {/* ── HERO BANNER ── */}
-      <section className="bg-[#FFFDF7] rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 lg:p-10 space-y-6 shadow-xs">
+      <section className="ds-panel bg-[#FFFDF7] border border-[#EFE2A6] p-6 sm:p-8 lg:p-10 space-y-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-3xl">
-            <p className="text-xs font-semibold tracking-wide text-[#16803C]">
+          <div className="space-y-3.5 max-w-3xl">
+            <p className="ds-label text-[#16803C]">
               {language === 'sw'
                 ? 'Kanzidata ya Kimataifa ya Ufadhili wa Elimu · Tanzania & Dunia Nzima'
                 : 'Global Educational Scholarships Directory · Tanzania & Worldwide'}
             </p>
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-snug">
+            <h1 className="ds-h1 text-[#0F3D75]">
               {language === 'sw'
                 ? 'Tovuti 240+ za Ufadhili wa Masomo (Scholarships) Duniani kwa Elimu ya Tanzania'
                 : '240+ Global Scholarship Websites for Tanzanian Education'}
             </h1>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="ds-body text-slate-600">
               {language === 'sw'
                 ? 'Gundua fursa mbalimbali za kipekee kutoka Tanzania, Afrika, Uingereza, Ulaya, Marekani, Kanada, Asia, Mashariki ya Kati na Australia — kuanzia Sekondari (UWC/ALA), Shahada ya Kwanza, Uzamili, PhD hadi mafunzo ya walimu na watafiti.'
                 : 'Explore diverse verified scholarship and fellowship portals open to Tanzanian students, teachers, and researchers across every continent and academic level.'}
@@ -234,41 +234,41 @@ export default function ScholarshipsView({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0 tabular-nums">
-            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3">
-              <p className="text-2xl font-display font-extrabold text-[#0F3D75]">
+            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3.5">
+              <p className="text-2xl font-display font-bold text-[#0F3D75]">
                 {allScholarships.length}
               </p>
-              <p className="text-xs text-slate-600 font-medium">Tovuti Zilizothibitishwa</p>
+              <p className="text-[13px] text-slate-600 font-medium">Tovuti Zilizothibitishwa</p>
             </div>
-            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3">
-              <p className="text-2xl font-display font-extrabold text-[#16803C]">8</p>
-              <p className="text-xs text-slate-600 font-medium">Kanda za Dunia</p>
+            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3.5">
+              <p className="text-2xl font-display font-bold text-[#16803C]">8</p>
+              <p className="text-[13px] text-slate-600 font-medium">Kanda za Dunia</p>
             </div>
-            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3">
-              <p className="text-2xl font-display font-extrabold text-[#0F3D75]">5</p>
-              <p className="text-xs text-slate-600 font-medium">Ngazi za Elimu</p>
+            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3.5">
+              <p className="text-2xl font-display font-bold text-[#0F3D75]">5</p>
+              <p className="text-[13px] text-slate-600 font-medium">Ngazi za Elimu</p>
             </div>
-            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3">
-              <p className="text-2xl font-display font-extrabold text-[#16803C]">
+            <div className="bg-white border border-[#EFE2A6] rounded-xl px-4 py-3.5">
+              <p className="text-2xl font-display font-bold text-[#16803C]">
                 {savedIds.length}
               </p>
-              <p className="text-xs text-slate-600 font-medium">Ulizohifadhi</p>
+              <p className="text-[13px] text-slate-600 font-medium">Ulizohifadhi</p>
             </div>
           </div>
         </div>
 
         {/* Search & Primary Dropdown Controls */}
-        <div className="bg-[#FEF9D9] border border-[#EFE2A6] rounded-xl p-3 sm:p-4 space-y-3">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-            <div className="lg:col-span-5 flex items-center gap-2.5 bg-white border border-[#E8D994] rounded-lg px-3.5 py-2.5 focus-within:border-[#0F3D75] focus-within:ring-2 focus-within:ring-[#0F3D75]/15">
-              <Search size={17} className="text-slate-400 shrink-0" />
+        <div className="bg-[#FEF9D9] border border-[#EFE2A6] rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div className="lg:col-span-5 flex items-center gap-2.5 bg-white border border-[#E8D994] rounded-[10px] px-4 min-h-[48px] focus-within:border-[#0F3D75] focus-within:ring-2 focus-within:ring-[#0F3D75]/15">
+              <Search size={18} className="text-slate-400 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tafuta nchi, fani, jina (mf. Germany, Medical, Chevening, UWC, Walimu)..."
                 aria-label="Search scholarships"
-                className="w-full text-sm text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
+                className="w-full text-[15px] text-slate-900 placeholder:text-slate-400 bg-transparent focus:outline-none"
               />
             </div>
 
@@ -277,7 +277,7 @@ export default function ScholarshipsView({
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
                 aria-label="Filter by study level"
-                className="w-full h-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0F3D75]"
+                className="w-full min-h-[48px] rounded-[10px] border border-slate-200 bg-white px-3.5 text-[14px] font-medium text-slate-700 focus:outline-none focus:border-[#0F3D75]"
               >
                 <option value="ALL">Ngazi Zote za Elimu</option>
                 {SCHOLARSHIP_LEVELS.map((lvl) => (

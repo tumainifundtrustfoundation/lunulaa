@@ -370,47 +370,48 @@ export default function MwalimuHubView() {
   const [previewTeacherDoc, setPreviewTeacherDoc] = useState<PortalResource | null>(null);
 
   return (
-    <div id="teachers-resource-centre" className="min-h-screen bg-[#F6F8FA] text-slate-800 font-sans pb-16 space-y-8">
+    <div id="teachers-resource-centre" className="min-h-screen bg-[#F6F8FA] text-slate-800 font-sans pb-16 ds-stack">
       {/* ── HEADER BANNER ── */}
       <div className="bg-[#0F3D75] text-white rounded-2xl overflow-hidden py-10 px-6 sm:px-10 border border-[#0B2D57]">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           
-          <div className="space-y-3 max-w-3xl text-left">
-            <p className="text-xs font-semibold text-emerald-300 tracking-wide">
+          <div className="space-y-3.5 max-w-3xl text-left">
+            <p className="ds-label text-emerald-300">
               Teachers&rsquo; Resource Centre &mdash; Tanzania Curriculum &amp; School Tools
             </p>
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-white tracking-tight leading-snug">
+            <h1 className="ds-h1 text-white">
               Teachers&rsquo; Resource Centre &amp; Academic Administration Suite
             </h1>
-            <p className="text-blue-100/90 text-sm sm:text-base leading-relaxed max-w-2xl">
+            <p className="ds-body text-blue-100/90 max-w-2xl">
               Download TIE-aligned Lesson Plans, Schemes of Work, Academic Reports, Teaching Materials, Assessment Tools, and Examination Templates&mdash;plus process school results and generate class timetables in minutes.
             </p>
           </div>
 
           <div className="bg-white/10 backdrop-blur-sm p-5 rounded-xl border border-white/15 flex flex-col shrink-0 w-full md:w-80 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-blue-100">School Systems &amp; Setup</span>
-              <span className="text-xs font-semibold text-emerald-300">Custom Deployment</span>
+              <span className="ds-label text-blue-100">School Systems &amp; Setup</span>
+              <span className="ds-label text-emerald-300">Custom Deployment</span>
             </div>
             <div className="space-y-0.5">
               <span className="text-2xl font-bold text-white font-mono tabular-nums block">TZS 100,000+</span>
-              <span className="text-xs text-blue-100/80 block">Scalable by school enrollment &amp; SMS modules</span>
+              <span className="text-[13px] text-blue-100/80 block">Scalable by school enrollment &amp; SMS modules</span>
             </div>
             <button
               type="button"
               onClick={() => setActiveTab('maelewano')}
-              className="w-full bg-[#16803C] hover:bg-[#15803D] text-white font-semibold text-xs py-2.5 px-4 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+              className="ds-btn w-full bg-[#16803C] hover:bg-[#15803D] text-white cursor-pointer whitespace-nowrap"
             >
-              <Phone size={14} /> Request School System Setup
+              <Phone size={16} />
+              <span>Request School System Setup</span>
             </button>
             <a
               href="https://portal.lupanulla.co.tz"
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full bg-[#FFA901] hover:bg-[#e69700] text-[#042954] font-bold text-xs py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+              className="ds-btn w-full bg-[#FFA901] hover:bg-[#e69700] text-[#042954] whitespace-nowrap"
             >
               <span>Open School Portal</span>
-              <ExternalLink size={14} />
+              <ExternalLink size={16} />
             </a>
           </div>
 
@@ -418,15 +419,15 @@ export default function MwalimuHubView() {
       </div>
 
       {/* ── READY-TO-DOWNLOAD TEACHERS' RESOURCE TEMPLATES ── */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold text-[#16803C]">Downloadable Teaching Toolkit</p>
-            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0F3D75]">
+      <section className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-2">
+            <p className="ds-label text-[#16803C]">Downloadable Teaching Toolkit</p>
+            <h2 className="ds-h2 text-[#0F3D75]">
               Lesson Plans, Schemes of Work, Academic Reports &amp; Exam Templates
             </h2>
           </div>
-          <span className="text-xs text-slate-500 font-medium">
+          <span className="ds-label text-slate-500 font-medium">
             Free PDF templates aligned with TIE &amp; NECTA standards
           </span>
         </div>

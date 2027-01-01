@@ -46,17 +46,17 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
   ];
 
   return (
-    <div id="about-us-view" className="space-y-10 font-sans text-slate-900 pb-12">
+    <div id="about-us-view" className="ds-stack font-sans text-slate-900 pb-12">
       {/* Intro Hero */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <section className="ds-panel bg-white border border-slate-200 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center gap-3">
             <Logo size="md" />
-            <p className="text-xs font-semibold text-[#16803C]">
+            <p className="ds-label text-[#16803C]">
               About Lupanulla Elimu Hub
             </p>
           </div>
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0F3D75] leading-snug text-balance">
+          <h1 className="ds-h1 text-[#0F3D75] text-balance">
             Built to Make Quality Tanzanian Education Accessible to Every Learner
           </h1>
           {aboutIntro ? (
@@ -66,23 +66,23 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               fallbackText={aboutIntro.plainText}
             />
           ) : (
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            <p className="ds-body text-slate-600">
               Lupanulla Elimu Hub is a comprehensive digital education resource centre serving students, teachers, parents, and institutions across Tanzania—bringing together curriculum-aligned notes, national and regional examination papers, verified NECTA &amp; TAMISEMI portals, teachers&rsquo; planning tools, and interactive revision utilities in one clear platform.
             </p>
           )}
-          <div className="flex flex-wrap gap-3 pt-2">
+          <div className="ds-btn-group pt-2">
             <button
               type="button"
               onClick={() => onNavigate('library')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-sm font-semibold cursor-pointer"
+              className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white cursor-pointer"
             >
               <span>Explore Resource Library</span>
-              <ArrowRight size={15} />
+              <ArrowRight size={16} />
             </button>
             <button
               type="button"
               onClick={() => onNavigate('feedback')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold cursor-pointer"
+              className="ds-btn border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
             >
               <span>Send Feedback</span>
             </button>
@@ -104,7 +104,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
       </section>
 
       {/* Core Pillars */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section className="grid grid-cols-1 md:grid-cols-3 ds-grid">
         {[
           {
             icon: BookOpen,
@@ -126,57 +126,57 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
           return (
             <div
               key={pillar.title}
-              className="bg-white rounded-xl border border-slate-200 p-6 space-y-3"
+              className="ds-card bg-white border border-slate-200 space-y-3"
             >
               <div className="w-10 h-10 rounded-lg bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center">
                 <Icon size={20} />
               </div>
-              <h2 className="font-display font-bold text-lg text-slate-900">{pillar.title}</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
+              <h2 className="ds-h3 text-slate-900">{pillar.title}</h2>
+              <p className="text-[15px] text-slate-600 leading-relaxed">{pillar.desc}</p>
             </div>
           );
         })}
       </section>
 
       {/* Official Links & Contact */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2 text-[#0F3D75]">
-            <GraduationCap size={20} />
-            <h2 className="font-display font-bold text-xl text-slate-900">
+      <section className="grid grid-cols-1 lg:grid-cols-2 ds-grid">
+        <div className="ds-panel bg-white border border-slate-200 space-y-4">
+          <div className="flex items-center gap-2.5 text-[#0F3D75]">
+            <GraduationCap size={22} />
+            <h2 className="ds-h2 text-slate-900">
               Official Tanzanian Education Authorities
             </h2>
           </div>
-          <p className="text-sm text-slate-600">
+          <p className="ds-body text-slate-600">
             We reference and link directly to official government examination and accreditation portals for student verification:
           </p>
           <ul className="divide-y divide-slate-100 border-t border-slate-100">
             {officialPartners.map((partner) => (
               <li key={partner.name} className="py-3 flex items-center justify-between gap-3">
-                <span className="text-xs sm:text-sm font-medium text-slate-800 flex items-center gap-2">
-                  <CheckCircle2 size={14} className="text-[#16803C] shrink-0" />
+                <span className="text-[14px] font-medium text-slate-800 flex items-center gap-2">
+                  <CheckCircle2 size={15} className="text-[#16803C] shrink-0" />
                   {partner.name}
                 </span>
                 <a
                   href={partner.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-semibold text-[#0F3D75] hover:underline inline-flex items-center gap-1 shrink-0"
+                  className="text-[14px] font-semibold text-[#0F3D75] hover:underline inline-flex items-center gap-1 shrink-0"
                 >
-                  Visit <ExternalLink size={12} />
+                  Visit <ExternalLink size={13} />
                 </a>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="bg-[#0F3D75] text-white rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="ds-panel bg-[#0F3D75] text-white flex flex-col justify-between gap-6">
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[#86EFAC]">Contact &amp; Editorial Desk</p>
-            <h2 className="font-display font-bold text-2xl text-white">
+            <p className="ds-label text-[#86EFAC]">Contact &amp; Editorial Desk</p>
+            <h2 className="ds-h2 text-white">
               Partner With Us or Submit Materials
             </h2>
-            <p className="text-sm text-blue-100 leading-relaxed">
+            <p className="ds-body text-blue-100">
               Schools, teachers, authors, and educational organizations can share regional mock exams, study notes, or inquiries with our editorial team in Dar es Salaam, Tanzania.
             </p>
           </div>
@@ -227,17 +227,17 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
 
       {/* Admin-Published FAQs & Information Sections */}
       {cmsFaqs.length > 0 && (
-        <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
-          <div className="flex items-center gap-2 text-[#0F3D75]">
-            <HelpCircle size={20} className="text-[#16803C]" />
-            <h2 className="font-display font-bold text-xl text-slate-900">
+        <section className="ds-panel bg-white border border-slate-200 space-y-5">
+          <div className="flex items-center gap-2.5 text-[#0F3D75]">
+            <HelpCircle size={22} className="text-[#16803C]" />
+            <h2 className="ds-h2 text-slate-900">
               Frequently Asked Questions &amp; Information Guides
             </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 ds-grid">
             {cmsFaqs.map((faq) => (
-              <div key={faq.id} className="rounded-xl border border-slate-200 bg-[#F6F8FA] p-5 space-y-2">
-                <h3 className="font-display font-bold text-base text-[#0F3D75]">{faq.title}</h3>
+              <div key={faq.id} className="ds-card border border-slate-200 bg-[#F6F8FA] space-y-2">
+                <h3 className="ds-h3 text-[#0F3D75]">{faq.title}</h3>
                 <RichTextRenderer
                   html={faq.contentHtml}
                   json={faq.contentJson}

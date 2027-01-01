@@ -97,8 +97,8 @@ export const ALLOWED_FONT_FAMILIES = new Set<string>(
   RICH_TEXT_FONTS.map((f) => f.family.toLowerCase())
 );
 
-// Playfair Display is already preloaded in index.html
-const loadedFonts = new Set<string>(['playfair display']);
+// Poppins and Inter are preloaded in index.html
+const loadedFonts = new Set<string>(['poppins', 'inter']);
 
 /**
  * Resolves a font family input (raw name or CSS stack) to a supported RichFontOption.

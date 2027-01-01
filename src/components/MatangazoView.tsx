@@ -238,50 +238,50 @@ export default function MatangazoView({ userProfile }: { userProfile: any }) {
       <section className="bg-gradient-to-r from-cyan-700 via-cyan-900 to-indigo-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl relative overflow-hidden border border-cyan-500/10 text-center sm:text-left">
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         <MhuniWalking />
-        <div className="relative z-10 space-y-3">
+        <div className="relative z-10 space-y-3.5">
           <motion.span 
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/25 text-cyan-200 text-xs font-black uppercase tracking-widest border border-cyan-500/20"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/25 text-cyan-200 ds-label border border-cyan-500/20"
           >
-            <Sparkles size={12} className="text-cyan-400" /> Lupanulla Foundations
+            <Sparkles size={13} className="text-cyan-400" /> Lupanulla Foundations
           </motion.span>
-          <h1 className="text-2xl sm:text-4xl font-display font-extrabold uppercase tracking-tight leading-none">
+          <h1 className="ds-h1 uppercase">
             Kuhusu Sisi &amp; Matangazo
           </h1>
-          <p className="text-slate-200 text-xs sm:text-sm leading-relaxed max-w-2xl font-medium">
+          <p className="ds-body text-slate-200 max-w-2xl">
             Soma matangazo ya hivi karibuni, jiunge na mfumo wetu wa uwakilishi (Affiliation) wa kupata mapato, na ufurahie masomo popote ulipo hata nje ya mtandao.
           </p>
         </div>
       </section>
 
       {/* 3. Main Grid layout: News list on left, Sidebar and Ads on right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 ds-grid">
         
         {/* News & Announcements Area (Animated Staggered Entry) */}
         <div className="lg:col-span-8 space-y-6">
           {/* TAB HEADERS */}
-          <div className="flex border-b border-slate-200 dark:border-slate-800 pb-px gap-2">
+          <div className="flex flex-wrap border-b border-slate-200 dark:border-slate-800 pb-px gap-2">
             <button
               onClick={() => setActiveTab('news')}
-              className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] px-4 text-[14px] font-semibold border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'news'
-                  ? 'border-cyan-600 text-cyan-600 font-extrabold'
-                  : 'border-transparent text-slate-400 hover:text-slate-800 dark:text-slate-500 dark:hover:text-slate-300'
+                  ? 'border-cyan-600 text-cyan-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <Globe size={14} className={activeTab === 'news' ? "animate-pulse text-cyan-500" : ""} />
+              <Globe size={15} className={activeTab === 'news' ? "animate-pulse text-cyan-500" : ""} />
               Habari Tanzania ({news.length + 1})
             </button>
             <button
               onClick={() => setActiveTab('announcements')}
-              className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`min-h-[44px] px-4 text-[14px] font-semibold border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'announcements'
-                  ? 'border-cyan-600 text-cyan-600 font-extrabold'
-                  : 'border-transparent text-slate-400 hover:text-slate-800 dark:text-slate-500 dark:hover:text-slate-300'
+                  ? 'border-cyan-600 text-cyan-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <Megaphone size={14} />
+              <Megaphone size={15} />
               Matangazo ya Lupanulla ({announcements.length})
             </button>
           </div>

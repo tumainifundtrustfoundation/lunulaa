@@ -3291,22 +3291,22 @@ export default function AdminView({
   }
 
   return (
-    <div id="admin-view" className="space-y-8 animate-fade-in">
+    <div id="admin-view" className="ds-stack animate-fade-in">
       {/* Header */}
-      <div className="border-b border-gray-100 pb-4">
+      <div className="border-b border-gray-100 pb-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-sans font-extrabold text-gray-900 flex items-center gap-2">
-              <ShieldAlert size={28} className="text-rose-600" />
-              ScribdShare Admin Console
+          <div className="space-y-2">
+            <h1 className="ds-h1 text-gray-900 flex items-center gap-2.5">
+              <ShieldAlert size={28} className="text-rose-600 shrink-0" />
+              <span>ScribdShare Admin Console</span>
             </h1>
-            <p className="text-sm text-gray-400 mt-1 font-medium">
+            <p className="ds-body text-gray-500">
               Msimamizi: {userProfile?.name || 'Msimamizi'} ({freshRole === 'super_admin' ? 'Super Admin' : 'Admin'}) • Idhinisha faili, dhibiti watumiaji, na tazama shajara za matendo.
             </p>
           </div>
           {freshRole === 'super_admin' && (
-            <span className="self-start sm:self-auto text-xs font-black uppercase tracking-widest text-rose-650 bg-rose-50 border border-rose-100 rounded-full px-3 py-1 flex items-center gap-1">
-              <Crown size={12} className="text-rose-500 animate-pulse" />
+            <span className="self-start sm:self-auto ds-label uppercase tracking-wider text-rose-650 bg-rose-50 border border-rose-100 rounded-full px-3.5 py-1.5 flex items-center gap-1.5 shrink-0">
+              <Crown size={13} className="text-rose-500 animate-pulse" />
               Super Admin Mode Enabled
             </span>
           )}
@@ -3325,14 +3325,14 @@ export default function AdminView({
           onOpenExamUploader={handleAlertOpenExamUploader}
         />
       ) : (
-        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-slate-700">
+        <div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <span className="font-semibold text-slate-700">
             Admin Action Alerts &amp; Weekly Operations Reminder live on Overview tab
           </span>
           <button
             type="button"
             onClick={() => setActiveTab('approvals')}
-            className="text-indigo-600 hover:text-indigo-800 font-extrabold hover:underline cursor-pointer"
+            className="text-indigo-600 hover:text-indigo-800 font-semibold hover:underline cursor-pointer"
           >
             &larr; View Alert Center &amp; Checklist
           </button>
@@ -3341,21 +3341,21 @@ export default function AdminView({
 
       {/* NEW: Super Admin Quick Approvals widget */}
       {freshRole === 'super_admin' && (
-        <div className="bg-gradient-to-r from-slate-900 to-indigo-950 border border-indigo-900 rounded-3xl p-5 sm:p-6 text-white space-y-4 shadow-xl">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-indigo-900/60 pb-3.5 text-left">
-            <div>
+        <div className="ds-panel bg-gradient-to-r from-slate-900 to-indigo-950 border border-indigo-900 text-white space-y-4 shadow-xl">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-indigo-900/60 pb-4 text-left">
+            <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Crown className="text-amber-400 animate-pulse" size={20} />
-                <h3 className="font-sans font-extrabold text-sm sm:text-base tracking-wide text-white">
+                <Crown className="text-amber-400 animate-pulse shrink-0" size={20} />
+                <h3 className="ds-h3 text-white">
                   Ubao wa Idhini wa Haraka (Super Admin Quick Approvals Hub)
                 </h3>
               </div>
-              <p className="text-xs text-indigo-200 mt-0.5">
+              <p className="text-[14px] text-indigo-200 leading-relaxed">
                 Idhinisha au kataa nyaraka kwa haraka huku ukiwa na uthibitishaji wa kijiografia (GPS tracking enabled).
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs bg-indigo-500/20 text-indigo-300 font-extrabold px-2.5 py-1 rounded-lg border border-indigo-500/30">
+              <span className="ds-label bg-indigo-500/20 text-indigo-300 px-3 py-1 rounded-lg border border-indigo-500/30">
                 PENDING: {(totalPendingCount ?? pendingDocs.length).toLocaleString()}
               </span>
               <span className={`text-xs font-extrabold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${

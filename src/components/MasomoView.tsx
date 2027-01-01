@@ -1166,19 +1166,19 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       </AnimatePresence>
 
       {/* Kichwa cha Ukurasa (safi na kifupi) */}
-      <section className="animate-fade-in-up bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl px-5 py-4 sm:px-6 sm:py-5">
+      <section className="animate-fade-in-up ds-panel bg-[#FFFDF2] border border-[#EFE2A6]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 max-w-2xl">
-            <h1 className="text-xl sm:text-2xl font-display font-bold text-[#0F3D75] leading-snug">
+          <div className="space-y-2.5 max-w-2xl">
+            <h1 className="ds-h1 text-[#0F3D75]">
               Notisi za Masomo
             </h1>
-            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+            <p className="ds-body text-slate-600">
               Soma na pakua notisi za PDF, mada za mtaala wa TIE, sauti ya kusoma, mazoezi na flashcards.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <span className="text-xs text-slate-500 font-medium tabular-nums">
+          <div className="ds-btn-group shrink-0">
+            <span className="ds-label text-slate-500 font-medium tabular-nums">
               XP: <strong className="text-slate-800">{userProfile?.xp || 0}</strong> · Dakika:{' '}
               <strong className="text-slate-800">{userProfile?.studyTime || 0}</strong>
             </span>
@@ -1186,9 +1186,9 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
               <button
                 type="button"
                 onClick={() => onNavigate('upload')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-medium transition-colors cursor-pointer"
+                className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white cursor-pointer"
               >
-                <Upload size={13} />
+                <Upload size={16} />
                 <span>Pakia Notisi</span>
               </button>
             )}
@@ -1197,16 +1197,16 @@ export default function MasomoView({ onNavigate, userProfile }: MasomoViewProps)
       </section>
 
       {/* ── Omnipresent Advanced Search Bar & Filter Options ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 ds-grid">
         {/* Search Input */}
-        <div className="md:col-span-2 relative bg-[#FFFDF2] border border-[#EFE2A6] rounded-xl p-2.5 flex items-center gap-2">
-          <Search className="w-5 h-5 text-slate-400 ml-2" />
+        <div className="md:col-span-2 relative bg-[#FFFDF2] border border-[#EFE2A6] rounded-[10px] px-3.5 min-h-[48px] flex items-center gap-2.5">
+          <Search className="w-5 h-5 text-slate-400 shrink-0" />
           <input 
             type="text" 
             placeholder="Tafuta mada yoyote... (Msh. 'Atomu', 'Calculus', 'Mkwawa', 'Hisabati')"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 bg-transparent border-none outline-none text-xs sm:text-sm text-slate-800 placeholder-slate-400 font-medium"
+            className="flex-1 bg-transparent border-none outline-none text-[15px] text-slate-800 placeholder-slate-400 font-medium"
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery('')} className="p-1 hover:bg-slate-100 rounded-full">

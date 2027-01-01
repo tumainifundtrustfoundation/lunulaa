@@ -131,55 +131,55 @@ export default function ContactUsView({
   };
 
   return (
-    <div id="contact-view" className="max-w-5xl mx-auto space-y-6 font-sans text-slate-900 pb-12">
+    <div id="contact-view" className="max-w-5xl mx-auto ds-stack font-sans text-slate-900 pb-12">
       {/* Top Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onNavigate('portal')}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F3D75] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-[15px] font-semibold text-[#0F3D75] hover:underline cursor-pointer"
         >
           <ArrowLeft size={16} />
           <span>Back to Home</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <div className="ds-btn-group text-[13px] font-semibold">
           <a
             href="/dmca"
             onClick={(e) => handleInternalLink(e, 'dmca')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75] transition-colors"
+            className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] bg-white border border-slate-200 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75] transition-colors"
           >
-            <FileWarning size={14} />
+            <FileWarning size={15} />
             <span>DMCA Policy</span>
           </a>
           <a
             href="/privacy-policy"
             onClick={(e) => handleInternalLink(e, 'privacy-policy')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75] transition-colors"
+            className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-[10px] bg-white border border-slate-200 text-slate-700 hover:border-[#0F3D75] hover:text-[#0F3D75] transition-colors"
           >
-            <ShieldCheck size={14} />
+            <ShieldCheck size={15} />
             <span>Privacy Policy</span>
           </a>
         </div>
       </div>
 
       {/* Page Header */}
-      <header className="bg-white rounded-2xl border border-[#EFE2A6] p-6 sm:p-8 space-y-2">
-        <p className="text-xs font-semibold text-[#16803C]">
+      <header className="ds-panel bg-white border border-[#EFE2A6] space-y-3">
+        <p className="ds-label text-[#16803C]">
           Lupanulla Elimu Hub &middot; Support, Copyright Compliance &amp; Partnerships
         </p>
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0F3D75] tracking-tight">
+        <h1 className="ds-h1 text-[#0F3D75]">
           Contact Us
         </h1>
-        <p className="font-reading text-sm sm:text-base text-slate-600 max-w-3xl leading-relaxed">
+        <p className="ds-body text-slate-600 max-w-3xl">
           We welcome inquiries from copyright owners, Tanzanian schools and educational institutions, advertising partners, teachers, and students. Use the form below or our direct contact details for prompt assistance.
         </p>
       </header>
 
       {/* Main Split: Contact Form + Direct Information */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 ds-grid items-start">
         {/* Left: Contact Form */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-2xs">
+        <section className="lg:col-span-7 ds-panel bg-white border border-slate-200 shadow-2xs">
           {submittedRef ? (
             <div
               role="status"
@@ -190,30 +190,30 @@ export default function ContactUsView({
                 <CheckCircle2 size={28} />
               </div>
               <div className="space-y-2 max-w-md mx-auto">
-                <h2 className="font-display font-bold text-xl text-slate-900">
+                <h2 className="ds-h2 text-slate-900">
                   Inquiry Received Successfully
                 </h2>
-                <p className="font-reading text-sm text-slate-600 leading-relaxed">
+                <p className="ds-body text-slate-600">
                   Thank you for contacting <strong>Lupanulla Elimu Hub</strong>. Your message regarding{' '}
                   <strong>{subject}</strong> has been logged for our team and will be reviewed within{' '}
                   <strong>24&ndash;48 hours</strong>.
                 </p>
-                <p className="text-xs font-mono text-slate-500">
+                <p className="text-[13px] font-mono text-slate-500">
                   Reference ID: {submittedRef}
                 </p>
               </div>
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+              <div className="pt-2 ds-btn-group justify-center">
                 <button
                   type="button"
                   onClick={() => setSubmittedRef(null)}
-                  className="px-4 py-2.5 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white cursor-pointer"
                 >
                   Send Another Message
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('portal')}
-                  className="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                  className="ds-btn border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
                 >
                   Return to Home
                 </button>
@@ -221,18 +221,18 @@ export default function ContactUsView({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="border-b border-slate-100 pb-3">
-                <h2 className="font-display font-bold text-lg text-slate-900">
+              <div className="border-b border-slate-100 pb-3 space-y-1">
+                <h2 className="ds-h2 text-slate-900">
                   Send Us a Message
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[14px] text-slate-500">
                   All copyright takedown notices and compliance requests are prioritized.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="contact-full-name" className="text-xs font-semibold text-slate-700 block">
+                  <label htmlFor="contact-full-name" className="ds-label text-slate-700 block">
                     Full Name <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -242,12 +242,12 @@ export default function ContactUsView({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Asha Mohamed"
-                    className="w-full rounded-lg border border-slate-300 bg-[#F6F8FA] focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0F3D75]"
+                    className="ds-input w-full border border-slate-300 bg-[#F6F8FA] focus:bg-white px-4 text-slate-900 focus:outline-none focus:border-[#0F3D75]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="contact-email" className="text-xs font-semibold text-slate-700 block">
+                  <label htmlFor="contact-email" className="ds-label text-slate-700 block">
                     Email Address <span className="text-red-600">*</span>
                   </label>
                   <input
@@ -257,20 +257,20 @@ export default function ContactUsView({
                     value={emailAddress}
                     onChange={(e) => setEmailAddress(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full rounded-lg border border-slate-300 bg-[#F6F8FA] focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0F3D75]"
+                    className="ds-input w-full border border-slate-300 bg-[#F6F8FA] focus:bg-white px-4 text-slate-900 focus:outline-none focus:border-[#0F3D75]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="contact-subject" className="text-xs font-semibold text-slate-700 block">
+                <label htmlFor="contact-subject" className="ds-label text-slate-700 block">
                   Subject <span className="text-red-600">*</span>
                 </label>
                 <select
                   id="contact-subject"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value as ContactSubjectOption)}
-                  className="w-full rounded-lg border border-slate-300 bg-[#F6F8FA] focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0F3D75] cursor-pointer"
+                  className="ds-input w-full border border-slate-300 bg-[#F6F8FA] focus:bg-white px-4 text-slate-900 focus:outline-none focus:border-[#0F3D75] cursor-pointer"
                 >
                   {SUBJECT_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -281,7 +281,7 @@ export default function ContactUsView({
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="contact-material-url" className="text-xs font-semibold text-slate-700 block">
+                <label htmlFor="contact-material-url" className="ds-label text-slate-700 block">
                   Page / Material URL <span className="text-slate-400 font-normal">(optional)</span>
                 </label>
                 <input
@@ -290,12 +290,12 @@ export default function ContactUsView({
                   value={materialUrl}
                   onChange={(e) => setMaterialUrl(e.target.value)}
                   placeholder="https://www.lupanulla.co.tz/..."
-                  className="w-full rounded-lg border border-slate-300 bg-[#F6F8FA] focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0F3D75]"
+                  className="ds-input w-full border border-slate-300 bg-[#F6F8FA] focus:bg-white px-4 text-slate-900 focus:outline-none focus:border-[#0F3D75]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="contact-message" className="text-xs font-semibold text-slate-700 block">
+                <label htmlFor="contact-message" className="ds-label text-slate-700 block">
                   Message <span className="text-red-600">*</span>
                 </label>
                 <textarea
@@ -309,12 +309,12 @@ export default function ContactUsView({
                       ? 'Please describe the copyrighted work, include proof of ownership, and confirm the material URL above...'
                       : 'How can we help you today?'
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-[#F6F8FA] focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#0F3D75] leading-relaxed"
+                  className="w-full rounded-[10px] border border-slate-300 bg-[#F6F8FA] focus:bg-white px-4 py-3 text-[15px] text-slate-900 focus:outline-none focus:border-[#0F3D75] leading-relaxed"
                 />
               </div>
 
               {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 flex items-start gap-2.5 text-xs text-red-800">
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 flex items-start gap-2.5 text-[13px] text-red-800">
                   <AlertCircle size={16} className="text-red-600 shrink-0 mt-0.5" />
                   <span>{error}</span>
                 </div>
@@ -323,9 +323,9 @@ export default function ContactUsView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="ds-btn w-full sm:w-auto bg-[#0F3D75] hover:bg-[#0B2D57] disabled:opacity-60 text-white cursor-pointer"
               >
-                <Send size={15} />
+                <Send size={16} />
                 <span>{submitting ? 'Sending Inquiry...' : 'Submit Inquiry'}</span>
               </button>
             </form>
@@ -334,23 +334,23 @@ export default function ContactUsView({
 
         {/* Right: Direct Contact Information */}
         <aside className="lg:col-span-5 space-y-5">
-          <div className="bg-white rounded-2xl border border-[#EFE2A6] p-6 sm:p-7 space-y-5">
-            <div className="border-b border-slate-100 pb-3">
-              <h2 className="font-display font-bold text-lg text-[#0F3D75]">
+          <div className="ds-panel bg-white border border-[#EFE2A6] space-y-5">
+            <div className="border-b border-slate-100 pb-3 space-y-1">
+              <h2 className="ds-h3 text-[#0F3D75]">
                 Direct Contact Information
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-[14px] text-slate-500">
                 Official communication channels for Lupanulla Elimu Hub.
               </p>
             </div>
 
-            <div className="space-y-4 text-sm">
+            <div className="space-y-4 text-[15px]">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-lg bg-[#EDF4FC] text-[#0F3D75] flex items-center justify-center shrink-0">
                   <Mail size={17} />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-semibold text-slate-500">Official Emails</p>
+                  <p className="ds-label text-slate-500">Official Emails</p>
                   <a
                     href={`mailto:${OFFICIAL_EMAIL}`}
                     className="block font-semibold text-[#0F3D75] hover:underline break-all"
@@ -371,9 +371,9 @@ export default function ContactUsView({
                   <MapPin size={17} />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Location</p>
+                  <p className="ds-label text-slate-500">Location</p>
                   <p className="font-semibold text-slate-900">Tanzania</p>
-                  <p className="text-xs text-slate-500">Dar es Salaam, United Republic of Tanzania</p>
+                  <p className="text-[13px] text-slate-500">Dar es Salaam, United Republic of Tanzania</p>
                 </div>
               </div>
 
@@ -382,7 +382,7 @@ export default function ContactUsView({
                   <Clock size={17} />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">Response Time</p>
+                  <p className="ds-label text-slate-500">Response Time</p>
                   <p className="font-semibold text-slate-900">
                     Within 24&ndash;48 hours for copyright and compliance inquiries.
                   </p>
@@ -390,22 +390,22 @@ export default function ContactUsView({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-100 space-y-2.5">
-              <p className="text-xs text-slate-600 leading-relaxed">
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <p className="text-[14px] text-slate-600 leading-relaxed">
                 Prefer opening your email client directly? Click below to compose a message to our compliance desk.
               </p>
               <a
                 href={`mailto:${OFFICIAL_EMAIL}?subject=${encodeURIComponent(`[Lupanulla Elimu Hub] ${subject}`)}`}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+                className="ds-btn w-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800"
               >
-                <Mail size={14} className="text-[#0F3D75]" />
+                <Mail size={16} className="text-[#0F3D75]" />
                 <span>Open Email Client</span>
-                <ExternalLink size={12} className="text-slate-400" />
+                <ExternalLink size={14} className="text-slate-400" />
               </a>
             </div>
           </div>
 
-          <div className="bg-[#FFFDF7] rounded-2xl border border-slate-200 p-5 space-y-2 text-xs text-slate-600 leading-relaxed">
+          <div className="ds-card bg-[#FFFDF7] border border-slate-200 space-y-2 text-[14px] text-slate-600 leading-relaxed">
             <p className="font-semibold text-slate-900">Copyright Owners &amp; Publishers</p>
             <p>
               Please review our{' '}

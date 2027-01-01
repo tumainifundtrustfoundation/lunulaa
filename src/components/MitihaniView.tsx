@@ -1393,9 +1393,9 @@ export default function MitihaniView({
     .slice(0, 3);
 
   return (
-    <div id="mitihani-view" className="space-y-8 animate-fade-in text-slate-800 relative">
+    <div id="mitihani-view" className="ds-stack animate-fade-in text-slate-800 relative">
       {examActionToast && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-3 shadow-sm">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl px-4 py-3 text-[13px] font-semibold flex items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-2">
             <CheckCircle size={16} className="text-emerald-600 shrink-0" />
             <span>{examActionToast}</span>
@@ -1413,40 +1413,41 @@ export default function MitihaniView({
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-bold uppercase tracking-wider border border-cyan-400/30">
-              <TrendingUp size={12} className="text-amber-400" />
+          <div className="space-y-3.5 max-w-xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 ds-label border border-cyan-400/30">
+              <TrendingUp size={13} className="text-amber-400" />
               Scribd-Drive File Sharing Integrated
             </span>
-            <h1 className="text-3xl sm:text-4xl font-display font-extrabold uppercase leading-none">Past Papers &amp; Mitihani</h1>
-            <p className="text-slate-200 text-xs sm:text-sm leading-relaxed">
+            <h1 className="ds-h1 uppercase">Past Papers &amp; Mitihani</h1>
+            <p className="ds-body text-slate-200">
               Vinjari maktaba yetu kubwa ya past papers za NECTA, majaribio ya Mock ya mikoa na wilaya, na mitihani ya kawaida ya muhula. Soma mtandaoni na pakua bure!
             </p>
           </div>
           
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-shrink-0">
+          <div className="ds-btn-group md:flex-col lg:flex-row flex-shrink-0">
             <button 
               onClick={() => setShowTimer(!showTimer)}
-              className={`font-bold text-xs sm:text-sm px-5 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md ${
+              className={`ds-btn transition-all shadow-md cursor-pointer ${
                 showTimer 
                   ? 'bg-amber-400 text-amber-950 hover:bg-amber-500' 
                   : 'bg-slate-900 text-white hover:bg-slate-800'
               }`}
             >
               <Clock size={16} /> 
-              {showTimer ? 'Funga Kipima Muda' : 'Kipima Muda (Timer)'}
+              <span>{showTimer ? 'Funga Kipima Muda' : 'Kipima Muda (Timer)'}</span>
             </button>
 
             {(userProfile?.role === 'admin' || userProfile?.role === 'super_admin') ? (
               <button 
                 onClick={handleOpenAddModal}
-                className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                className="ds-btn bg-emerald-500 hover:bg-emerald-600 text-white transition-all shadow-md cursor-pointer"
               >
-                <Plus size={16} /> Ongeza Mtihani Mpya (Admin)
+                <Plus size={16} />
+                <span>Ongeza Mtihani Mpya (Admin)</span>
               </button>
             ) : (
-              <div className="bg-white/10 backdrop-blur-sm border border-white/20 text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase flex items-center justify-center gap-1.5 shadow-sm">
-                <BookOpen size={14} className="text-cyan-300 animate-pulse" />
+              <div className="bg-white/10 backdrop-blur-sm border border-white/20 text-white min-h-[48px] px-5 rounded-[10px] text-[14px] font-semibold flex items-center justify-center gap-2 shadow-sm">
+                <BookOpen size={16} className="text-cyan-300 animate-pulse" />
                 <span>Njia ya Usomaji Imewashwa</span>
               </div>
             )}
@@ -1455,12 +1456,12 @@ export default function MitihaniView({
       </section>
 
       {/* ── Trending & Popular Past Papers Carousel Slider ── */}
-      <section className="space-y-4">
-        <h2 className="font-display font-extrabold text-lg text-slate-900 uppercase flex items-center gap-2">
-          <TrendingUp size={18} className="text-cyan-600" />
-          Mitihani Maarufu Wiki Hii
+      <section className="space-y-5">
+        <h2 className="ds-h2 text-slate-900 flex items-center gap-2.5">
+          <TrendingUp size={22} className="text-cyan-600 shrink-0" />
+          <span>Mitihani Maarufu Wiki Hii</span>
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 ds-grid">
           {trendingPapers.map((paper) => {
             const docAccent = paper.accent || 'border-cyan-300';
             return (
@@ -1542,11 +1543,11 @@ export default function MitihaniView({
       )}
 
       {/* ── Advanced Search & Filter Workspace ── */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div className="ds-panel bg-white border border-slate-200 shadow-sm space-y-5">
         
         {/* Row 1: Big Search Input */}
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search size={18} />
           </div>
           <input 
@@ -1554,19 +1555,19 @@ export default function MitihaniView({
             placeholder="Tafuta mtihani kwa mada, somo, namba ya past paper, mwaka, au neno lolote..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-2xl py-3 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500/40 text-slate-800 placeholder-slate-400 transition-all"
+            className="ds-input w-full bg-slate-50 border border-slate-200 pl-10 pr-4 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 transition-all"
           />
         </div>
 
         {/* Row 2: Select Filters */}
-        <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 pt-1">
+        <div className="grid ds-grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 pt-1">
           
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Aina ya Mtihani</label>
+          <div className="space-y-1.5">
+            <label className="ds-label text-slate-500 block">Aina ya Mtihani</label>
             <select 
               value={selectedType} 
               onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-250 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
+              className="w-full min-h-[44px] bg-slate-50 border border-slate-250 rounded-[10px] px-3 text-[14px] font-medium focus:outline-none focus:ring-1 focus:ring-cyan-500 text-slate-700 cursor-pointer"
             >
               <option value="">Aina Zote</option>
               <option value="Past_Paper">Past Papers (Maswali)</option>
@@ -1724,13 +1725,13 @@ export default function MitihaniView({
                 }, {} as Record<string, DocumentMetadata[]>)
               ).map(([subject, docs]) => (
                 <div key={subject} className="space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+                  <div className="flex items-center gap-2 border-b border-slate-200 pb-2.5">
                     <BookOpen size={18} className="text-cyan-600" />
-                    <h3 className="font-display font-extrabold text-slate-950 text-base uppercase tracking-tight">
-                      {subject} <span className="text-slate-400 font-mono text-xs font-normal">({docs.length} {docs.length === 1 ? 'mtihani' : 'mitihani'})</span>
+                    <h3 className="ds-h3 text-slate-950">
+                      {subject} <span className="text-slate-400 font-mono text-[13px] font-normal">({docs.length} {docs.length === 1 ? 'mtihani' : 'mitihani'})</span>
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 ds-grid">
                     {docs.map((doc, idx) => {
                       const isBookmarked = bookmarkedIds.includes(doc.id);
                       const docAccent = doc.accent || 'border-cyan-200';
@@ -1744,7 +1745,7 @@ export default function MitihaniView({
                         <div 
                           key={doc.id}
                           onClick={() => handleDocClick(doc)}
-                          className="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-sm hover:shadow-md hover:border-cyan-300 transition-all cursor-pointer flex gap-4 min-h-[11rem] h-auto hover:scale-[1.01] group"
+                          className="ds-card bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-cyan-300 transition-all cursor-pointer flex gap-4 min-h-[11rem] h-auto hover:scale-[1.01] group"
                         >
                           {/* Beautiful Book Cover Thumbnail */}
                           {renderBookCover(doc)}
@@ -1870,7 +1871,7 @@ export default function MitihaniView({
                   <div 
                     key={doc.id}
                     onClick={() => handleDocClick(doc)}
-                    className="bg-white border border-slate-200/80 rounded-3xl p-4 shadow-sm hover:shadow-md hover:border-cyan-300 transition-all cursor-pointer flex gap-4 min-h-[11rem] h-auto hover:scale-[1.01] group"
+                    className="ds-card bg-white border border-slate-200/80 shadow-sm hover:shadow-md hover:border-cyan-300 transition-all cursor-pointer flex gap-4 min-h-[11rem] h-auto hover:scale-[1.01] group"
                   >
                     {/* Beautiful Book Cover Thumbnail */}
                     {renderBookCover(doc)}

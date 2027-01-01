@@ -89,19 +89,19 @@ export default function ResultsSelectionsView({
       : SELECTIONS_DIRECTORY.filter((item) => item.category === selectionFilter);
 
   return (
-    <div id="results-selections-view" className="space-y-8 font-sans text-slate-900 pb-12">
+    <div id="results-selections-view" className="ds-stack font-sans text-slate-900 pb-12">
       {/* Header Banner */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-semibold text-[#16803C]">
+      <section className="ds-panel bg-white border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-3 max-w-2xl">
+          <p className="ds-label text-[#16803C]">
             Verified Tanzania Education Authorities · NECTA · TAMISEMI · TCU · NACTVET · HESLB
           </p>
-          <h1 className="font-display font-extrabold text-3xl text-[#0F3D75]">
+          <h1 className="ds-h1 text-[#0F3D75]">
             {activeTab === 'results'
               ? 'Matokeo NECTA 2026 — Examination Results Centre'
               : 'Selections, Universities & Scholarships'}
           </h1>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="ds-body text-slate-600">
             {activeTab === 'results'
               ? 'Viungo rasmi vya matokeo.necta.go.tz na www.necta.go.tz kwa Darasa la Nne (SFNA 2026), Kidato cha Pili (FTNA 2026), Kidato cha Nne (CSEE 2026/2027), PSLE na ACSEE.'
               : 'Check official Form One and Form Five selections, university and college admissions, HESLB higher education loans, Samia Scholarships, and Ministry announcements.'}
@@ -109,11 +109,11 @@ export default function ResultsSelectionsView({
         </div>
 
         {/* Segmented Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-[#F6F8FA] border border-slate-200 rounded-xl shrink-0">
+        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#F6F8FA] border border-slate-200 rounded-xl shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('results')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 rounded-[10px] text-[14px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'results'
                 ? 'bg-[#0F3D75] text-white shadow-xs'
                 : 'text-slate-700 hover:text-[#0F3D75]'
@@ -124,7 +124,7 @@ export default function ResultsSelectionsView({
           <button
             type="button"
             onClick={() => setActiveTab('selections')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+            className={`min-h-[44px] px-4 rounded-[10px] text-[14px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               activeTab === 'selections'
                 ? 'bg-[#16803C] text-white shadow-xs'
                 : 'text-slate-700 hover:text-[#16803C]'
@@ -136,30 +136,30 @@ export default function ResultsSelectionsView({
       </section>
 
       {activeTab === 'results' ? (
-        <div className="space-y-10">
+        <div className="ds-stack">
           {/* 2026 NECTA Dedicated Guides & Direct Links */}
-          <section className="space-y-4">
-            <h2 className="font-display font-bold text-xl text-[#0F3D75]">
+          <section className="space-y-5">
+            <h2 className="ds-h2 text-[#0F3D75]">
               Mwongozo wa Matokeo ya NECTA 2026 (FTNA, SFNA &amp; CSEE)
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 ds-grid">
               {NECTA_2026_GUIDE_LIST.map((guide) => (
                 <article
                   key={guide.slug}
-                  className="bg-[#FFFDF7] rounded-xl border border-[#EFE2A6] p-5 flex flex-col justify-between gap-4"
+                  className="ds-card bg-[#FFFDF7] border border-[#EFE2A6] flex flex-col justify-between gap-4"
                 >
-                  <div className="space-y-2">
-                    <span className="text-xs font-bold text-[#16803C] tabular-nums">
+                  <div className="space-y-2.5">
+                    <span className="ds-label text-[#16803C] tabular-nums">
                       {guide.code} · {guide.yearLabel}
                     </span>
-                    <h3 className="font-display font-bold text-base text-[#0F3D75] leading-snug">
+                    <h3 className="ds-h3 text-[#0F3D75]">
                       {guide.h1}
                     </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    <p className="text-[14px] text-slate-600 leading-relaxed line-clamp-3">
                       {guide.intro}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE2A6]/70">
+                  <div className="ds-btn-group pt-3 border-t border-[#EFE2A6]/70">
                     <a
                       href={getViewHref(guide.view)}
                       onClick={(e) => {

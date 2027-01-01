@@ -470,10 +470,10 @@ export default function Navbar({
           >
             <Logo size="sm" className="sm:h-11 sm:w-11 shrink-0" />
             <div className="leading-snug min-w-0">
-              <span className="font-display font-extrabold text-[13.5px] sm:text-[17px] tracking-tight text-[#0F3D75] whitespace-nowrap block truncate">
+              <span className="font-display font-bold text-[14px] sm:text-[17px] tracking-tight text-[#0F3D75] whitespace-nowrap block truncate">
                 Lupanulla Elimu Hub
               </span>
-              <span className="font-display text-[12px] leading-snug font-semibold italic text-[#16803C] hidden sm:block">
+              <span className="font-sans text-[13px] leading-snug font-medium text-[#16803C] hidden sm:block">
                 {isSw ? 'Kitovu cha Elimu Tanzania' : 'Tanzania Education Hub'}
               </span>
             </div>

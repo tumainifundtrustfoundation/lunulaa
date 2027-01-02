@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import AdminRichContentTab from './AdminRichContentTab';
 import AdminCleanupBackupTab from './AdminCleanupBackupTab';
 import AdminBulkImportTab from './AdminBulkImportTab';
+import AdminBooksBulkImportTab from './AdminBooksBulkImportTab';
 import AdminActionAlertsWidget from './AdminActionAlertsWidget';
 import { isExamDocument } from '../utils/adminOperationsAlerts';
 import { sanitizeRichHtml, extractPlainText } from '../utils/richText';
@@ -3641,6 +3642,17 @@ export default function AdminView({
           CSV Bulk Import (7,000+)
         </button>
         <button
+          onClick={() => setActiveTab('books_bulk_import')}
+          className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'books_bulk_import'
+              ? 'border-[#0F3D75] text-[#0F3D75] font-extrabold bg-blue-50/60 rounded-t-lg'
+              : 'border-transparent text-gray-500 hover:text-gray-900'
+          }`}
+        >
+          <Library size={16} className="text-[#0F3D75]" />
+          Books &amp; Resources CSV Import
+        </button>
+        <button
           onClick={() => setActiveTab('exam_manager')}
           className={`px-4 py-2.5 text-sm font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'exam_manager'
@@ -3861,6 +3873,15 @@ export default function AdminView({
           {/* TAB 0C: TETEA CSV BULK IMPORT */}
           {activeTab === 'bulk_import' && userProfile && (
             <AdminBulkImportTab
+              userProfile={userProfile}
+              onLogAction={logAdminAction}
+              onRefreshDashboard={loadAdminData}
+            />
+          )}
+
+          {/* TAB 0D: BOOKS & LEARNING RESOURCES CSV BULK IMPORT & DEDUPLICATION */}
+          {activeTab === 'books_bulk_import' && userProfile && (
+            <AdminBooksBulkImportTab
               userProfile={userProfile}
               onLogAction={logAdminAction}
               onRefreshDashboard={loadAdminData}

@@ -1404,6 +1404,151 @@ export const checkExistingDocumentIds = async (ids: string[]): Promise<Set<strin
 };
 
 /**
+ * Read-only count of Books/Textbooks stored in the `documents` collection.
+ * Used exclusively by the Books & Learning Resources CSV Bulk Import header.
+ */
+export const countBooksDocuments = async (): Promise<{
+  totalBooks: number | null;
+  approvedBooks: number | null;
+  pendingBooks: number | null;
+}> => {
+  try {
+    const colRef = collection(db, 'documents');
+    const [totalSnap, approvedSnap, pendingSnap] = await Promise.all([
+      getCountFromServer(query(colRef, where('documentType', '==', 'Books'))),
+      getCountFromServer(
+        query(colRef, where('documentType', '==', 'Books'), where('status', '==', 'approved'))
+      ),
+      getCountFromServer(
+        query(colRef, where('documentType', '==', 'Books'), where('status', '==', 'pending'))
+      ),
+    ]);
+    markFirestoreReachable();
+    return {
+      totalBooks: totalSnap.data().count,
+      approvedBooks: approvedSnap.data().count,
+      pendingBooks: pendingSnap.data().count,
+    };
+  } catch (err) {
+    console.warn('countBooksDocuments failed:', err);
+    return { totalBooks: null, approvedBooks: null, pendingBooks: null };
+  }
+};
+
+/**
+ * Strictly READ-ONLY duplicate check against the `documents` collection for Books CSV imports.
+ * Checks deterministic doc IDs, fileId/driveFileId, exact/variant URLs, and bounded Books titles.
+ */
+export const findExistingResourceMatches = async (candidates: {
+  docIds: string[];
+  driveFileIds: string[];
+  urls: string[];
+  normalizeUrl: (url: string, driveFileId?: string | null) => string;
+  normalizeTitle: (title: string) => string;
+  extractDriveId: (rawId?: string, rawUrl?: string) => string | null;
+}): Promise<{
+  existingDocIds: Set<string>;
+  driveIdToDoc: Map<string, { id: string; title: string }>;
+  normalizedUrlToDoc: Map<string, { id: string; title: string }>;
+  normalizedTitleToDoc: Map<string, { id: string; title: string }>;
+}> => {
+  const existingDocIds = new Set<string>();
+  const driveIdToDoc = new Map<string, { id: string; title: string }>();
+  const normalizedUrlToDoc = new Map<string, { id: string; title: string }>();
+  const normalizedTitleToDoc = new Map<string, { id: string; title: string }>();
+
+  const colRef = collection(db, 'documents');
+  const CHUNK_SIZE = 30;
+
+  const registerDoc = (docId: string, data: Record<string, any>) => {
+    const title = String(data.title || docId);
+    existingDocIds.add(docId);
+
+    const rawFileId = typeof data.fileId === 'string' ? data.fileId : '';
+    const rawDriveField = typeof data.driveFileId === 'string' ? data.driveFileId : '';
+    const rawDriveUrl = typeof data.driveUrl === 'string' ? data.driveUrl : '';
+    const rawDownloadUrl = typeof data.downloadUrl === 'string' ? data.downloadUrl : '';
+
+    const extracted =
+      candidates.extractDriveId(rawDriveField, '') ||
+      candidates.extractDriveId(rawFileId, rawDriveUrl) ||
+      candidates.extractDriveId('', rawDownloadUrl);
+    if (extracted && !driveIdToDoc.has(extracted)) {
+      driveIdToDoc.set(extracted, { id: docId, title });
+    }
+
+    for (const candidateUrl of [rawDriveUrl, rawDownloadUrl]) {
+      if (!candidateUrl) continue;
+      const norm = candidates.normalizeUrl(candidateUrl, extracted);
+      if (norm && !normalizedUrlToDoc.has(norm)) {
+        normalizedUrlToDoc.set(norm, { id: docId, title });
+      }
+    }
+
+    const normTitle = candidates.normalizeTitle(title);
+    if (normTitle.length >= 4 && !normalizedTitleToDoc.has(normTitle)) {
+      normalizedTitleToDoc.set(normTitle, { id: docId, title });
+    }
+  };
+
+  const uniqueDocIds = Array.from(new Set(candidates.docIds.filter(Boolean)));
+  if (uniqueDocIds.length > 0) {
+    const foundIds = await checkExistingDocumentIds(uniqueDocIds);
+    foundIds.forEach((id) => existingDocIds.add(id));
+  }
+
+  const uniqueDriveIds = Array.from(new Set(candidates.driveFileIds.filter(Boolean)));
+  const queryInChunks = async (
+    fieldName: 'fileId' | 'driveFileId' | 'driveUrl' | 'downloadUrl',
+    values: string[]
+  ) => {
+    for (let i = 0; i < values.length; i += CHUNK_SIZE) {
+      const chunk = values.slice(i, i + CHUNK_SIZE);
+      try {
+        const snap = await getDocs(query(colRef, where(fieldName, 'in', chunk)));
+        snap.forEach((docSnap) => registerDoc(docSnap.id, docSnap.data() as Record<string, any>));
+      } catch (err) {
+        console.warn(`findExistingResourceMatches(${fieldName}) skipped:`, err);
+      }
+    }
+  };
+
+  if (uniqueDriveIds.length > 0) {
+    await queryInChunks('fileId', uniqueDriveIds);
+    await queryInChunks('driveFileId', uniqueDriveIds);
+  }
+
+  const expandedUrls = new Set<string>();
+  for (const url of candidates.urls) {
+    if (url && /^https?:\/\//i.test(url)) expandedUrls.add(url.trim());
+  }
+  for (const id of uniqueDriveIds) {
+    expandedUrls.add(`https://drive.google.com/file/d/${id}/preview`);
+    expandedUrls.add(`https://drive.google.com/file/d/${id}/view`);
+    expandedUrls.add(`https://drive.google.com/file/d/${id}/view?usp=sharing`);
+  }
+  const uniqueUrls = Array.from(expandedUrls).slice(0, 900);
+  if (uniqueUrls.length > 0) {
+    await queryInChunks('driveUrl', uniqueUrls);
+    await queryInChunks('downloadUrl', uniqueUrls);
+  }
+
+  try {
+    const booksSnap = await getDocs(query(colRef, where('documentType', '==', 'Books'), limit(1000)));
+    booksSnap.forEach((docSnap) => registerDoc(docSnap.id, docSnap.data() as Record<string, any>));
+  } catch (err) {
+    console.warn('findExistingResourceMatches(Books scan) skipped:', err);
+  }
+
+  return {
+    existingDocIds,
+    driveIdToDoc,
+    normalizedUrlToDoc,
+    normalizedTitleToDoc,
+  };
+};
+
+/**
  * Writes a batch of prepared DocumentMetadata records via Firestore writeBatch.
  * Caller guarantees records adhere to firestore.rules bounds and <= 400 docs per call.
  */

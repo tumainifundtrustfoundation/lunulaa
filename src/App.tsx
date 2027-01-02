@@ -1270,11 +1270,11 @@ export default function App() {
             )}
 
             {activeView === 'about' && (
-              <AboutUsView onNavigate={navigateTo} />
+              <AboutUsView onNavigate={navigateTo} language={language} />
             )}
 
             {(activeView === 'privacy-policy' || activeView === 'dmca' || activeView === 'terms') && (
-              <LegalPagesView page={activeView} onNavigate={navigateTo} />
+              <LegalPagesView page={activeView} onNavigate={navigateTo} language={language} />
             )}
 
             {activeView === 'contact' && (
@@ -1283,6 +1283,7 @@ export default function App() {
                 user={user}
                 userProfile={userProfile}
                 initialSubject={contactInitialSubject}
+                language={language}
               />
             )}
 

@@ -4,6 +4,20 @@ import { appToast } from '../utils/appToast';
 
 import RichTextEditor from './LazyRichTextEditor';
 
+function formatExamFileSize(sizeKB?: number, sizeBytes?: number): string {
+  const effectiveKB =
+    typeof sizeKB === 'number' && sizeKB > 0
+      ? sizeKB
+      : typeof sizeBytes === 'number' && sizeBytes > 0
+        ? sizeBytes / 1024
+        : 0;
+  if (effectiveKB <= 0) return 'PDF';
+  if (effectiveKB >= 1024) {
+    return `${(effectiveKB / 1024).toFixed(1)} MB`;
+  }
+  return `${Math.round(effectiveKB)} KB`;
+}
+
 import { 
   FileText, 
   Search, 
@@ -1735,7 +1749,7 @@ export default function MitihaniView({
                     {docs.map((doc, idx) => {
                       const isBookmarked = bookmarkedIds.includes(doc.id);
                       const docAccent = doc.accent || 'border-cyan-200';
-                      const fileKB = doc.sizeKB || 150;
+                      const fileSizeLabel = formatExamFileSize(doc.sizeKB, (doc as any).sizeBytes);
                       const safeTags = Array.isArray(doc.tags) ? doc.tags : [];
                       const typeLabel = doc.type || (safeTags.includes('NECTA') ? 'NECTA' : 'Mock');
                       const isPremium = safeTags.includes('premium') || safeTags.includes('PRO');
@@ -1824,8 +1838,8 @@ export default function MitihaniView({
                             </div>
 
                             <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400 font-bold mt-1.5">
-                              <span className="flex items-center gap-0.5 text-xs">
-                                {fileKB} KB
+                              <span className="flex items-center gap-0.5 text-xs tabular-nums">
+                                {fileSizeLabel}
                               </span>
                               <span className="text-cyan-600 font-extrabold inline-flex items-center gap-0.5 hover:underline">
                                 SOMA &rarr;
@@ -1862,7 +1876,7 @@ export default function MitihaniView({
               {sortedDocs.map((doc, idx) => {
                 const isBookmarked = bookmarkedIds.includes(doc.id);
                 const docAccent = doc.accent || 'border-cyan-200';
-                const fileKB = doc.sizeKB || 150;
+                const fileSizeLabel = formatExamFileSize(doc.sizeKB, (doc as any).sizeBytes);
                 const typeLabel = doc.type || (doc.tags.includes('NECTA') ? 'NECTA' : 'Mock');
                 const isPremium = doc.tags.includes('premium') || doc.tags.includes('PRO');
                 const showNewBadge = isRecentlyPosted((doc as any).createdAt || doc.year, idx);
@@ -1950,8 +1964,8 @@ export default function MitihaniView({
                       </div>
 
                       <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400 font-bold mt-1.5">
-                        <span className="flex items-center gap-0.5 text-xs">
-                          {fileKB} KB
+                        <span className="flex items-center gap-0.5 text-xs tabular-nums">
+                          {fileSizeLabel}
                         </span>
                         <span className="text-cyan-600 font-extrabold inline-flex items-center gap-0.5 hover:underline">
                           SOMA &rarr;
@@ -2784,7 +2798,9 @@ export default function MitihaniView({
                   </div>
                   <div className="space-y-0.5">
                     <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Ukubwa</span>
-                    <span className="text-slate-900 font-black text-xs sm:text-sm">{(quickViewDoc.sizeKB ? (quickViewDoc.sizeKB / 1024).toFixed(1) : '1.2')} MB</span>
+                    <span className="text-slate-900 font-black text-xs sm:text-sm tabular-nums">
+                      {formatExamFileSize(quickViewDoc.sizeKB, (quickViewDoc as any).sizeBytes)}
+                    </span>
                   </div>
                   <div className="space-y-0.5">
                     <span className="text-xs text-slate-400 font-bold uppercase tracking-wider block">Kiwango</span>

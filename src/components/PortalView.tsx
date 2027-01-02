@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   X,
   Mail,
+  ChevronDown,
 } from 'lucide-react';
 import {
   EDUCATION_CATEGORIES,
@@ -157,6 +158,7 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
     initialCachedNews || []
   );
   const [loadingNews, setLoadingNews] = useState(!initialCachedNews);
+  const [showMoreServices, setShowMoreServices] = useState(false);
 
   const isAdmin = userProfile?.role === 'admin' || userProfile?.role === 'super_admin';
   const heroSectionRef = useRef<HTMLElement>(null);
@@ -671,6 +673,56 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         </div>
       </motion.section>
       </div>
+
+      {/* ── 1A. NJIA ZA HARAKA (VIPAUMBELE 4 VIKUU) ── */}
+      <nav aria-label={isSw ? 'Huduma kuu za haraka' : 'Quick core services'} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          {
+            id: 'masomo',
+            icon: BookOpen,
+            title: isSw ? 'Notisi za Masomo' : 'Study Notes',
+            desc: isSw ? 'Msingi hadi A-Level' : 'Primary to A-Level',
+          },
+          {
+            id: 'mitihani',
+            icon: FileText,
+            title: isSw ? 'Mitihani (NECTA)' : 'Past Papers',
+            desc: isSw ? 'PSLE, FTNA, CSEE, ACSEE' : 'NECTA, Mock & Answers',
+          },
+          {
+            id: 'library',
+            icon: GraduationCap,
+            title: isSw ? 'Maktaba ya PDF' : 'PDF Library',
+            desc: isSw ? 'Vitabu & miongozo' : 'Textbooks & guides',
+          },
+          {
+            id: 'results',
+            icon: Award,
+            title: isSw ? 'Matokeo 2026' : 'NECTA Results',
+            desc: isSw ? 'Matokeo & uchaguzi' : 'Results & selections',
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <a
+              key={item.id}
+              href={getViewHref(item.id)}
+              onClick={(e) => handleAnchorClick(e, item.id)}
+              className="group bg-white rounded-xl border border-[#EFE2A6] hover:border-[#0F3D75] p-3.5 sm:p-4 flex items-center gap-3 transition-colors shadow-2xs"
+            >
+              <div className="w-10 h-10 rounded-lg bg-[#EDF4FC] text-[#0F3D75] group-hover:bg-[#0F3D75] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                <Icon size={20} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] sm:text-[15px] font-bold text-slate-900 truncate group-hover:text-[#0F3D75]">
+                  {item.title}
+                </p>
+                <p className="text-[12px] text-slate-500 truncate">{item.desc}</p>
+              </div>
+            </a>
+          );
+        })}
+      </nav>
 
       {/* ── 1B. LOGGED-IN MEMBER HUB (1. Videos, 2. Hidden Docs, 3. Books for Sale, 4. Teacher Docs) ── */}
       {userProfile && (
@@ -1345,7 +1397,39 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         )}
       </section>
 
-      {/* ── 6. KITUO CHA WALIMU NA ZANA ZA WANAFUNZI ── */}
+      {/* ── 6. HUDUMA ZAIDI (WALIMU, ZANA & SCHOOL PORTAL) ── */}
+      <div className="space-y-4">
+        <div className="bg-white rounded-2xl border border-[#EFE2A6] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="ds-h3 text-slate-900">
+              {isSw ? 'Huduma Zaidi — Walimu, Zana & School Portal' : 'More Services — Teachers, Tools & School Portal'}
+            </h2>
+            <p className="text-[14px] text-slate-600">
+              {isSw
+                ? 'Maandalio ya somo, Schemes of Work, Kamusi, Kikokotoo cha Division, Scholarships, Duka na Mfumo wa Shule.'
+                : 'Lesson plans, Schemes of Work, Dictionary, Division Calculator, Scholarships, Store and School Portal.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={showMoreServices}
+            onClick={() => setShowMoreServices((prev) => !prev)}
+            className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white shrink-0 cursor-pointer"
+          >
+            <span>
+              {showMoreServices
+                ? isSw ? 'Ficha Huduma Zaidi' : 'Hide More Services'
+                : isSw ? 'Fungua Huduma Zaidi' : 'Explore More Services'}
+            </span>
+            <ChevronDown
+              size={16}
+              className={`shrink-0 transition-transform duration-200 ${showMoreServices ? 'rotate-180' : ''}`}
+            />
+          </button>
+        </div>
+
+        {showMoreServices && (
+          <div className="space-y-6">
       <section aria-labelledby="tools-and-teachers-heading" className="grid grid-cols-1 lg:grid-cols-12 ds-grid overflow-x-clip">
         <ScrollReveal direction="right" distance={16} className="lg:col-span-5 ds-panel bg-[#0F3D75] text-white flex flex-col justify-between gap-6">
           <div className="space-y-4">
@@ -1577,6 +1661,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
           </div>
         </div>
       </ScrollReveal>
+          </div>
+        )}
+      </div>
 
       {/* ── 7. JARIDA LA TAARIFA ── */}
       <ScrollReveal

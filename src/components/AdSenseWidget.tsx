@@ -49,17 +49,63 @@ export default function AdSenseWidget({
       document.head.appendChild(script);
     }
 
+    const containerEl = insRef.current?.parentElement;
     const insEl = insRef.current;
     if (!insEl || pushedRef.current || insEl.getAttribute('data-adsbygoogle-status')) {
       return;
     }
 
-    pushedRef.current = true;
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch {
-      // AdSense push can throw in sandboxed/ad-blocked environments; fail silently.
-    }
+    let cancelled = false;
+    let rafId = 0;
+    let resizeObserver: ResizeObserver | null = null;
+
+    const tryPushAd = (): boolean => {
+      if (cancelled || pushedRef.current || !insEl.isConnected) {
+        return true;
+      }
+      if (insEl.getAttribute('data-adsbygoogle-status')) {
+        pushedRef.current = true;
+        return true;
+      }
+
+      const rect = insEl.getBoundingClientRect();
+      const isVisible = insEl.offsetParent !== null && rect.width > 0;
+
+      if (!isVisible) {
+        return false;
+      }
+
+      pushedRef.current = true;
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch {
+        // AdSense push can throw in sandboxed/ad-blocked environments; fail silently.
+      }
+      return true;
+    };
+
+    rafId = window.requestAnimationFrame(() => {
+      if (tryPushAd() || cancelled) return;
+
+      if (typeof ResizeObserver !== 'undefined' && containerEl) {
+        resizeObserver = new ResizeObserver(() => {
+          if (tryPushAd() && resizeObserver) {
+            resizeObserver.disconnect();
+            resizeObserver = null;
+          }
+        });
+        resizeObserver.observe(containerEl);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+    };
   }, [adClientId, adSlotId]);
 
   return (
@@ -70,7 +116,7 @@ export default function AdSenseWidget({
       <ins
         ref={insRef}
         className="adsbygoogle"
-        style={{ display: 'block', ...style }}
+        style={{ display: 'block', width: '100%', ...style }}
         data-ad-client={adClientId}
         data-ad-slot={adSlotId}
         data-ad-format={format}

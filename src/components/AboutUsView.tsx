@@ -20,9 +20,11 @@ import { PAYMENT_PHONE, PAYMENT_PHONE_INTL } from '../utils/paymentConfig';
 
 interface AboutUsViewProps {
   onNavigate: (view: string, id?: string) => void;
+  language?: 'sw' | 'en';
 }
 
-export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
+export default function AboutUsView({ onNavigate, language = 'sw' }: AboutUsViewProps) {
+  const isSw = language === 'sw';
   const [aboutIntro, setAboutIntro] = useState<SiteContentEntry | null>(null);
   const [cmsFaqs, setCmsFaqs] = useState<SiteContentEntry[]>([]);
 
@@ -36,13 +38,44 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
     });
     return () => { active = false; };
   }, []);
+
   const officialPartners = [
-    { name: 'NECTA — National Examinations Council of Tanzania', url: 'https://www.necta.go.tz/' },
-    { name: 'TIE — Tanzania Institute of Education', url: 'https://www.tie.go.tz/' },
-    { name: 'PO-RALG (OR-TAMISEMI) — Selections Portal', url: 'https://selform.tamisemi.go.tz/' },
-    { name: 'TCU — Tanzania Commission for Universities', url: 'https://www.tcu.go.tz/' },
-    { name: 'NACTVET — Technical & Vocational Education', url: 'https://www.nactvet.go.tz/' },
-    { name: 'HESLB — Higher Education Students’ Loans Board', url: 'https://olas.heslb.go.tz/' },
+    {
+      name: isSw
+        ? 'NECTA — Baraza la Mitihani la Tanzania'
+        : 'NECTA — National Examinations Council of Tanzania',
+      url: 'https://www.necta.go.tz/',
+    },
+    {
+      name: isSw
+        ? 'TIE — Taasisi ya Elimu Tanzania'
+        : 'TIE — Tanzania Institute of Education',
+      url: 'https://www.tie.go.tz/',
+    },
+    {
+      name: isSw
+        ? 'OR-TAMISEMI — Mfumo wa Uchaguzi wa Wanafunzi'
+        : 'PO-RALG (OR-TAMISEMI) — Selections Portal',
+      url: 'https://selform.tamisemi.go.tz/',
+    },
+    {
+      name: isSw
+        ? 'TCU — Tume ya Vyuo Vikuu Tanzania'
+        : 'TCU — Tanzania Commission for Universities',
+      url: 'https://www.tcu.go.tz/',
+    },
+    {
+      name: isSw
+        ? 'NACTVET — Baraza la Elimu ya Ufundi na Mafunzo ya Ufundi Stadi'
+        : 'NACTVET — Technical & Vocational Education',
+      url: 'https://www.nactvet.go.tz/',
+    },
+    {
+      name: isSw
+        ? 'HESLB — Bodi ya Mikopo ya Wanafunzi wa Elimu ya Juu'
+        : 'HESLB — Higher Education Students’ Loans Board',
+      url: 'https://olas.heslb.go.tz/',
+    },
   ];
 
   return (
@@ -53,11 +86,13 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
           <div className="flex items-center gap-3">
             <Logo size="md" />
             <p className="ds-label text-[#16803C]">
-              About Lupanulla Elimu Hub
+              {isSw ? 'Kuhusu Lupanulla Elimu Hub' : 'About Lupanulla Elimu Hub'}
             </p>
           </div>
           <h1 className="ds-h1 text-[#0F3D75] text-balance">
-            Built to Make Quality Tanzanian Education Accessible to Every Learner
+            {isSw
+              ? 'Imejengwa Kufikisha Elimu Bora ya Tanzania kwa Kila Mwanafunzi'
+              : 'Built to Make Quality Tanzanian Education Accessible to Every Learner'}
           </h1>
           {aboutIntro ? (
             <RichTextRenderer
@@ -67,7 +102,9 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
             />
           ) : (
             <p className="ds-body text-slate-600">
-              Lupanulla Elimu Hub is a comprehensive digital education resource centre serving students, teachers, parents, and institutions across Tanzania—bringing together curriculum-aligned notes, national and regional examination papers, verified NECTA &amp; TAMISEMI portals, teachers&rsquo; planning tools, and interactive revision utilities in one clear platform.
+              {isSw
+                ? 'Lupanulla Elimu Hub ni kituo kamili cha kidijitali cha rasilimali za elimu kinachowahudumia wanafunzi, walimu, wazazi, na taasisi kote Tanzania — kikiunganisha notisi za mtaala wa TIE, mitihani ya taifa na ya mikoa, viungo rasmi vya NECTA na TAMISEMI, nyenzo za walimu, na zana za marudio katika sehemu moja iliyo wazi.'
+                : 'Lupanulla Elimu Hub is a comprehensive digital education resource centre serving students, teachers, parents, and institutions across Tanzania—bringing together curriculum-aligned notes, national and regional examination papers, verified NECTA & TAMISEMI portals, teachers’ planning tools, and interactive revision utilities in one clear platform.'}
             </p>
           )}
           <div className="ds-btn-group pt-2">
@@ -76,7 +113,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               onClick={() => onNavigate('library')}
               className="ds-btn bg-[#0F3D75] hover:bg-[#0B2D57] text-white cursor-pointer"
             >
-              <span>Explore Resource Library</span>
+              <span>{isSw ? 'Gundua Maktaba ya Rasilimali' : 'Explore Resource Library'}</span>
               <ArrowRight size={16} />
             </button>
             <button
@@ -84,7 +121,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               onClick={() => onNavigate('feedback')}
               className="ds-btn border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 cursor-pointer"
             >
-              <span>Send Feedback</span>
+              <span>{isSw ? 'Tuma Maoni' : 'Send Feedback'}</span>
             </button>
           </div>
         </div>
@@ -92,7 +129,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
         <div className="lg:col-span-5 rounded-xl overflow-hidden border border-slate-200 aspect-[4/3]">
           <img
             src="/images/news-campus.jpg"
-            alt="Tanzanian higher education campus walkway"
+            alt={isSw ? 'Mazingira ya chuo kikuu Tanzania' : 'Tanzanian higher education campus walkway'}
             width={800}
             height={600}
             loading="lazy"
@@ -108,18 +145,24 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
         {[
           {
             icon: BookOpen,
-            title: 'Complete Academic Coverage',
-            desc: 'Structured resources from Nursery and Primary (Standard I–VII) through Secondary O-Level, A-Level, NACTVET Colleges, Universities, VETA, and Professional Courses.',
+            title: isSw ? 'Ngazi Zote za Elimu' : 'Complete Academic Coverage',
+            desc: isSw
+              ? 'Rasilimali zilizopangwa kuanzia Awali na Msingi (Darasa I–VII), Sekondari O-Level, A-Level, Vyuo vya NACTVET, Vyuo Vikuu, VETA, hadi kozi za kitaaluma.'
+              : 'Structured resources from Nursery and Primary (Standard I–VII) through Secondary O-Level, A-Level, NACTVET Colleges, Universities, VETA, and Professional Courses.',
           },
           {
             icon: Users,
-            title: 'Empowering Tanzanian Teachers',
-            desc: 'Dedicated competence-based Lesson Plans, Schemes of Work, Academic Reports, Assessment Tools, and automated class results processing.',
+            title: isSw ? 'Kuwaimarisha Walimu wa Tanzania' : 'Empowering Tanzanian Teachers',
+            desc: isSw
+              ? 'Maandalio ya somo (Lesson Plans), mipango ya kazi (Schemes of Work), ripoti za taaluma, zana za tathmini, na uchakataji wa matokeo ya darasa.'
+              : 'Dedicated competence-based Lesson Plans, Schemes of Work, Academic Reports, Assessment Tools, and automated class results processing.',
           },
           {
             icon: ShieldCheck,
-            title: 'Verified Academic Guidance',
-            desc: 'Direct, verified links to official Tanzanian examination, admission, and student loan authorities—eliminating misinformation during critical results and selection windows.',
+            title: isSw ? 'Mwongozo wa Kitaaluma Uliothibitishwa' : 'Verified Academic Guidance',
+            desc: isSw
+              ? 'Viungo vya moja kwa moja vilivyothibitishwa kwenda mamlaka rasmi za mitihani, udahili, na mikopo ya wanafunzi — kuepusha taarifa zisizo sahihi.'
+              : 'Direct, verified links to official Tanzanian examination, admission, and student loan authorities—eliminating misinformation during critical results and selection windows.',
           },
         ].map((pillar) => {
           const Icon = pillar.icon;
@@ -144,11 +187,13 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
           <div className="flex items-center gap-2.5 text-[#0F3D75]">
             <GraduationCap size={22} />
             <h2 className="ds-h2 text-slate-900">
-              Official Tanzanian Education Authorities
+              {isSw ? 'Mamlaka Rasmi za Elimu Tanzania' : 'Official Tanzanian Education Authorities'}
             </h2>
           </div>
           <p className="ds-body text-slate-600">
-            We reference and link directly to official government examination and accreditation portals for student verification:
+            {isSw
+              ? 'Tunarejelea na kuweka viungo vya moja kwa moja kwenda tovuti rasmi za serikali za mitihani na ithibati kwa ajili ya uhakiki wa wanafunzi:'
+              : 'We reference and link directly to official government examination and accreditation portals for student verification:'}
           </p>
           <ul className="divide-y divide-slate-100 border-t border-slate-100">
             {officialPartners.map((partner) => (
@@ -163,7 +208,7 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
                   rel="noopener noreferrer"
                   className="text-[14px] font-semibold text-[#0F3D75] hover:underline inline-flex items-center gap-1 shrink-0"
                 >
-                  Visit <ExternalLink size={13} />
+                  {isSw ? 'Tembelea' : 'Visit'} <ExternalLink size={13} />
                 </a>
               </li>
             ))}
@@ -172,12 +217,18 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
 
         <div className="ds-panel bg-[#0F3D75] text-white flex flex-col justify-between gap-6">
           <div className="space-y-3">
-            <p className="ds-label text-[#86EFAC]">Contact &amp; Editorial Desk</p>
+            <p className="ds-label text-[#86EFAC]">
+              {isSw ? 'Mawasiliano & Dawati la Uhariri' : 'Contact & Editorial Desk'}
+            </p>
             <h2 className="ds-h2 text-white">
-              Partner With Us or Submit Materials
+              {isSw
+                ? 'Shirikiana Nasi au Wasilisha Rasilimali'
+                : 'Partner With Us or Submit Materials'}
             </h2>
             <p className="ds-body text-blue-100">
-              Schools, teachers, authors, and educational organizations can share regional mock exams, study notes, or inquiries with our editorial team in Dar es Salaam, Tanzania.
+              {isSw
+                ? 'Shule, walimu, waandishi, na taasisi za elimu wanaweza kutuma mitihani ya mock ya mikoa, notisi za masomo, au maulizo kwa timu yetu ya uhariri Dar es Salaam, Tanzania.'
+                : 'Schools, teachers, authors, and educational organizations can share regional mock exams, study notes, or inquiries with our editorial team in Dar es Salaam, Tanzania.'}
             </p>
           </div>
 
@@ -210,7 +261,9 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] font-semibold transition-colors"
             >
               <MessageCircle size={16} className="shrink-0" />
-              <span>Join Official WhatsApp Education Channel</span>
+              <span>
+                {isSw ? 'Jiunge na Channel Rasmi ya WhatsApp' : 'Join Official WhatsApp Education Channel'}
+              </span>
             </a>
             <a
               href="https://t.me/lupanullaelimuhub"
@@ -219,7 +272,9 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
               className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] font-semibold transition-colors"
             >
               <MessageCircle size={16} className="shrink-0" />
-              <span>Join Official Telegram Education Channel</span>
+              <span>
+                {isSw ? 'Jiunge na Channel Rasmi ya Telegram' : 'Join Official Telegram Education Channel'}
+              </span>
             </a>
           </div>
         </div>
@@ -231,7 +286,9 @@ export default function AboutUsView({ onNavigate }: AboutUsViewProps) {
           <div className="flex items-center gap-2.5 text-[#0F3D75]">
             <HelpCircle size={22} className="text-[#16803C]" />
             <h2 className="ds-h2 text-slate-900">
-              Frequently Asked Questions &amp; Information Guides
+              {isSw
+                ? 'Maswali Yanayoulizwa Mara kwa Mara & Miongozo'
+                : 'Frequently Asked Questions & Information Guides'}
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 ds-grid">

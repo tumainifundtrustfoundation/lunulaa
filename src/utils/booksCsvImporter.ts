@@ -193,7 +193,31 @@ export const BOOKS_CSV_FIELD_SPECS: BooksCsvFieldSpec[] = [
     key: 'subject',
     label: 'Subject',
     required: true,
-    aliases: ['subject', 'somo', 'course', 'discipline', 'topic_subject'],
+    helper: 'Auto-detects Subject, Subject Name, Somo, Jina la Somo; clear titles suggested if blank',
+    aliases: [
+      'subject',
+      'subject_name',
+      'subject name',
+      'subject_title',
+      'subject title',
+      'somo',
+      'jina_la_somo',
+      'jina la somo',
+      'masomo',
+      'academic_subject',
+      'academic subject',
+      'course_name',
+      'course name',
+      'course',
+      'discipline',
+      'topic_subject',
+      'topic subject',
+      'learning_area',
+      'learning area',
+      'module',
+      'field_of_study',
+      'field of study',
+    ],
   },
   {
     key: 'resourceCategory',
@@ -325,6 +349,59 @@ export type DuplicateKind =
   | 'db_drive_id'
   | 'db_url';
 
+export const COMMON_BOOK_SUBJECTS: string[] = [
+  'Mathematics',
+  'Basic Mathematics',
+  'Advanced Mathematics',
+  'Additional Mathematics',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'English Language',
+  'Kiswahili',
+  'Civics',
+  'Civic & Moral Education',
+  'History',
+  'Geography',
+  'Commerce',
+  'Book-Keeping',
+  'Economics',
+  'Accountancy',
+  'General Studies',
+  'Science & Technology',
+  'Social Studies',
+  'Information & Computer Studies (ICS)',
+  'Agriculture',
+  'Vocational Skills',
+  'Nutrition & Home Economics',
+  'Business Studies',
+  'Business Administration',
+  'Engineering Science',
+  'Engineering & Technical',
+  'Education & Pedagogy',
+  'Law & Governance',
+  'Bible Knowledge',
+  'Islamic Knowledge',
+  'French',
+  'Arabic',
+  'Chinese',
+  'Fine Art',
+  'Theatre Arts',
+  'Music',
+  'Physical Education',
+  'Health & Environment',
+  'General Education',
+];
+
+export type SubjectResolutionSource = 'csv' | 'suggested' | 'manual' | 'ambiguous' | 'missing';
+
+export interface SubjectSuggestionResult {
+  subject: string | null;
+  status: 'suggested' | 'ambiguous' | 'missing';
+  reason: string;
+  candidates: string[];
+}
+
 export interface ParsedBookRow {
   rowNumber: number;
   rawTitle: string;
@@ -340,7 +417,11 @@ export interface ParsedBookRow {
   categorySlug: EducationCategorySlug;
   educationLevel: string;
   classOrForm: string;
+  csvSubject: string;
   subject: string;
+  subjectSource: SubjectResolutionSource;
+  subjectNote?: string;
+  subjectAmbiguousCandidates?: string[];
   resourceType: ResourceType;
   legacyDocumentType: 'Books' | 'Notes' | 'Past Papers';
   examinationType: string;
@@ -375,6 +456,12 @@ export interface BooksDatasetSummary {
   csvDuplicates: number;
   dbDuplicates: number;
   possibleTitleDuplicates: number;
+  subjectStats: {
+    fromCsv: number;
+    suggested: number;
+    manual: number;
+    needsReview: number;
+  };
   bySource: {
     google_drive: number;
     vercel_blob: number;
@@ -476,6 +563,17 @@ export function parseBooksCsv(rawText: string): { headers: string[]; rows: strin
   return { headers, rows };
 }
 
+const FUZZY_EXCLUDED_ALIASES = new Set([
+  'name',
+  'type',
+  'link',
+  'note',
+  'notes',
+  'file',
+  'source',
+  'year',
+]);
+
 export function autoDetectBooksColumnMapping(headers: string[]): BooksCsvColumnMapping {
   const mapping: BooksCsvColumnMapping = {};
   const normalizedHeaders = headers.map((h) => ({ raw: h, norm: normalizeHeader(h) }));
@@ -497,9 +595,12 @@ export function autoDetectBooksColumnMapping(headers: string[]): BooksCsvColumnM
     if (mapping[spec.key]) continue;
     for (const alias of spec.aliases) {
       const aliasNorm = normalizeHeader(alias);
-      if (aliasNorm.length < 4) continue;
+      if (aliasNorm.length < 4 || FUZZY_EXCLUDED_ALIASES.has(aliasNorm)) continue;
       const hit = normalizedHeaders.find(
-        (h) => !usedHeaders.has(h.raw) && (h.norm.includes(aliasNorm) || aliasNorm.includes(h.norm))
+        (h) =>
+          !usedHeaders.has(h.raw) &&
+          h.norm.length >= 4 &&
+          (h.norm.includes(aliasNorm) || aliasNorm.includes(h.norm))
       );
       if (hit) {
         mapping[spec.key] = hit.raw;
@@ -512,25 +613,77 @@ export function autoDetectBooksColumnMapping(headers: string[]): BooksCsvColumnM
   return mapping;
 }
 
+function isGoogleDriveHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === 'drive.google.com' ||
+    host === 'docs.google.com' ||
+    host === 'drive.usercontent.google.com' ||
+    host === 'lh3.googleusercontent.com'
+  );
+}
+
+export function isGoogleDriveFolderUrl(rawUrl?: string): boolean {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return isGoogleDriveHost(parsed.hostname) && /\/drive\/(?:u\/\d+\/)?folders\//i.test(parsed.pathname);
+  } catch {
+    return /drive\.google\.com\/.*\/folders\//i.test(trimmed);
+  }
+}
+
+export function parseSafeHttpUrl(rawUrl?: string): { url: URL; normalized: string } | null {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (!parsed.hostname || parsed.username || parsed.password) return null;
+    return { url: parsed, normalized: parsed.href };
+  } catch {
+    return null;
+  }
+}
+
 export function extractBookDriveFileId(rawId?: string, rawUrl?: string): string | null {
   const candidateId = (rawId || '').trim();
   if (candidateId && /^[a-zA-Z0-9_-]{10,120}$/.test(candidateId) && !candidateId.includes('http')) {
     return candidateId;
   }
 
-  const combined = `${candidateId} ${(rawUrl || '').trim()}`;
   const patterns = [
     /\/file\/d\/([a-zA-Z0-9_-]{10,120})/,
     /\/d\/([a-zA-Z0-9_-]{10,120})/,
     /[?&]id=([a-zA-Z0-9_-]{10,120})/,
     /\/open\?id=([a-zA-Z0-9_-]{10,120})/,
   ];
-  for (const pattern of patterns) {
-    const match = combined.match(pattern);
-    if (match?.[1]) return match[1];
+
+  // If rawId itself happens to be a Google Drive URL, extract from it only when on a Google host
+  if (candidateId && /^https?:\/\//i.test(candidateId)) {
+    const parsedIdUrl = parseSafeHttpUrl(candidateId);
+    if (parsedIdUrl && isGoogleDriveHost(parsedIdUrl.url.hostname) && !isGoogleDriveFolderUrl(candidateId)) {
+      for (const pattern of patterns) {
+        const match = parsedIdUrl.normalized.match(pattern);
+        if (match?.[1]) return match[1];
+      }
+    }
   }
 
-  if (candidateId && /^[a-zA-Z0-9_-]{6,120}$/.test(candidateId) && !candidateId.includes('http')) {
+  // Only extract Drive IDs from rawUrl when hostname is actually Google Drive/Docs
+  const trimmedUrl = (rawUrl || '').trim();
+  if (trimmedUrl) {
+    const parsed = parseSafeHttpUrl(trimmedUrl);
+    if (parsed && isGoogleDriveHost(parsed.url.hostname) && !isGoogleDriveFolderUrl(trimmedUrl)) {
+      for (const pattern of patterns) {
+        const match = parsed.normalized.match(pattern);
+        if (match?.[1]) return match[1];
+      }
+    }
+  }
+
+  if (candidateId && /^[a-zA-Z0-9_-]{6,120}$/.test(candidateId) && !candidateId.includes('http') && !candidateId.includes('/') && !candidateId.includes('.')) {
     return candidateId;
   }
   return null;
@@ -543,7 +696,8 @@ export function detectBookFileSource(
   fallback: BookFileSourceType | 'auto' = 'auto'
 ): BookFileSourceType {
   const sourceLower = (rawSourceType || '').trim().toLowerCase();
-  const urlLower = (rawUrl || '').trim().toLowerCase();
+  const parsedUrl = parseSafeHttpUrl(rawUrl);
+  const hostLower = parsedUrl?.url.hostname.toLowerCase() || '';
 
   if (sourceLower.includes('drive') || sourceLower.includes('gdrive') || sourceLower.includes('google')) {
     return 'google_drive';
@@ -555,10 +709,10 @@ export function detectBookFileSource(
     return 'direct_pdf';
   }
 
-  if (driveFileId || urlLower.includes('drive.google.com') || urlLower.includes('docs.google.com')) {
+  if (driveFileId || (hostLower && isGoogleDriveHost(hostLower))) {
     return 'google_drive';
   }
-  if (urlLower.includes('blob.vercel-storage.com')) {
+  if (hostLower.endsWith('.blob.vercel-storage.com') || hostLower === 'blob.vercel-storage.com') {
     return 'vercel_blob';
   }
   if (fallback !== 'auto') {
@@ -585,15 +739,22 @@ export function normalizeResourceUrl(rawUrl: string, driveFileId?: string | null
     return `https://drive.google.com/file/d/${detectedDrive}`;
   }
   if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
+  const parsedInfo = parseSafeHttpUrl(trimmed);
+  if (parsedInfo) {
+    const parsed = parsedInfo.url;
     const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
     const pathname = parsed.pathname.replace(/\/+$/, '');
-    const search = parsed.searchParams.toString();
+    const filteredParams = new URLSearchParams();
+    parsed.searchParams.forEach((value, key) => {
+      if (!/^utm_/i.test(key) && key.toLowerCase() !== 'usp') {
+        filteredParams.append(key, value);
+      }
+    });
+    filteredParams.sort();
+    const search = filteredParams.toString();
     return `${parsed.protocol.toLowerCase()}//${host}${pathname}${search ? `?${search}` : ''}`;
-  } catch {
-    return trimmed.toLowerCase().replace(/\/+$/, '');
   }
+  return trimmed.toLowerCase().replace(/#.*$/, '').replace(/\/+$/, '');
 }
 
 export function normalizeTitleForComparison(title: string): string {
@@ -777,6 +938,286 @@ function escapeSimpleHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
+const GENERAL_OR_TEACHER_TRAINING_PATTERNS: RegExp[] = [
+  /\bteacher[\s_-]*training\b/i,
+  /\bteacher[\s_-]*education\b/i,
+  /\bteacher[\s_-]*college\b/i,
+  /\bdiploma[\s_-]*in[\s_-]*education\b/i,
+  /\bcertificate[\s_-]*in[\s_-]*education\b/i,
+  /\bbachelor[\s_-]*of[\s_-]*education\b/i,
+  /\beducation[\s_-]*policy\b/i,
+  /\bsera[\s_-]*ya[\s_-]*elimu\b/i,
+  /\bcurriculum[\s_-]*(?:framework|overview|reform|review|guide)\b/i,
+  /\b(?:national|competence[\s_-]*based|general)[\s_-]*curriculum\b/i,
+  /\bmtaala\b/i,
+  /\bassessment[\s_-]*framework\b/i,
+  /\ball[\s_-]*subjects\b/i,
+  /\bmasomo[\s_-]*yote\b/i,
+  /\bcombined[\s_-]*subjects\b/i,
+  /\bmulti[\s_-]*subject\b/i,
+  /\bualimu\b/i,
+  /\bpedagogy\b/i,
+  /\bteaching[\s_-]*methods\b/i,
+  /\bschool[\s_-]*management\b/i,
+  /\bacademic[\s_-]*calendar\b/i,
+  /\btimetable\b/i,
+  /\borientation[\s_-]*guide\b/i,
+  /\bgeneral[\s_-]*handbook\b/i,
+];
+
+interface SubjectMatchRule {
+  subject: string;
+  patterns: RegExp[];
+  supersedes?: string[];
+}
+
+const SUBJECT_MATCH_RULES: SubjectMatchRule[] = [
+  {
+    subject: 'Additional Mathematics',
+    patterns: [/\badditional[\s_-]*math(?:ematics)?\b/i],
+    supersedes: ['Mathematics'],
+  },
+  {
+    subject: 'Basic Mathematics',
+    patterns: [/\bbasic[\s_-]*math(?:ematics)?\b/i, /\bb[\s_-]*math\b/i],
+    supersedes: ['Mathematics'],
+  },
+  {
+    subject: 'Advanced Mathematics',
+    patterns: [/\badvanced[\s_-]*math(?:ematics)?\b/i],
+    supersedes: ['Mathematics'],
+  },
+  {
+    subject: 'Mathematics',
+    patterns: [/\bmathematics\b/i, /\bhisabati\b/i, /\bmaths\b/i],
+  },
+  {
+    subject: 'Physics',
+    patterns: [/\bphysics\b/i, /\bfizikia\b/i],
+  },
+  {
+    subject: 'Chemistry',
+    patterns: [/\bchemistry\b/i, /\bkemia\b/i],
+  },
+  {
+    subject: 'Biology',
+    patterns: [/\bbiology\b/i, /\bbaiolojia\b/i],
+  },
+  {
+    subject: 'English Language',
+    patterns: [/\benglish(?:[\s_-]*language)?\b/i, /\bkiingereza\b/i],
+  },
+  {
+    subject: 'Kiswahili',
+    patterns: [/\bkiswahili\b/i, /\bswahili\b/i],
+  },
+  {
+    subject: 'Civic & Moral Education',
+    patterns: [/\bcivic(?:s)?[\s_-]*(?:and|&)[\s_-]*moral(?:s)?(?:[\s_-]*education)?\b/i, /\buraia[\s_-]*na[\s_-]*maadili\b/i],
+    supersedes: ['Civics'],
+  },
+  {
+    subject: 'Civics',
+    patterns: [/\bcivics\b/i, /\buraia\b/i],
+  },
+  {
+    subject: 'History',
+    patterns: [/\bhistory\b/i, /\bhistoria\b/i],
+  },
+  {
+    subject: 'Geography',
+    patterns: [/\bgeography\b/i, /\bjiografia\b/i],
+  },
+  {
+    subject: 'Commerce',
+    patterns: [/\bcommerce\b/i, /\bbiashara\b/i],
+  },
+  {
+    subject: 'Book-Keeping',
+    patterns: [/\bbook[\s_-]*keeping\b/i, /\butunzaji[\s_-]*wa[\s_-]*fedha\b/i],
+  },
+  {
+    subject: 'Economics',
+    patterns: [/\beconomics\b/i, /\buchumi\b/i],
+  },
+  {
+    subject: 'Accountancy',
+    patterns: [/\baccountancy\b/i, /\baccounting\b/i, /\buhasibu\b/i],
+  },
+  {
+    subject: 'General Studies',
+    patterns: [/\bgeneral[\s_-]*studies\b/i],
+  },
+  {
+    subject: 'Science & Technology',
+    patterns: [/\bscience[\s_-]*(?:and|&)[\s_-]*technology\b/i, /\bsayansi[\s_-]*na[\s_-]*teknolojia\b/i],
+  },
+  {
+    subject: 'Social Studies',
+    patterns: [/\bsocial[\s_-]*studies\b/i, /\bmaarifa[\s_-]*ya[\s_-]*jamii\b/i],
+  },
+  {
+    subject: 'Information & Computer Studies (ICS)',
+    patterns: [
+      /\binformation[\s_-]*(?:and|&)[\s_-]*computer[\s_-]*studies\b/i,
+      /\bcomputer[\s_-]*studies\b/i,
+      /\bcomputer[\s_-]*science\b/i,
+      /\btehama\b/i,
+      /\bict\b/i,
+    ],
+  },
+  {
+    subject: 'Agriculture',
+    patterns: [/\bagriculture\b/i, /\bagricultural[\s_-]*science\b/i, /\bkilimo\b/i],
+  },
+  {
+    subject: 'Vocational Skills',
+    patterns: [/\bvocational[\s_-]*skills\b/i, /\bstadi[\s_-]*za[\s_-]*kazi\b/i],
+  },
+  {
+    subject: 'Nutrition & Home Economics',
+    patterns: [/\bfood[\s_-]*(?:and|&)[\s_-]*(?:human[\s_-]*)?nutrition\b/i, /\bhome[\s_-]*economics\b/i, /\blishe\b/i],
+  },
+  {
+    subject: 'Business Studies',
+    patterns: [/\bbusiness[\s_-]*studies\b/i],
+  },
+  {
+    subject: 'Business Administration',
+    patterns: [/\bbusiness[\s_-]*administration\b/i],
+  },
+  {
+    subject: 'Engineering Science',
+    patterns: [/\bengineering[\s_-]*science\b/i],
+  },
+  {
+    subject: 'Bible Knowledge',
+    patterns: [/\bbible[\s_-]*knowledge\b/i, /\belimu[\s_-]*ya[\s_-]*dini[\s_-]*ya[\s_-]*kikristo\b/i],
+  },
+  {
+    subject: 'Islamic Knowledge',
+    patterns: [/\bislamic[\s_-]*knowledge\b/i, /\belimu[\s_-]*ya[\s_-]*dini[\s_-]*ya[\s_-]*kiislamu\b/i],
+  },
+  {
+    subject: 'French',
+    patterns: [/\bfrench\b/i, /\bkifaransa\b/i],
+  },
+  {
+    subject: 'Arabic',
+    patterns: [/\barabic\b/i, /\bkiarabu\b/i],
+  },
+  {
+    subject: 'Chinese',
+    patterns: [/\bchinese\b/i, /\bkichina\b/i],
+  },
+  {
+    subject: 'Fine Art',
+    patterns: [/\bfine[\s_-]*art\b/i],
+  },
+  {
+    subject: 'Theatre Arts',
+    patterns: [/\btheatre[\s_-]*arts\b/i],
+  },
+  {
+    subject: 'Music',
+    patterns: [/\bmusic\b/i, /\bmuziki\b/i],
+  },
+  {
+    subject: 'Physical Education',
+    patterns: [/\bphysical[\s_-]*education\b/i, /\bmichezo\b/i],
+  },
+  {
+    subject: 'Health & Environment',
+    patterns: [/\bhealth[\s_-]*(?:and|&)[\s_-]*environment\b/i, /\bafya[\s_-]*na[\s_-]*mazingira\b/i],
+  },
+];
+
+function findMatchedSubjects(rawText: string): string[] {
+  const normalized = (rawText || '')
+    .replace(/\.pdf$/i, '')
+    .replace(/[_/\\]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return [];
+
+  const matched = new Map<string, SubjectMatchRule>();
+  for (const rule of SUBJECT_MATCH_RULES) {
+    if (rule.patterns.some((pat) => pat.test(normalized))) {
+      matched.set(rule.subject, rule);
+    }
+  }
+
+  // Remove generic subjects superseded by a more specific match (e.g. Basic Mathematics -> Mathematics)
+  for (const rule of matched.values()) {
+    if (rule.supersedes) {
+      for (const sup of rule.supersedes) {
+        matched.delete(sup);
+      }
+    }
+  }
+
+  return Array.from(matched.keys());
+}
+
+/**
+ * Conservatively suggests a Subject from a resource title or non-Drive filename ONLY
+ * when a single clear academic subject matches and the document is not general curriculum
+ * or teacher-training material.
+ */
+export function suggestSubjectFromText(
+  title: string,
+  filenameHint?: string
+): SubjectSuggestionResult {
+  const combined = `${title || ''} ${filenameHint || ''}`.replace(/[_/\\]+/g, ' ').trim();
+  if (!combined) {
+    return {
+      subject: null,
+      status: 'missing',
+      reason: 'No subject column or clear title/filename hint found — enter Subject manually.',
+      candidates: [],
+    };
+  }
+
+  const titleMatches = findMatchedSubjects(title || '');
+  const isGeneralOrTeacherDoc = GENERAL_OR_TEACHER_TRAINING_PATTERNS.some((pat) => pat.test(combined));
+  if (isGeneralOrTeacherDoc) {
+    const candidates = titleMatches.length > 0 ? titleMatches : findMatchedSubjects(filenameHint || '');
+    return {
+      subject: null,
+      status: 'ambiguous',
+      reason: 'General curriculum, handbook, or teacher-training document — select Subject manually.',
+      candidates,
+    };
+  }
+
+  const matches = titleMatches.length > 0 ? titleMatches : findMatchedSubjects(filenameHint || '');
+  if (matches.length === 1) {
+    const sourceLabel = titleMatches.length > 0 ? 'title' : 'filename';
+    return {
+      subject: matches[0],
+      status: 'suggested',
+      reason: `Suggested "${matches[0]}" from clear ${sourceLabel} match.`,
+      candidates: matches,
+    };
+  }
+
+  if (matches.length > 1) {
+    return {
+      subject: null,
+      status: 'ambiguous',
+      reason: `Multiple subjects detected (${matches.join(', ')}) — select Subject manually.`,
+      candidates: matches,
+    };
+  }
+
+  return {
+    subject: null,
+    status: 'missing',
+    reason: 'Could not determine a clear Subject from title or filename — enter Subject manually.',
+    candidates: [],
+  };
+}
+
 export function parseAndValidateBooksDataset(opts: {
   headers: string[];
   rows: string[][];
@@ -786,6 +1227,7 @@ export function parseAndValidateBooksDataset(opts: {
   adminName: string;
   batchId: string;
   existingIndex?: ExistingResourceIndex;
+  subjectOverrides?: Record<number, string>;
 }): { rows: ParsedBookRow[]; summary: BooksDatasetSummary } {
   const headerIndex = new Map<string, number>();
   opts.headers.forEach((h, idx) => headerIndex.set(h, idx));
@@ -823,41 +1265,56 @@ export function parseAndValidateBooksDataset(opts: {
     const rawFileId = getCell(row, 'driveFileId');
     const rawUrl = getCell(row, 'resourceUrl');
 
-    const driveFileId = extractBookDriveFileId(rawFileId, rawUrl);
-    const sourceType = detectBookFileSource(rawSourceType, rawUrl, driveFileId, opts.defaults.defaultSourceType);
+    const parsedRawUrl = parseSafeHttpUrl(rawUrl);
+    const rawDriveFileId = extractBookDriveFileId(rawFileId, rawUrl);
+    const sourceType = detectBookFileSource(rawSourceType, rawUrl, rawDriveFileId, opts.defaults.defaultSourceType);
     const sourceLabel = getBookSourceLabel(sourceType);
+    // Only keep a Drive File ID when the source is actually Google Drive
+    const driveFileId = sourceType === 'google_drive' ? rawDriveFileId : null;
 
     let driveUrl = '';
     let downloadUrl = '';
 
     if (sourceType === 'google_drive') {
-      if (!driveFileId && !rawUrl) {
+      if (rawUrl && isGoogleDriveFolderUrl(rawUrl)) {
+        validationErrors.push('Google Drive folder links are not supported — provide a direct PDF file link or File ID.');
+      } else if (!driveFileId && !rawUrl) {
         validationErrors.push('Google Drive File ID or Drive URL is required.');
       } else if (driveFileId) {
-        const formatted = formatGoogleDriveUrls(rawUrl || `https://drive.google.com/file/d/${driveFileId}/view`);
+        const formatted = formatGoogleDriveUrls(`https://drive.google.com/file/d/${driveFileId}/view`);
         driveUrl = formatted.embedUrl;
         downloadUrl = formatted.directUrl;
-      } else if (!/^https?:\/\//i.test(rawUrl)) {
+      } else if (!parsedRawUrl) {
         validationErrors.push('Invalid Google Drive link or missing valid Drive File ID.');
       } else {
-        const formatted = formatGoogleDriveUrls(rawUrl);
+        const formatted = formatGoogleDriveUrls(parsedRawUrl.normalized);
         driveUrl = formatted.embedUrl;
         downloadUrl = formatted.directUrl;
+        if (parsedRawUrl.url.protocol === 'http:') {
+          warnings.push('Google Drive URL used HTTP instead of HTTPS.');
+        }
       }
     } else {
-      if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
-        validationErrors.push(`Valid HTTPS URL is required for ${sourceLabel}.`);
+      if (!parsedRawUrl) {
+        validationErrors.push(`Valid HTTP/HTTPS URL (no credentials) is required for ${sourceLabel}.`);
       } else {
-        driveUrl = rawUrl;
-        downloadUrl = rawUrl;
+        driveUrl = parsedRawUrl.normalized;
+        downloadUrl = parsedRawUrl.normalized;
+        if (parsedRawUrl.url.protocol === 'http:') {
+          warnings.push(`${sourceLabel} uses insecure HTTP; HTTPS is strongly recommended.`);
+        }
       }
     }
 
     if (rawUrl && isPlaceholderUrl(rawUrl)) {
       validationErrors.push('Placeholder/test URLs (orimi.com / example.com) are not allowed.');
     }
-    if (sourceType === 'vercel_blob' && rawUrl && !rawUrl.toLowerCase().includes('blob.vercel-storage.com')) {
-      warnings.push('Source marked as Vercel Blob, though URL does not contain blob.vercel-storage.com.');
+    if (
+      sourceType === 'vercel_blob' &&
+      parsedRawUrl &&
+      !parsedRawUrl.url.hostname.toLowerCase().endsWith('.blob.vercel-storage.com')
+    ) {
+      warnings.push('Source marked as Vercel Blob, though URL does not match *.blob.vercel-storage.com.');
     }
 
     const normalizedUrl = normalizeResourceUrl(rawUrl || downloadUrl, driveFileId);
@@ -873,9 +1330,62 @@ export function parseAndValidateBooksDataset(opts: {
       opts.defaults.defaultClassOrForm ||
       (BOOKS_CLASS_OPTIONS_BY_CATEGORY[categorySlug]?.[0] ?? 'All Levels');
 
-    const subject = getCell(row, 'subject').trim().slice(0, 100);
-    if (!subject) {
-      validationErrors.push('Subject is required (matches UploadView validation).');
+    const csvSubject = getCell(row, 'subject').trim().slice(0, 100);
+    const hasManualOverride =
+      opts.subjectOverrides !== undefined &&
+      Object.prototype.hasOwnProperty.call(opts.subjectOverrides, rowNumber);
+    const manualSubjectValue = hasManualOverride
+      ? (opts.subjectOverrides![rowNumber] ?? '').trim().slice(0, 100)
+      : '';
+
+    let subject = '';
+    let subjectSource: SubjectResolutionSource = 'missing';
+    let subjectNote: string | undefined;
+    let subjectAmbiguousCandidates: string[] | undefined;
+
+    if (hasManualOverride) {
+      if (manualSubjectValue) {
+        subject = manualSubjectValue;
+        subjectSource = 'manual';
+        subjectNote = 'Set manually by administrator.';
+      } else {
+        subject = '';
+        subjectSource = 'missing';
+        subjectNote = 'Subject cleared manually — enter a non-empty Subject before importing.';
+        validationErrors.push('Subject is required (matches UploadView validation).');
+      }
+    } else if (csvSubject) {
+      subject = csvSubject;
+      subjectSource = 'csv';
+    } else {
+      // Extract filename hint only from non-Drive URLs so random Drive IDs never influence subject matching
+      let filenameHint = '';
+      if (parsedRawUrl && sourceType !== 'google_drive') {
+        const lastSeg = parsedRawUrl.url.pathname.split('/').filter(Boolean).pop() || '';
+        try {
+          filenameHint = decodeURIComponent(lastSeg);
+        } catch {
+          filenameHint = lastSeg;
+        }
+      }
+      const suggestion = suggestSubjectFromText(title || rawTitle, filenameHint);
+      if (suggestion.status === 'suggested' && suggestion.subject) {
+        subject = suggestion.subject.slice(0, 100);
+        subjectSource = 'suggested';
+        subjectNote = suggestion.reason;
+        warnings.push(suggestion.reason);
+      } else if (suggestion.status === 'ambiguous') {
+        subject = '';
+        subjectSource = 'ambiguous';
+        subjectNote = suggestion.reason;
+        subjectAmbiguousCandidates = suggestion.candidates;
+        validationErrors.push(`Subject is required: ${suggestion.reason}`);
+      } else {
+        subject = '';
+        subjectSource = 'missing';
+        subjectNote = suggestion.reason;
+        validationErrors.push('Subject is required (matches UploadView validation). Enter it manually in Preview or Validation.');
+      }
     }
 
     const rawResourceCategory = getCell(row, 'resourceCategory');
@@ -915,18 +1425,20 @@ export function parseAndValidateBooksDataset(opts: {
 
     const rawThumb = getCell(row, 'thumbnailUrl');
     const defaultThumb = (opts.defaults.defaultThumbnailUrl || '').trim();
+    const parsedDefaultThumb = parseSafeHttpUrl(defaultThumb);
     let thumbnailUrl = '';
     if (rawThumb) {
-      if (/^https?:\/\//i.test(rawThumb)) {
-        thumbnailUrl = resolveDirectImageUrl(rawThumb);
+      const parsedThumb = parseSafeHttpUrl(rawThumb);
+      if (parsedThumb) {
+        thumbnailUrl = resolveDirectImageUrl(parsedThumb.normalized);
       } else {
-        warnings.push('Thumbnail URL was ignored because it does not start with http/https.');
-        if (defaultThumb && /^https?:\/\//i.test(defaultThumb)) {
-          thumbnailUrl = resolveDirectImageUrl(defaultThumb);
+        warnings.push('Thumbnail URL was ignored because it is not a valid HTTP/HTTPS URL.');
+        if (parsedDefaultThumb) {
+          thumbnailUrl = resolveDirectImageUrl(parsedDefaultThumb.normalized);
         }
       }
-    } else if (defaultThumb && /^https?:\/\//i.test(defaultThumb)) {
-      thumbnailUrl = resolveDirectImageUrl(defaultThumb);
+    } else if (parsedDefaultThumb) {
+      thumbnailUrl = resolveDirectImageUrl(parsedDefaultThumb.normalized);
     }
 
     const status = parsePublishStatus(getCell(row, 'publishStatus'), opts.defaults.defaultStatus);
@@ -998,19 +1510,25 @@ export function parseAndValidateBooksDataset(opts: {
 
     let documentPayload: DocumentMetadata | null = null;
     if (isValid && academicYear) {
-      const htmlParts: string[] = [];
-      if (rawDescription.trim()) {
-        htmlParts.push(`<p>${escapeSimpleHtml(rawDescription.trim()).replace(/\r?\n/g, '<br/>')}</p>`);
+      const boundedDesc = rawDescription.trim().slice(0, 6000);
+      const boundedInstructions = learningInstructions.trim().slice(0, 4000);
+      if (rawDescription.trim().length > 6000) {
+        warnings.push('Description exceeded 6,000 characters and was safely trimmed.');
       }
-      if (learningInstructions.trim()) {
+      const htmlParts: string[] = [];
+      if (boundedDesc) {
+        htmlParts.push(`<p>${escapeSimpleHtml(boundedDesc).replace(/\r?\n/g, '<br/>')}</p>`);
+      }
+      if (boundedInstructions) {
         htmlParts.push(
-          `<h3>Learning Instructions</h3><p>${escapeSimpleHtml(learningInstructions.trim()).replace(/\r?\n/g, '<br/>')}</p>`
+          `<h3>Learning Instructions</h3><p>${escapeSimpleHtml(boundedInstructions).replace(/\r?\n/g, '<br/>')}</p>`
         );
       }
-      const descriptionHtml = htmlParts.length > 0 ? sanitizeRichHtml(htmlParts.join('\n')).slice(0, 50000) : '';
+      const rawSanitizedHtml = htmlParts.length > 0 ? sanitizeRichHtml(htmlParts.join('\n')) : '';
+      const descriptionHtml = rawSanitizedHtml.length <= 50000 ? rawSanitizedHtml : '';
       const plainDesc = (
-        rawDescription.trim() ||
-        extractPlainText(descriptionHtml) ||
+        boundedDesc ||
+        extractPlainText(rawSanitizedHtml) ||
         `${resourceType} for ${subject} (${classOrForm}, ${academicYear}).`
       )
         .replace(/\s+/g, ' ')
@@ -1035,6 +1553,13 @@ export function parseAndValidateBooksDataset(opts: {
       if (subjLower.includes('english')) subjectNormalizedTags.push('English');
       if (subjLower.includes('kiswahili')) subjectNormalizedTags.push('Kiswahili');
 
+      const examTypeNormalizedTags: string[] = [];
+      if (resourceType === 'NECTA Past Papers') examTypeNormalizedTags.push('NECTA', 'Past Paper');
+      else if (resourceType === 'Regional Mock Examinations') examTypeNormalizedTags.push('Mock', 'Past Paper');
+      else if (resourceType === 'Pre-NECTA Examinations') examTypeNormalizedTags.push('Pre-NECTA', 'Past Paper');
+      else if (resourceType === 'School Examinations') examTypeNormalizedTags.push('Terminal', 'Past Paper');
+      else if (resourceType === 'Marking Schemes') examTypeNormalizedTags.push('Marking Scheme', 'NECTA');
+
       const tags = Array.from(
         new Set([
           educationLevel,
@@ -1045,6 +1570,7 @@ export function parseAndValidateBooksDataset(opts: {
           region,
           ...levelNormalizedTags,
           ...subjectNormalizedTags,
+          ...examTypeNormalizedTags,
           ...userTags,
         ])
       ).slice(0, 20);
@@ -1070,7 +1596,7 @@ export function parseAndValidateBooksDataset(opts: {
         year: academicYear,
         publisher,
         sourceName: publisher,
-        sourceUrl: sourceType === 'google_drive' ? downloadUrl : rawUrl,
+        sourceUrl: downloadUrl,
         fileFormat: 'PDF',
         mimeType: 'application/pdf',
         tags,
@@ -1110,7 +1636,11 @@ export function parseAndValidateBooksDataset(opts: {
       categorySlug,
       educationLevel,
       classOrForm,
+      csvSubject,
       subject,
+      subjectSource,
+      subjectNote,
+      subjectAmbiguousCandidates,
       resourceType,
       legacyDocumentType,
       examinationType,
@@ -1148,6 +1678,12 @@ export function parseAndValidateBooksDataset(opts: {
       (r) => r.duplicateKind === 'db_doc_id' || r.duplicateKind === 'db_drive_id' || r.duplicateKind === 'db_url'
     ).length,
     possibleTitleDuplicates: parsedRows.filter((r) => r.possibleTitleDuplicate).length,
+    subjectStats: {
+      fromCsv: parsedRows.filter((r) => r.subjectSource === 'csv').length,
+      suggested: parsedRows.filter((r) => r.subjectSource === 'suggested').length,
+      manual: parsedRows.filter((r) => r.subjectSource === 'manual').length,
+      needsReview: parsedRows.filter((r) => r.subjectSource === 'missing' || r.subjectSource === 'ambiguous').length,
+    },
     bySource: {
       google_drive: parsedRows.filter((r) => r.sourceType === 'google_drive').length,
       vercel_blob: parsedRows.filter((r) => r.sourceType === 'vercel_blob').length,
@@ -1159,7 +1695,12 @@ export function parseAndValidateBooksDataset(opts: {
 }
 
 function escapeCsvCell(value: string | number | undefined): string {
-  const str = String(value ?? '');
+  const raw = value ?? '';
+  let str = String(raw);
+  // Neutralize spreadsheet formula injection on string cells when exported CSVs open in Excel/Sheets
+  if (typeof raw === 'string' && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

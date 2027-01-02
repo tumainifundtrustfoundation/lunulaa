@@ -33,6 +33,7 @@ import {
   TANZANIA_REGIONS,
 } from '../data/educationPortalData';
 import {
+  auth,
   countBooksDocuments,
   findExistingResourceMatches,
   writeDocumentsBatch,
@@ -47,9 +48,11 @@ import {
   BooksDatasetSummary,
   BooksImportDefaults,
   BooksImportReportRow,
+  COMMON_BOOK_SUBJECTS,
   DEFAULT_BOOK_COVER_URL,
   ExistingResourceIndex,
   ParsedBookRow,
+  SubjectResolutionSource,
   autoDetectBooksColumnMapping,
   buildBooksSampleCsvTemplate,
   extractBookDriveFileId,
@@ -57,6 +60,7 @@ import {
   normalizeTitleForComparison,
   parseAndValidateBooksDataset,
   parseBooksCsv,
+  parseSafeHttpUrl,
   serializeBooksErrorReportCsv,
 } from '../utils/booksCsvImporter';
 
@@ -89,6 +93,7 @@ export default function AdminBooksBulkImportTab({
   onRefreshDashboard,
 }: AdminBooksBulkImportTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const importingRef = useRef(false);
 
   const [step, setStep] = useState<ImportStep>(1);
   const [fileName, setFileName] = useState('');
@@ -115,9 +120,11 @@ export default function AdminBooksBulkImportTab({
   const [existingIndex, setExistingIndex] = useState<ExistingResourceIndex | undefined>(undefined);
   const [dbScanDone, setDbScanDone] = useState(false);
   const [dbScanning, setDbScanning] = useState(false);
+  const [titleScanTruncated, setTitleScanTruncated] = useState(false);
   const [batchId, setBatchId] = useState('');
 
   const [titleReviewDecisions, setTitleReviewDecisions] = useState<Record<number, 'import' | 'skip'>>({});
+  const [subjectOverrides, setSubjectOverrides] = useState<Record<number, string>>({});
   const [previewFilter, setPreviewFilter] = useState<PreviewFilter>('all');
   const [previewLimit, setPreviewLimit] = useState(50);
 
@@ -170,7 +177,8 @@ export default function AdminBooksBulkImportTab({
     nextMapping: BooksCsvColumnMapping,
     nextDefaults: BooksImportDefaults,
     nextExisting?: ExistingResourceIndex,
-    fixedBatchId?: string
+    fixedBatchId?: string,
+    nextSubjectOverrides?: Record<number, string>
   ) => {
     const resolvedBatchId = fixedBatchId || `books_csv_${Date.now()}`;
     if (!fixedBatchId) setBatchId(resolvedBatchId);
@@ -183,10 +191,22 @@ export default function AdminBooksBulkImportTab({
       adminName: userProfile.name || userProfile.email || 'Lupanulla Admin',
       batchId: resolvedBatchId,
       existingIndex: nextExisting,
+      subjectOverrides: nextSubjectOverrides ?? subjectOverrides,
     });
     setParsedRows(result.rows);
     setSummary(result.summary);
     return result;
+  };
+
+  const handleSubjectEdit = (rowNumber: number, value: string) => {
+    const nextOverrides: Record<number, string> = {
+      ...subjectOverrides,
+      [rowNumber]: value,
+    };
+    setSubjectOverrides(nextOverrides);
+    if (headers.length > 0 && rawRows.length > 0) {
+      recomputeDataset(headers, rawRows, mapping, defaults, existingIndex, batchId, nextOverrides);
+    }
   };
 
   const handleDownloadTemplate = () => {
@@ -210,6 +230,7 @@ export default function AdminBooksBulkImportTab({
     setDbScanDone(false);
     setExistingIndex(undefined);
     setTitleReviewDecisions({});
+    setSubjectOverrides({});
     setCopyrightConfirmed(false);
     setPreviewFilter('all');
     setPreviewLimit(50);
@@ -229,13 +250,18 @@ export default function AdminBooksBulkImportTab({
       setHeaders(parsed.headers);
       setRawRows(parsed.rows);
       setMapping(detected);
+      if (!detected.subject) {
+        setShowMapping(true);
+      }
 
       const newBatchId = `books_csv_${Date.now()}`;
       setBatchId(newBatchId);
-      const result = recomputeDataset(parsed.headers, parsed.rows, detected, defaults, undefined, newBatchId);
+      const result = recomputeDataset(parsed.headers, parsed.rows, detected, defaults, undefined, newBatchId, {});
       setStep(2);
       setStatusMessage(
-        `Loaded ${result.summary.total.toLocaleString()} records from ${file.name}. Review the preview and column mapping below.`
+        !detected.subject
+          ? `Loaded ${result.summary.total.toLocaleString()} records from ${file.name}. No Subject column was auto-mapped: ${result.summary.subjectStats.suggested} suggested from clear titles and ${result.summary.subjectStats.needsReview} need manual Subject entry.`
+          : `Loaded ${result.summary.total.toLocaleString()} records from ${file.name}. Review the preview and column mapping below.`
       );
     } catch (err: any) {
       setErrorMsg(`Failed to read CSV file: ${err?.message || String(err)}`);
@@ -249,8 +275,14 @@ export default function AdminBooksBulkImportTab({
     const updated: BooksCsvColumnMapping = { ...mapping, [key]: value || undefined };
     setMapping(updated);
     setDbScanDone(false);
+    setTitleScanTruncated(false);
+    setTitleReviewDecisions({});
+    const nextOverrides = key === 'subject' ? {} : subjectOverrides;
+    if (key === 'subject') {
+      setSubjectOverrides({});
+    }
     if (headers.length > 0 && rawRows.length > 0) {
-      recomputeDataset(headers, rawRows, updated, defaults, existingIndex, batchId);
+      recomputeDataset(headers, rawRows, updated, defaults, existingIndex, batchId, nextOverrides);
     }
   };
 
@@ -263,6 +295,11 @@ export default function AdminBooksBulkImportTab({
       const slug = value as EducationCategorySlug;
       updated.defaultClassOrForm = BOOKS_CLASS_OPTIONS_BY_CATEGORY[slug]?.[0] || 'All Levels';
     }
+    if (key === 'defaultSourceType') {
+      // Changing source type mode can change candidateDocId prefixes and duplicate classification
+      setDbScanDone(false);
+      setTitleReviewDecisions({});
+    }
     setDefaults(updated);
     if (headers.length > 0 && rawRows.length > 0) {
       recomputeDataset(headers, rawRows, mapping, updated, existingIndex, batchId);
@@ -270,22 +307,27 @@ export default function AdminBooksBulkImportTab({
   };
 
   const runDuplicateScan = async () => {
-    if (parsedRows.length === 0) return;
+    if (parsedRows.length === 0 || dbScanning || importingRef.current) return;
     setErrorMsg(null);
     setDbScanning(true);
+    setTitleScanTruncated(false);
     setStatusMessage('Scanning Firestore (read-only) for existing Drive File IDs, URLs, and titles...');
 
     try {
       const candidates = parsedRows.filter((r) => r.isValid);
-      const found = await findExistingResourceMatches({
-        docIds: candidates.map((r) => r.candidateDocId),
-        driveFileIds: candidates.map((r) => r.driveFileId || '').filter(Boolean),
-        urls: candidates.flatMap((r) => [r.rawUrl, r.driveUrl, r.downloadUrl]).filter(Boolean),
-        normalizeUrl: normalizeResourceUrl,
-        normalizeTitle: normalizeTitleForComparison,
-        extractDriveId: extractBookDriveFileId,
-      });
+      const found = await findExistingResourceMatches(
+        {
+          docIds: candidates.map((r) => r.candidateDocId),
+          driveFileIds: candidates.map((r) => r.driveFileId || '').filter(Boolean),
+          urls: candidates.flatMap((r) => [r.rawUrl, r.driveUrl, r.downloadUrl]).filter(Boolean),
+          normalizeUrl: normalizeResourceUrl,
+          normalizeTitle: normalizeTitleForComparison,
+          extractDriveId: extractBookDriveFileId,
+        },
+        { includeTitleScan: true, failOnQueryError: true }
+      );
 
+      setTitleScanTruncated(found.titleScanTruncated);
       setExistingIndex(found);
       const result = recomputeDataset(headers, rawRows, mapping, defaults, found, batchId);
 
@@ -299,9 +341,12 @@ export default function AdminBooksBulkImportTab({
       setDbScanDone(true);
       setStep(4);
       setStatusMessage(
-        `Duplicate check complete: ${result.summary.dbDuplicates} existing in Firestore, ${result.summary.csvDuplicates} repeated in CSV, ${result.summary.possibleTitleDuplicates} possible duplicate titles flagged for manual review.`
+        `Duplicate check complete: ${result.summary.dbDuplicates} existing in Firestore, ${result.summary.csvDuplicates} repeated in CSV, ${result.summary.possibleTitleDuplicates} possible duplicate titles flagged for manual review.${
+          found.titleScanTruncated ? ' (Note: title similarity scan checked the first 1,000 Books in Firestore.)' : ''
+        }`
       );
     } catch (err: any) {
+      setDbScanDone(false);
       setErrorMsg(`Duplicate check failed: ${err?.message || String(err)}`);
       setStatusMessage('');
     } finally {
@@ -322,12 +367,25 @@ export default function AdminBooksBulkImportTab({
   const rowsReadyToImport = useMemo(() => {
     return parsedRows.filter((r) => {
       if (!r.isValid || r.isHardDuplicate || !r.documentPayload) return false;
+      if (!r.documentPayload.subject?.trim() || !r.documentPayload.category?.trim()) return false;
       if (r.possibleTitleDuplicate) {
         return titleReviewDecisions[r.rowNumber] === 'import';
       }
       return true;
     });
   }, [parsedRows, titleReviewDecisions]);
+
+  const readySubjectCounts = useMemo(() => {
+    let fromCsv = 0;
+    let suggested = 0;
+    let manual = 0;
+    for (const r of rowsReadyToImport) {
+      if (r.subjectSource === 'csv') fromCsv += 1;
+      else if (r.subjectSource === 'suggested') suggested += 1;
+      else if (r.subjectSource === 'manual') manual += 1;
+    }
+    return { fromCsv, suggested, manual };
+  }, [rowsReadyToImport]);
 
   const skippedTitleReviewCount = useMemo(() => {
     return parsedRows.filter(
@@ -358,6 +416,11 @@ export default function AdminBooksBulkImportTab({
   }, [parsedRows, previewFilter]);
 
   const handleConfirmAndImport = async () => {
+    if (importingRef.current) return;
+    if (!auth.currentUser || auth.currentUser.uid !== userProfile.uid) {
+      setErrorMsg('Admin session mismatch or expired. Please sign in again before importing.');
+      return;
+    }
     if (!dbScanDone) {
       setErrorMsg('Please run Step 4 (Duplicate Detection) before importing.');
       return;
@@ -367,6 +430,7 @@ export default function AdminBooksBulkImportTab({
       return;
     }
 
+    importingRef.current = true;
     setErrorMsg(null);
     setIsImporting(true);
 
@@ -415,6 +479,8 @@ export default function AdminBooksBulkImportTab({
     const skippedManualReviewCount = skippedTitleReviewCount;
     const invalidCount = parsedRows.filter((r) => !r.isValid).length;
     let failedCount = 0;
+    let nextQueueIdx = 0;
+    const writtenBatchDocIds = new Set<string>();
 
     setProgress({
       processed: 0,
@@ -427,27 +493,32 @@ export default function AdminBooksBulkImportTab({
 
     try {
       for (let i = 0; i < queue.length; i += batchSize) {
+        nextQueueIdx = i;
         const chunk = queue.slice(i, i + batchSize);
         setStatusMessage(
           `Verifying & importing batch ${Math.floor(i / batchSize) + 1} (${i + 1}–${Math.min(i + batchSize, queue.length)} of ${queue.length})...`
         );
 
-        const liveCheck = await findExistingResourceMatches({
-          docIds: chunk.map((r) => r.candidateDocId),
-          driveFileIds: chunk.map((r) => r.driveFileId || '').filter(Boolean),
-          urls: chunk.flatMap((r) => [r.rawUrl, r.driveUrl, r.downloadUrl]).filter(Boolean),
-          normalizeUrl: normalizeResourceUrl,
-          normalizeTitle: normalizeTitleForComparison,
-          extractDriveId: extractBookDriveFileId,
-        });
+        const liveCheck = await findExistingResourceMatches(
+          {
+            docIds: chunk.map((r) => r.candidateDocId),
+            driveFileIds: chunk.map((r) => r.driveFileId || '').filter(Boolean),
+            urls: chunk.flatMap((r) => [r.rawUrl, r.driveUrl, r.downloadUrl]).filter(Boolean),
+            normalizeUrl: normalizeResourceUrl,
+            normalizeTitle: normalizeTitleForComparison,
+            extractDriveId: extractBookDriveFileId,
+          },
+          { includeTitleScan: false, failOnQueryError: true }
+        );
 
         const safeRowsToWrite: ParsedBookRow[] = [];
         for (const row of chunk) {
+          const alreadyWrittenInRun = writtenBatchDocIds.has(row.candidateDocId);
           const idExists = liveCheck.existingDocIds.has(row.candidateDocId);
           const driveExists = row.driveFileId ? liveCheck.driveIdToDoc.get(row.driveFileId) : undefined;
           const urlExists = row.normalizedUrl ? liveCheck.normalizedUrlToDoc.get(row.normalizedUrl) : undefined;
 
-          if (idExists || driveExists || urlExists) {
+          if (alreadyWrittenInRun || idExists || driveExists || urlExists) {
             skippedDuplicateCount += 1;
             reportRows.push({
               rowNumber: row.rowNumber,
@@ -456,23 +527,47 @@ export default function AdminBooksBulkImportTab({
               driveFileId: row.driveFileId || '',
               url: row.rawUrl,
               outcome: 'skipped_duplicate',
-              reason: idExists
+              reason: alreadyWrittenInRun
+                ? `Skipped duplicate within current import run (${row.candidateDocId})`
+                : idExists
                 ? `Skipped before write: doc ID already exists (${row.candidateDocId})`
                 : driveExists
                 ? `Skipped before write: Drive File ID already exists ("${driveExists.title}")`
                 : `Skipped before write: URL already exists ("${urlExists?.title}")`,
               firestoreDocId: idExists ? row.candidateDocId : driveExists?.id || urlExists?.id,
             });
+          } else if (
+            !row.documentPayload?.subject?.trim() ||
+            !row.documentPayload?.category?.trim()
+          ) {
+            failedCount += 1;
+            reportRows.push({
+              rowNumber: row.rowNumber,
+              title: row.title,
+              sourceType: row.sourceLabel,
+              driveFileId: row.driveFileId || '',
+              url: row.rawUrl,
+              outcome: 'invalid',
+              reason: 'Blocked before write: Subject/Category is required and cannot be empty.',
+              firestoreDocId: row.candidateDocId,
+            });
           } else {
+            writtenBatchDocIds.add(row.candidateDocId);
             safeRowsToWrite.push(row);
           }
         }
 
         if (safeRowsToWrite.length > 0) {
-          const payloads: DocumentMetadata[] = safeRowsToWrite.map((r) => ({
-            ...r.documentPayload!,
-            importBatchId: activeBatchId,
-          }));
+          const payloads: DocumentMetadata[] = safeRowsToWrite.map((r) => {
+            const resolvedSubject = r.documentPayload!.subject.trim();
+            return {
+              ...r.documentPayload!,
+              subject: resolvedSubject,
+              category: (r.documentPayload!.category || resolvedSubject).trim().slice(0, 100),
+              uploadedBy: auth.currentUser!.uid,
+              importBatchId: activeBatchId,
+            };
+          });
 
           const result = await writeDocumentsBatch(payloads);
           const failedMap = new Map(result.failedDocs.map((f) => [f.id, f.error]));
@@ -506,8 +601,9 @@ export default function AdminBooksBulkImportTab({
           }
         }
 
+        nextQueueIdx = Math.min(i + batchSize, queue.length);
         setProgress({
-          processed: Math.min(i + batchSize, queue.length),
+          processed: nextQueueIdx,
           total: queue.length,
           imported: importedCount,
           skippedDuplicate: skippedDuplicateCount,
@@ -516,6 +612,32 @@ export default function AdminBooksBulkImportTab({
         });
       }
 
+      setStatusMessage(
+        `Import complete! ${importedCount} imported, ${skippedDuplicateCount} duplicates skipped, ${skippedManualReviewCount} held for manual review, ${invalidCount} invalid, ${failedCount} failed.`
+      );
+    } catch (err: any) {
+      const abortMsg = err?.message || String(err);
+      setErrorMsg(`Import stopped safely: ${abortMsg}`);
+      for (let j = nextQueueIdx; j < queue.length; j += 1) {
+        const row = queue[j];
+        if (!reportRows.some((rep) => rep.rowNumber === row.rowNumber)) {
+          failedCount += 1;
+          reportRows.push({
+            rowNumber: row.rowNumber,
+            title: row.title,
+            sourceType: row.sourceLabel,
+            driveFileId: row.driveFileId || '',
+            url: row.rawUrl,
+            outcome: 'failed',
+            reason: `Not attempted (aborted): ${abortMsg}`,
+            firestoreDocId: row.candidateDocId,
+          });
+        }
+      }
+      setStatusMessage(
+        `Import stopped after ${importedCount} saved. Review the Final Report below to inspect skipped or unattempted records.`
+      );
+    } finally {
       if (importedCount > 0 && typeof window !== 'undefined') {
         fetch('/api/sitemap/refresh', { method: 'POST' }).catch(() => {});
       }
@@ -533,25 +655,23 @@ export default function AdminBooksBulkImportTab({
         failedCount,
         rows: reportRows,
       });
-
       setStep(6);
-      setStatusMessage(
-        `Import complete! ${importedCount} imported, ${skippedDuplicateCount} duplicates skipped, ${skippedManualReviewCount} held for manual review, ${invalidCount} invalid, ${failedCount} failed.`
-      );
 
       if (onLogAction) {
-        await onLogAction(
-          'BOOKS_CSV_BULK_IMPORT',
-          activeBatchId,
-          fileName,
-          `Imported ${importedCount}, skipped duplicates ${skippedDuplicateCount}, manual review skipped ${skippedManualReviewCount}, invalid ${invalidCount}, failed ${failedCount}`
-        );
+        try {
+          await onLogAction(
+            'BOOKS_CSV_BULK_IMPORT',
+            activeBatchId,
+            fileName,
+            `Imported ${importedCount}, skipped duplicates ${skippedDuplicateCount}, manual review skipped ${skippedManualReviewCount}, invalid ${invalidCount}, failed ${failedCount}`
+          );
+        } catch {
+          // Non-fatal audit log warning
+        }
       }
       if (onRefreshDashboard) onRefreshDashboard();
       await loadDbCounts();
-    } catch (err: any) {
-      setErrorMsg(`Import error: ${err?.message || String(err)}`);
-    } finally {
+      importingRef.current = false;
       setIsImporting(false);
     }
   };
@@ -608,7 +728,9 @@ export default function AdminBooksBulkImportTab({
     setSummary(null);
     setExistingIndex(undefined);
     setDbScanDone(false);
+    setTitleScanTruncated(false);
     setTitleReviewDecisions({});
+    setSubjectOverrides({});
     setCopyrightConfirmed(false);
     setFinalReport(null);
     setErrorMsg(null);
@@ -646,6 +768,93 @@ export default function AdminBooksBulkImportTab({
     );
   };
 
+  const renderSubjectBadge = (source: SubjectResolutionSource) => {
+    if (source === 'csv') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+          CSV
+        </span>
+      );
+    }
+    if (source === 'suggested') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-blue-50 text-[#0F3D75] border border-blue-200 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+          Suggested
+        </span>
+      );
+    }
+    if (source === 'manual') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+          Manual
+        </span>
+      );
+    }
+    if (source === 'ambiguous') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+          Ambiguous
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-red-100 text-red-800 border border-red-300 text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+        Missing
+      </span>
+    );
+  };
+
+  const renderSubjectEditor = (r: ParsedBookRow, showNote = false) => {
+    const inputValue = Object.prototype.hasOwnProperty.call(subjectOverrides, r.rowNumber)
+      ? subjectOverrides[r.rowNumber]
+      : r.subject;
+    const needsAttention = r.subjectSource === 'missing' || r.subjectSource === 'ambiguous';
+
+    return (
+      <div className="space-y-1 min-w-[190px]">
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            list="lupanulla-book-subjects"
+            value={inputValue}
+            disabled={isImporting}
+            onChange={(e) => handleSubjectEdit(r.rowNumber, e.target.value)}
+            placeholder="Select or enter Subject..."
+            aria-label={`Subject for row ${r.rowNumber}`}
+            className={`w-full px-2 py-1 text-xs rounded-lg border bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0F3D75]/25 ${
+              needsAttention
+                ? 'border-red-300 bg-red-50/40 placeholder:text-red-500'
+                : r.subjectSource === 'suggested'
+                ? 'border-blue-300'
+                : 'border-slate-200'
+            }`}
+          />
+          {renderSubjectBadge(r.subjectSource)}
+        </div>
+        {r.subjectAmbiguousCandidates && r.subjectAmbiguousCandidates.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {r.subjectAmbiguousCandidates.map((cand) => (
+              <button
+                key={cand}
+                type="button"
+                disabled={isImporting}
+                onClick={() => handleSubjectEdit(r.rowNumber, cand)}
+                className="px-1.5 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-900 cursor-pointer"
+              >
+                {cand}
+              </button>
+            ))}
+          </div>
+        )}
+        {showNote && r.subjectNote && (
+          <div className={`text-[11px] leading-snug ${needsAttention ? 'text-red-700 font-medium' : 'text-slate-500'}`}>
+            {r.subjectNote}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const pct = progress.total > 0 ? Math.round((progress.processed / progress.total) * 100) : 0;
   const issueCount = finalReport
     ? finalReport.skippedDuplicatesCount +
@@ -656,6 +865,12 @@ export default function AdminBooksBulkImportTab({
 
   return (
     <div className="space-y-6" id="books-bulk-import-tab">
+      <datalist id="lupanulla-book-subjects">
+        {COMMON_BOOK_SUBJECTS.map((subj) => (
+          <option key={subj} value={subj} />
+        ))}
+      </datalist>
+
       {/* Header & Independent DB Counts */}
       <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -780,6 +995,46 @@ export default function AdminBooksBulkImportTab({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Subject Resolution Summary Strip */}
+      {summary && step >= 2 && step <= 4 && (
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl border text-xs ${
+            summary.subjectStats.needsReview > 0
+              ? 'bg-amber-50 border-amber-200 text-amber-950'
+              : 'bg-white border-slate-200 text-slate-700'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-extrabold text-[#0F3D75]">Subject Resolution:</span>
+            <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
+              {renderSubjectBadge('csv')} {summary.subjectStats.fromCsv}
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-[#0F3D75]">
+              {renderSubjectBadge('suggested')} {summary.subjectStats.suggested}
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-indigo-800">
+              {renderSubjectBadge('manual')} {summary.subjectStats.manual}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 font-bold ${
+                summary.subjectStats.needsReview > 0 ? 'text-red-800' : 'text-slate-500'
+              }`}
+            >
+              {renderSubjectBadge('missing')} {summary.subjectStats.needsReview} need entry
+            </span>
+          </div>
+          {summary.subjectStats.needsReview > 0 && step !== 3 && (
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs cursor-pointer shrink-0"
+            >
+              Resolve Missing Subjects
+            </button>
+          )}
         </div>
       )}
 
@@ -958,9 +1213,9 @@ export default function AdminBooksBulkImportTab({
 
             {/* Default Cover Image URL & Preview */}
             <div className="pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
-              {defaults.defaultThumbnailUrl?.trim() && (
+              {parseSafeHttpUrl(defaults.defaultThumbnailUrl) && (
                 <img
-                  src={resolveDirectImageUrl(defaults.defaultThumbnailUrl)}
+                  src={resolveDirectImageUrl(parseSafeHttpUrl(defaults.defaultThumbnailUrl)!.normalized)}
                   alt="Default books cover preview"
                   referrerPolicy="no-referrer"
                   className="w-28 h-16 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
@@ -988,6 +1243,11 @@ export default function AdminBooksBulkImportTab({
                   placeholder="https://...blob.vercel-storage.com/...png"
                   className="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white"
                 />
+                {defaults.defaultThumbnailUrl?.trim() && !parseSafeHttpUrl(defaults.defaultThumbnailUrl) && (
+                  <p className="text-[11px] font-semibold text-amber-700">
+                    Enter a valid HTTP/HTTPS image URL (invalid URLs are ignored during import).
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -996,44 +1256,65 @@ export default function AdminBooksBulkImportTab({
 
       {/* Column Mapping Panel */}
       {headers.length > 0 && step >= 2 && step <= 4 && (
-        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
+        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm space-y-3">
           <button
             type="button"
             onClick={() => setShowMapping((prev) => !prev)}
             className="w-full flex items-center justify-between text-left font-bold text-sm text-[#0F3D75] cursor-pointer"
           >
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               <FileSpreadsheet size={16} className="text-[#16803C]" />
               CSV Column Mapping ({Object.values(mapping).filter(Boolean).length} / {BOOKS_CSV_FIELD_SPECS.length} fields mapped)
+              {!mapping.subject && (
+                <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
+                  Subject unmapped
+                </span>
+              )}
             </span>
             {showMapping ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </button>
 
+          {!mapping.subject && (
+            <div className="flex items-start gap-2 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+              <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                No CSV column is mapped to <strong>Subject</strong>. Select a column below (e.g. <em>Subject</em>,{' '}
+                <em>Subject Name</em>, <em>Somo</em>, <em>Jina la Somo</em>), or review the conservative suggestions
+                and edit any missing/ambiguous Subject directly in the preview or validation table.
+              </span>
+            </div>
+          )}
+
           {showMapping && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100">
-              {BOOKS_CSV_FIELD_SPECS.map((spec) => (
-                <label key={spec.key} className="block space-y-1">
-                  <span className="text-xs font-bold text-slate-700 flex items-center justify-between gap-1">
-                    <span>
-                      {spec.label} {spec.required ? <span className="text-red-600">*</span> : ''}
+              {BOOKS_CSV_FIELD_SPECS.map((spec) => {
+                const isUnmappedSubject = spec.key === 'subject' && !mapping.subject;
+                return (
+                  <label key={spec.key} className="block space-y-1">
+                    <span className="text-xs font-bold text-slate-700 flex items-center justify-between gap-1">
+                      <span>
+                        {spec.label} {spec.required ? <span className="text-red-600">*</span> : ''}
+                      </span>
+                      {spec.helper && <span className="text-[11px] font-normal text-slate-400">{spec.helper}</span>}
                     </span>
-                    {spec.helper && <span className="text-[11px] font-normal text-slate-400">{spec.helper}</span>}
-                  </span>
-                  <select
-                    value={mapping[spec.key] || ''}
-                    onChange={(e) => handleMappingChange(spec.key, e.target.value)}
-                    disabled={isImporting}
-                    className="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-800"
-                  >
-                    <option value="">— Not mapped (use default if optional) —</option>
-                    {headers.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+                    <select
+                      value={mapping[spec.key] || ''}
+                      onChange={(e) => handleMappingChange(spec.key, e.target.value)}
+                      disabled={isImporting}
+                      className={`w-full px-2.5 py-2 text-xs rounded-xl border bg-white text-slate-800 ${
+                        isUnmappedSubject ? 'border-amber-400 ring-1 ring-amber-200' : 'border-slate-200'
+                      }`}
+                    >
+                      <option value="">— Not mapped (use default if optional) —</option>
+                      {headers.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
             </div>
           )}
         </div>
@@ -1077,7 +1358,8 @@ export default function AdminBooksBulkImportTab({
                   <th className="px-3 py-2.5">Source</th>
                   <th className="px-3 py-2.5">Title</th>
                   <th className="px-3 py-2.5">Drive File ID / URL</th>
-                  <th className="px-3 py-2.5">Level / Class / Subject</th>
+                  <th className="px-3 py-2.5">Level / Class</th>
+                  <th className="px-3 py-2.5">Subject (Editable)</th>
                   <th className="px-3 py-2.5">Category</th>
                   <th className="px-3 py-2.5">Year</th>
                   <th className="px-3 py-2.5">Tags</th>
@@ -1085,7 +1367,14 @@ export default function AdminBooksBulkImportTab({
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {parsedRows.slice(0, previewLimit).map((r) => (
-                  <tr key={r.rowNumber} className="hover:bg-slate-50/70">
+                  <tr
+                    key={r.rowNumber}
+                    className={`hover:bg-slate-50/70 ${
+                      r.subjectSource === 'missing' || r.subjectSource === 'ambiguous'
+                        ? 'bg-amber-50/30'
+                        : ''
+                    }`}
+                  >
                     <td className="px-3 py-2 font-mono text-slate-500">{r.rowNumber}</td>
                     <td className="px-3 py-2">{renderSourceBadge(r.sourceType)}</td>
                     <td className="px-3 py-2 font-semibold text-slate-900 max-w-[240px] truncate" title={r.title}>
@@ -1100,9 +1389,10 @@ export default function AdminBooksBulkImportTab({
                         <span className="text-red-600">Missing</span>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-slate-700">
-                      {[r.educationLevel, r.classOrForm, r.subject].filter(Boolean).join(' · ') || '—'}
+                    <td className="px-3 py-2 text-slate-700 whitespace-nowrap">
+                      {[r.educationLevel, r.classOrForm].filter(Boolean).join(' · ') || '—'}
                     </td>
+                    <td className="px-3 py-2 align-top">{renderSubjectEditor(r, r.subjectSource === 'ambiguous')}</td>
                     <td className="px-3 py-2 text-slate-700">{r.resourceType}</td>
                     <td className="px-3 py-2 font-bold text-slate-800">
                       {r.academicYear ?? <span className="text-red-600">Invalid</span>}
@@ -1205,12 +1495,13 @@ export default function AdminBooksBulkImportTab({
                   <Download size={13} /> Download Error CSV
                 </button>
               </div>
-              <div className="overflow-x-auto border border-red-200 rounded-2xl max-h-80 overflow-y-auto">
+              <div className="overflow-x-auto border border-red-200 rounded-2xl max-h-96 overflow-y-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-red-50 text-red-800 uppercase text-[11px] sticky top-0">
+                  <thead className="bg-red-50 text-red-800 uppercase text-[11px] sticky top-0 z-10">
                     <tr>
                       <th className="px-3 py-2">Row</th>
                       <th className="px-3 py-2">Title</th>
+                      <th className="px-3 py-2">Subject (Enter to Fix)</th>
                       <th className="px-3 py-2">Source / URL</th>
                       <th className="px-3 py-2">Validation Errors</th>
                     </tr>
@@ -1220,16 +1511,28 @@ export default function AdminBooksBulkImportTab({
                       .filter((r) => !r.isValid)
                       .map((r) => (
                         <tr key={r.rowNumber}>
-                          <td className="px-3 py-2 font-mono">{r.rowNumber}</td>
-                          <td className="px-3 py-2 font-semibold">{r.title || '—'}</td>
-                          <td className="px-3 py-2 font-mono text-[11px] max-w-[200px] truncate">
+                          <td className="px-3 py-2 font-mono align-top">{r.rowNumber}</td>
+                          <td className="px-3 py-2 font-semibold align-top max-w-[220px]">{r.title || '—'}</td>
+                          <td className="px-3 py-2 align-top">{renderSubjectEditor(r, true)}</td>
+                          <td className="px-3 py-2 font-mono text-[11px] max-w-[180px] truncate align-top">
                             {r.rawUrl || r.driveFileId || '—'}
                           </td>
-                          <td className="px-3 py-2 text-red-700 font-medium">{r.validationErrors.join(' · ')}</td>
+                          <td className="px-3 py-2 text-red-700 font-medium align-top">{r.validationErrors.join(' · ')}</td>
                         </tr>
                       ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {summary.subjectStats.suggested > 0 && (
+            <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs text-slate-700 flex items-start gap-2.5">
+              <Info size={16} className="text-[#0F3D75] shrink-0 mt-0.5" />
+              <div>
+                <strong>{summary.subjectStats.suggested}</strong> row(s) received a conservative Subject suggestion
+                from a clear title or filename because the CSV Subject was blank. You can inspect or override any
+                Subject in Step 2 (Preview) or Step 4 (Duplicates) before importing.
               </div>
             </div>
           )}
@@ -1268,6 +1571,15 @@ export default function AdminBooksBulkImportTab({
               </button>
             </div>
           </div>
+
+          {titleScanTruncated && (
+            <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+              <span>
+                Firestore has 1,000+ Books records. Exact Drive File ID, URL, and doc ID duplicates are checked across the entire database, while fuzzy title review scanned the first 1,000 Books records.
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5 text-xs">
@@ -1359,8 +1671,8 @@ export default function AdminBooksBulkImportTab({
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-slate-700">
-                      <div>{r.subject || '—'}</div>
+                    <td className="px-3 py-2 text-slate-700 align-top space-y-1">
+                      {renderSubjectEditor(r)}
                       <div className="text-[11px] text-slate-500">
                         {r.academicYear ?? 'No year'} · {r.classOrForm}
                       </div>
@@ -1399,9 +1711,9 @@ export default function AdminBooksBulkImportTab({
                           <option value="skip">Skip (Hold)</option>
                           <option value="import">Import Anyway</option>
                         </select>
-                      ) : r.rawUrl ? (
+                      ) : parseSafeHttpUrl(r.downloadUrl || r.rawUrl) ? (
                         <a
-                          href={r.downloadUrl || r.rawUrl}
+                          href={parseSafeHttpUrl(r.downloadUrl || r.rawUrl)!.normalized}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[#0F3D75] hover:underline font-semibold"
@@ -1464,6 +1776,19 @@ export default function AdminBooksBulkImportTab({
               <div className="font-bold uppercase text-red-700">Will Skip (Invalid)</div>
               <div className="text-2xl font-extrabold text-red-800">{summary.invalid}</div>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+            <span className="font-extrabold text-[#0F3D75]">Resolved Subject Breakdown (Ready to Import):</span>
+            <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
+              {renderSubjectBadge('csv')} {readySubjectCounts.fromCsv} from CSV
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-[#0F3D75]">
+              {renderSubjectBadge('suggested')} {readySubjectCounts.suggested} suggested
+            </span>
+            <span className="inline-flex items-center gap-1 font-bold text-indigo-800">
+              {renderSubjectBadge('manual')} {readySubjectCounts.manual} manually set
+            </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs">

@@ -1439,23 +1439,36 @@ export const countBooksDocuments = async (): Promise<{
  * Strictly READ-ONLY duplicate check against the `documents` collection for Books CSV imports.
  * Checks deterministic doc IDs, fileId/driveFileId, exact/variant URLs, and bounded Books titles.
  */
-export const findExistingResourceMatches = async (candidates: {
-  docIds: string[];
-  driveFileIds: string[];
-  urls: string[];
-  normalizeUrl: (url: string, driveFileId?: string | null) => string;
-  normalizeTitle: (title: string) => string;
-  extractDriveId: (rawId?: string, rawUrl?: string) => string | null;
-}): Promise<{
+export const findExistingResourceMatches = async (
+  candidates: {
+    docIds: string[];
+    driveFileIds: string[];
+    urls: string[];
+    normalizeUrl: (url: string, driveFileId?: string | null) => string;
+    normalizeTitle: (title: string) => string;
+    extractDriveId: (rawId?: string, rawUrl?: string) => string | null;
+  },
+  options?: {
+    includeTitleScan?: boolean;
+    failOnQueryError?: boolean;
+  }
+): Promise<{
   existingDocIds: Set<string>;
   driveIdToDoc: Map<string, { id: string; title: string }>;
   normalizedUrlToDoc: Map<string, { id: string; title: string }>;
   normalizedTitleToDoc: Map<string, { id: string; title: string }>;
+  titleScanTruncated: boolean;
+  queryErrors: string[];
 }> => {
   const existingDocIds = new Set<string>();
   const driveIdToDoc = new Map<string, { id: string; title: string }>();
   const normalizedUrlToDoc = new Map<string, { id: string; title: string }>();
   const normalizedTitleToDoc = new Map<string, { id: string; title: string }>();
+  const queryErrors: string[] = [];
+  let titleScanTruncated = false;
+
+  const includeTitleScan = options?.includeTitleScan !== false;
+  const failOnQueryError = options?.failOnQueryError === true;
 
   const colRef = collection(db, 'documents');
   const CHUNK_SIZE = 30;
@@ -1507,8 +1520,13 @@ export const findExistingResourceMatches = async (candidates: {
       try {
         const snap = await getDocs(query(colRef, where(fieldName, 'in', chunk)));
         snap.forEach((docSnap) => registerDoc(docSnap.id, docSnap.data() as Record<string, any>));
-      } catch (err) {
-        console.warn(`findExistingResourceMatches(${fieldName}) skipped:`, err);
+      } catch (err: any) {
+        const msg = `${fieldName} query failed: ${err?.message || String(err)}`;
+        queryErrors.push(msg);
+        console.warn(`findExistingResourceMatches(${fieldName}) error:`, err);
+        if (failOnQueryError) {
+          throw new Error(`Duplicate check aborted (${msg}). No records were overwritten.`);
+        }
       }
     }
   };
@@ -1527,17 +1545,25 @@ export const findExistingResourceMatches = async (candidates: {
     expandedUrls.add(`https://drive.google.com/file/d/${id}/view`);
     expandedUrls.add(`https://drive.google.com/file/d/${id}/view?usp=sharing`);
   }
-  const uniqueUrls = Array.from(expandedUrls).slice(0, 900);
+  // Check ALL candidate URLs in chunks of 30 (never silently truncate large CSV batches)
+  const uniqueUrls = Array.from(expandedUrls);
   if (uniqueUrls.length > 0) {
     await queryInChunks('driveUrl', uniqueUrls);
     await queryInChunks('downloadUrl', uniqueUrls);
   }
 
-  try {
-    const booksSnap = await getDocs(query(colRef, where('documentType', '==', 'Books'), limit(1000)));
-    booksSnap.forEach((docSnap) => registerDoc(docSnap.id, docSnap.data() as Record<string, any>));
-  } catch (err) {
-    console.warn('findExistingResourceMatches(Books scan) skipped:', err);
+  if (includeTitleScan) {
+    try {
+      const booksSnap = await getDocs(query(colRef, where('documentType', '==', 'Books'), limit(1000)));
+      if (booksSnap.size >= 1000) {
+        titleScanTruncated = true;
+      }
+      booksSnap.forEach((docSnap) => registerDoc(docSnap.id, docSnap.data() as Record<string, any>));
+    } catch (err: any) {
+      const msg = `Books title scan failed: ${err?.message || String(err)}`;
+      queryErrors.push(msg);
+      console.warn('findExistingResourceMatches(Books scan) skipped:', err);
+    }
   }
 
   return {
@@ -1545,6 +1571,8 @@ export const findExistingResourceMatches = async (candidates: {
     driveIdToDoc,
     normalizedUrlToDoc,
     normalizedTitleToDoc,
+    titleScanTruncated,
+    queryErrors,
   };
 };
 

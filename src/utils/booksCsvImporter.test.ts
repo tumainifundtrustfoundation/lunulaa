@@ -10,6 +10,7 @@ import {
   parseAndValidateBooksDataset,
   parseBooksCsv,
   serializeBooksErrorReportCsv,
+  suggestSubjectFromText,
 } from './booksCsvImporter';
 
 const defaults = {
@@ -33,6 +34,7 @@ assert.equal(templateMapping.title, 'title');
 assert.equal(templateMapping.fileSourceType, 'file_source');
 assert.equal(templateMapping.driveFileId, 'drive_file_id');
 assert.equal(templateMapping.resourceUrl, 'resource_url');
+assert.equal(templateMapping.subject, 'subject');
 assert.equal(templateMapping.academicYear, 'academic_year');
 assert.equal(templateMapping.searchTags, 'search_tags');
 assert.equal(templateMapping.learningInstructions, 'learning_instructions');
@@ -152,19 +154,297 @@ assert.equal(bulkResult.summary.hardDuplicates, 0);
 assert.equal(bulkResult.summary.bySource.google_drive, 154);
 assert.equal(bulkResult.rows[0].documentPayload?.thumbnailUrl, DEFAULT_BOOK_COVER_URL);
 
-// 5. Error report CSV serialization
+// 5. Error report CSV serialization & formula injection protection
 const errorCsv = serializeBooksErrorReportCsv([
   {
     rowNumber: 8,
-    title: 'Missing Year Book',
+    title: '=HYPERLINK("https://evil.example","Click")',
     sourceType: 'Direct PDF URL',
     driveFileId: '',
     url: 'https://school.example.tz/no-year.pdf',
     outcome: 'invalid',
-    reason: 'Academic Year is required and must be between 1990 and 2035.',
+    reason: '+SUM(A1:A2) Academic Year is required.',
   },
 ]);
 assert.ok(errorCsv.includes('Row Number,Outcome,Title'));
-assert.ok(errorCsv.includes('Missing Year Book'));
+assert.ok(errorCsv.includes(`"'=HYPERLINK(""https://evil.example"",""Click"")"`));
+assert.ok(errorCsv.includes("'+SUM(A1:A2)"));
+assert.ok(errorCsv.includes('\n8,invalid,'));
 
-console.log('booksCsvImporter tests passed (including 154-record batch & default book cover).');
+// 6. Non-Google URL with ?id= or /d/ must NOT be misclassified as Google Drive
+assert.equal(extractBookDriveFileId('', 'https://library.ac.tz/download.php?id=book2025001'), null);
+assert.equal(extractBookDriveFileId('', 'https://cdn.school.tz/d/chemistry-notes.pdf'), null);
+assert.equal(extractBookDriveFileId('', 'https://drive.google.com/drive/folders/1FolderIdAbCdEfGhIjK'), null);
+assert.equal(
+  normalizeResourceUrl('https://WWW.school.tz/book.pdf?utm_source=wa&b=2&a=1#page=3'),
+  'https://school.tz/book.pdf?a=1&b=2'
+);
+
+// 7. Generic "id" column must NOT falsely map to driveFileId
+const genericHeaders = ['id', 'title', 'resource_url', 'subject', 'academic_year'];
+const genericMapping = autoDetectBooksColumnMapping(genericHeaders);
+assert.equal(genericMapping.driveFileId, undefined);
+assert.equal(genericMapping.title, 'title');
+
+// 8. Reject Drive folders, credentials in URLs, javascript: links, and safely bound long descriptions
+const longDesc = 'A & B <tag> '.repeat(900); // > 10k chars with special HTML characters
+const edgeCsv = [
+  'title,file_source,drive_file_id,resource_url,education_level,class_or_form,subject,resource_category,academic_year,resource_description,thumbnail_url',
+  `"Non-Drive With ID Query",Direct PDF URL,,https://library.ac.tz/download.php?id=book2025001,Secondary Education,Form IV (CSEE),Geography,Textbooks,2025,"Valid direct PDF",""`,
+  `"Drive Folder Should Fail",Google Drive,,https://drive.google.com/drive/folders/1FolderIdAbCdEfGhIjK,Secondary Education,Form IV (CSEE),Geography,Textbooks,2025,"Folder",""`,
+  `"Creds URL Should Fail",Direct PDF URL,,https://admin:secret@school.tz/book.pdf,Secondary Education,Form IV (CSEE),Geography,Textbooks,2025,"Creds",""`,
+  `"JS URL Should Fail",Direct PDF URL,,javascript:alert(1),Secondary Education,Form IV (CSEE),Geography,Textbooks,2025,"XSS",""`,
+  `"Long Desc Safe HTML",Direct PDF URL,,https://school.tz/long-book.pdf,Secondary Education,Form IV (CSEE),History,Marking Schemes,2025,"${longDesc}","javascript:alert(2)"`,
+].join('\n');
+const edgeParsed = parseBooksCsv(edgeCsv);
+const edgeResult = parseAndValidateBooksDataset({
+  headers: edgeParsed.headers,
+  rows: edgeParsed.rows,
+  mapping: autoDetectBooksColumnMapping(edgeParsed.headers),
+  defaults,
+  adminUid: 'admin-uid-1',
+  adminName: 'Admin Tester',
+  batchId: 'books_edge_1',
+});
+
+assert.equal(edgeResult.rows[0].isValid, true);
+assert.equal(edgeResult.rows[0].sourceType, 'direct_pdf');
+assert.equal(edgeResult.rows[0].driveFileId, null);
+assert.equal(edgeResult.rows[0].documentPayload?.driveUrl, 'https://library.ac.tz/download.php?id=book2025001');
+assert.equal(edgeResult.rows[0].documentPayload?.sourceUrl, 'https://library.ac.tz/download.php?id=book2025001');
+
+assert.equal(edgeResult.rows[1].isValid, false);
+assert.ok(edgeResult.rows[1].validationErrors.some((e) => e.toLowerCase().includes('folder')));
+
+assert.equal(edgeResult.rows[2].isValid, false);
+assert.equal(edgeResult.rows[3].isValid, false);
+
+const longRow = edgeResult.rows[4];
+assert.equal(longRow.isValid, true);
+assert.ok((longRow.documentPayload?.descriptionHtml || '').length <= 50000);
+assert.ok((longRow.documentPayload?.descriptionHtml || '').endsWith('</p>'));
+assert.equal(longRow.documentPayload?.thumbnailUrl, DEFAULT_BOOK_COVER_URL);
+assert.ok(longRow.documentPayload?.tags.includes('Marking Scheme'));
+
+// 9. Subject header aliases & regression check that "Subject Name" is NEVER stolen by title
+const subjectHeaderCases: string[] = [
+  'Subject',
+  'subject',
+  'Subject Name',
+  'Somo',
+  'Jina la Somo',
+  'Subject Title',
+  'Course Name',
+];
+for (const hdr of subjectHeaderCases) {
+  const m = autoDetectBooksColumnMapping(['resource_heading', hdr, 'resource_url', 'academic_year']);
+  assert.equal(m.subject, hdr, `Expected "${hdr}" to map to subject`);
+  assert.notEqual(m.title, hdr, `Expected "${hdr}" NOT to be stolen by title`);
+}
+const mWithTitle = autoDetectBooksColumnMapping(['Title', 'Subject Name', 'Drive URL', 'Year']);
+assert.equal(mWithTitle.title, 'Title');
+assert.equal(mWithTitle.subject, 'Subject Name');
+assert.equal(mWithTitle.resourceUrl, 'Drive URL');
+assert.equal(mWithTitle.academicYear, 'Year');
+
+// 10. Conservative filename/title subject suggestion checks
+assert.deepEqual(
+  { s: suggestSubjectFromText('PHYSICS_SYLLABUS').subject, st: suggestSubjectFromText('PHYSICS_SYLLABUS').status },
+  { s: 'Physics', st: 'suggested' }
+);
+assert.deepEqual(
+  { s: suggestSubjectFromText('CHEMISTRY_SYLLABUS').subject, st: suggestSubjectFromText('CHEMISTRY_SYLLABUS').status },
+  { s: 'Chemistry', st: 'suggested' }
+);
+assert.deepEqual(
+  { s: suggestSubjectFromText('GEOGRAPHY_O-Level').subject, st: suggestSubjectFromText('GEOGRAPHY_O-Level').status },
+  { s: 'Geography', st: 'suggested' }
+);
+assert.deepEqual(
+  { s: suggestSubjectFromText('KISWAHILI_SEKONDARI').subject, st: suggestSubjectFromText('KISWAHILI_SEKONDARI').status },
+  { s: 'Kiswahili', st: 'suggested' }
+);
+assert.equal(suggestSubjectFromText('BASIC_MATHEMATICS_FORM_4').subject, 'Basic Mathematics');
+assert.equal(suggestSubjectFromText('ADVANCED_MATHEMATICS_FORM_6').subject, 'Advanced Mathematics');
+assert.equal(suggestSubjectFromText('CIVIC_AND_MORAL_EDUCATION_STD_6').subject, 'Civic & Moral Education');
+// Filename hint fallback for non-Drive URLs
+assert.equal(suggestSubjectFromText('Form Two Notes', 'biology-form-2.pdf').subject, 'Biology');
+
+// General curriculum, teacher-training, multi-subject, and ambiguous titles must NOT auto-assign
+for (const tricky of [
+  'TEACHER_TRAINING_PHYSICS_HANDBOOK',
+  'NATIONAL_CURRICULUM_FRAMEWORK_2025',
+  'PHYSICS_AND_CHEMISTRY_PRACTICAL_GUIDE',
+  'GENERAL_HANDBOOK_2025',
+  'DIPLOMA_IN_EDUCATION_SYLLABUS',
+  'SERA_YA_ELIMU_2025',
+]) {
+  const res = suggestSubjectFromText(tricky);
+  assert.equal(res.subject, null, `Expected no auto-assigned subject for "${tricky}"`);
+  assert.notEqual(res.status, 'suggested', `Expected "${tricky}" not to have suggested status`);
+}
+
+// 11. End-to-end missing Subject column + manual correction + clearing override
+const missingSubjCsv = [
+  'title,file_source,drive_file_id,resource_url,academic_year',
+  'PHYSICS_SYLLABUS,Google Drive,1SubjDrive000000000001,https://drive.google.com/file/d/1SubjDrive000000000001/view,2025',
+  'CHEMISTRY_SYLLABUS,Google Drive,1SubjDrive000000000002,https://drive.google.com/file/d/1SubjDrive000000000002/view,2025',
+  'GEOGRAPHY_O-Level,Google Drive,1SubjDrive000000000003,https://drive.google.com/file/d/1SubjDrive000000000003/view,2025',
+  'KISWAHILI_SEKONDARI,Google Drive,1SubjDrive000000000004,https://drive.google.com/file/d/1SubjDrive000000000004/view,2025',
+  'Form Two Revision Pack,Direct PDF URL,,https://school.tz/files/biology-form-2.pdf,2025',
+  'TEACHER_TRAINING_PHYSICS_HANDBOOK,Google Drive,1SubjDrive000000000006,https://drive.google.com/file/d/1SubjDrive000000000006/view,2025',
+  'NATIONAL_CURRICULUM_FRAMEWORK_2025,Google Drive,1SubjDrive000000000007,https://drive.google.com/file/d/1SubjDrive000000000007/view,2025',
+  'PHYSICS_AND_CHEMISTRY_PRACTICAL_GUIDE,Google Drive,1SubjDrive000000000008,https://drive.google.com/file/d/1SubjDrive000000000008/view,2025',
+  'GENERAL_HANDBOOK_2025,Google Drive,1SubjDrive000000000009,https://drive.google.com/file/d/1SubjDrive000000000009/view,2025',
+  'ARCHIVE_FILE_2025_010,Google Drive,1SubjDrive000000000010,https://drive.google.com/file/d/1SubjDrive000000000010/view,2025',
+].join('\n');
+const missingSubjParsed = parseBooksCsv(missingSubjCsv);
+const missingSubjMap = autoDetectBooksColumnMapping(missingSubjParsed.headers);
+assert.equal(missingSubjMap.subject, undefined);
+
+const missingSubjResult = parseAndValidateBooksDataset({
+  headers: missingSubjParsed.headers,
+  rows: missingSubjParsed.rows,
+  mapping: missingSubjMap,
+  defaults,
+  adminUid: 'admin-uid-1',
+  adminName: 'Admin Tester',
+  batchId: 'books_subj_test_1',
+});
+
+assert.equal(missingSubjResult.summary.subjectStats.suggested, 5);
+assert.equal(missingSubjResult.summary.subjectStats.needsReview, 5);
+assert.equal(missingSubjResult.summary.invalid, 5);
+assert.equal(missingSubjResult.rows[0].subject, 'Physics');
+assert.equal(missingSubjResult.rows[0].subjectSource, 'suggested');
+assert.equal(missingSubjResult.rows[0].documentPayload?.subject, 'Physics');
+assert.equal(missingSubjResult.rows[0].documentPayload?.category, 'Physics');
+assert.equal(missingSubjResult.rows[1].subject, 'Chemistry');
+assert.equal(missingSubjResult.rows[2].subject, 'Geography');
+assert.equal(missingSubjResult.rows[3].subject, 'Kiswahili');
+assert.equal(missingSubjResult.rows[4].subject, 'Biology');
+assert.equal(missingSubjResult.rows[5].isValid, false);
+assert.equal(missingSubjResult.rows[5].subjectSource, 'ambiguous');
+assert.equal(missingSubjResult.rows[6].isValid, false);
+assert.equal(missingSubjResult.rows[6].subjectSource, 'ambiguous');
+assert.equal(missingSubjResult.rows[7].isValid, false);
+assert.equal(missingSubjResult.rows[7].subjectSource, 'ambiguous');
+assert.ok(missingSubjResult.rows[7].subjectAmbiguousCandidates?.includes('Physics'));
+assert.ok(missingSubjResult.rows[7].subjectAmbiguousCandidates?.includes('Chemistry'));
+assert.equal(missingSubjResult.rows[8].isValid, false);
+assert.equal(missingSubjResult.rows[8].subjectSource, 'ambiguous');
+assert.equal(missingSubjResult.rows[9].isValid, false);
+assert.equal(missingSubjResult.rows[9].subjectSource, 'missing');
+
+// Manual override fixes ambiguous/missing rows AND explicit '' clears a suggestion and fails validation
+const overriddenResult = parseAndValidateBooksDataset({
+  headers: missingSubjParsed.headers,
+  rows: missingSubjParsed.rows,
+  mapping: missingSubjMap,
+  defaults,
+  adminUid: 'admin-uid-1',
+  adminName: 'Admin Tester',
+  batchId: 'books_subj_test_2',
+  subjectOverrides: {
+    2: '', // rowNumber 2 is PHYSICS_SYLLABUS (1st data row after header) — cleared manually
+    7: 'Education & Pedagogy',
+    8: 'General Education',
+    9: 'Physics',
+    10: 'General Studies',
+  },
+});
+
+const clearedRow = overriddenResult.rows.find((r) => r.rowNumber === 2)!;
+assert.equal(clearedRow.isValid, false);
+assert.equal(clearedRow.subject, '');
+assert.equal(clearedRow.subjectSource, 'missing');
+assert.equal(clearedRow.documentPayload, null);
+
+const fixedTeacherRow = overriddenResult.rows.find((r) => r.rowNumber === 7)!;
+assert.equal(fixedTeacherRow.isValid, true);
+assert.equal(fixedTeacherRow.subject, 'Education & Pedagogy');
+assert.equal(fixedTeacherRow.subjectSource, 'manual');
+assert.equal(fixedTeacherRow.documentPayload?.subject, 'Education & Pedagogy');
+assert.equal(fixedTeacherRow.documentPayload?.category, 'Education & Pedagogy');
+assert.equal(fixedTeacherRow.driveFileId, '1SubjDrive000000000006');
+assert.ok(fixedTeacherRow.driveUrl.includes('1SubjDrive000000000006'));
+
+assert.equal(overriddenResult.summary.subjectStats.manual, 4);
+assert.equal(overriddenResult.summary.subjectStats.needsReview, 2);
+assert.equal(overriddenResult.summary.invalid, 2);
+
+// 12. 154-record Google Drive PDF batch WITHOUT a subject column
+const subjBulkTitles = ['PHYSICS_SYLLABUS', 'CHEMISTRY_SYLLABUS', 'GEOGRAPHY_O-Level', 'KISWAHILI_SEKONDARI'];
+const subjBulkExpected = ['Physics', 'Chemistry', 'Geography', 'Kiswahili'];
+const subjBulkLines = ['title,file_source,drive_file_id,resource_url,academic_year'];
+for (let i = 1; i <= 154; i += 1) {
+  const driveId = `1NoSubjDriveId_${String(i).padStart(6, '0')}`;
+  const t =
+    i <= 150
+      ? `${subjBulkTitles[(i - 1) % 4]}_${i}`
+      : i === 151
+      ? 'NATIONAL_CURRICULUM_FRAMEWORK_2025'
+      : i === 152
+      ? 'TEACHER_TRAINING_PHYSICS_HANDBOOK'
+      : i === 153
+      ? 'PHYSICS_AND_CHEMISTRY_GUIDE'
+      : 'GENERAL_HANDBOOK_2025';
+  subjBulkLines.push(`${t},Google Drive,${driveId},https://drive.google.com/file/d/${driveId}/view,2025`);
+}
+const subjBulkParsed = parseBooksCsv(subjBulkLines.join('\n'));
+const subjBulkMap = autoDetectBooksColumnMapping(subjBulkParsed.headers);
+assert.equal(subjBulkMap.subject, undefined);
+const subjBulkResult = parseAndValidateBooksDataset({
+  headers: subjBulkParsed.headers,
+  rows: subjBulkParsed.rows,
+  mapping: subjBulkMap,
+  defaults,
+  adminUid: 'admin-uid-1',
+  adminName: 'Admin Tester',
+  batchId: 'books_bulk_154_no_subj',
+});
+assert.equal(subjBulkResult.summary.total, 154);
+assert.equal(subjBulkResult.summary.subjectStats.suggested, 150);
+assert.equal(subjBulkResult.summary.subjectStats.needsReview, 4);
+assert.equal(subjBulkResult.summary.validReady, 150);
+assert.equal(subjBulkResult.summary.invalid, 4);
+for (let i = 0; i < 150; i += 1) {
+  const row = subjBulkResult.rows[i];
+  const expectedDriveId = `1NoSubjDriveId_${String(i + 1).padStart(6, '0')}`;
+  assert.equal(row.isValid, true);
+  assert.equal(row.subject, subjBulkExpected[i % 4]);
+  assert.equal(row.documentPayload?.subject, subjBulkExpected[i % 4]);
+  assert.equal(row.documentPayload?.category, subjBulkExpected[i % 4]);
+  assert.equal(row.documentPayload?.driveFileId, expectedDriveId);
+  assert.ok(row.documentPayload?.driveUrl.includes(expectedDriveId));
+}
+
+// 13. 154-record Google Drive PDF batch WITH "Subject Name" alias header
+const aliasBulkLines = ['Title,Subject Name,Drive File ID,Resource URL,Academic Year'];
+for (let i = 1; i <= 154; i += 1) {
+  const driveId = `1AliasDriveId_${String(i).padStart(6, '0')}`;
+  aliasBulkLines.push(
+    `"Resource ${i}",${subjBulkExpected[(i - 1) % 4]},${driveId},https://drive.google.com/file/d/${driveId}/view,2025`
+  );
+}
+const aliasBulkParsed = parseBooksCsv(aliasBulkLines.join('\n'));
+const aliasBulkMap = autoDetectBooksColumnMapping(aliasBulkParsed.headers);
+assert.equal(aliasBulkMap.title, 'Title');
+assert.equal(aliasBulkMap.subject, 'Subject Name');
+const aliasBulkResult = parseAndValidateBooksDataset({
+  headers: aliasBulkParsed.headers,
+  rows: aliasBulkParsed.rows,
+  mapping: aliasBulkMap,
+  defaults,
+  adminUid: 'admin-uid-1',
+  adminName: 'Admin Tester',
+  batchId: 'books_bulk_154_alias',
+});
+assert.equal(aliasBulkResult.summary.total, 154);
+assert.equal(aliasBulkResult.summary.validReady, 154);
+assert.equal(aliasBulkResult.summary.invalid, 0);
+assert.equal(aliasBulkResult.summary.subjectStats.fromCsv, 154);
+assert.equal(aliasBulkResult.rows[0].documentPayload?.subject, 'Physics');
+assert.equal(aliasBulkResult.rows[0].documentPayload?.category, 'Physics');
+
+console.log('booksCsvImporter tests passed (including 154-record batches, Subject aliases, conservative suggestions, overrides & hardening).');

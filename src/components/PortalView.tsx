@@ -172,6 +172,75 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
 
   useEffect(() => {
     let active = true;
+
+    const loadSecondaryPortalData = () => {
+      if (!active) return;
+
+      countDocumentsByStatus('approved').then((count) => {
+        if (active && count !== null) {
+          setTotalApprovedCount(count);
+          writeStaleCache(PORTAL_APPROVED_COUNT_CACHE_KEY, count);
+        }
+      });
+
+      countApprovedByCategorySlugs(EDUCATION_CATEGORIES.map((c) => c.slug)).then((counts) => {
+        if (active && Object.keys(counts).length > 0) {
+          setServerCategoryCounts(counts);
+          writeStaleCache(PORTAL_CATEGORY_COUNTS_CACHE_KEY, counts);
+        }
+      });
+
+      Promise.all([
+        fetchSiteContent({ sectionType: 'article' }).catch(() => []),
+        fetchWebsiteNews({ status: 'approved' }).catch(() => []),
+      ])
+        .then(([cmsEntries, websiteNews]) => {
+          if (!active) return;
+          const fromCms: PortalNewsArticle[] = cmsEntries.map((e) => ({
+            id: `cms-${e.id}`,
+            title: e.title,
+            category: e.category || 'Education Update',
+            date: new Date(e.updatedAt || e.createdAt).toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            }),
+            excerpt: e.subtitle || e.plainText.slice(0, 140),
+            image: '/images/news-campus.jpg',
+            readTime: `${Math.max(1, Math.ceil((e.plainText.split(/\s+/).length || 120) / 180))} min read`,
+            body: [e.plainText],
+            contentHtml: e.contentHtml,
+            contentJson: e.contentJson,
+            relatedView: 'matangazo',
+          }));
+
+          const fromNews: PortalNewsArticle[] = websiteNews.map((n) => ({
+            id: `news-${n.id}`,
+            title: n.title,
+            category: n.category || 'Education News',
+            date: new Date(n.createdAt || Date.now()).toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            }),
+            excerpt: (n.content || '').slice(0, 140),
+            image: resolveDirectImageUrl(n.imageUrl) || '/images/news-campus.jpg',
+            readTime: `${Math.max(1, Math.ceil(((n.content || '').split(/\s+/).length || 100) / 180))} min read`,
+            body: [n.content || ''],
+            contentHtml: n.contentHtml,
+            contentJson: n.contentJson,
+            relatedView: 'matangazo',
+          }));
+
+          const combined = [...fromCms, ...fromNews].slice(0, 4);
+          setDisplayedNewsUpdates(combined);
+          writeStaleCache(PORTAL_NEWS_CACHE_KEY, combined);
+        })
+        .finally(() => {
+          if (active) setLoadingNews(false);
+        });
+    };
+
     fetchDocumentsPage({ status: 'approved' }, 36, null)
       .then((page) => {
         if (!active) return;
@@ -185,70 +254,9 @@ export default function PortalView({ onNavigate, userProfile, onSearchSubmit, la
         console.warn('Could not load live portal resources:', err);
       })
       .finally(() => {
-        if (active) setLoadingResources(false);
-      });
-
-    countDocumentsByStatus('approved').then((count) => {
-      if (active && count !== null) {
-        setTotalApprovedCount(count);
-        writeStaleCache(PORTAL_APPROVED_COUNT_CACHE_KEY, count);
-      }
-    });
-    countApprovedByCategorySlugs(EDUCATION_CATEGORIES.map((c) => c.slug)).then((counts) => {
-      if (active && Object.keys(counts).length > 0) {
-        setServerCategoryCounts(counts);
-        writeStaleCache(PORTAL_CATEGORY_COUNTS_CACHE_KEY, counts);
-      }
-    });
-
-    Promise.all([
-      fetchSiteContent({ sectionType: 'article' }).catch(() => []),
-      fetchWebsiteNews({ status: 'approved' }).catch(() => []),
-    ])
-      .then(([cmsEntries, websiteNews]) => {
         if (!active) return;
-        const fromCms: PortalNewsArticle[] = cmsEntries.map((e) => ({
-          id: `cms-${e.id}`,
-          title: e.title,
-          category: e.category || 'Education Update',
-          date: new Date(e.updatedAt || e.createdAt).toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          }),
-          excerpt: e.subtitle || e.plainText.slice(0, 140),
-          image: '/images/news-campus.jpg',
-          readTime: `${Math.max(1, Math.ceil((e.plainText.split(/\s+/).length || 120) / 180))} min read`,
-          body: [e.plainText],
-          contentHtml: e.contentHtml,
-          contentJson: e.contentJson,
-          relatedView: 'matangazo',
-        }));
-
-        const fromNews: PortalNewsArticle[] = websiteNews.map((n) => ({
-          id: `news-${n.id}`,
-          title: n.title,
-          category: n.category || 'Education News',
-          date: new Date(n.createdAt || Date.now()).toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          }),
-          excerpt: (n.content || '').slice(0, 140),
-          image: resolveDirectImageUrl(n.imageUrl) || '/images/news-campus.jpg',
-          readTime: `${Math.max(1, Math.ceil(((n.content || '').split(/\s+/).length || 100) / 180))} min read`,
-          body: [n.content || ''],
-          contentHtml: n.contentHtml,
-          contentJson: n.contentJson,
-          relatedView: 'matangazo',
-        }));
-
-        const combined = [...fromCms, ...fromNews].slice(0, 4);
-        setDisplayedNewsUpdates(combined);
-        writeStaleCache(PORTAL_NEWS_CACHE_KEY, combined);
-      })
-      .finally(() => {
-        if (active) setLoadingNews(false);
+        setLoadingResources(false);
+        loadSecondaryPortalData();
       });
 
     return () => { active = false; };

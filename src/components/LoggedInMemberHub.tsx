@@ -116,14 +116,14 @@ export default function LoggedInMemberHub({
       try {
         const [vidList, approvedDocs, productList, teacherCms, hiddenDocs, ownDocs] = await Promise.all([
           fetchVideos().catch(() => [] as Video[]),
-          fetchDocuments({ status: 'approved' }).catch(() => [] as DocumentMetadata[]),
+          fetchDocuments({ status: 'approved', maxLimit: 60 }).catch(() => [] as DocumentMetadata[]),
           fetchProducts().catch(() => [] as Product[]),
           fetchSiteContent({ sectionType: 'teacher_resource' }).catch(() => [] as SiteContentEntry[]),
           hasFirebaseSession
-            ? fetchDocuments({ status: 'hidden' }).catch(() => [] as DocumentMetadata[])
+            ? fetchDocuments({ status: 'hidden', maxLimit: 40 }).catch(() => [] as DocumentMetadata[])
             : Promise.resolve([] as DocumentMetadata[]),
           hasFirebaseSession && userProfile.uid
-            ? fetchDocuments({ uploadedBy: userProfile.uid }).catch(() => [] as DocumentMetadata[])
+            ? fetchDocuments({ uploadedBy: userProfile.uid, maxLimit: 40 }).catch(() => [] as DocumentMetadata[])
             : Promise.resolve([] as DocumentMetadata[]),
         ]);
 

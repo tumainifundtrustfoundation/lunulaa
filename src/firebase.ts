@@ -38,7 +38,6 @@ import {
   memoryLocalCache,
   getDocFromServer,
   enableNetwork,
-  disableNetwork,
   serverTimestamp,
   startAfter,
   writeBatch,
@@ -200,14 +199,6 @@ async function testConnection(): Promise<void> {
 }
 
 if (typeof window !== 'undefined') {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    disableNetwork(db).catch(() => {});
-  }
-
-  window.addEventListener('offline', () => {
-    disableNetwork(db).catch(() => {});
-  });
-
   window.addEventListener('online', () => {
     connectionRetryAttempts = 0;
     enableNetwork(db)
@@ -219,7 +210,8 @@ if (typeof window !== 'undefined') {
       .catch(() => {});
   });
 
-  // Defer connection probe so initial portal queries establish the first channel cleanly
+  // Defer connection probe so initial portal queries establish the first channel cleanly.
+  // If any earlier query succeeds, markFirestoreReachable() skips this redundant probe.
   setTimeout(() => {
     void testConnection();
   }, 6000);
@@ -988,6 +980,8 @@ export interface DocumentPageResult {
   usedFallbackOrder?: boolean;
 }
 
+const documentsPageInFlight = new Map<string, Promise<DocumentPageResult>>();
+
 /**
  * Deterministic cursor-based pagination for large (7,000+) document collections.
  * Uses composite indexes when available and gracefully falls back to documentId()
@@ -1000,6 +994,14 @@ export const fetchDocumentsPage = async (
 ): Promise<DocumentPageResult> => {
   const path = 'documents';
   const clampedSize = Math.max(1, Math.min(pageSize, 200));
+  const inFlightKey = cursor === null
+    ? `${JSON.stringify(filters)}:sz=${clampedSize}`
+    : null;
+
+  if (inFlightKey) {
+    const existing = documentsPageInFlight.get(inFlightKey);
+    if (existing) return existing;
+  }
 
   const buildConstraints = (useCreatedAtOrder: boolean) => {
     const constraints: any[] = [];
@@ -1029,45 +1031,58 @@ export const fetchDocumentsPage = async (
     return constraints;
   };
 
-  try {
-    const q = query(collection(db, path), ...buildConstraints(true));
-    const snap = await getDocs(q);
-    const hasMore = snap.docs.length > clampedSize;
-    const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
-    return {
-      items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
-      lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
-      hasMore,
-      usedFallbackOrder: false,
-    };
-  } catch (err: any) {
-    if (err?.code === 'failed-precondition' || String(err?.message || '').includes('index')) {
-      try {
-        const fallbackQ = query(collection(db, path), ...buildConstraints(false));
-        const snap = await getDocs(fallbackQ);
-        const hasMore = snap.docs.length > clampedSize;
-        const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
-        return {
-          items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
-          lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
-          hasMore,
-          usedFallbackOrder: true,
-        };
-      } catch (fallbackErr) {
-        console.warn('fetchDocumentsPage fallback query error:', fallbackErr);
-        return { items: [], lastDoc: null, hasMore: false, usedFallbackOrder: true };
+  const request = (async (): Promise<DocumentPageResult> => {
+    try {
+      const q = query(collection(db, path), ...buildConstraints(true));
+      const snap = await getDocs(q);
+      markFirestoreReachable();
+      const hasMore = snap.docs.length > clampedSize;
+      const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
+      return {
+        items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
+        lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+        hasMore,
+        usedFallbackOrder: false,
+      };
+    } catch (err: any) {
+      if (err?.code === 'failed-precondition' || String(err?.message || '').includes('index')) {
+        try {
+          const fallbackQ = query(collection(db, path), ...buildConstraints(false));
+          const snap = await getDocs(fallbackQ);
+          markFirestoreReachable();
+          const hasMore = snap.docs.length > clampedSize;
+          const pageDocs = hasMore ? snap.docs.slice(0, clampedSize) : snap.docs;
+          return {
+            items: pageDocs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata)),
+            lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+            hasMore,
+            usedFallbackOrder: true,
+          };
+        } catch (fallbackErr) {
+          console.warn('fetchDocumentsPage fallback query error:', fallbackErr);
+          return { items: [], lastDoc: null, hasMore: false, usedFallbackOrder: true };
+        }
+      }
+      if (err?.code === 'permission-denied') {
+        console.warn('fetchDocumentsPage: Permission denied.');
+        return { items: [], lastDoc: null, hasMore: false };
+      }
+      if (isOfflineConnectivityError(err)) {
+        return { items: [], lastDoc: null, hasMore: false };
+      }
+      console.warn('fetchDocumentsPage error:', err);
+      return { items: [], lastDoc: null, hasMore: false };
+    } finally {
+      if (inFlightKey) {
+        documentsPageInFlight.delete(inFlightKey);
       }
     }
-    if (err?.code === 'permission-denied') {
-      console.warn('fetchDocumentsPage: Permission denied.');
-      return { items: [], lastDoc: null, hasMore: false };
-    }
-    if (isOfflineConnectivityError(err)) {
-      return { items: [], lastDoc: null, hasMore: false };
-    }
-    console.warn('fetchDocumentsPage error:', err);
-    return { items: [], lastDoc: null, hasMore: false };
+  })();
+
+  if (inFlightKey) {
+    documentsPageInFlight.set(inFlightKey, request);
   }
+  return request;
 };
 
 export interface DeepSearchOptions {
@@ -1174,6 +1189,7 @@ export const countDocumentsByStatus = async (status?: DocumentStatus): Promise<n
       const colRef = collection(db, 'documents');
       const q = status ? query(colRef, where('status', '==', status)) : query(colRef);
       const snap = await getCountFromServer(q);
+      markFirestoreReachable();
       const count = snap.data().count;
       docCountCache.set(key, { value: count, fetchedAt: Date.now() });
       return count;
@@ -1217,6 +1233,7 @@ export const countApprovedExams = async (): Promise<number | null> => {
           )
         ),
       ]);
+      markFirestoreReachable();
       const total = pastPapersSnap.data().count + practicalsSnap.data().count;
       docCountCache.set(key, { value: total, fetchedAt: Date.now() });
       return total;
@@ -1257,6 +1274,7 @@ export const fetchPracticalExams = async (maxLimit = 150): Promise<DocumentMetad
         limit(200)
       );
       const snap = await getDocs(q);
+      markFirestoreReachable();
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as DocumentMetadata));
       practicalExamsCache = { data: list, fetchedAt: Date.now() };
       return list;
@@ -1294,6 +1312,7 @@ export const countApprovedByCategorySlug = async (slug: string): Promise<number 
         where('categorySlug', '==', slug)
       );
       const snap = await getCountFromServer(q);
+      markFirestoreReachable();
       const count = snap.data().count;
       docCountCache.set(key, { value: count, fetchedAt: Date.now() });
       return count;
@@ -1322,14 +1341,20 @@ export const countApprovedByCategorySlugs = async (
 
   const promise = (async () => {
     const results: Record<string, number> = {};
-    await Promise.all(
-      slugs.map(async (slug) => {
-        const count = await countApprovedByCategorySlug(slug);
-        if (count !== null) {
-          results[slug] = count;
-        }
-      })
-    );
+    // Process in small batches of 2 so concurrent aggregation RPCs never saturate
+    // the browser's per-origin connection limit and stall Firestore's Listen stream.
+    const batchSize = 2;
+    for (let i = 0; i < slugs.length; i += batchSize) {
+      const batch = slugs.slice(i, i + batchSize);
+      await Promise.all(
+        batch.map(async (slug) => {
+          const count = await countApprovedByCategorySlug(slug);
+          if (count !== null) {
+            results[slug] = count;
+          }
+        })
+      );
+    }
     if (Object.keys(results).length > 0) {
       categoryCountsCache = { data: results, fetchedAt: Date.now() };
     }
